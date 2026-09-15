@@ -1,6 +1,6 @@
 """WebShop adapter tests.
 
-Environment-dependent tests skip when webshop/gym are absent; the contextvar
+Environment-dependent tests skip when WebShop/gym are absent; the contextvar
 tool plumbing, task bookkeeping, and instruction parsing are always exercised.
 """
 
@@ -101,7 +101,8 @@ class TestSession:
             session.step("search[shoes]")
 
     def test_reset_requires_webshop(self):
-        pytest.importorskip("webshop")
+        pytest.importorskip("gym")
+        pytest.importorskip("web_agent_site.envs")
         session = WebShopSession("definitely_not_a_real_session")
         with pytest.raises(Exception):
             session.reset()

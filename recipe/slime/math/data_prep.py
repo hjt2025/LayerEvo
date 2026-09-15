@@ -126,6 +126,43 @@ def prepare_eval_data(
     return os.path.abspath(output_path)
 
 
+def prepare_aime_2026_eval_data(
+    output_path: str | None = None,
+) -> str:
+    """Download the official MathArena AIME 2026 evaluation set.
+
+    Saves JSONL records in the format consumed by ``MathTaskBuilder``:
+    ``{"prompt": [{"role": "user", "content": ...}], "label": "..."}``.
+
+    Args:
+        output_path: Where to write the JSONL file.
+            Defaults to ``./data/retool/aime-2026.jsonl``.
+
+    Returns:
+        Absolute path to the written file.
+    """
+    from datasets import load_dataset
+
+    if output_path is None:
+        output_path = os.path.join(_DEFAULT_DATA_DIR, "aime-2026.jsonl")
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+
+    logger.info("Downloading MathArena/aime_2026 …")
+    ds = load_dataset("MathArena/aime_2026", split="train")
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        for item in ds:
+            record = {
+                "prompt": [{"role": "user", "content": item["problem"]}],
+                "label": str(item["answer"]),
+            }
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    logger.info("AIME 2026 eval data: %d samples → %s", len(ds), output_path)
+    return os.path.abspath(output_path)
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -140,10 +177,11 @@ if __name__ == "__main__":
     parser.add_argument("--rl", action="store_true", help="Prepare RL training data (dapo-math-17k)")
     parser.add_argument("--sft", action="store_true", help="Prepare SFT training data (ReTool-SFT)")
     parser.add_argument("--eval", action="store_true", help="Prepare eval data (aime-2024)")
+    parser.add_argument("--aime-2026", action="store_true", help="Prepare AIME 2026 evaluation data")
     parser.add_argument("--output-dir", default=None, help="Output directory override")
     args = parser.parse_args()
 
-    if not any([args.all, args.rl, args.sft, args.eval]):
+    if not any([args.all, args.rl, args.sft, args.eval, args.aime_2026]):
         parser.print_help()
         raise SystemExit(1)
 
@@ -158,3 +196,5 @@ if __name__ == "__main__":
         prepare_rl_data(_path("dapo-math-17k.jsonl"))
     if args.all or args.eval:
         prepare_eval_data(_path("aime-2024.jsonl"))
+    if args.aime_2026:
+        prepare_aime_2026_eval_data(_path("aime-2026.jsonl"))

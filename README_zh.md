@@ -128,7 +128,6 @@ uv venv --python 3.12 .venv
 source .venv/bin/activate
 uv pip install -e .
 # 基准测试扩展（可选）
-uv pip install -e ".[alfworld]"     # ALFWorld 适配器
 uv pip install -e ".[webshop]"      # WebShop 适配器
 # 构建前端（layerevo lab 需要）
 cd frontend && npm install && npm run build && cd ..
@@ -162,14 +161,14 @@ from layerevo.evolution.host import LocalHost
 from layerevo.evolution.ledger import BudgetQuota
 from layerevo.evolution.driver import EvolutionConfig, EvolutionDriver
 from layerevo.evolution.evaluator import make_task_groups
-from benchmarks.alfworld import make_alfworld_runtime, load_alfworld_tasks, AlfWorldEvolutionEvaluator
+from benchmarks.webshop import make_webshop_runtime, load_webshop_tasks, WebShopEvolutionEvaluator
 
-tasks = load_alfworld_tasks(split="valid_unseen", max_tasks=40)
-groups = make_task_groups(tasks, key_fn=lambda t: t.task_type)   # 分层（§4.2）
+tasks = load_webshop_tasks(session_ids=["1_1", "1_2", "2_1"])
+groups = make_task_groups(tasks, key_fn=lambda t: t.session_id)  # 分层（§4.2）
 
 model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
-host = LocalHost(model, make_alfworld_runtime())
-evaluator = AlfWorldEvolutionEvaluator(host)
+host = LocalHost(model, make_webshop_runtime())
+evaluator = WebShopEvolutionEvaluator(host)
 
 driver = EvolutionDriver(
     host=host,
@@ -234,11 +233,10 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 <a id="benchmarks"></a>
 ## 📊 基准测试
 
-主进化基准（论文 §7）：**ALFWorld**（交互式规划）、**WebShop**（属性约束网页任务）、**τ²-bench**（多轮工具对话）；**SWE-bench Verified** 作为资源允许时的编码扩展，其最终评测任务不用于演化。
+主进化基准（论文 §7）：**WebShop**（属性约束网页任务）、**τ²-bench**（多轮工具对话）；**SWE-bench Verified** 作为资源允许时的编码扩展，其最终评测任务不用于演化。
 
 | 适配器 | 基准测试 | 指标 |
 |--------|----------|------|
-| [`benchmarks/alfworld/`](benchmarks/alfworld/) | [ALFWorld](https://arxiv.org/abs/2010.03768) | 成功率、环境步数 |
 | [`benchmarks/webshop/`](benchmarks/webshop/) | [WebShop](https://arxiv.org/abs/2207.01206) | 官方 reward、成功率 |
 | [`benchmarks/tau2/`](benchmarks/tau2/) | [τ²-bench](https://github.com/sierra-research/tau2-bench) | pass@1 |
 | [`benchmarks/gaia/`](benchmarks/gaia/) | [GAIA](https://huggingface.co/gaia-benchmark) | 精确匹配 |
@@ -299,7 +297,7 @@ LayerEvo/
 │   ├── bundles/               # 📦 预组合能力 Bundle
 │   ├── api/                   # 🌐 FastAPI + SSE（供 Lab UI 使用）
 │   └── cli.py                 # ⌨️ CLI 入口（layerevo）
-├── benchmarks/                # 📊 ALFWorld / WebShop / τ² / GAIA / SWE-bench / TB2
+├── benchmarks/                # 📊 WebShop / τ² / GAIA / SWE-bench / TB2
 ├── recipe/                    # 🧪 slime、verl（GRPO 训练）、gaia_evolver
 ├── examples/                  # 📖 编码 / 研究 / 助手 / 自定义处理器
 ├── extensions/                # 🔌 技能扩展（docx、pdf、pptx、xlsx）
@@ -316,14 +314,14 @@ LayerEvo/
 |:----:|------|:----:|
 | **1** | 可组合运行时：处理器流水线、多提供商、SFT/RL 桥接、Lab UI | ![done](https://img.shields.io/badge/-完成-22c55e?style=flat-square) |
 | **2** | 进化引擎：画像、探测、跨层搜索、门控、归档 | ![current](https://img.shields.io/badge/-当前-22c55e?style=flat-square) |
-| **3** | 实验：ALFWorld / WebShop / τ² 主结果与消融（§7） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
+| **3** | 实验：WebShop / τ² 主结果与消融（§7） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
 | **4** | 生态：跨宿主部署、社区 Bundle 注册表 | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
 
 ### 仓库内实现
 
 - [x] **进化引擎** —— `layerevo/evolution/`：预算账本、冷启动画像、VOI 探测、beam/MCTS 规划器、版本归档、晋升门控、宿主协议、L3 训练桥
 - [x] **元智能体提议器** —— 观察轨迹并提出候选补丁（`layerevo/evolver/`）
-- [x] **基准适配器** —— ALFWorld + WebShop（会话固定的配对运行）、τ²-bench、GAIA、Terminal Bench 2.0、SWE-bench
+- [x] **基准适配器** —— WebShop（会话固定的配对运行）、τ²-bench、GAIA、Terminal Bench 2.0、SWE-bench
 - [x] **Slime / VERL GRPO 配方** —— SGLang rollout 适配器 + token 标注 + GRPO 训练（`recipe/`）
 - [x] **[Light-Memory](docs/feats/light-memory.md)** —— 基于文件的记忆，支持时间衰减、每日压缩、git 版本控制
 - [ ] **论文完整实验** —— 主结果表、预算-性能曲线、消融（探测开/关、门控开/关、层先验）

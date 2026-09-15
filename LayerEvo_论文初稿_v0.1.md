@@ -320,11 +320,10 @@ L3 第一版使用 LoRA-SFT 与 GRPO。SFT 数据来自演化池中的已验证�
 
 初始任务模型选用 Qwen3.5-4B [20]。主设置使用相同初始模型的冻结副本生成修改提案，任务模型仅在 L3 中更新；更强提案模型作为独立敏感性实验。推理模式、上下文预算、采样配置、工具解析器与版本对所有方法固定。
 
-主 benchmark 设置为 ALFWorld [21]、WebShop [22] 和 τ²-bench [23]。它们分别覆盖交互规划、网页任务与多轮工具对话。SWE-bench Verified [24] 作为资源允许时的编码扩展，其最终评测任务不用于演化。
+主 benchmark 设置为 WebShop [21] 和 τ²-bench [22]。它们分别覆盖网页任务与多轮工具对话。SWE-bench Verified [23] 作为资源允许时的编码扩展，其最终评测任务不用于演化。
 
 | Benchmark | 场景 | 主指标 | 固定配置 |
 |---|---|---|---|
-| ALFWorld | 文本交互规划与状态管理 | 成功率、环境步数 | commit、任务分割、动作接口待填写 |
 | WebShop | 商品搜索与属性约束 | 官方 reward、成功率 | 数据快照、检索环境待填写 |
 | τ²-bench | 多轮工具对话与状态协调 | pass^1、pass^k | 域、版本、用户模拟器待填写 |
 | SWE-bench Verified 可选 | 软件问题修复 | resolved rate | 模型与容器版本待填写 |
@@ -378,7 +377,7 @@ L3 第一版使用 LoRA-SFT 与 GRPO。SFT 数据来自演化池中的已验证�
 
 **表 1 相同总演化预算下的冻结测试表现。** 每格填写跨独立演化 run 的估计及区间，具体指标单位在最终表注中固定。
 
-| 方法 | ALFWorld 成功率 | WebShop 成功率 | τ² pass^1 |
+| 方法 | WebShop 成功率 | τ² pass^1 |
 |---|---|---|---|
 | Static | — | — | — |
 | Static 加额外推理 | — | — | — |
@@ -523,13 +522,11 @@ LayerEvo 的效果取决于反馈质量。缺少可信结果验证时，更多�
 
 [20] Qwen Team. Qwen3.5-4B Model Card. [官方模型卡](https://huggingface.co/Qwen/Qwen3.5-4B).
 
-[21] ALFWorld: Aligning Text and Embodied Environments for Interactive Learning. 2020. [论文](https://arxiv.org/abs/2010.03768).
+[21] WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents. 2022. [论文](https://arxiv.org/abs/2207.01206).
 
-[22] WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents. 2022. [论文](https://arxiv.org/abs/2207.01206).
+[22] Barres et al. τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment. 2025. [论文](https://arxiv.org/abs/2506.07982).
 
-[23] Barres et al. τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment. 2025. [论文](https://arxiv.org/abs/2506.07982).
-
-[24] SWE-bench. SWE-bench Datasets and SWE-bench Verified. [官方说明](https://www.swebench.com/SWE-bench/guides/datasets/).
+[23] SWE-bench. SWE-bench Datasets and SWE-bench Verified. [官方说明](https://www.swebench.com/SWE-bench/guides/datasets/).
 
 ## 附录 A 复现记录模板
 

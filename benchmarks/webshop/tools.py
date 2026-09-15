@@ -1,6 +1,6 @@
 """WebShop environment tools.
 
-Same contextvar pattern as the ALFWorld adapter: the ``Act`` tool steps the
+The ``Act`` tool steps the
 *active* session, bound per-episode by the evaluator/runner, so one
 serializable RuntimeConfig (and one AgentBundle YAML) drives every episode.
 """

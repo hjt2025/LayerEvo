@@ -1,6 +1,6 @@
 """WebShop evaluators.
 
-Same two layers as the ALFWorld adapter:
+Two evaluator layers are provided:
 
 - :class:`WebShopEvaluator` — maps a finished episode to an
   :class:`EvalResult` using WebShop's official reward (paper §7).

@@ -18,12 +18,15 @@ reward (0–1), success rate**.
 
 ## Installation
 
-Follow the [WebShop repo](https://github.com/princeton-nlp/WebShop):
+Follow the [WebShop repo](https://github.com/princeton-nlp/WebShop). Its
+environment is not distributed as a pip package, so retain the cloned source
+tree on `PYTHONPATH` when running LayerEvo:
 
 ```bash
 git clone https://github.com/princeton-nlp/WebShop
-cd WebShop && pip install -e .
-# plus their search-index / product-data setup steps
+cd WebShop
+./setup.sh -d small  # product data and Lucene search index
+export PYTHONPATH="$(pwd):${PYTHONPATH}"
 ```
 
 ## Action interface

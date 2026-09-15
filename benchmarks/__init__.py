@@ -8,5 +8,5 @@
 #   evoclaw/         — EvoClaw (coding)
 #   locomo/          — LoCoMo (long-context memory)
 #   terminal_bench_2/— Terminal Bench 2 (CLI task execution)
-#   math/            — MATH / AIME (mathematical reasoning)
+#   aime/            — AIME 2026 (mathematical reasoning)
 #   osworld/         — OSWorld (GUI / desktop tasks) — planned

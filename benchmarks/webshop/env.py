@@ -6,8 +6,8 @@ e-commerce site. The agent issues text actions of two forms::
     search[<query>]        run a product search
     click[<button>]        click a button / item / option on the page
 
-The session wraps the ``WebShop-v0`` gym environment from the ``webshop``
-package. The per-episode product session is pinned via ``session_id`` so
+The session wraps the ``WebAgentTextEnv-v0`` gym environment from the
+official ``web_agent_site`` source tree. The per-episode product session is pinned via ``session_id`` so
 paired comparisons between agent versions see the same environment state
 (paper §4.3).
 
@@ -69,16 +69,18 @@ class WebShopSession:
             import gym
         except ImportError as e:
             raise ImportError(
-                "WebShopSession requires gym and the webshop package. "
+                "WebShopSession requires gym and the official WebShop source tree. "
                 "Install: git clone https://github.com/princeton-nlp/WebShop && "
-                "pip install -e WebShop (see their README for the search index)"
+                "add its root to PYTHONPATH (see its README for data and the search index)"
             ) from e
         try:
-            import webshop  # noqa: F401  (registers WebShop-v0)
+            import web_agent_site.envs  # noqa: F401  (registers WebAgentTextEnv-v0)
         except ImportError as e:
-            raise ImportError("WebShopSession requires the webshop package.") from e
+            raise ImportError(
+                "WebShopSession requires the official WebShop source tree on PYTHONPATH."
+            ) from e
 
-        return gym.make("WebShop-v0", observation_mode="text")
+        return gym.make("WebAgentTextEnv-v0", observation_mode="text")
 
     def step(self, action: str) -> tuple[str, float, bool]:
         """Advance one WebShop action.

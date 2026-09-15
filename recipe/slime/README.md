@@ -89,7 +89,8 @@ Sample.prompt ──> MathTaskBuilder.build() ──> RLTask(description, label)
 ### Pipeline
 
 1. **Data preparation**: `python -m recipe.slime.math.data_prep --all`
-   - Downloads dapo-math-17k (RL train), ReTool-SFT (SFT train), aime-2024 (eval) to `data/slime/retool/`
+   - Downloads dapo-math-17k (RL train), ReTool-SFT (SFT train), and AIME 2024 (eval) to `data/slime/retool/`
+   - To install AIME 2026 separately: `python -m recipe.slime.math.data_prep --aime-2026`
 
 2. **SFT training**: `bash recipe/slime/launch/run_math_sft.sh`
    - Fine-tunes Qwen3-4B-Instruct on ReTool-SFT dataset

@@ -128,7 +128,6 @@ uv venv --python 3.12 .venv
 source .venv/bin/activate
 uv pip install -e .
 # Benchmark extras (optional)
-uv pip install -e ".[alfworld]"     # ALFWorld adapter
 uv pip install -e ".[webshop]"      # WebShop adapter
 # Build frontend (required for layerevo lab)
 cd frontend && npm install && npm run build && cd ..
@@ -162,15 +161,14 @@ from layerevo.evolution.host import LocalHost
 from layerevo.evolution.ledger import BudgetQuota
 from layerevo.evolution.driver import EvolutionConfig, EvolutionDriver
 from layerevo.evolution.evaluator import make_task_groups
-from benchmarks.alfworld import make_alfworld_runtime, load_alfworld_tasks, AlfWorldEvolutionEvaluator
-from benchmarks.alfworld.task import make_task_groups_by_type
+from benchmarks.webshop import make_webshop_runtime, load_webshop_tasks, WebShopEvolutionEvaluator
 
-tasks = load_alfworld_tasks(split="valid_unseen", max_tasks=40)
-groups = make_task_groups(tasks, key_fn=lambda t: t.task_type)   # strata (§4.2)
+tasks = load_webshop_tasks(session_ids=["1_1", "1_2", "2_1"])
+groups = make_task_groups(tasks, key_fn=lambda t: t.session_id)  # strata (§4.2)
 
 model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
-host = LocalHost(model, make_alfworld_runtime())
-evaluator = AlfWorldEvolutionEvaluator(host)
+host = LocalHost(model, make_webshop_runtime())
+evaluator = WebShopEvolutionEvaluator(host)
 
 driver = EvolutionDriver(
     host=host,
@@ -236,11 +234,10 @@ Every edge is charged to the **budget ledger**; when the quota is exhausted the 
 <a id="benchmarks"></a>
 ## 📊 Benchmarks
 
-Main evolution benchmarks (paper §7): **ALFWorld** (interactive planning), **WebShop** (attribute-constrained web tasks), **τ²-bench** (multi-turn tool dialogue), with **SWE-bench Verified** as an optional coding extension whose final test tasks never feed back into the search.
+Main evolution benchmarks (paper §7): **WebShop** (attribute-constrained web tasks) and **τ²-bench** (multi-turn tool dialogue), with **SWE-bench Verified** as an optional coding extension whose final test tasks never feed back into the search.
 
 | Adapter | Benchmark | Metrics |
 |---------|-----------|---------|
-| [`benchmarks/alfworld/`](benchmarks/alfworld/) | [ALFWorld](https://arxiv.org/abs/2010.03768) | success rate, env steps |
 | [`benchmarks/webshop/`](benchmarks/webshop/) | [WebShop](https://arxiv.org/abs/2207.01206) | official reward, success rate |
 | [`benchmarks/tau2/`](benchmarks/tau2/) | [τ²-bench](https://github.com/sierra-research/tau2-bench) | pass@1 |
 | [`benchmarks/gaia/`](benchmarks/gaia/) | [GAIA](https://huggingface.co/gaia-benchmark) | exact match |
@@ -301,7 +298,7 @@ LayerEvo/
 │   ├── bundles/               # 📦 Pre-composed capability bundles
 │   ├── api/                   # 🌐 FastAPI + SSE for Lab UI
 │   └── cli.py                 # ⌨️ CLI entry point (layerevo)
-├── benchmarks/                # 📊 ALFWorld / WebShop / τ² / GAIA / SWE-bench / TB2
+├── benchmarks/                # 📊 WebShop / τ² / GAIA / SWE-bench / TB2
 ├── recipe/                    # 🧪 slime, verl (GRPO training), gaia_evolver
 ├── examples/                  # 📖 coding / research / assistant / custom_processor
 ├── extensions/                # 🔌 Skills (docx, pdf, pptx, xlsx)
@@ -318,14 +315,14 @@ LayerEvo/
 |:-----:|-------|:------:|
 | **1** | Composable runtime: processor pipeline, multi-provider, SFT/RL bridge, Lab UI | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) |
 | **2** | Evolution engine: profiling, probing, cross-layer search, gates, archive | ![current](https://img.shields.io/badge/-current-22c55e?style=flat-square) |
-| **3** | Experiments: ALFWorld / WebShop / τ² main results, ablations (§7) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
+| **3** | Experiments: WebShop / τ² main results, ablations (§7) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
 | **4** | Ecosystem: cross-host deployment, community bundle registry | ![planned](https://img.shields.io/badge/-planned-8b5cf6?style=flat-square) |
 
 ### In-Repo Implementations
 
 - [x] **Evolution engine** — `layerevo/evolution/`: budget ledger, cold-start profiling, VOI probing, beam/MCTS planner, version archive, promotion gates, host protocol, L3 training bridge
 - [x] **Meta-agent proposer** — observes trajectories and proposes candidate patches (`layerevo/evolver/`)
-- [x] **Benchmark adapters** — ALFWorld + WebShop (session-pinned paired runs), τ²-bench, GAIA, Terminal Bench 2.0, SWE-bench
+- [x] **Benchmark adapters** — WebShop (session-pinned paired runs), τ²-bench, GAIA, Terminal Bench 2.0, SWE-bench
 - [x] **Slime / VERL GRPO recipes** — SGLang rollout adapter + token annotation + GRPO training (`recipe/`)
 - [x] **[Light-Memory](docs/feats/light-memory.md)** — file-based memory with time-decay, daily compression, git versioning
 - [ ] **Full paper experiments** — main results table, budget-scaling curve, ablations (probe on/off, gate on/off, layer prior)

@@ -33,7 +33,7 @@ class EpisodeTrace:
 
     trace_id: str
     task_id: str
-    task_source: str                    # e.g. "tau2:retail", "alfworld:eval"
+    task_source: str                    # e.g. "tau2:retail", "webshop:eval"
     split: str = SPLIT_EVOLVE           # one of SPLIT_* above
     parent_version: str = ""            # AgentBundle version id (sha256)
     score: float = 0.0                  # benchmark reward in [0, 1]

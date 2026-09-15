@@ -76,6 +76,7 @@ def check_data_files(data_dir: str | None = None) -> bool:
         "dapo-math-17k.jsonl": "RL training data",
         "ReTool-SFT.parquet": "SFT training data",
         "aime-2024.jsonl": "RL eval data",
+        "aime-2026.jsonl": "AIME 2026 eval data",
     }
     ok = True
     for fname, desc in files.items():

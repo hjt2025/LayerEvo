@@ -652,26 +652,25 @@
             traces, and model-runtime co-evolution turns those trajectories into training signal.
           </p>
           <div class="actions">
-            <a class="button primary" href="assets/paper/LayerEvo_Tech_Report.pdf">Read Paper</a>
             <a class="button" href="https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution">GitHub</a>
             <a class="button" href="#results">View Results</a>
           </div>
           <div class="hero-metrics" aria-label="Key results">
             <div class="metric">
-              <strong>5</strong>
+              <strong>4</strong>
               <span>benchmarks across retrieval, planning, web, dialogue, and coding</span>
             </div>
             <div class="metric">
-              <strong>15</strong>
+              <strong>12</strong>
               <span>model-benchmark configurations evaluated with pass@2</span>
             </div>
             <div class="metric">
-              <strong>+14.5%</strong>
+              <strong>+11.9%</strong>
               <span>average absolute gain from runtime evolution</span>
             </div>
             <div class="metric">
-              <strong>+44.0%</strong>
-              <span>largest observed gain on ALFWorld with Qwen3.5-9B</span>
+              <strong>+18.2%</strong>
+              <span>largest observed gain on SWE-bench Verified</span>
             </div>
           </div>
         </div>
@@ -781,11 +780,11 @@
           <div class="section-head">
             <div>
               <p class="section-kicker">Results</p>
-              <h2>AgentRuntime evolution improves 14 of 15 configurations.</h2>
+              <h2>AgentRuntime evolution improves 11 of 12 configurations.</h2>
             </div>
             <p class="lead">
-              Across GAIA, ALFWorld, WebShop, &tau;<sup>3</sup>-Bench, and SWE-bench Verified,
-              LayerEvo reports average gains of +14.5%, with the strongest gains on weaker task
+              Across GAIA, WebShop, &tau;<sup>3</sup>-Bench, and SWE-bench Verified,
+              LayerEvo reports average gains of +11.9%, with the strongest gains on weaker task
               agents where behavioral scaffolding matters most.
             </p>
           </div>
@@ -802,30 +801,6 @@
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td>ALFWorld</td>
-                  <td>Claude Sonnet 4.6</td>
-                  <td>83.6</td>
-                  <td>94.8</td>
-                  <td class="gain">+11.2</td>
-                  <td>7</td>
-                </tr>
-                <tr>
-                  <td>ALFWorld</td>
-                  <td>GPT-5.4</td>
-                  <td>76.9</td>
-                  <td class="peak">97.8</td>
-                  <td class="gain">+20.9</td>
-                  <td>4</td>
-                </tr>
-                <tr>
-                  <td>ALFWorld</td>
-                  <td>Qwen3.5-9B</td>
-                  <td>53.0</td>
-                  <td>97.0</td>
-                  <td class="gain">+44.0</td>
-                  <td>9</td>
-                </tr>
                 <tr>
                   <td>WebShop</td>
                   <td>Claude Sonnet 4.6</td>
@@ -977,10 +952,6 @@
             <figure>
               <img src="assets/paper/case_cf_tau3.png" alt="Catastrophic forgetting case on tau3-Bench" />
               <figcaption>Accumulated same-type edits triggered a Telecom regression.</figcaption>
-            </figure>
-            <figure>
-              <img src="assets/paper/case_ue_alfworld.png" alt="Under-exploration case on ALFWorld" />
-              <figcaption>Decaying ship-prediction accuracy exposed prompt-space exhaustion.</figcaption>
             </figure>
             <figure>
               <img src="assets/paper/AHE_Evo.jpg" alt="AEGIS evolution artifact overview" />

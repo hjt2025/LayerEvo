@@ -33,7 +33,7 @@ system organization (L2), and model parameters (L3).
 
 ### Ongoing
 
-- **Paper experiments (§7)** — main results on ALFWorld / WebShop / τ²-bench,
+- **Paper experiments (§7)** — main results on WebShop / τ²-bench,
   budget-scaling curve, and ablations (probing on/off, gates on/off, layer
   prior, archive branching).
 
@@ -107,7 +107,6 @@ protocol with session-pinned paired evaluation.
 
 | Benchmark | Focus area |
 |-----------|------------|
-| [ALFWorld](https://arxiv.org/abs/2010.03768) | Text-based interactive planning & state management |
 | [WebShop](https://arxiv.org/abs/2207.01206) | Attribute-constrained product search |
 | [TAU2-Bench](https://github.com/sierra-research/tau2-bench) | Tool-augmented user simulation |
 | [GAIA](https://huggingface.co/datasets/gaia-benchmark) | General assistant, tool use, web reasoning |
@@ -152,5 +151,5 @@ layerevo pull deep-research@latest
 
 We welcome benchmark adapters, evolution operators, memory adapters, and
 runtime recipes. See `docs/guide/composable_runtime.md` for the composition
-model and `benchmarks/alfworld/` as a reference evolution-adapter
+model and `benchmarks/webshop/` as a reference evolution-adapter
 implementation.

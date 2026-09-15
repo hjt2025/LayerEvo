@@ -154,4 +154,4 @@ class TestWorkspaceHome:
     def test_no_mode_allows_any_path(self, tmp_path):
         ws = Workspace(agent_id="a", root=tmp_path / "root", mode=None)
         resolved = ws.resolve("/etc/passwd")
-        assert resolved == Path("/etc/passwd")
+        assert resolved == Path("/etc/passwd").resolve()

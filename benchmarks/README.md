@@ -4,15 +4,15 @@ LayerEvo benchmark adapters — each sub-directory is a self-contained adapter f
 
 | Directory | Benchmark | Status |
 |-----------|-----------|--------|
-| `alfworld/` | [ALFWorld](https://arxiv.org/abs/2010.03768) | [Available](alfworld/README.md) |
 | `webshop/` | [WebShop](https://arxiv.org/abs/2207.01206) | [Available](webshop/README.md) |
 | `tau2/` | [TAU2-Bench](https://github.com/sierra-research/tau2-bench) | [Available](tau2/README.md) |
 | `terminal_bench_2/` | [Terminal Bench 2.0](https://github.com/harbor-framework/terminal-bench-2) | [Available](terminal_bench_2/README.md) |
 | `gaia/` | [GAIA](https://huggingface.co/gaia-benchmark) | [Available](gaia/README.md) |
+| `aime/` | [AIME 2026](https://huggingface.co/datasets/MathArena/aime_2026) | [Available](aime/README.md) |
 | `swebench/` | [SWE-bench](https://github.com/SWE-bench/SWE-bench) | [Available](swebench/README.md) |
 | `locomo/` | [LoCoMo](https://github.com/snap-research/locomo) | Ongoing |
 
-ALFWorld, WebShop, and τ²-bench are the paper's main evolution benchmarks
+WebShop and τ²-bench are the paper's main evolution benchmarks
 (§7); GAIA / Terminal Bench 2.0 / SWE-bench are capability extensions. Each
 adapter exposes both a standalone runner path and an evolution
 `TaskEvaluator` for the §4 self-evolution loop.
@@ -28,6 +28,10 @@ adapter exposes both a standalone runner path and an evolution
 ### [GAIA](gaia/README.md)
 
 [GAIA](https://huggingface.co/gaia-benchmark) tests general agent capability across reasoning, tool use, and web information retrieval. Tasks range from simple factual lookups to multi-step questions requiring file parsing, web search, and cross-source synthesis. Use it to evaluate how well a runtime handles open-ended, real-world assistant tasks.
+
+### [AIME 2026](aime/README.md)
+
+[AIME 2026](https://huggingface.co/datasets/MathArena/aime_2026) evaluates mathematical reasoning on 30 competition problems with exact integer answers. The adapter loads the locally pinned dataset and scores the final answer by exact match.
 
 ### [SWE-bench](swebench/README.md)
 

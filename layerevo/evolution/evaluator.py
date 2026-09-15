@@ -4,7 +4,7 @@
 
 A TaskEvaluator runs a bundle (or the live runtime it materializes into)
 against a batch of benchmark tasks and returns EpisodeTraces with scores
-and itemized costs.  Benchmark adapters (τ², ALFWorld, WebShop, GAIA, …)
+and itemized costs.  Benchmark adapters (τ², WebShop, GAIA, …)
 implement this protocol; the profiler, prober, and driver never talk to a
 benchmark directly.
 """
