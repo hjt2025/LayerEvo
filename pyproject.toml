@@ -64,13 +64,18 @@ dependencies = [
 layerevo = "layerevo.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/layerevo/layerevo"
-Repository = "https://github.com/layerevo/layerevo"
-Issues = "https://github.com/layerevo/layerevo/issues"
-Changelog = "https://github.com/layerevo/layerevo/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution"
+Repository = "https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution"
+Issues = "https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution/issues"
+Changelog = "https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "anyio>=4.0", "cachetools>=5.3"]
+alfworld = ["alfworld>=0.3.5"]
+# The webshop package itself is not on PyPI — install it from source:
+#   git clone https://github.com/princeton-nlp/WebShop && pip install -e WebShop
+# This extra pulls its runtime dependencies only.
+webshop = ["gym>=0.21", "beautifulsoup4>=4.11", "rank-bm25>=0.2.2"]
 
 [tool.setuptools.packages.find]
 where = ["."]
