@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 """Meta-runtime — one meta-agent, one task: evolve a RuntimeConfig.
 

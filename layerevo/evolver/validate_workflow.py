@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 """Post-flight validation + self-check CLIs for evolve rounds.
 

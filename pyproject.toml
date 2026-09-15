@@ -64,10 +64,10 @@ dependencies = [
 layerevo = "layerevo.cli:main"
 
 [project.urls]
-Homepage = "https://raw.githack.com/Darwin-Agent/LayerEvo/gh-pages/index.html"
-Repository = "https://github.com/Darwin-Agent/LayerEvo"
-Issues = "https://github.com/Darwin-Agent/LayerEvo/issues"
-Changelog = "https://github.com/Darwin-Agent/LayerEvo/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/layerevo/layerevo"
+Repository = "https://github.com/layerevo/layerevo"
+Issues = "https://github.com/layerevo/layerevo/issues"
+Changelog = "https://github.com/layerevo/layerevo/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "anyio>=4.0", "cachetools>=5.3"]

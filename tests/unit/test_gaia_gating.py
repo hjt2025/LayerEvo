@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 """Unit tests for the best-so-far gating kernel in recipe/gaia_evolver/run.py.
 

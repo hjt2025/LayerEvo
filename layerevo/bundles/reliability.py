@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 from ..core.builder import RuntimeBuilder
 from ..processors.control.loop_detection import LoopDetectionProcessor

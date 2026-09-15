@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 from .contract_autocheck import ContractAutoCheckProcessor
 from .step_deadline_reminder import StepDeadlineReminderProcessor

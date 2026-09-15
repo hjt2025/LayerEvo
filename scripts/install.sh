@@ -14,7 +14,7 @@ set -euo pipefail
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-REPO_URL="${LAYEREVO_REPO_URL:-https://github.com/Darwin-Agent/LayerEvo.git}"
+REPO_URL="${LAYEREVO_REPO_URL:-https://github.com/layerevo/layerevo.git}"
 INSTALL_DIR="${LAYEREVO_INSTALL_DIR:-$HOME/.local/share/layerevo}"
 BIN_DIR="$HOME/.local/bin"
 PYTHON_VERSION="3.12"

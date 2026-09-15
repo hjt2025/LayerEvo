@@ -20,11 +20,11 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11+-3b82f6?style=flat&logo=python&logoColor=white"/>
   <img alt="Version" src="https://img.shields.io/badge/version-0.1.0-a855f7?style=flat"/>
   <img alt="Status" src="https://img.shields.io/badge/Status-Beta-f59e0b?style=flat"/>
-  <a href="https://raw.githack.com/Darwin-Agent/LayerEvo/gh-pages/index.html"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-LayerEvo-ed722e?style=flat"/></a>
+  <a href="https://github.com/layerevo/layerevo"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-LayerEvo-ed722e?style=flat"/></a>
 </p>
 
 <p align="center">
-  <a href="https://raw.githack.com/Darwin-Agent/LayerEvo/gh-pages/index.html">Homepage</a> •
+  <a href="https://github.com/layerevo/layerevo">Homepage</a> •
   <a href="#overview">Overview</a> •
   <a href="#architecture">Architecture</a> •
   <a href="#quick-start">Quick Start</a> •
@@ -87,13 +87,13 @@ The **X** in AgentRuntime**X** stands for e**X**tensible Behavior Composition �
 **One-click install** (interactive — asks before installing uv, Node.js, and optional IM Gateway):
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/Darwin-Agent/LayerEvo/main/scripts/install.sh | bash
+curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash
 ```
 
 **Non-interactive — install everything without prompts:**
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/Darwin-Agent/LayerEvo/main/scripts/install.sh | bash -s -- --all
+curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash -s -- --all
 ```
 
 Both commands install uv, Python 3.12, layerevo, and (with Node.js available) the LayerEvo Lab frontend.
@@ -287,7 +287,7 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
   title   = {LayerEvo: A Composable, Self-Evolving Agent AgentRuntime Foundry},
   author  = {Darwin Agent Team},
   year    = {2026},
-  url     = {https://github.com/Darwin-Agent/LayerEvo},
+  url     = {https://github.com/layerevo/layerevo},
   license = {MIT},
 }
 ```

@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 """Recovery tests — dual-track rebuild invariants (spec §C, 4 cases)."""
 

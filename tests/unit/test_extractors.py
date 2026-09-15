@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 from layerevo.core.events import Message
 from layerevo.processors.memory.strategies.extractors import (

@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 import pytest
 from layerevo.core.events import Message, rough_token_count, estimate_block_tokens

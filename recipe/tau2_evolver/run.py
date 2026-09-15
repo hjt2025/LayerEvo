@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 """tau2-bench Evolver: multi-round meta-runtime optimization for tau2 domains.
 

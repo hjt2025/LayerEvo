@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 """Tests for v2 trajectory frontmatter in recipe/gaia_evolver/run.py."""
 

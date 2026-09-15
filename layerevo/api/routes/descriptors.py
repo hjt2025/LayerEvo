@@ -1,4 +1,4 @@
-# Copyright 2026 Darwin-Agent
+# Copyright 2026 LayerEvo Contributors
 # SPDX-License-Identifier: MIT
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response

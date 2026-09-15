@@ -23,14 +23,14 @@ The gateway runs a FastAPI server that receives messages from IM platforms, rout
 **Recommended — use the LayerEvo one-click installer** (installs layerevo + gateway + console in one go):
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/Darwin-Agent/LayerEvo/main/scripts/install.sh | bash
+curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash
 ```
 
 The installer will ask whether to install the IM Gateway and which channel extras you need.
 For a fully non-interactive install:
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/Darwin-Agent/LayerEvo/main/scripts/install.sh | bash -s -- --all
+curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash -s -- --all
 ```
 
 <details>
