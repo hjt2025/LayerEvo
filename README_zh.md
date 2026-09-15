@@ -7,12 +7,12 @@
   <img alt="LayerEvo" src="docs/assets/layerevo_wordmark.png" height="48"/>
 </picture>
 <br/>
-<b>组合。&nbsp; 适配。&nbsp; 进化。</b>
+<b>画像。&nbsp; 探测。&nbsp; 搜索。&nbsp; 晋升。</b>
 </td></tr></table>
 
 <p align="center">
-  <strong>组合 AgentRuntime，定义 Agent。<br/>
-  从零代码到完全自定义 —— 一个核心，X 个入口。</strong>
+  <strong>LayerEvo：层级式智能体自进化框架。<br/>
+  在显式预算下，逐层进化你的 Agent。</strong>
 </p>
 
 <p align="center">
@@ -20,16 +20,16 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11+-3b82f6?style=flat&logo=python&logoColor=white"/>
   <img alt="Version" src="https://img.shields.io/badge/version-0.1.0-a855f7?style=flat"/>
   <img alt="Status" src="https://img.shields.io/badge/Status-Beta-f59e0b?style=flat"/>
-  <a href="https://github.com/layerevo/layerevo"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-LayerEvo-ed722e?style=flat"/></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/layerevo/layerevo">项目主页</a> •
   <a href="#overview">概述</a> •
+  <a href="#three-layers">三层空间</a> •
   <a href="#architecture">架构</a> •
   <a href="#quick-start">快速开始</a> •
+  <a href="#evolution-loop">进化循环</a> •
   <a href="#benchmarks">基准测试</a> •
-  <a href="#roadmap">路线图</a>
+  <a href="README.md">English</a>
 </p>
 
 ---
@@ -37,29 +37,28 @@
 <a id="overview"></a>
 ## 🔭 概述
 
+> **智能体自进化的核心问题不是"改什么"，而是"下一个单位的算力应该花在哪一层"。**
 
-> **决定 Agent 性能的是 AgentRuntime，而不仅仅是模型。** 相同的基础模型，因上下文管理方式、工具编排方式、错误恢复方式以及评估信号反馈方式的不同，会产生截然不同的结果。
+LayerEvo 用一个显式的、带预算约束的三层搜索来回答这个问题。它包含：
 
-LayerEvo 是一个 **AgentRuntime 铸造厂**：从可复用的处理器和 Bundle 中锻造任意数量的 Agent AgentRuntime，为每个 AgentRuntime 配对任意模型，并通过训练不断进化 —— 全程无需重写 Agent。
+- **可组合的智能体运行时** —— 所有版本共同运行的执行基底（`AgentRuntime.run(task)` → 轨迹 + 奖励）；
+- **自进化引擎** —— 冷启动画像、基于信息价值（VOI）的主动探测、跨层路径搜索（beam / MCTS）、带分支的版本归档、晋升门控；
+- **宿主协议** —— 最小适配面（`capabilities / snapshot / run / apply_to_snapshot / activate / restore`），外部 Agent 技术栈即插即用。
 
-大多数框架解决了模型切换的问题，而**行为切换**的成本依然高昂 —— 从编码 Agent 切换到研究 Agent、添加记忆或安全护栏，都意味着重写 Agent。
+每一步都计入**预算账本**（GPU 秒数、token、工具调用、环境步数、美元）；版本间的比较全部使用**相同环境状态的配对运行**，确保改进可归因、噪声受控。
 
-LayerEvo 通过一个清晰的分离解决了这个问题：
+---
 
-```python
-agent = model.agentic(runtime)
-```
+<a id="three-layers"></a>
+## 🧬 三层空间
 
-- `ModelConfig` —— 提供商路由、降级回退、按角色分配模型
-- `RuntimeConfig` —— 完整的行为流水线（工具、记忆、处理器、追踪、沙箱）
+| 层级 | 改什么 | 示例 |
+|:----:|--------|------|
+| **L1 · 局部组件** | 提示词、工具描述、技能、记忆条目 | 系统提示重写、工具 schema 澄清、新增技能文档 |
+| **L2 · 系统组织** | 处理器流水线、记忆策略、角色结构 | 加入环检测、切换记忆策略、调整上下文组装顺序 |
+| **L3 · 模型参数** | LoRA-SFT / GRPO 训练的权重 | 成功轨迹 SFT、环境奖励 RL |
 
-AgentRuntime**X** 中的 **X** 代表可e**X**tensible（可扩展）行为组合 —— 无需重写 Agent 即可组合、适配和进化 AgentRuntime：
-
-🧩 **组合** —— 9 维行为流水线；任何行为 = 处理器，用 `|` 运算符自由组合。
-
-⚙️ **适配** —— AgentRuntime 观察性能并自动搜索最优的 AgentRuntime 配置。
-
-🚀 **进化** —— 每次运行都产生带奖励标注的轨迹，用于 SFT / RL 训练。
+低层尝试成本低、见效快；高层潜在收益大，但消耗真实 GPU 时间。搜索规划器在两者间权衡 —— 低层优先，证据充分才启动参数训练。
 
 ---
 
@@ -70,12 +69,34 @@ AgentRuntime**X** 中的 **X** 代表可e**X**tensible（可扩展）行为组�
   <img src="docs/assets/layerevo_architecture.png" alt="LayerEvo Architecture" width="800"/>
 </p>
 
-→ 完整的 9 维行为流水线、处理器钩子点及组合 API，详见 **[docs/architecture.md](docs/architecture.md)**。
+运行时将配置拆分为两个独立对象 —— 进化引擎所编辑的接缝：
+
+```python
+agent = model.agentic(runtime)   # ModelConfig × RuntimeConfig
+```
+
+- `ModelConfig` —— 提供商路由、降级回退、按角色分配模型（**L3 领地**）
+- `RuntimeConfig` —— 完整行为流水线：工具、记忆、处理器、追踪、沙箱（**L1/L2 领地**）
+
+在运行时之上，`layerevo.evolution` 实现论文的核心机制：
+
+| 模块 | 论文 | 职责 |
+|------|:----:|------|
+| `ledger.py` | §7.5 | 预算配额 + 逐项计费 |
+| `profile.py` | §4.2 | 冷启动分层画像（稳定失败 vs. 噪声） |
+| `probe.py` | §4.3–4.4 | 主动探测、VOI 排序、配对 LIGHT/REDUCED_TRAIN 运行 |
+| `planner.py` | §4.5 | 预算感知的跨层路径搜索（beam + MCTS/UCT） |
+| `bundle.py` | §4.6 | 内容寻址的带分支版本归档 |
+| `gates.py` | §4.6 | 晋升门控：契约 + 非劣性 + α 消耗序贯检验 |
+| `host.py` | §6.1 | 宿主协议 + `LocalHost` 实现 |
+| `training.py` | §6.3 | L3 桥接：SFT 轨迹筛选 + GRPO 后端 |
+| `driver.py` | §4.7 | `EvolutionDriver` —— 端到端 Algorithm 1 |
+
+→ 运行时完整流水线见 **[docs/architecture.md](docs/architecture.md)**，评测器适配器见 **[benchmarks/README.md](benchmarks/README.md)**。
 
 ---
 
 <a id="quick-start"></a>
-
 ## 🚀 快速开始
 
 <details>
@@ -86,13 +107,13 @@ AgentRuntime**X** 中的 **X** 代表可e**X**tensible（可扩展）行为组�
 **一键安装**（交互式 —— 安装前会询问是否安装 uv、Node.js 及可选的 IM Gateway）：
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash
+curl -sSf https://raw.githubusercontent.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution/main/scripts/install.sh | bash
 ```
 
 **非交互式 —— 无需确认，安装全部组件：**
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash -s -- --all
+curl -sSf https://raw.githubusercontent.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution/main/scripts/install.sh | bash -s -- --all
 ```
 
 两种方式均会安装 uv、Python 3.12、layerevo，以及（在 Node.js 可用时）LayerEvo Lab 前端。
@@ -106,11 +127,62 @@ uv python install 3.12
 uv venv --python 3.12 .venv
 source .venv/bin/activate
 uv pip install -e .
+# 基准测试扩展（可选）
+uv pip install -e ".[alfworld]"     # ALFWorld 适配器
+uv pip install -e ".[webshop]"      # WebShop 适配器
 # 构建前端（layerevo lab 需要）
 cd frontend && npm install && npm run build && cd ..
 ```
 
 </details>
+
+### 运行 Agent（执行基底）
+
+```python
+import asyncio
+from layerevo import BaseTask, RuntimeConfig
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.anthropic_provider import AnthropicProvider
+
+async def main():
+    model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
+    runtime = model.agentic(RuntimeConfig())
+    result = await runtime.run(BaseTask(description="What is 2 + 2?"))
+    print(result.final_output)
+
+asyncio.run(main())
+```
+
+### 进化 Agent（进化引擎）
+
+```python
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.anthropic_provider import AnthropicProvider
+from layerevo.evolution.host import LocalHost
+from layerevo.evolution.ledger import BudgetQuota
+from layerevo.evolution.driver import EvolutionConfig, EvolutionDriver
+from layerevo.evolution.evaluator import make_task_groups
+from benchmarks.alfworld import make_alfworld_runtime, load_alfworld_tasks, AlfWorldEvolutionEvaluator
+
+tasks = load_alfworld_tasks(split="valid_unseen", max_tasks=40)
+groups = make_task_groups(tasks, key_fn=lambda t: t.task_type)   # 分层（§4.2）
+
+model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
+host = LocalHost(model, make_alfworld_runtime())
+evaluator = AlfWorldEvolutionEvaluator(host)
+
+driver = EvolutionDriver(
+    host=host,
+    evaluator=evaluator,
+    groups=groups,
+    select_tasks=tasks[:8],          # 探测池
+    gate_tasks=tasks[8:16],          # 晋升门控池
+    quota=BudgetQuota(total_usd=50.0, max_actions=60),
+    config=EvolutionConfig(max_rounds=6, planner="beam"),
+)
+report = await driver.evolve(cold_start=True)
+print(report.returned_version, report.exit_reason, report.total_cost.usd)
+```
 
 ### CLI
 
@@ -135,64 +207,66 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 → 设置、频道配置及架构说明，详见 **[gateway/README.md](gateway/README.md)**。
 
-### Python SDK
+</details>
 
-<details>
-<summary>最小可运行示例</summary>
+---
 
-```python
-import asyncio
-from layerevo import BaseTask, RuntimeConfig
-from layerevo.core.model_config import ModelConfig
-from layerevo.providers.anthropic_provider import AnthropicProvider
+<a id="evolution-loop"></a>
+## 🧭 进化循环（Algorithm 1）
 
-async def main():
-    model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
-    runtime = model.agentic(RuntimeConfig())
-    result = await runtime.run(BaseTask(description="What is 2 + 2?"))
-    print(result.final_output)
-
-asyncio.run(main())
+```
+冷启动画像  ──►  主动探测  ──►  跨层路径搜索
+（§4.2 分层、      （§4.3 VOI、    （§4.5 beam / MCTS、
+ 稳定 vs. 噪声）     配对运行）       低层优先）
+                                        │
+晋升门控  ◄──  版本归档  ◄──────────────┘
+（§4.6 契约、    （§4.6 分支、
+ 非劣性、α 消耗）  保留分支）
+      │
+      ▼
+  L3 训练桥（§6.3）──► SFT / GRPO ──► 新的候选版本
 ```
 
-</details>
-
-</details>
+每条边都计入**预算账本**；配额耗尽时循环干净地停止，归档保留最优可部署谱系。
 
 ---
 
 <a id="benchmarks"></a>
 ## 📊 基准测试
 
-LayerEvo 提供两个进化循环，可在任意基准测试上系统性地提升 Agent 性能：
+主进化基准（论文 §7）：**ALFWorld**（交互式规划）、**WebShop**（属性约束网页任务）、**τ²-bench**（多轮工具对话）；**SWE-bench Verified** 作为资源允许时的编码扩展，其最终评测任务不用于演化。
 
-- **AgentRuntime 进化** —— 元 AgentRuntime 分析轨迹，自动搜索更优的处理器组合、提示策略和工具配置，*无需更换模型*。
-- **模型进化** —— AgentRuntime 运行产生的带奖励标注轨迹通过 [VERL](https://github.com/volcengine/verl) 驱动 RL 微调，持续改进模型本身。
+| 适配器 | 基准测试 | 指标 |
+|--------|----------|------|
+| [`benchmarks/alfworld/`](benchmarks/alfworld/) | [ALFWorld](https://arxiv.org/abs/2010.03768) | 成功率、环境步数 |
+| [`benchmarks/webshop/`](benchmarks/webshop/) | [WebShop](https://arxiv.org/abs/2207.01206) | 官方 reward、成功率 |
+| [`benchmarks/tau2/`](benchmarks/tau2/) | [τ²-bench](https://github.com/sierra-research/tau2-bench) | pass@1 |
+| [`benchmarks/gaia/`](benchmarks/gaia/) | [GAIA](https://huggingface.co/gaia-benchmark) | 精确匹配 |
+| [`benchmarks/swebench/`](benchmarks/swebench/) | [SWE-bench](https://github.com/SWE-bench/SWE-bench) | 解决率 |
+| [`benchmarks/terminal_bench_2/`](benchmarks/terminal_bench_2/) | [Terminal Bench 2.0](https://github.com/harbor-framework/terminal-bench-2) | 通过率 |
 
-两个循环可组合使用：先进化 AgentRuntime，再在此基础上进化模型。以下是在 [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) 基准测试上的结果。更多基准测试及适配器详情，见 [`benchmarks/README.md`](benchmarks/README.md)。
+每个适配器同时提供独立运行入口和进化 `TaskEvaluator`（固定环境状态以保证配对比较）。
 
-### AgentRuntime 进化（Qwen 3.5 9B）
+### L1/L2 循环的验证证据（运行时进化）
 
-从默认 AgentRuntime（R0，33%）出发，元 AgentRuntime 逐轮发现更优配置 —— R3 达到 **47%**，**零模型改动下提升 +14pp**。→ 复现：[`recipe/gaia_evolver/`](recipe/gaia_evolver/)
+在完整层级搜索集成之前，循环中的运行时进化部分已在 [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) 上验证：
+
+- **Qwen 3.5 9B** —— 从默认运行时（R0，33%）出发，元智能体逐轮发现更优配置，R3 达到 **47%**（**+14pp**，零模型改动）。→ [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
 
 <p align="center">
-  <img src="docs/assets/Runtime_Evolution_Config.png" alt="AgentRuntime Evolution Config — Round 0 to Round 3" width="800"/>
+  <img src="docs/assets/Runtime_Evolution_Config.png" alt="运行时进化 —— 第 0 轮到第 3 轮" width="800"/>
 </p>
 
-### AgentRuntime 进化（GPT-5）
-
-同样的方法可扩展至前沿模型。经进化后，GAIA 整体准确率从 62% 提升至 **84%**，五个领域全面提升。→ 复现：[`recipe/gaia_evolver/`](recipe/gaia_evolver/)
+- **GPT-5** —— 经进化后，GAIA 整体准确率从 62% 提升至 **84%**，五个领域全面提升。→ [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
 
 <p align="center">
-  <img src="docs/assets/Runtime_Evolution.png" alt="AgentRuntime Evolution — Per-Domain Accuracy" width="700"/>
+  <img src="docs/assets/Runtime_Evolution.png" alt="运行时进化 —— 分领域准确率" width="700"/>
 </p>
 
-### 模型-AgentRuntime 协同进化（Qwen 3.5 9B）
-
-两个循环协同运行时，收益叠加：AgentRuntime 进化将基线从 33.97% 提升至 41.67%；模型进化进一步推至 **55.77%** —— **相对提升 +64%**，全程基于 9B 模型。→ 复现：[`recipe/verl_layerevo/`](recipe/verl_layerevo/)
+- **模型-运行时协同进化（Qwen 3.5 9B）** —— 运行时进化将基线从 33.97% 提升至 41.67%；L3 模型进化进一步推至 **55.77%**（相对提升 +64%）。→ [`recipe/verl_layerevo/`](recipe/verl_layerevo/)
 
 <p align="center">
-  <img src="docs/assets/LayerEvo_Model_Co_evolution.png" alt="Model-AgentRuntime Co-Evolution" width="700"/>
+  <img src="docs/assets/LayerEvo_Model_Co_evolution.png" alt="模型-运行时协同进化" width="700"/>
 </p>
 
 ---
@@ -204,18 +278,20 @@ LayerEvo 提供两个进化循环，可在任意基准测试上系统性地提�
 LayerEvo/
 ├── layerevo/                  # 🧠 核心框架
 │   ├── core/                  #    AgentRuntime、Builder、RunLoop、State、Events、Trajectory
+│   ├── evolution/             # 🧬 自进化引擎（Algorithm 1）
+│   │   ├── ledger.py          #    预算配额 + 逐项计费
+│   │   ├── profile.py         #    冷启动分层画像
+│   │   ├── probe.py           #    主动探测（VOI、配对运行）
+│   │   ├── planner.py         #    跨层搜索（beam / MCTS）
+│   │   ├── bundle.py          #    带分支版本归档
+│   │   ├── gates.py           #    晋升门控
+│   │   ├── host.py            #    宿主协议 + LocalHost
+│   │   ├── training.py        #    L3 桥接（SFT / GRPO）
+│   │   └── driver.py          #    EvolutionDriver
+│   ├── evolver/               # 🔍 元智能体：轨迹分析 → 候选补丁
 │   ├── processors/            #    7 大类 × 多个处理器
-│   │   ├── context/           #    📝 系统提示、历史、用户包装
-│   │   ├── control/           #    🛡️ 13 个安全与可靠性处理器
-│   │   ├── evaluation/        #    📊 LLM 裁判、PRM、自验证
-│   │   ├── memory/            #    🧠 提取、检索、5 种策略
-│   │   ├── multi_model/       #    🔗 模型路由
-│   │   ├── observability/     #    🔭 OTel、检查点、指标
-│   │   └── tools/             #    🔧 技能加载器、schema 适配器、过滤器
 │   ├── providers/             # 🔌 6 个模型后端 + agentic mixin
-│   ├── plugins/               # 🧩 插件基类、发现机制、内置插件、维度
-│   │   └── dimensions/
-│   │       └── light_memory/  # 🧠 Light-Memory（自研）
+│   ├── plugins/               # 🧩 插件基类、发现机制、内置插件
 │   ├── tools/                 # ⚒️ 工具注册表、内置工具
 │   ├── sandbox/               # 📦 本地、Docker、E2B
 │   ├── tracing/               # 📡 日志、OTel、空追踪器
@@ -223,8 +299,8 @@ LayerEvo/
 │   ├── bundles/               # 📦 预组合能力 Bundle
 │   ├── api/                   # 🌐 FastAPI + SSE（供 Lab UI 使用）
 │   └── cli.py                 # ⌨️ CLI 入口（layerevo）
-├── benchmarks/                # 📊 4 个已集成 + 3 个进行中的基准测试
-├── recipe/                    # 🧪 slime（RL 训练配方）
+├── benchmarks/                # 📊 ALFWorld / WebShop / τ² / GAIA / SWE-bench / TB2
+├── recipe/                    # 🧪 slime、verl（GRPO 训练）、gaia_evolver
 ├── examples/                  # 📖 编码 / 研究 / 助手 / 自定义处理器
 ├── extensions/                # 🔌 技能扩展（docx、pdf、pptx、xlsx）
 ├── frontend/                  # 🖥️ Lab UI（React + TypeScript + Tailwind）
@@ -236,34 +312,22 @@ LayerEvo/
 <a id="roadmap"></a>
 ## 🗺️ 路线图
 
-> 规划项目的详细设计说明和动机，见 [ROADMAP](docs/ROADMAP.md)。
-
 | 阶段 | 重点 | 状态 |
 |:----:|------|:----:|
-| **1** | 核心：9 维行为流水线、13 个处理器、多提供商支持、SFT/RL 桥接、4 个基准测试、Lab UI | ![current](https://img.shields.io/badge/-当前-22c55e?style=flat-square) |
-| **2** | 元优化：贝叶斯优化、元 AgentRuntime、自动配置搜索 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
-| **3** | 自进化：闭环训练、LayerEvoHub 社区市场 | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
-| **4** | 记忆：多模态后端、第三方集成（VERL、SuperMemory、OpenVKing） | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
+| **1** | 可组合运行时：处理器流水线、多提供商、SFT/RL 桥接、Lab UI | ![done](https://img.shields.io/badge/-完成-22c55e?style=flat-square) |
+| **2** | 进化引擎：画像、探测、跨层搜索、门控、归档 | ![current](https://img.shields.io/badge/-当前-22c55e?style=flat-square) |
+| **3** | 实验：ALFWorld / WebShop / τ² 主结果与消融（§7） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
+| **4** | 生态：跨宿主部署、社区 Bundle 注册表 | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
 
 ### 仓库内实现
 
-- [x] **[Light-Memory](docs/feats/light-memory.md)** —— 基于文件的记忆，支持时间衰减、每日压缩、git 版本控制（`layerevo/plugins/dimensions/light_memory/`）
-- [x] **Slime RL 配方** —— SGLang rollout 适配器 + token 标注 + GRPO 训练流水线（`recipe/slime/`）
-- [x] **MetaRuntime** —— Agent 观察自身轨迹并提出 AgentRuntime 配置变更；观察者 AgentRuntime + 元 Agent + 沙箱提升循环
-- [ ] **LoCoMo 基准测试** —— 长上下文记忆评估：会话召回、跨轮一致性、压缩保真度
-- [ ] **贝叶斯优化** —— 在约 10^6 配置的 AgentRuntime 空间上进行代理模型搜索
-- [ ] **LayerEvoHub** —— 社区平台，用于发布、版本管理和拉取 `RuntimeConfig` Bundle（`layerevo pull coding-agent@v1.2`；Lab UI 面板；私有注册表）
-- [ ] **多模态记忆** —— 通过插件系统实现基于 CLIP 的图像/视频记忆后端
-- [ ] **AgentRuntime 记忆进化** —— 闭环：轨迹 → RL 微调 → 更优模型 → 更优 AgentRuntime；种群级变异 + 数据飞轮
-
-### 第三方集成 *（可选接入，位于 `recipe/`）*
-
-- [x] **[VERL](https://github.com/volcengine/verl)** —— 将 LayerEvo rollout 接入分布式 PPO / GRPO 训练循环
-- [ ] **[MemPalace](https://github.com/mem-palace/mem-palace)** —— 结构化情节记忆后端
-- [ ] **[SuperMemory](https://supermemory.ai)** —— 通过插件系统实现云端语义记忆
-- [ ] **[OpenVKing](https://github.com/openvking)** —— 面向实体丰富领域的向量知识图谱记忆
-- [ ] **记忆质量指标** —— 通过 RunJournal 暴露检索精度/召回率
-- [ ] **数据合成流水线** —— 带多样性约束的受控 SFT / 偏好数据集生成
+- [x] **进化引擎** —— `layerevo/evolution/`：预算账本、冷启动画像、VOI 探测、beam/MCTS 规划器、版本归档、晋升门控、宿主协议、L3 训练桥
+- [x] **元智能体提议器** —— 观察轨迹并提出候选补丁（`layerevo/evolver/`）
+- [x] **基准适配器** —— ALFWorld + WebShop（会话固定的配对运行）、τ²-bench、GAIA、Terminal Bench 2.0、SWE-bench
+- [x] **Slime / VERL GRPO 配方** —— SGLang rollout 适配器 + token 标注 + GRPO 训练（`recipe/`）
+- [x] **[Light-Memory](docs/feats/light-memory.md)** —— 基于文件的记忆，支持时间衰减、每日压缩、git 版本控制
+- [ ] **论文完整实验** —— 主结果表、预算-性能曲线、消融（探测开/关、门控开/关、层先验）
+- [ ] **跨宿主部署** —— 宿主协议以独立控制服务形式运行（超越 `LocalHost`）
 
 ---
 
@@ -271,9 +335,9 @@ LayerEvo/
 
 LayerEvo 基于 MIT 许可证**完全开源**。欢迎贡献以下内容：
 
+- 🧬 **新算子** —— 面向搜索规划器的 L1/L2/L3 算子族
+- 📊 **新基准适配器** —— 实现 `TaskEvaluator` 协议（参照 `benchmarks/` 目录模式）
 - 🧩 **新处理器** —— 探索未覆盖维度的行为模块
-- 🧠 **新记忆后端** —— 通过插件系统接入
-- 📊 **新基准测试适配器** —— 参照 `benchmarks/` 目录模式
 - 🧪 **RL 训练配方** —— 放置于 `recipe/`
 - 🖥️ **Lab UI 改进**
 
@@ -283,10 +347,10 @@ LayerEvo 基于 MIT 许可证**完全开源**。欢迎贡献以下内容：
 
 ```bibtex
 @software{layerevo2026,
-  title   = {LayerEvo: A Composable, Self-Evolving Agent AgentRuntime Foundry},
-  author  = {Darwin Agent Team},
+  title   = {LayerEvo: A Plug-and-Play Framework for Hierarchical Agent Self-Evolution},
+  author  = {LayerEvo Contributors},
   year    = {2026},
-  url     = {https://github.com/layerevo/layerevo},
+  url     = {https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution},
   license = {MIT},
 }
 ```
@@ -294,7 +358,7 @@ LayerEvo 基于 MIT 许可证**完全开源**。欢迎贡献以下内容：
 ---
 
 <div align="center">
-  <strong>RUNTIME</strong><strong>X</strong> — <em>组合。适配。进化。</em>
+  <strong>LayerEvo</strong> —— <em>画像。探测。搜索。晋升。</em>
   <br/>
-  <sub>由 <strong>Darwin Agent 团队</strong> 精心打造</sub>
+  <sub>由 <strong>LayerEvo Contributors</strong> 维护</sub>
 </div>

@@ -7,12 +7,12 @@
   <img alt="LayerEvo" src="docs/assets/layerevo_wordmark.png" height="48"/>
 </picture>
 <br/>
-<b>Compose. &nbsp; Adapt. &nbsp; Evolve.</b>
+<b>Profile. &nbsp; Probe. &nbsp; Search. &nbsp; Promote.</b>
 </td></tr></table>
 
 <p align="center">
-  <strong>Compose the AgentRuntime, define the Agent.<br/>
-  From zero-code to full customization — one core, X entry points.</strong>
+  <strong>LayerEvo: A Plug-and-Play Framework for Hierarchical Agent Self-Evolution.<br/>
+  Evolve the agent, layer by layer — under an explicit budget.</strong>
 </p>
 
 <p align="center">
@@ -20,16 +20,15 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11+-3b82f6?style=flat&logo=python&logoColor=white"/>
   <img alt="Version" src="https://img.shields.io/badge/version-0.1.0-a855f7?style=flat"/>
   <img alt="Status" src="https://img.shields.io/badge/Status-Beta-f59e0b?style=flat"/>
-  <a href="https://github.com/layerevo/layerevo"><img alt="Homepage" src="https://img.shields.io/badge/Homepage-LayerEvo-ed722e?style=flat"/></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/layerevo/layerevo">Homepage</a> •
   <a href="#overview">Overview</a> •
+  <a href="#three-layers">Three Layers</a> •
   <a href="#architecture">Architecture</a> •
   <a href="#quick-start">Quick Start</a> •
+  <a href="#evolution-loop">Evolution Loop</a> •
   <a href="#benchmarks">Benchmarks</a> •
-  <a href="#roadmap">Roadmap</a> •
   <a href="README_zh.md">中文文档</a>
 </p>
 
@@ -38,29 +37,28 @@
 <a id="overview"></a>
 ## 🔭 Overview
 
+> **The core question of agent self-evolution is not "what to change" but "where the next unit of compute should go."**
 
-> **The runtime — not just the model — determines agent performance.** The same base model produces dramatically different results depending on how context is managed, how tools are orchestrated, how errors are recovered, and how evaluation signals feed back.
+LayerEvo answers it with an explicit, budgeted search over a three-layer space of agent modifications. It combines:
 
-LayerEvo is a **runtime foundry**: forge any number of agent runtimes from reusable processors and bundles, pair each with any model, and evolve them through training — all without rewriting the agent.
+- A **composable agent runtime** — the execution substrate every version runs on (`AgentRuntime.run(task)` → trajectory + reward),
+- A **self-evolution engine** — cold-start profiling, active probing with value-of-information, cross-layer path search (beam / MCTS), a branching version archive, and promotion gates,
+- A **host protocol** — a minimal adaptation surface (`capabilities / snapshot / run / apply_to_snapshot / activate / restore`) so external agent stacks can plug in.
 
-Most frameworks solved model swapping. **Behavior swapping** remains expensive — switching from a coding agent to a research agent, adding memory or guardrails, means rewriting the agent.
+Every step is charged against a **budget ledger** (GPU-seconds, tokens, tool calls, environment steps, USD) and every comparison between versions uses **paired runs** on identical environment states, so improvements are attributable and noise is controlled.
 
-LayerEvo solves this with one clean separation:
+---
 
-```python
-agent = model.agentic(runtime)
-```
+<a id="three-layers"></a>
+## 🧬 Three Layers
 
-- `ModelConfig` — provider routing, fallback, per-role model assignment
-- `RuntimeConfig` — the full behavior pipeline (tools, memory, processors, trace, sandbox)
+| Layer | What changes | Examples |
+|:-----:|--------------|----------|
+| **L1 · Local components** | Prompts, tool descriptions, skills, memory entries | System-prompt rewrite, tool-schema clarification, new skill doc |
+| **L2 · System organization** | Processor pipeline, memory policy, role structure | Add LoopDetection, switch memory strategy, re-order context assembly |
+| **L3 · Model parameters** | Weights via LoRA-SFT / GRPO | Fine-tune on successful trajectories, RL on environment reward |
 
-The **X** in AgentRuntime**X** stands for e**X**tensible Behavior Composition — compose, adapt, and evolve runtimes without rewriting the agent:
-
-🧩 **Compose** — 9-dimension behavior pipeline; any behavior = Processor, combine with `|` operator.
-
-⚙️ **Adapt** — AgentRuntime observes performance and auto-searches optimal runtime configurations.
-
-🚀 **Evolve** — every run produces reward-annotated trajectories that feed SFT / RL training.
+Lower layers are cheaper and faster to try; higher layers have larger potential payoff but cost real GPU time. The search planner balances both — cheap layers first, parameter training only when evidence justifies it.
 
 ---
 
@@ -71,12 +69,34 @@ The **X** in AgentRuntime**X** stands for e**X**tensible Behavior Composition �
   <img src="docs/assets/layerevo_architecture.png" alt="LayerEvo Architecture" width="800"/>
 </p>
 
-→ See **[docs/architecture.md](docs/architecture.md)** for the full 9-dimension behavior pipeline, processor hook points, and composition API.
+The runtime splits configuration into two independent objects — the seam the evolution engine edits:
+
+```python
+agent = model.agentic(runtime)   # ModelConfig × RuntimeConfig
+```
+
+- `ModelConfig` — provider routing, fallback, per-role model assignment (**L3 territory**)
+- `RuntimeConfig` — the full behavior pipeline: tools, memory, processors, trace, sandbox (**L1/L2 territory**)
+
+On top of the runtime, `layerevo.evolution` implements the paper's core machinery:
+
+| Module | Paper | Responsibility |
+|--------|:-----:|----------------|
+| `ledger.py` | §7.5 | Budget quotas + itemized charging |
+| `profile.py` | §4.2 | Cold-start stratified profiling (stable failures vs. noise) |
+| `probe.py` | §4.3–4.4 | Active probing, VOI ranking, paired LIGHT/REDUCED_TRAIN runs |
+| `planner.py` | §4.5 | Budget-aware cross-layer path search (beam + MCTS/UCT) |
+| `bundle.py` | §4.6 | Content-addressed version archive with branching |
+| `gates.py` | §4.6 | Promotion gates: contract + non-inferiority + alpha-spending checks |
+| `host.py` | §6.1 | Host protocol + `LocalHost` implementation |
+| `training.py` | §6.3 | L3 bridge: SFT trajectory selection + GRPO backends |
+| `driver.py` | §4.7 | `EvolutionDriver` — Algorithm 1 end to end |
+
+→ See **[docs/architecture.md](docs/architecture.md)** for the full runtime pipeline, and **[benchmarks/README.md](benchmarks/README.md)** for the evaluator adapters.
 
 ---
 
 <a id="quick-start"></a>
-
 ## 🚀 Quick Start
 
 <details>
@@ -87,13 +107,13 @@ The **X** in AgentRuntime**X** stands for e**X**tensible Behavior Composition �
 **One-click install** (interactive — asks before installing uv, Node.js, and optional IM Gateway):
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash
+curl -sSf https://raw.githubusercontent.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution/main/scripts/install.sh | bash
 ```
 
 **Non-interactive — install everything without prompts:**
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/layerevo/layerevo/main/scripts/install.sh | bash -s -- --all
+curl -sSf https://raw.githubusercontent.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution/main/scripts/install.sh | bash -s -- --all
 ```
 
 Both commands install uv, Python 3.12, layerevo, and (with Node.js available) the LayerEvo Lab frontend.
@@ -107,11 +127,63 @@ uv python install 3.12
 uv venv --python 3.12 .venv
 source .venv/bin/activate
 uv pip install -e .
+# Benchmark extras (optional)
+uv pip install -e ".[alfworld]"     # ALFWorld adapter
+uv pip install -e ".[webshop]"      # WebShop adapter
 # Build frontend (required for layerevo lab)
 cd frontend && npm install && npm run build && cd ..
 ```
 
 </details>
+
+### Run an agent (the substrate)
+
+```python
+import asyncio
+from layerevo import BaseTask, RuntimeConfig
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.anthropic_provider import AnthropicProvider
+
+async def main():
+    model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
+    runtime = model.agentic(RuntimeConfig())
+    result = await runtime.run(BaseTask(description="What is 2 + 2?"))
+    print(result.final_output)
+
+asyncio.run(main())
+```
+
+### Evolve an agent (the engine)
+
+```python
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.anthropic_provider import AnthropicProvider
+from layerevo.evolution.host import LocalHost
+from layerevo.evolution.ledger import BudgetQuota
+from layerevo.evolution.driver import EvolutionConfig, EvolutionDriver
+from layerevo.evolution.evaluator import make_task_groups
+from benchmarks.alfworld import make_alfworld_runtime, load_alfworld_tasks, AlfWorldEvolutionEvaluator
+from benchmarks.alfworld.task import make_task_groups_by_type
+
+tasks = load_alfworld_tasks(split="valid_unseen", max_tasks=40)
+groups = make_task_groups(tasks, key_fn=lambda t: t.task_type)   # strata (§4.2)
+
+model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
+host = LocalHost(model, make_alfworld_runtime())
+evaluator = AlfWorldEvolutionEvaluator(host)
+
+driver = EvolutionDriver(
+    host=host,
+    evaluator=evaluator,
+    groups=groups,
+    select_tasks=tasks[:8],          # probe pool
+    gate_tasks=tasks[8:16],          # promotion-gate pool
+    quota=BudgetQuota(total_usd=50.0, max_actions=60),
+    config=EvolutionConfig(max_rounds=6, planner="beam"),
+)
+report = await driver.evolve(cold_start=True)
+print(report.returned_version, report.exit_reason, report.total_cost.usd)
+```
 
 ### CLI
 
@@ -136,64 +208,67 @@ layerevo-gateway start   # start the gateway (configured in ~/.layerevo/gateway.
 
 → See **[gateway/README.md](gateway/README.md)** for setup, channel configuration, and architecture.
 
-### Python SDK
+</details>
 
-<details>
-<summary>Minimal runnable example</summary>
+---
 
-```python
-import asyncio
-from layerevo import BaseTask, RuntimeConfig
-from layerevo.core.model_config import ModelConfig
-from layerevo.providers.anthropic_provider import AnthropicProvider
+<a id="evolution-loop"></a>
+## 🧭 Evolution Loop (Algorithm 1)
 
-async def main():
-    model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
-    runtime = model.agentic(RuntimeConfig())
-    result = await runtime.run(BaseTask(description="What is 2 + 2?"))
-    print(result.final_output)
-
-asyncio.run(main())
+```
+cold-start profile  ──►  active probing  ──►  cross-layer path search
+   (§4.2 strata,          (§4.3 VOI,          (§4.5 beam / MCTS,
+   stable vs. flaky)       paired runs)        low layers first)
+                                                     │
+promotion gates  ◄──  version archive  ◄────────────┘
+ (§4.6 contract,      (§4.6 branching,
+  non-inferiority,     retained branches)
+  alpha-spending)
+      │
+      ▼
+  L3 training bridge (§6.3) ──► SFT / GRPO ──► new candidate versions
 ```
 
-</details>
-
-</details>
+Every edge is charged to the **budget ledger**; when the quota is exhausted the loop stops cleanly and the archive keeps the best deployable lineage.
 
 ---
 
 <a id="benchmarks"></a>
 ## 📊 Benchmarks
 
-LayerEvo provides two evolution loops that systematically improve agent performance on any benchmark:
+Main evolution benchmarks (paper §7): **ALFWorld** (interactive planning), **WebShop** (attribute-constrained web tasks), **τ²-bench** (multi-turn tool dialogue), with **SWE-bench Verified** as an optional coding extension whose final test tasks never feed back into the search.
 
-- **AgentRuntime Evolution** — a meta-runtime analyzes trajectories and automatically searches for better processor combinations, prompt strategies, and tool configurations, *without changing the model*.
-- **Model Evolution** — reward-annotated trajectories from runtime runs feed RL fine-tuning (via [VERL](https://github.com/volcengine/verl)), improving the model itself.
+| Adapter | Benchmark | Metrics |
+|---------|-----------|---------|
+| [`benchmarks/alfworld/`](benchmarks/alfworld/) | [ALFWorld](https://arxiv.org/abs/2010.03768) | success rate, env steps |
+| [`benchmarks/webshop/`](benchmarks/webshop/) | [WebShop](https://arxiv.org/abs/2207.01206) | official reward, success rate |
+| [`benchmarks/tau2/`](benchmarks/tau2/) | [τ²-bench](https://github.com/sierra-research/tau2-bench) | pass@1 |
+| [`benchmarks/gaia/`](benchmarks/gaia/) | [GAIA](https://huggingface.co/gaia-benchmark) | exact match |
+| [`benchmarks/swebench/`](benchmarks/swebench/) | [SWE-bench](https://github.com/SWE-bench/SWE-bench) | resolved rate |
+| [`benchmarks/terminal_bench_2/`](benchmarks/terminal_bench_2/) | [Terminal Bench 2.0](https://github.com/harbor-framework/terminal-bench-2) | pass rate |
 
-The two loops compose: evolve the runtime first, then evolve the model on top. Below are results on the [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) benchmark. See [`benchmarks/README.md`](benchmarks/README.md) for additional benchmarks and adapter details.
+Each adapter exposes a standalone runner and an evolution `TaskEvaluator` that pins environment states for paired comparisons.
 
-### AgentRuntime Evolution (Qwen 3.5 9B)
+### Evidence from the L1/L2 loop (runtime evolution)
 
-Starting from a default runtime (R0, 33%), the meta-runtime discovers better configurations round by round — reaching **47%** by R3, a **+14pp gain** with zero model changes. → Reproduce: [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
+The runtime-evolution half of the loop was validated on [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) before the full hierarchical search was integrated:
+
+- **Qwen 3.5 9B** — from a default runtime (R0, 33%) the meta-agent discovers better configurations round by round, reaching **47%** by R3 (**+14pp**, zero model changes). → [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
 
 <p align="center">
-  <img src="docs/assets/Runtime_Evolution_Config.png" alt="AgentRuntime Evolution Config — Round 0 to Round 3" width="800"/>
+  <img src="docs/assets/Runtime_Evolution_Config.png" alt="Runtime evolution — round 0 to round 3" width="800"/>
 </p>
 
-### AgentRuntime Evolution (GPT-5)
-
-The same approach scales to frontier models. Overall GAIA accuracy rises from 62% to **84%** after evolution, with gains across all five domains. → Reproduce: [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
+- **GPT-5** — overall GAIA accuracy rises from 62% to **84%** after evolution, with gains across all five domains. → [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
 
 <p align="center">
-  <img src="docs/assets/Runtime_Evolution.png" alt="AgentRuntime Evolution — Per-Domain Accuracy" width="700"/>
+  <img src="docs/assets/Runtime_Evolution.png" alt="Runtime evolution — per-domain accuracy" width="700"/>
 </p>
 
-### Model-AgentRuntime Co-Evolution (Qwen 3.5 9B)
-
-When the two loops run together, the gains compound: runtime evolution lifts the baseline from 33.97% to 41.67%; model evolution pushes it further to **55.77%** — a **+64% relative improvement**, all on a 9B model. → Reproduce: [`recipe/verl_layerevo/`](recipe/verl_layerevo/)
+- **Model–runtime co-evolution (Qwen 3.5 9B)** — runtime evolution lifts the baseline from 33.97% to 41.67%; L3 model evolution pushes it further to **55.77%** (+64% relative). → [`recipe/verl_layerevo/`](recipe/verl_layerevo/)
 
 <p align="center">
-  <img src="docs/assets/LayerEvo_Model_Co_evolution.png" alt="Model-AgentRuntime Co-Evolution" width="700"/>
+  <img src="docs/assets/LayerEvo_Model_Co_evolution.png" alt="Model-runtime co-evolution" width="700"/>
 </p>
 
 ---
@@ -205,18 +280,20 @@ When the two loops run together, the gains compound: runtime evolution lifts the
 LayerEvo/
 ├── layerevo/                  # 🧠 Core framework
 │   ├── core/                  #    AgentRuntime, Builder, RunLoop, State, Events, Trajectory
+│   ├── evolution/             # 🧬 Self-evolution engine (Algorithm 1)
+│   │   ├── ledger.py          #    Budget quotas + itemized charging
+│   │   ├── profile.py         #    Cold-start stratified profiling
+│   │   ├── probe.py           #    Active probing (VOI, paired runs)
+│   │   ├── planner.py         #    Cross-layer search (beam / MCTS)
+│   │   ├── bundle.py          #    Version archive with branching
+│   │   ├── gates.py           #    Promotion gates
+│   │   ├── host.py            #    Host protocol + LocalHost
+│   │   ├── training.py        #    L3 bridge (SFT / GRPO)
+│   │   └── driver.py          #    EvolutionDriver
+│   ├── evolver/               # 🔍 Meta-agent: trajectory analysis → candidate patches
 │   ├── processors/            #    7 categories × multiple processors
-│   │   ├── context/           #    📝 System prompt, history, user wrapper
-│   │   ├── control/           #    🛡️ 13 safety & reliability processors
-│   │   ├── evaluation/        #    📊 LLM judge, PRM, self-verify
-│   │   ├── memory/            #    🧠 Extraction, retrieval, 5 strategies
-│   │   ├── multi_model/       #    🔗 Model routing
-│   │   ├── observability/     #    🔭 OTel, checkpoints, metrics
-│   │   └── tools/             #    🔧 Skill loader, schema adapter, filters
 │   ├── providers/             # 🔌 6 model backends + agentic mixin
-│   ├── plugins/               # 🧩 Plugin base, discovery, builtins, dimensions
-│   │   └── dimensions/
-│   │       └── light_memory/  # 🧠 Light-Memory (self-developed)
+│   ├── plugins/               # 🧩 Plugin base, discovery, builtins
 │   ├── tools/                 # ⚒️ Tool registry, builtins
 │   ├── sandbox/               # 📦 Local, Docker, E2B
 │   ├── tracing/               # 📡 Journal, OTel, null tracer
@@ -224,8 +301,8 @@ LayerEvo/
 │   ├── bundles/               # 📦 Pre-composed capability bundles
 │   ├── api/                   # 🌐 FastAPI + SSE for Lab UI
 │   └── cli.py                 # ⌨️ CLI entry point (layerevo)
-├── benchmarks/                # 📊 4 integrated + 3 ongoing benchmarks
-├── recipe/                    # 🧪 slime (RL training recipe)
+├── benchmarks/                # 📊 ALFWorld / WebShop / τ² / GAIA / SWE-bench / TB2
+├── recipe/                    # 🧪 slime, verl (GRPO training), gaia_evolver
 ├── examples/                  # 📖 coding / research / assistant / custom_processor
 ├── extensions/                # 🔌 Skills (docx, pdf, pptx, xlsx)
 ├── frontend/                  # 🖥️ Lab UI (React + TypeScript + Tailwind)
@@ -237,34 +314,22 @@ LayerEvo/
 <a id="roadmap"></a>
 ## 🗺️ Roadmap
 
-> For detailed design notes and motivation behind planned items, see [ROADMAP](docs/ROADMAP.md).
-
 | Phase | Focus | Status |
 |:-----:|-------|:------:|
-| **1** | Core: 9-dimension behavior pipeline, 13 processors, multi-provider, SFT/RL bridge, 4 benchmarks, Lab UI | ![current](https://img.shields.io/badge/-current-22c55e?style=flat-square) |
-| **2** | Meta-opt: Bayesian Optimization, Meta-AgentRuntime, auto config search | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
-| **3** | Self-evolution: closed-loop training, LayerEvoHub community marketplace | ![planned](https://img.shields.io/badge/-planned-8b5cf6?style=flat-square) |
-| **4** | Memory: multimodal backends, third-party integrations (VERL, SuperMemory, OpenVKing) | ![planned](https://img.shields.io/badge/-planned-8b5cf6?style=flat-square) |
+| **1** | Composable runtime: processor pipeline, multi-provider, SFT/RL bridge, Lab UI | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) |
+| **2** | Evolution engine: profiling, probing, cross-layer search, gates, archive | ![current](https://img.shields.io/badge/-current-22c55e?style=flat-square) |
+| **3** | Experiments: ALFWorld / WebShop / τ² main results, ablations (§7) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
+| **4** | Ecosystem: cross-host deployment, community bundle registry | ![planned](https://img.shields.io/badge/-planned-8b5cf6?style=flat-square) |
 
 ### In-Repo Implementations
 
-- [x] **[Light-Memory](docs/feats/light-memory.md)** — file-based memory with time-decay, daily compression, git versioning (`layerevo/plugins/dimensions/light_memory/`)
-- [x] **Slime RL recipe** — SGLang rollout adapter + token annotation + GRPO training pipeline (`recipe/slime/`)
-- [x] **MetaRuntime** — agent observes its own trajectories and proposes runtime config changes; observer runtime + meta-agent + sandboxed promotion loop
-- [ ] **LoCoMo benchmark** — long-context memory evaluation: session recall, cross-turn consistency, compaction fidelity
-- [ ] **Bayesian Optimization** — surrogate model search over the ~10^6-configuration runtime space
-- [ ] **LayerEvoHub** — community platform to publish, version, and pull `RuntimeConfig` bundles (`layerevo pull coding-agent@v1.2`; Lab UI panel; private registries)
-- [ ] **Multimodal Memory** — CLIP-based image/video memory backend via the plugin system
-- [ ] **AgentRuntime Memory Evolution** — closed loop: trajectories → RL fine-tuning → better model → better runtime; population-level mutation + data flywheel
-
-### Third-Party Integrations *(opt-in, live in `recipe/`)*
-
-- [x] **[VERL](https://github.com/volcengine/verl)** — connect LayerEvo rollouts to distributed PPO / GRPO training loops
-- [ ] **[MemPalace](https://github.com/mem-palace/mem-palace)** — structured episodic memory backend
-- [ ] **[SuperMemory](https://supermemory.ai)** — cloud-backed semantic memory via the plugin system
-- [ ] **[OpenVKing](https://github.com/openvking)** — vector-knowledge-graph memory for entity-rich domains
-- [ ] **Memory quality metrics** — retrieval precision / recall surfaced through RunJournal
-- [ ] **Data synthesis pipeline** — controlled SFT / preference-dataset generation with diversity constraints
+- [x] **Evolution engine** — `layerevo/evolution/`: budget ledger, cold-start profiling, VOI probing, beam/MCTS planner, version archive, promotion gates, host protocol, L3 training bridge
+- [x] **Meta-agent proposer** — observes trajectories and proposes candidate patches (`layerevo/evolver/`)
+- [x] **Benchmark adapters** — ALFWorld + WebShop (session-pinned paired runs), τ²-bench, GAIA, Terminal Bench 2.0, SWE-bench
+- [x] **Slime / VERL GRPO recipes** — SGLang rollout adapter + token annotation + GRPO training (`recipe/`)
+- [x] **[Light-Memory](docs/feats/light-memory.md)** — file-based memory with time-decay, daily compression, git versioning
+- [ ] **Full paper experiments** — main results table, budget-scaling curve, ablations (probe on/off, gate on/off, layer prior)
+- [ ] **Cross-host deployment** — host protocol over a standalone control service (beyond `LocalHost`)
 
 ---
 
@@ -272,9 +337,9 @@ LayerEvo/
 
 LayerEvo is **fully open-source** under the MIT License. Contributions are welcome for:
 
+- 🧬 **New operators** — L1/L2/L3 operator families for the search planner
+- 📊 **New benchmark adapters** — implement the `TaskEvaluator` protocol (see `benchmarks/` pattern)
 - 🧩 **New processors** — behavior modules for unexplored dimensions
-- 🧠 **New memory backends** — via the plugin system
-- 📊 **New benchmark adapters** — `benchmarks/` pattern
 - 🧪 **RL training recipes** — `recipe/`
 - 🖥️ **Lab UI improvements**
 
@@ -284,10 +349,10 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ```bibtex
 @software{layerevo2026,
-  title   = {LayerEvo: A Composable, Self-Evolving Agent AgentRuntime Foundry},
-  author  = {Darwin Agent Team},
+  title   = {LayerEvo: A Plug-and-Play Framework for Hierarchical Agent Self-Evolution},
+  author  = {LayerEvo Contributors},
   year    = {2026},
-  url     = {https://github.com/layerevo/layerevo},
+  url     = {https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-Hierarchical-Agent-Self-Evolution},
   license = {MIT},
 }
 ```
@@ -295,7 +360,7 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 ---
 
 <div align="center">
-  <strong>LayerEvo</strong> — <em>Compose. Adapt. Evolve.</em>
+  <strong>LayerEvo</strong> — <em>Profile. Probe. Search. Promote.</em>
   <br/>
-  <sub>Built with care by the <strong>Darwin Agent Team</strong></sub>
+  <sub>Maintained by the <strong>LayerEvo Contributors</strong></sub>
 </div>
