@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from harnessx.core.trajectory import StatefulTrajectory
+    from layerevo.core.trajectory import StatefulTrajectory
 
 
 class SlimeRLFormat:

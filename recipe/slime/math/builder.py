@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from harnessx.rl.task import RLTask
+from layerevo.rl.task import RLTask
 
 if TYPE_CHECKING:
     from slime.utils.types import Sample

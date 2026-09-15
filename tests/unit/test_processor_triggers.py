@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from harnessx.core.events import (
+from layerevo.core.events import (
     BeforeModelEvent,
     Message,
     ModelResponseEvent,
@@ -15,27 +15,27 @@ from harnessx.core.events import (
     ToolCallEvent,
     ToolResultEvent,
 )
-from harnessx.core.processor import pipe, pipe_all, MultiHookProcessor
-from harnessx.core.runloop import (
+from layerevo.core.processor import pipe, pipe_all, MultiHookProcessor
+from layerevo.core.runloop import (
     BudgetExceededError,
     LoopDetectedError,
     ModelParseError,
 )
-from harnessx.processors.control.bg_install_guard import BgInstallGuard
-from harnessx.processors.control.cost_guard import CostGuardProcessor
-from harnessx.processors.control.loop_detection import LoopDetectionProcessor
-from harnessx.processors.control.parse_retry import ParseRetryProcessor
-from harnessx.processors.control.repeated_edit_detector import RepeatedFileEditDetector
-from harnessx.processors.control.self_verify import SelfVerifyProcessor
-from harnessx.processors.control.token_budget import TokenBudgetProcessor
-from harnessx.processors.control.tool_call_correction import ToolCallCorrectionLayer
-from harnessx.processors.control.tool_failure_guard import (
+from layerevo.processors.control.bg_install_guard import BgInstallGuard
+from layerevo.processors.control.cost_guard import CostGuardProcessor
+from layerevo.processors.control.loop_detection import LoopDetectionProcessor
+from layerevo.processors.control.parse_retry import ParseRetryProcessor
+from layerevo.processors.control.repeated_edit_detector import RepeatedFileEditDetector
+from layerevo.processors.control.self_verify import SelfVerifyProcessor
+from layerevo.processors.control.token_budget import TokenBudgetProcessor
+from layerevo.processors.control.tool_call_correction import ToolCallCorrectionLayer
+from layerevo.processors.control.tool_failure_guard import (
     ToolFailureGuard,
     ToolFailureLimitError,
 )
-from harnessx.processors.control.todo_check import TodoCheck
-from harnessx.processors.control.rl_signal import RLSignalCollectorProcessor
-from harnessx.processors.control.sycophancy_detector import SycophancyDetector
+from layerevo.processors.control.todo_check import TodoCheck
+from layerevo.processors.control.rl_signal import RLSignalCollectorProcessor
+from layerevo.processors.control.sycophancy_detector import SycophancyDetector
 
 
 # ---------------------------------------------------------------------------
@@ -99,7 +99,7 @@ class _MutatingProcessor(MultiHookProcessor):
     _singleton_group = "test_mutating"
 
     async def on_before_model(self, event: BeforeModelEvent):
-        from harnessx.core.events import Message
+        from layerevo.core.events import Message
 
         yield BeforeModelEvent(
             run_id=event.run_id,
@@ -412,7 +412,7 @@ class TestProcessorTriggers:
                 step_id=0,
                 tool_name="Write",
                 tool_call_id="w1",
-                tool_input={"file_path": str(Path.home() / ".harnessx" / "memory" / "user" / "profile.md")},
+                tool_input={"file_path": str(Path.home() / ".layerevo" / "memory" / "user" / "profile.md")},
             ),
             [proc],
         )

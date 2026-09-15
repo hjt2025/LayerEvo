@@ -1,6 +1,6 @@
 # LoCoMo
 
-Integration of [LoCoMo](https://github.com/snap-research/locomo) (SNAP Research) into HarnessX.
+Integration of [LoCoMo](https://github.com/snap-research/locomo) (SNAP Research) into LayerEvo.
 
 LoCoMo is a **long-term conversational memory benchmark**. Each sample is a multi-session
 dialogue (up to 35 sessions, spanning months) between two speakers. The evaluation asks
@@ -19,9 +19,9 @@ LoCoMo dataset (locomo10.json or HuggingFace snap-research/locomo)
 └── QA loop
       ├── light-memory + LLM  →  read_recalled_memories_with_llm()
       │                           + v7f single-message format
-      │                           (bypasses Harness pipeline)
-      └── other compressors   →  make_locomo_harness()
-                                  └── Harness pipeline
+      │                           (bypasses AgentRuntime pipeline)
+      └── other compressors   →  make_locomo_runtime()
+                                  └── AgentRuntime pipeline
                                        ├── SystemPromptProcessor
                                        ├── MemoryRetrievalProcessor
                                        ├── TokenBudgetProcessor
@@ -35,7 +35,7 @@ benchmarks/locomo/
 ├── __init__.py
 ├── task.py        # LoCoMoTask, LoCoMoSample, LoCoMoEvaluator (ROUGE-L / token-F1 / exact match)
 ├── ingester.py    # SessionIngester + compressors (Verbatim, Summary, Facts, LightMemory)
-├── harness.py     # make_locomo_harness(), LightMemoryBackend, v7f SYSTEM_PROMPT
+├── runtime.py     # make_locomo_runtime(), LightMemoryBackend, v7f SYSTEM_PROMPT
 ├── judge.py       # EverMemOS-aligned LLM-as-Judge (judge_accuracy, compute_aligned_accuracy)
 ├── run_eval.py    # batch evaluation CLI
 └── run.sh         # example run command
@@ -105,7 +105,7 @@ python benchmarks/locomo/run_eval.py \
 | `verbatim` | Every turn stored as `[DATE SN] Speaker: text` | Large |
 | `summary` | LLM-generated 3–5 sentence summary per session | Medium |
 | `facts` | LLM-extracted bullet facts per session | Small |
-| `light-memory` | HarnessX light-memory file store, rule-based | Compact |
+| `light-memory` | LayerEvo light-memory file store, rule-based | Compact |
 | `light-memory` + `--llm-memory` | LLM ingestion + retrieval, org per session | Best quality |
 
 ## Key CLI flags

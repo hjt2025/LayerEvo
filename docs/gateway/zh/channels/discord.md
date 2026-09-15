@@ -11,7 +11,7 @@
 ## 第一步：创建 Discord 应用
 
 1. 打开 [Discord Developer Portal](https://discord.com/developers/applications)
-2. 点击 **New Application**，填写应用名称（如 `HarnessX`）
+2. 点击 **New Application**，填写应用名称（如 `LayerEvo`）
 3. 进入应用 → **Bot** 标签页
 4. 点击 **Add Bot** → 确认
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Must run from HarnessX repo root so `python -m recipe.tau2_evolver.run`
+# Must run from LayerEvo repo root so `python -m recipe.tau2_evolver.run`
 # can find the `recipe` package. `uv run --project` only changes the venv,
 # not cwd. Meta model left at defaults.py (anthropic/.../claude-opus-4-6
 # with extended thinking — see _make_provider in run.py).

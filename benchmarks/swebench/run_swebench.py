@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SWE-bench Lite runner for HarnessX.
+SWE-bench Lite runner for LayerEvo.
 
 Usage:
     python3 -m benchmarks.swebench.run_swebench --model claude-sonnet-4-6 --n 5
@@ -29,9 +29,9 @@ os.environ.setdefault("OPENAI_API_KEY", os.environ.get("ANTHROPIC_API_KEY", "sk-
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from harnessx.core.harness import BaseTask
-from harnessx.core.model_config import ModelConfig
-from harnessx.providers.openai_provider import OpenAIProvider
+from layerevo.core.runtime import BaseTask
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.openai_provider import OpenAIProvider
 
 from .defaults import (
     CONCURRENCY,
@@ -41,7 +41,7 @@ from .defaults import (
     LOCAL_REPOS_DIR,
     MAX_STEPS,
 )
-from .harness import make_swebench_harness
+from .runtime import make_swebench_runtime
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("swebench_runner")
@@ -69,7 +69,7 @@ class SWEInstance:
 def load_instances(n=None, instance_id=None, offset=0, repos=None, instance_ids=None, dataset_name=None):
     name = dataset_name or DATASET_NAME
     try:
-        from swebench.harness.utils import load_swebench_dataset
+        from swebench.runtime.utils import load_swebench_dataset
 
         dataset = load_swebench_dataset(name, split=DATASET_SPLIT)
     except (ImportError, TypeError):
@@ -342,25 +342,25 @@ The following tests should PASS after your fix:
             extra_headers=extra_headers if extra_headers else None,
             max_tokens=max_tokens,
         )
-        harness_config = make_swebench_harness(
+        runtime_config = make_swebench_runtime(
             repo_dir,
             logs_dir=os.path.join(results_dir, "runs"),
             max_steps=max_steps,
         )
-        harness = ModelConfig(main=provider).agentic(harness_config)
-        harness_result = await harness.run(task)
-        patch = extract_patch(harness_result.resume_state.messages, repo_dir)
+        runtime = ModelConfig(main=provider).agentic(runtime_config)
+        run_result = await runtime.run(task)
+        patch = extract_patch(run_result.resume_state.messages, repo_dir)
         result.update(
             {
                 "status": "completed",
                 "patch": patch,
-                "exit_reason": harness_result.exit_reason,
-                "steps": harness_result.total_steps,
-                "tokens": harness_result.total_tokens,
-                "cost_usd": harness_result.total_cost_usd,
+                "exit_reason": run_result.exit_reason,
+                "steps": run_result.total_steps,
+                "tokens": run_result.total_tokens,
+                "cost_usd": run_result.total_cost_usd,
                 "has_patch": bool(patch),
                 "patch_lines": len(patch.splitlines()) if patch else 0,
-                "final_output": (harness_result.final_output or "")[:500],
+                "final_output": (run_result.final_output or "")[:500],
             }
         )
     except Exception as e:
@@ -490,7 +490,7 @@ async def run_batch(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run SWE-bench Verified with HarnessX")
+    parser = argparse.ArgumentParser(description="Run SWE-bench Verified with LayerEvo")
     parser.add_argument("--model", default="pa/claude-sonnet-4-6")
     parser.add_argument("--provider-id", default="")
     parser.add_argument("--api-base", default=None, help="Custom OpenAI-compatible API base URL")

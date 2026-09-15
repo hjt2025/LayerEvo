@@ -16,9 +16,9 @@ def _is_anthropic_model_name(model: str) -> bool:
 
 def _resolve_model_config(model_override: str | None = None) -> tuple[Any, str]:
     """Build ModelConfig from env vars, with optional --model override."""
-    from harnessx.core.model_config import ModelConfig
-    from harnessx.providers.anthropic_provider import AnthropicProvider
-    from harnessx.providers.litellm_provider import LiteLLMProvider
+    from layerevo.core.model_config import ModelConfig
+    from layerevo.providers.anthropic_provider import AnthropicProvider
+    from layerevo.providers.litellm_provider import LiteLLMProvider
 
     env = os.environ
     requested = (model_override or "").strip()
@@ -127,20 +127,20 @@ def _seed_demo_workflow(workflow_dir: Path) -> Path:
     return wf_path
 
 
-def _build_harness_config(workflow_dir: Path, *, internalize: bool) -> tuple[Any, list[str]]:
-    """Build a runnable HarnessConfig with default tools + WorkflowPlugin."""
-    from harnessx.bundles.context import make_context
-    from harnessx.bundles.control import make_control
-    from harnessx.bundles.execution import make_execution
-    from harnessx.core.builder import HarnessBuilder
-    from harnessx.processors.context.env_context_injector import (
+def _build_runtime_config(workflow_dir: Path, *, internalize: bool) -> tuple[Any, list[str]]:
+    """Build a runnable RuntimeConfig with default tools + WorkflowPlugin."""
+    from layerevo.bundles.context import make_context
+    from layerevo.bundles.control import make_control
+    from layerevo.bundles.execution import make_execution
+    from layerevo.core.builder import RuntimeBuilder
+    from layerevo.processors.context.env_context_injector import (
         EnvironmentContextInjector,
     )
-    from harnessx.tools.builtin import build_default_tools
+    from layerevo.tools.builtin import build_default_tools
 
     from extensions.plugins.workflow import WorkflowPlugin
 
-    builder = HarnessBuilder().slot(tool_registry=build_default_tools())
+    builder = RuntimeBuilder().slot(tool_registry=build_default_tools())
     builder = (
         builder | make_context() | make_execution() | make_control(include_reliability=True, include_budget=False)
     ).add(EnvironmentContextInjector(working_dir=str(Path.cwd())))
@@ -165,16 +165,16 @@ def _build_harness_config(workflow_dir: Path, *, internalize: bool) -> tuple[Any
 
 
 async def _run_turn(
-    harness: Any,
+    runtime: Any,
     text: str,
     *,
     session_id: str,
     resume_state: Any | None,
     max_steps: int,
 ) -> Any | None:
-    from harnessx import BaseTask
+    from layerevo import BaseTask
 
-    result = await harness.run(
+    result = await runtime.run(
         BaseTask(description=text, max_steps=max_steps),
         session_id=session_id,
         _resume_state=resume_state,
@@ -192,7 +192,7 @@ async def _run_turn(
     return result.resume_state
 
 
-async def _interactive_loop(harness: Any, *, max_steps: int, bootstrap: bool) -> None:
+async def _interactive_loop(runtime: Any, *, max_steps: int, bootstrap: bool) -> None:
     session_id = "workflow-demo"
     resume_state: Any | None = None
 
@@ -205,7 +205,7 @@ async def _interactive_loop(harness: Any, *, max_steps: int, bootstrap: bool) ->
         )
         print(bootstrap_prompt)
         resume_state = await _run_turn(
-            harness,
+            runtime,
             bootstrap_prompt,
             session_id=session_id,
             resume_state=resume_state,
@@ -228,7 +228,7 @@ async def _interactive_loop(harness: Any, *, max_steps: int, bootstrap: bool) ->
             return
 
         resume_state = await _run_turn(
-            harness,
+            runtime,
             raw,
             session_id=session_id,
             resume_state=resume_state,
@@ -246,7 +246,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--workflow-dir",
         default=None,
-        help="Directory for workflow YAML files. Defaults to ~/.harnessx/workflow-demo",
+        help="Directory for workflow YAML files. Defaults to ~/.layerevo/workflow-demo",
     )
     parser.add_argument(
         "--max-steps",
@@ -268,7 +268,7 @@ def _parse_args() -> argparse.Namespace:
 
 
 async def main() -> None:
-    from harnessx.home import agent_home
+    from layerevo.home import agent_home
 
     args = _parse_args()
 
@@ -277,7 +277,7 @@ async def main() -> None:
     )
     seeded = _seed_demo_workflow(workflow_dir)
 
-    harness_config, tool_names = _build_harness_config(
+    runtime_config, tool_names = _build_runtime_config(
         workflow_dir,
         internalize=bool(args.enable_internalize),
     )
@@ -288,7 +288,7 @@ async def main() -> None:
         print(str(exc))
         return
 
-    harness = model_config.agentic(harness_config)
+    runtime = model_config.agentic(runtime_config)
 
     print("=" * 70)
     print("WorkflowPlugin demo is ready")
@@ -306,7 +306,7 @@ async def main() -> None:
     print(f"internalize:  {'on' if args.enable_internalize else 'off'}")
 
     await _interactive_loop(
-        harness,
+        runtime,
         max_steps=max(1, int(args.max_steps)),
         bootstrap=not args.no_bootstrap,
     )

@@ -7,8 +7,8 @@ import dataclasses
 import logging
 import re
 
-from harnessx.core.events import ToolCallEvent
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.core.events import ToolCallEvent
+from layerevo.core.processor import MultiHookProcessor
 
 logger = logging.getLogger(__name__)
 

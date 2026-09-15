@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 import pytest
 
-from harnessx.core.processor import MultiHookProcessor, PRE, NORMAL, POST
-from harnessx.core.builder import HarnessBuilder, HarnessConflictError
+from layerevo.core.processor import MultiHookProcessor, PRE, NORMAL, POST
+from layerevo.core.builder import RuntimeBuilder, BuilderConflictError
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ class _Base(MultiHookProcessor):
 
 
 def _proc_names(config, hook="*") -> list[str]:
-    from harnessx.core.harness import _instantiate_runtime
+    from layerevo.core.runtime import _instantiate_runtime
 
     return [type(p).__name__ for p in _instantiate_runtime(config).processors.get(hook, [])]
 
@@ -45,7 +45,7 @@ class TestProcessorOrdering:
         class Late(_Base):
             _order = POST
 
-        config = HarnessBuilder().add(Late()).add(Early()).build()
+        config = RuntimeBuilder().add(Late()).add(Early()).build()
         assert _proc_names(config) == ["Early", "Late"]
 
     # ── _after within same order bucket ──────────────────────────────────────────
@@ -63,7 +63,7 @@ class TestProcessorOrdering:
             _after = ["a"]
 
         # Register B before A — _after should flip the order
-        config = HarnessBuilder().add(B()).add(A()).build()
+        config = RuntimeBuilder().add(B()).add(A()).build()
         names = _proc_names(config)
         assert names.index("A") < names.index("B")
 
@@ -84,7 +84,7 @@ class TestProcessorOrdering:
             _order = NORMAL
             _after = ["b"]
 
-        config = HarnessBuilder().add(C()).add(B()).add(A()).build()
+        config = RuntimeBuilder().add(C()).add(B()).add(A()).build()
         names = _proc_names(config)
         assert names.index("A") < names.index("B") < names.index("C")
 
@@ -102,7 +102,7 @@ class TestProcessorOrdering:
             _order = POST
             _after = ["early"]  # already satisfied by _order
 
-        config = HarnessBuilder().add(Late()).add(Early()).build()
+        config = RuntimeBuilder().add(Late()).add(Early()).build()
         names = _proc_names(config)
         assert names.index("Early") < names.index("Late")
 
@@ -118,8 +118,8 @@ class TestProcessorOrdering:
             _singleton_group = "hi"
             _order = POST
 
-        with pytest.raises(HarnessConflictError, match="contradictory"):
-            HarnessBuilder().add(Lo()).add(Hi()).build()
+        with pytest.raises(BuilderConflictError, match="contradictory"):
+            RuntimeBuilder().add(Lo()).add(Hi()).build()
 
     # ── Cycle detection ───────────────────────────────────────────────────────────
 
@@ -136,8 +136,8 @@ class TestProcessorOrdering:
             _order = NORMAL
             _after = ["cyc_a"]
 
-        with pytest.raises(HarnessConflictError, match="Cycle"):
-            HarnessBuilder().add(A()).add(B()).build()
+        with pytest.raises(BuilderConflictError, match="Cycle"):
+            RuntimeBuilder().add(A()).add(B()).build()
 
     # ── Soft dependency ───────────────────────────────────────────────────────────
 
@@ -149,7 +149,7 @@ class TestProcessorOrdering:
             _order = NORMAL
             _after = ["nonexistent_group"]
 
-        config = HarnessBuilder().add(Solo()).build()
+        config = RuntimeBuilder().add(Solo()).build()
         assert _proc_names(config) == ["Solo"]
 
     def test_soft_dep_partial_registration(self):
@@ -164,31 +164,31 @@ class TestProcessorOrdering:
             _order = NORMAL
             _after = ["x", "missing"]
 
-        config = HarnessBuilder().add(Y()).add(X()).build()
+        config = RuntimeBuilder().add(Y()).add(X()).build()
         names = _proc_names(config)
         assert names.index("X") < names.index("Y")
 
     # ── _after stored on _ProcEntry ───────────────────────────────────────────────
 
     def test_after_stored_in_entry(self):
-        """HarnessBuilder.add() reads _after from the processor class."""
-        from harnessx.core.builder import _ProcEntry
+        """RuntimeBuilder.add() reads _after from the processor class."""
+        from layerevo.core.builder import _ProcEntry
 
         class P(_Base):
             _singleton_group = "p"
             _after = ["q", "r"]
 
-        builder = HarnessBuilder().add(P())
+        builder = RuntimeBuilder().add(P())
         entry: _ProcEntry = builder._entries[0]
         assert entry.after == ("q", "r")
 
     def test_after_default_empty(self):
         """Processors without _after get an empty tuple in the entry."""
-        from harnessx.core.builder import _ProcEntry
+        from layerevo.core.builder import _ProcEntry
 
         class Q(_Base):
             _singleton_group = "q"
 
-        builder = HarnessBuilder().add(Q())
+        builder = RuntimeBuilder().add(Q())
         entry: _ProcEntry = builder._entries[0]
         assert entry.after == ()

@@ -1,6 +1,6 @@
 # Processor Architecture
 
-Processors are the behavior units in HarnessX.
+Processors are the behavior units in LayerEvo.
 Each processor listens to one or more runtime events and can pass through, modify, inject, or block events.
 
 ---
@@ -27,7 +27,7 @@ A processor can subscribe to all hooks (`"*"`) or specific hook keys.
 Most processors should subclass `MultiHookProcessor`.
 
 ```python
-from harnessx import MultiHookProcessor
+from layerevo import MultiHookProcessor
 
 class MyGuard(MultiHookProcessor):
     _singleton_group = "my_guard"
@@ -50,15 +50,15 @@ Key conventions:
 
 ## Processor composition
 
-`HarnessBuilder.add(proc)` registers processors.
-`HarnessBuilder` instances compose with `|`.
+`RuntimeBuilder.add(proc)` registers processors.
+`RuntimeBuilder` instances compose with `|`.
 
 ```python
-from harnessx.core.builder import HarnessBuilder
-from harnessx.bundles import context, control
+from layerevo.core.builder import RuntimeBuilder
+from layerevo.bundles import context, control
 
 config = (
-    HarnessBuilder()
+    RuntimeBuilder()
     | context
     | control
 ).build()
@@ -98,7 +98,7 @@ Merge-time checks include:
 
 - `CheckpointProcessor`
 - `OTelProcessor`
-- `HarnessJournal` (tracer, not processor) records event/trace streams
+- `RunJournal` (tracer, not processor) records event/trace streams
 
 ### Evaluation
 
@@ -107,7 +107,7 @@ Merge-time checks include:
 
 ### Multi-agent
 
-- Use the `spawn_subagent` tool (`harnessx/tools/spawn_subagent.py`); multi-agent routing is tool-driven, not a processor.
+- Use the `spawn_subagent` tool (`layerevo/tools/spawn_subagent.py`); multi-agent routing is tool-driven, not a processor.
 
 ---
 
@@ -116,7 +116,7 @@ Merge-time checks include:
 When a processor modifies an event, `ProcessorChain` automatically detects the change
 and emits a `ProcessorTriggerEvent` on behalf of that processor.
 Processors do not emit `ProcessorTriggerEvent` manually.
-Triggers are written to the trace JSONL by `HarnessJournal` and can be used for debugging, replay analysis, and training diagnostics.
+Triggers are written to the trace JSONL by `RunJournal` and can be used for debugging, replay analysis, and training diagnostics.
 
 ---
 

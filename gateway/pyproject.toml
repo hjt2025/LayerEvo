@@ -3,12 +3,12 @@ requires = ["setuptools>=45"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "harnessx-gateway"
+name = "layerevo-gateway"
 version = "0.1.0"
-description = "HarnessX IM Gateway — persistent multi-channel IM service"
+description = "LayerEvo IM Gateway — persistent multi-channel IM service"
 requires-python = ">=3.11"
 dependencies = [
-    "harnessx",
+    "layerevo",
     "fastapi>=0.111",
     "uvicorn[standard]>=0.29",
     "pyyaml>=6.0",
@@ -35,8 +35,8 @@ all = [
 ]
 
 [project.scripts]
-hx-gateway       = "gateway.main:main"
-harnessx-gateway = "gateway.main:main"
+layerevo-gateway       = "gateway.main:main"
+layerevo-gateway = "gateway.main:main"
 
 [tool.setuptools.packages.find]
 where = [".."]

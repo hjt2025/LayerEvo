@@ -1,13 +1,13 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
-"""Tests for harnessx.meta_harness.journal — structured multi-round memory.
+"""Tests for layerevo.evolver.journal — structured multi-round memory.
 
 Covers append/read round-trip, frontmatter parsing forgiveness, gating
 back-fill (idempotent), context-file generation, and the invalid-lever
 guard.
 
 Note: ``tests/unit/test_journal.py`` covers the unrelated
-``harnessx.tracing.journal`` module — this file is about the
+``layerevo.tracing.journal`` module — this file is about the
 meta-agent's cross-round journal.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from harnessx.meta_harness.journal import (
+from layerevo.evolver.journal import (
     JournalEntrySpec,
     append_entry,
     build_context,

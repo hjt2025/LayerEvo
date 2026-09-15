@@ -12,12 +12,12 @@ import logging
 import re
 from typing import TYPE_CHECKING, Iterable
 
-from harnessx.core.events import EvalResult
+from layerevo.core.events import EvalResult
 
 if TYPE_CHECKING:
-    from harnessx.core.events import Message, TaskEndEvent
-    from harnessx.core.harness import BaseTask
-    from harnessx.core.state import State
+    from layerevo.core.events import Message, TaskEndEvent
+    from layerevo.core.runtime import BaseTask
+    from layerevo.core.state import State
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +81,7 @@ class GAIAEvaluator:
                 reward=0.0,
             )
         try:
-            from harnessx.core.events import Message
+            from layerevo.core.events import Message
 
             prompt = (
                 f"You are a factual accuracy judge. The agent was asked:\n{task.description[:500]}\n\n"
@@ -161,14 +161,14 @@ class GAIAPipelineEvaluator:
     """GAIA exact-match + LLM-judge evaluator with two call paths.
 
     Preferred (external path) — ``evaluate_answer(final_output, ground_truth)``:
-        Call after ``harness.run()`` returns. Keeps evaluator outputs off
+        Call after ``runtime.run()`` returns. Keeps evaluator outputs off
         the per-task trajectory ``.md`` files so the meta-agent reasons
         from pure behavioural signals.
 
     Legacy (in-processor path) — ``evaluate(event: TaskEndEvent)`` paired
     with ``set_ground_truth(answer)`` before each run:
         Used by callers that still wire ``EvaluationProcessor`` into the
-        harness. Retained for non-GAIA recipes and backward compatibility.
+        runtime. Retained for non-GAIA recipes and backward compatibility.
 
     Both paths share the underlying exact-match / normalization / judge
     fallback logic — identical verdicts.
@@ -213,7 +213,7 @@ class GAIAPipelineEvaluator:
                 reward=0.0,
             )
         try:
-            from harnessx.core.events import Message
+            from layerevo.core.events import Message
 
             task_desc = getattr(event, "task_description", "") or event.final_output[:200]
             prompt = (
@@ -252,11 +252,11 @@ class GAIAPipelineEvaluator:
         """Standalone answer evaluation — no TaskEndEvent dependency.
 
         For use by external runners that call the evaluator after
-        ``harness.run()`` returns. Mirrors ``evaluate()``'s logic
+        ``runtime.run()`` returns. Mirrors ``evaluate()``'s logic
         (extract → normalized match → judge fallback) but takes
         raw strings instead of an event.
         """
-        from harnessx.core.events import Message
+        from layerevo.core.events import Message
 
         # Wrap final_output in a minimal Message so we can reuse
         # the shared extractor.
@@ -293,7 +293,7 @@ class GAIAPipelineEvaluator:
                 reward=0.0,
             )
         try:
-            from harnessx.core.events import Message
+            from layerevo.core.events import Message
 
             prompt = (
                 f"You are a factual accuracy judge. The agent's final answer is:\n"

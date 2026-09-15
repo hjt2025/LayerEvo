@@ -11,7 +11,7 @@ You need a **Feishu Open Platform** enterprise self-built application. Personal 
 ## Step 1: Create a Self-Built Application
 
 1. Open [Feishu Open Platform](https://open.feishu.cn/app) → **Create Enterprise Self-Built App**
-2. Fill in the application name (e.g. `HarnessX Bot`), description, and upload an icon
+2. Fill in the application name (e.g. `LayerEvo Bot`), description, and upload an icon
 3. Note the **App ID** and **App Secret** (Home page → Credentials & Basic Info)
 
 ---
@@ -117,7 +117,7 @@ If you need to push messages to a specific group or DM via scheduled jobs, you n
 **Method**: Send any message to the bot and look in the Gateway logs:
 
 ```
-hx-gateway logs -n 50 | grep chat_id
+layerevo-gateway logs -n 50 | grep chat_id
 ```
 
 Or query via the Feishu API:
@@ -170,7 +170,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 1. Confirm the application has been published and installed to the organization/team
 2. Check that the `im.message.receive_v1` event subscription is enabled
 3. For group messages, confirm that the bot was @mentioned when `require_mention: true`
-4. View logs: `hx-gateway logs -n 100 | grep feishu`
+4. View logs: `layerevo-gateway logs -n 100 | grep feishu`
 
 ### WebSocket connection drops frequently
 

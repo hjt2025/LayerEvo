@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from harnessx.api.app import _resolve_dist_file
+from layerevo.api.app import _resolve_dist_file
 
 
 class TestApiAppStaticResolution:

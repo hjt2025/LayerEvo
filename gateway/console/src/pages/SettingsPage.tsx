@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Settings, FolderOpen, Wrench, BookOpen, Puzzle, Home, Globe, RefreshCw } from 'lucide-react'
 import { api } from '@gw/api/client'
-import type { HarnessConfig } from '@gw/api/types'
-import { DEFAULT_HARNESS_CONFIG } from '@gw/api/types'
+import type { RuntimeConfig } from '@gw/api/types'
+import { DEFAULT_RUNTIME_CONFIG } from '@gw/api/types'
 import { useSlotsStore } from '@lab/store/slots'
 import { useUIStore } from '@lab/store/ui'
 import { useT } from '@gw/i18n'
@@ -11,9 +11,9 @@ import { ToolsPage } from '@lab/components/settings/ToolsPage'
 import { SkillsPage } from '@lab/components/settings/SkillsPage'
 import { PluginsPage } from '@lab/components/settings/PluginsPage'
 import { FileManager } from '@lab/components/settings/FileManager'
-import { HarnessReadonlySection } from '../components/HarnessReadonlySection'
+import { RuntimeReadonlySection } from '../components/RuntimeReadonlySection'
 
-type SettingsTab = 'models' | 'harness' | 'env'
+type SettingsTab = 'models' | 'runtime' | 'env'
 type EnvPage = 'gateway' | 'workspace' | 'tools' | 'skills' | 'plugins'
 
 const ENV_NAV: { id: EnvPage; icon: React.ReactNode; labelKey: string }[] = [
@@ -66,7 +66,7 @@ function GwWorkspacePage() {
   const homePath = homeInfo?.home ?? null
   const imBase = homePath
     ? `${homePath}/im-workspaces/${agentId}`
-    : `~/.harnessx/im-workspaces/${agentId}`
+    : `~/.layerevo/im-workspaces/${agentId}`
   const imWorkspacePath = homePath ? `${homePath}/im-workspaces/${agentId}` : null
 
   return (
@@ -86,7 +86,7 @@ function GwWorkspacePage() {
           <div className="flex-1 min-w-0">
             <div style={fieldLabel}>AGENT_HOME</div>
             <span className="font-mono truncate block" style={{ fontSize: '12.5px', color: 'var(--text-1)' }}>
-              {homeLoading ? '…' : (homeInfo?.home ?? '~/.harnessx')}
+              {homeLoading ? '…' : (homeInfo?.home ?? '~/.layerevo')}
             </span>
           </div>
           <button
@@ -335,22 +335,22 @@ export function SettingsPage() {
   const [tab, setTab] = useState<SettingsTab>('models')
   const [envPage, setEnvPage] = useState<EnvPage>('gateway')
 
-  // ── Harness tab state ──────────────────────────────────────────────────────
-  const [harnessConfig, setHarnessConfig] = useState<HarnessConfig>(DEFAULT_HARNESS_CONFIG)
-  const [harnessLoaded, setHarnessLoaded] = useState(false)
+  // ── AgentRuntime tab state ──────────────────────────────────────────────────────
+  const [runtimeConfig, setRuntimeConfig] = useState<RuntimeConfig>(DEFAULT_RUNTIME_CONFIG)
+  const [runtimeLoaded, setRuntimeLoaded] = useState(false)
 
   useEffect(() => {
-    if (tab !== 'harness' || harnessLoaded) return
-    api.getGwHarnessConfig(agentId, 'default')
-      .then((r) => { setHarnessConfig(r.harness_config); setHarnessLoaded(true) })
+    if (tab !== 'runtime' || runtimeLoaded) return
+    api.getGwRuntimeConfig(agentId, 'default')
+      .then((r) => { setRuntimeConfig(r.runtime_config); setRuntimeLoaded(true) })
       .catch(console.error)
-  }, [tab, agentId, harnessLoaded])
+  }, [tab, agentId, runtimeLoaded])
 
-  useEffect(() => { setHarnessLoaded(false) }, [agentId])
+  useEffect(() => { setRuntimeLoaded(false) }, [agentId])
 
   const TABS: { id: SettingsTab; label: string }[] = [
     { id: 'models',  label: t('gw.settings.tab.models') },
-    { id: 'harness', label: t('gw.settings.tab.harness') },
+    { id: 'runtime', label: t('gw.settings.tab.runtime') },
     { id: 'env',     label: t('gw.settings.tab.env') },
   ]
 
@@ -398,16 +398,16 @@ export function SettingsPage() {
           </div>
         )}
 
-        {/* Harness tab */}
-        {tab === 'harness' && (
+        {/* AgentRuntime tab */}
+        {tab === 'runtime' && (
           <div className="h-full overflow-y-auto">
             <div className="px-8 py-7 max-w-lg">
-              <HarnessReadonlySection
-                harnessConfig={harnessConfig}
-                hint={t('gw.settings.harness_hint')}
+              <RuntimeReadonlySection
+                runtimeConfig={runtimeConfig}
+                hint={t('gw.settings.runtime_hint')}
                 onImport={async (cfg) => {
-                  await api.saveGwHarnessConfig(agentId, 'default', cfg)
-                  setHarnessConfig(cfg)
+                  await api.saveGwRuntimeConfig(agentId, 'default', cfg)
+                  setRuntimeConfig(cfg)
                 }}
               />
             </div>

@@ -1,18 +1,18 @@
 import { RotateCcw, X } from 'lucide-react'
 import type { RunInstance } from '../../store/runs'
-import type { CustomHarness, HarnessConfig } from '../../api/types'
+import type { CustomRuntime, RuntimeConfig } from '../../api/types'
 import { useRunsStore } from '../../store/runs'
 import { Badge } from '../shared/Badge'
 import { CostChip } from '../shared/CostChip'
 import { ChatPanel } from '../chat/ChatPanel'
-import { workspaceFromHarnessName } from '../../lib/labWorkspace'
+import { workspaceFromRuntimeName } from '../../lib/labWorkspace'
 import { useT } from '../../i18n'
 
 type ProcessorList = Record<string, unknown>[]
 
 interface CompareColumnProps {
   run:      RunInstance
-  customHarnesses: CustomHarness[]
+  customRuntimees: CustomRuntime[]
   onRemove: () => void
 }
 
@@ -40,38 +40,38 @@ function processorSetSignature(processors: ProcessorList): string {
   return processors.map((p) => stableStringify(p)).sort().join('|')
 }
 
-function cloneHarnessConfig(cfg: HarnessConfig): HarnessConfig {
+function cloneRuntimeConfig(cfg: RuntimeConfig): RuntimeConfig {
   if (typeof structuredClone === 'function') return structuredClone(cfg)
-  return JSON.parse(JSON.stringify(cfg)) as HarnessConfig
+  return JSON.parse(JSON.stringify(cfg)) as RuntimeConfig
 }
 
-export function CompareColumn({ run, customHarnesses, onRemove }: CompareColumnProps) {
+export function CompareColumn({ run, customRuntimees, onRemove }: CompareColumnProps) {
   const t = useT()
   const { stopRun, updateColumn, resetSession } = useRunsStore()
   const { labelKey, variant } = STATUS_BADGE[run.status] ?? STATUS_BADGE.idle
   const totalCost = run.steps.reduce((s, r) => s + r.cost_usd, 0)
   const hasSession = run.messages.length > 0 || !!run.session_id || run.isReadOnly
 
-  function applyCustomHarness(harnessId: string) {
-    const ch = customHarnesses.find((c) => c.id === harnessId)
+  function applyCustomRuntime(runtimeId: string) {
+    const ch = customRuntimees.find((c) => c.id === runtimeId)
     if (!ch) return
-    const fallbackWs = workspaceFromHarnessName(ch.name)
+    const fallbackWs = workspaceFromRuntimeName(ch.name)
     const ws = {
       agentId: (ch.workspace?.agent_id || '').trim() || fallbackWs.agentId,
       project: (ch.workspace?.project || '').trim() || fallbackWs.project,
     }
     updateColumn(run.id, {
-      harnessConfig: cloneHarnessConfig(ch.harness_config),
-      harnessName: ch.name,
+      runtimeConfig: cloneRuntimeConfig(ch.runtime_config),
+      runtimeName: ch.name,
       workspaceAgentId: ws.agentId,
       workspaceProject: ws.project,
     })
   }
 
-  const runSignature = processorSetSignature(run.harnessConfig.processors)
-  const currentHarnessId = customHarnesses.find((c) => {
-    if (c.name === run.harnessName) return true
-    const sig = processorSetSignature(c.harness_config.processors)
+  const runSignature = processorSetSignature(run.runtimeConfig.processors)
+  const currentRuntimeId = customRuntimees.find((c) => {
+    if (c.name === run.runtimeName) return true
+    const sig = processorSetSignature(c.runtime_config.processors)
     return sig === runSignature
   })?.id ?? ''
 
@@ -89,16 +89,16 @@ export function CompareColumn({ run, customHarnesses, onRemove }: CompareColumnP
         style={{ borderBottom: '1px solid var(--border)' }}
       >
         <select
-          value={currentHarnessId}
-          onChange={(e) => applyCustomHarness(e.target.value)}
-          disabled={run.status === 'running' || customHarnesses.length === 0}
+          value={currentRuntimeId}
+          onChange={(e) => applyCustomRuntime(e.target.value)}
+          disabled={run.status === 'running' || customRuntimees.length === 0}
           className="text-xs font-medium flex-1 min-w-0 bg-transparent border-0 focus:outline-none cursor-pointer"
           style={{ color: 'var(--text-1)' }}
         >
-          {customHarnesses.length === 0 ? (
-            <option value="">{t('compare.no_custom_harness')}</option>
+          {customRuntimees.length === 0 ? (
+            <option value="">{t('compare.no_custom_runtime')}</option>
           ) : (
-            customHarnesses.map((ch) => (
+            customRuntimees.map((ch) => (
               <option key={ch.id} value={ch.id}>{ch.name}</option>
             ))
           )}

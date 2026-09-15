@@ -1,6 +1,6 @@
 # Extensions
 
-Optional capabilities for HarnessX live in this directory.
+Optional capabilities for LayerEvo live in this directory.
 
 ## What Is Included
 
@@ -17,9 +17,9 @@ They are integrated here with project-specific adaptation where needed (for exam
 
 ## Built-in Agent Behavior
 
-For built-in HarnessX agents, `extensions/skills/` is treated as the baseline skills source.
+For built-in LayerEvo agents, `extensions/skills/` is treated as the baseline skills source.
 
-On workspace initialization, HarnessX copies built-in skills:
+On workspace initialization, LayerEvo copies built-in skills:
 
 - from `extensions/skills/<skill>/`
 - to `AGENT_HOME/skills/<skill>/` (shared across agents)
@@ -59,22 +59,22 @@ It helps an agent:
 
 ## Quick Start
 
-Wire the plugin into your harness:
+Wire the plugin into your runtime:
 
 ```python
-from harnessx.bundles.control import make_context, reliability
-from harnessx.bundles.window_mgmt import make_window_mgmt
-from harnessx.core.builder import HarnessBuilder
+from layerevo.bundles.control import make_context, reliability
+from layerevo.bundles.window_mgmt import make_window_mgmt
+from layerevo.core.builder import RuntimeBuilder
 from extensions.plugins.workflow import WorkflowPlugin
 
 config = (
-    HarnessBuilder()
+    RuntimeBuilder()
     | make_context()
     | reliability
     | make_window_mgmt()
 ).plugin(
     WorkflowPlugin(
-        workflow_dir="~/.harnessx/workflows",
+        workflow_dir="~/.layerevo/workflows",
         guidance=True,
         recall=True,
         internalize=False,  # disable learning in minimal setup

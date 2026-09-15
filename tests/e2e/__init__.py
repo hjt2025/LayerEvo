@@ -1,1 +1,1 @@
-# E2E tests for HarnessX
+# E2E tests for LayerEvo

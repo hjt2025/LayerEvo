@@ -5,8 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 
-from harnessx.api.sse_tracer import SSETracer
-from harnessx.core.events import ModelResponseEvent, StepStartEvent
+from layerevo.api.sse_tracer import SSETracer
+from layerevo.core.events import ModelResponseEvent, StepStartEvent
 
 
 def _parse_sse(line: str) -> dict:

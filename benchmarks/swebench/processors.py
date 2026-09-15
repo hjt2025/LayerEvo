@@ -1,4 +1,4 @@
-"""SWE-bench specific processors for HarnessX."""
+"""SWE-bench specific processors for LayerEvo."""
 
 from __future__ import annotations
 
@@ -6,14 +6,14 @@ import dataclasses
 import re
 from typing import AsyncIterator
 
-from harnessx.core.events import (
+from layerevo.core.events import (
     Message,
     ModelResponseEvent,
     StepStartEvent,
     StepEndEvent,
     ToolCall,
 )
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.core.processor import MultiHookProcessor
 
 
 # Patterns that indicate the model is giving up instead of trying

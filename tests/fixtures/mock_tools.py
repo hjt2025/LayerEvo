@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 from __future__ import annotations
 
-from harnessx.tools import tool
-from harnessx.tools.inmemory import InMemoryToolRegistry
+from layerevo.tools import tool
+from layerevo.tools.inmemory import InMemoryToolRegistry
 
 
 @tool(name="add", description="Add two numbers")

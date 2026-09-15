@@ -1,6 +1,6 @@
 # Terminal Bench 2.0
 
-Run Terminal Bench 2.0 challenges through HarnessX. Challenges are bash/file-system
+Run Terminal Bench 2.0 challenges through LayerEvo. Challenges are bash/file-system
 tasks executed inside Harbor-managed containers (`terminal-bench@2.0`, 89 tasks).
 
 ## Results
@@ -19,7 +19,7 @@ tasks executed inside Harbor-managed containers (`terminal-bench@2.0`, 89 tasks)
 | Infrastructure error (no score) | 3 |
 
 > Single full run (n=2, all 89 tasks).
-> Official Claude Code + Opus-4-6: **58.0% ± 2.9%** (k=5) — HarnessX exceeds by ~5pp.
+> Official Claude Code + Opus-4-6: **58.0% ± 2.9%** (k=5) — LayerEvo exceeds by ~5pp.
 
 <details>
 <summary>Task-level breakdown</summary>
@@ -155,7 +155,7 @@ All scripts forward extra flags to `tb2_eval.py` (`--job-name`, `--resume`, `-n`
 
 ---
 
-## Harness features
+## AgentRuntime features
 
 - **System prompt**: 9-item workflow checklist — explore first, decompose complex tasks,
   verify output files with `ls`, keep background services running, skip `apt-get update`

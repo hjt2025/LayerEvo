@@ -87,7 +87,7 @@ def build_command(
     sandbox_url: str | None = None,
     proxy_url: str | None = None,
     no_proxy: str | None = None,
-    harness_config_yaml: str | None = None,
+    runtime_config_yaml: str | None = None,
     verifier_timeout_multiplier: float | None = None,
 ) -> list[str]:
     cmd = [
@@ -96,7 +96,7 @@ def build_command(
         "--dataset",
         DATASET,
         "--agent-import-path",
-        "benchmarks.terminal_bench_2:HarnessXAgent",
+        "benchmarks.terminal_bench_2:LayerEvoAgent",
         "--model",
         model,
         "--jobs-dir",
@@ -139,8 +139,8 @@ def build_command(
         cmd += ["--ak", f"extra_headers={extra_headers}"]
     if request_timeout_sec is not None:
         cmd += ["--ak", f"request_timeout_sec={request_timeout_sec}"]
-    if harness_config_yaml:
-        cmd += ["--ak", f"harness_config_yaml={harness_config_yaml}"]
+    if runtime_config_yaml:
+        cmd += ["--ak", f"runtime_config_yaml={runtime_config_yaml}"]
     if verifier_timeout_multiplier is not None:
         cmd += ["--verifier-timeout-multiplier", str(verifier_timeout_multiplier)]
 
@@ -157,7 +157,7 @@ def build_command(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run Terminal Bench 2.0 via Harbor + HarnessX",
+        description="Run Terminal Bench 2.0 via Harbor + LayerEvo",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
@@ -307,7 +307,7 @@ def main() -> None:
         else:
             print(f"[resume] No completed tasks found in {job_dir} — running all tasks.")
 
-    harness_config_yaml = (os.environ.get("TB2_HARNESS_CONFIG") or "").strip() or None
+    runtime_config_yaml = (os.environ.get("TB2_RUNTIME_CONFIG") or "").strip() or None
 
     cmd = build_command(
         model=args.model,
@@ -327,7 +327,7 @@ def main() -> None:
         sandbox_url=args.sandbox_url,
         proxy_url=args.proxy_url,
         no_proxy=args.no_proxy,
-        harness_config_yaml=harness_config_yaml,
+        runtime_config_yaml=runtime_config_yaml,
         verifier_timeout_multiplier=args.verifier_timeout_multiplier,
     )
 

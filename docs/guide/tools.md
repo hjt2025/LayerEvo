@@ -2,7 +2,7 @@
 
 ## Built-in tools
 
-HarnessX ships nine built-in tools that mirror the Claude Code tool set.
+LayerEvo ships nine built-in tools that mirror the Claude Code tool set.
 Tool names are PascalCase and match what models trained on Claude Code natively expect.
 
 | Name | Description |
@@ -20,7 +20,7 @@ Tool names are PascalCase and match what models trained on Claude Code natively 
 ### Register built-in tools
 
 ```python
-from harnessx.tools.builtin import build_default_tools, build_web_tools
+from layerevo.tools.builtin import build_default_tools, build_web_tools
 
 # Full set (filesystem + web + browser)
 registry = build_default_tools()
@@ -31,17 +31,17 @@ registry = build_web_tools()
 
 ### Workspace isolation
 
-Pass a `Workspace` to `HarnessConfig` — the filesystem tools automatically scope all
+Pass a `Workspace` to `RuntimeConfig` — the filesystem tools automatically scope all
 paths to `workspace.root` and reject escape attempts:
 
 ```python
-from harnessx.workspace.workspace import Workspace
-from harnessx.tools.builtin import build_default_tools
-from harnessx import HarnessConfig
+from layerevo.workspace.workspace import Workspace
+from layerevo.tools.builtin import build_default_tools
+from layerevo import RuntimeConfig
 from pathlib import Path
 
 ws = Workspace(root=Path("/tmp/sandbox"), agent_id="demo")
-config = HarnessConfig(
+config = RuntimeConfig(
     workspace=ws,
     tool_registry=build_default_tools(),
 )
@@ -52,7 +52,7 @@ config = HarnessConfig(
 Use the `@tool` decorator — it infers the JSON Schema from type annotations automatically:
 
 ```python
-from harnessx.tools.base import tool
+from layerevo.tools.base import tool
 
 @tool(description="Send an email to a recipient")
 async def send_email(to: str, subject: str, body: str) -> str:
@@ -66,7 +66,7 @@ async def send_email(to: str, subject: str, body: str) -> str:
 For complex inputs, provide the schema explicitly:
 
 ```python
-from harnessx.tools.base import Tool
+from layerevo.tools.base import Tool
 
 search_tool = Tool(
     name="VectorSearch",
@@ -88,14 +88,14 @@ search_tool = Tool(
 ## Registering tools
 
 ```python
-from harnessx import HarnessConfig
-from harnessx.tools.inmemory import InMemoryToolRegistry
+from layerevo import RuntimeConfig
+from layerevo.tools.inmemory import InMemoryToolRegistry
 
 registry = InMemoryToolRegistry()
 registry.register(send_email)
 registry.register(search_tool)
 
-config = HarnessConfig(tool_registry=registry)
+config = RuntimeConfig(tool_registry=registry)
 ```
 
 Or add to an existing registry:
@@ -113,12 +113,12 @@ Tags enable CE-level filtering — show a subset of tools depending on context:
 @tool(description="Query the production database", tags=["db", "readonly"])
 async def db_query(sql: str) -> str: ...
 
-from harnessx.processors.tools.strategies.tool_filter import TagToolFilter
-from harnessx.bundles.context import make_context
-from harnessx.core.builder import HarnessBuilder
+from layerevo.processors.tools.strategies.tool_filter import TagToolFilter
+from layerevo.bundles.context import make_context
+from layerevo.core.builder import RuntimeBuilder
 
 config = (
-    HarnessBuilder()
+    RuntimeBuilder()
     | make_context(tool_filter=TagToolFilter(allowed_tags=["readonly"]))
 ).build()
 ```
@@ -129,12 +129,12 @@ config = (
 runtime. Rejected calls receive a synthetic result instead of executing:
 
 ```python
-from harnessx.processors.tools.tool_whitelist import ToolWhitelistProcessor
-from harnessx.bundles.context import make_context
-from harnessx.core.builder import HarnessBuilder
+from layerevo.processors.tools.tool_whitelist import ToolWhitelistProcessor
+from layerevo.bundles.context import make_context
+from layerevo.core.builder import RuntimeBuilder
 
 config = (
-    HarnessBuilder()
+    RuntimeBuilder()
     | make_context()
 ).add(ToolWhitelistProcessor(allow=["Read", "Grep", "WebSearch"])).build()
 ```
@@ -144,11 +144,11 @@ config = (
 Each built-in tool exposes its underlying async function via `.fn`:
 
 ```python
-from harnessx.tools.builtin.grep_tool import grep_tool
+from layerevo.tools.builtin.grep_tool import grep_tool
 
 result = await grep_tool.fn(
     pattern="def run_loop",
-    path="harnessx/core",
+    path="layerevo/core",
     **{"-i": True, "type": "py"},
 )
 print(result)

@@ -12,7 +12,7 @@
 
 1. 打开 [Slack API 控制台](https://api.slack.com/apps) → **Create New App**
 2. 选择 **From scratch**
-3. 填写 App Name（如 `HarnessX`），选择目标 Workspace
+3. 填写 App Name（如 `LayerEvo`），选择目标 Workspace
 4. 点击 **Create App**
 
 ---
@@ -73,7 +73,7 @@ Socket Mode 无需公网 IP，Slack 通过 WebSocket 主动推送事件。
 
 ## 第六步：将 Bot 添加到频道
 
-在 Slack 频道中，使用 `/invite @HarnessX` 命令邀请 Bot 加入频道。
+在 Slack 频道中，使用 `/invite @LayerEvo` 命令邀请 Bot 加入频道。
 
 ---
 
@@ -148,7 +148,7 @@ Gateway 支持通过 `send_blocks()` 方法发送 Slack Block Kit 格式的富�
 
 - 确认 `app_token` 是 App-Level Token（`xapp-` 开头），而非 Bot Token
 - 确认 Socket Mode 已在控制台启用
-- 查看日志：`hx-gateway logs -n 100 | grep slack`
+- 查看日志：`layerevo-gateway logs -n 100 | grep slack`
 
 ### Bot 收不到频道消息
 

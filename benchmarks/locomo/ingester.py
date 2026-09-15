@@ -40,7 +40,7 @@ Usage
 ::
 
     from benchmarks.locomo.ingester import SessionIngester, SummaryCompressor
-    from harnessx.processors.memory.strategies.custom import InMemoryMemory
+    from layerevo.processors.memory.strategies.custom import InMemoryMemory
 
     memory = InMemoryMemory(max_messages=5000)
     ingester = SessionIngester(compressor=SummaryCompressor())
@@ -53,7 +53,7 @@ import asyncio
 from datetime import datetime, timezone
 from typing import Protocol, runtime_checkable
 
-from harnessx.core.events import Message
+from layerevo.core.events import Message
 
 from .task import LoCoMoSession
 
@@ -270,7 +270,7 @@ class LightMemoryLLMCompressor:
         self._call_llm = call_llm
 
     async def compress(self, session: LoCoMoSession) -> list[Message]:
-        from harnessx.plugins.dimensions.light_memory._core.lifecycle import (
+        from layerevo.plugins.dimensions.light_memory._core.lifecycle import (
             perform_capture,
             write_memories_from_session_with_llm,
         )
@@ -298,7 +298,7 @@ class LightMemorySessionCompressor:
     """Write each session's turns directly to the light-memory file store.
 
     Uses the plugin's rule-based ``write_memories_from_session`` from
-    ``harnessx.plugins.dimensions.light_memory._core.lifecycle``.
+    ``layerevo.plugins.dimensions.light_memory._core.lifecycle``.
 
     Returns ``[]`` — storage is self-managed on disk; callers should pass
     a ``LightMemoryBackend`` (not ``InMemoryMemory``) as the memory backend.
@@ -308,7 +308,7 @@ class LightMemorySessionCompressor:
         self._cfg = cfg  # PluginConfig from _core/types.py
 
     async def compress(self, session: LoCoMoSession) -> list[Message]:
-        from harnessx.plugins.dimensions.light_memory._core.lifecycle import (
+        from layerevo.plugins.dimensions.light_memory._core.lifecycle import (
             perform_capture,
             write_memories_from_session,
         )
@@ -338,7 +338,7 @@ class SessionIngester:
     each one via ``compressor``, and writes the resulting messages to
     ``memory`` with session-level metadata (``session_id``, ``timestamp``).
 
-    This runs *before* ``Harness.run()``.  After ingestion the memory
+    This runs *before* ``AgentRuntime.run()``.  After ingestion the memory
     backend contains the full conversation history; the agent's
     ``ContextAssemblyProcessor`` will retrieve relevant fragments at each
     step via semantic search.

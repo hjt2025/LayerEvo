@@ -12,7 +12,7 @@ You need administrator access to a Slack Workspace in order to install the appli
 
 1. Open [Slack API Console](https://api.slack.com/apps) → **Create New App**
 2. Select **From scratch**
-3. Enter an App Name (e.g. `HarnessX`) and select the target Workspace
+3. Enter an App Name (e.g. `LayerEvo`) and select the target Workspace
 4. Click **Create App**
 
 ---
@@ -73,7 +73,7 @@ Go to the application → **Event Subscriptions** → **Enable Events**:
 
 ## Step 6: Add the Bot to a Channel
 
-In a Slack channel, use the `/invite @HarnessX` command to invite the bot to join the channel.
+In a Slack channel, use the `/invite @LayerEvo` command to invite the bot to join the channel.
 
 ---
 
@@ -148,7 +148,7 @@ When a long reply contains code blocks, Gateway automatically converts them to B
 
 - Confirm that `app_token` is an App-Level Token (starts with `xapp-`), not the Bot Token
 - Confirm that Socket Mode has been enabled in the console
-- View logs: `hx-gateway logs -n 100 | grep slack`
+- View logs: `layerevo-gateway logs -n 100 | grep slack`
 
 ### Bot is not receiving channel messages
 

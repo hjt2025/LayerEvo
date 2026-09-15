@@ -12,8 +12,8 @@ You need a Telegram account and access to **BotFather** (Telegram's official bot
 
 1. Search for `@BotFather` in Telegram and start a conversation
 2. Send `/newbot`
-3. Enter the bot's **display name** (e.g. `HarnessX Assistant`)
-4. Enter the bot's **username** (must end with `bot`, e.g. `harnessx_bot`)
+3. Enter the bot's **display name** (e.g. `LayerEvo Assistant`)
+4. Enter the bot's **username** (must end with `bot`, e.g. `layerevo_bot`)
 5. BotFather will return a **Bot Token** in the format:
    ```
    123456789:ABC-DEF1234ghIkl-zyx57W2v1u123ew11
@@ -148,7 +148,7 @@ Gateway uses **Long Polling** mode to receive messages. No public IP or Webhook 
 
 1. Confirm the `bot_token` is correct (including the full part after `:`)
 2. For group messages: check the bot's privacy mode; in ENABLED state, only /commands and @mentions are received
-3. View logs: `hx-gateway logs -n 100 | grep telegram`
+3. View logs: `layerevo-gateway logs -n 100 | grep telegram`
 
 ### Message send failure (429 Too Many Requests)
 

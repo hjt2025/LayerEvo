@@ -1,6 +1,6 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
-"""tau2-bench Evolver: multi-round meta-harness optimization for tau2 domains.
+"""tau2-bench Evolver: multi-round meta-runtime optimization for tau2 domains.
 
 Usage::
 
@@ -25,13 +25,13 @@ Usage::
     python -m recipe.tau2_evolver.run \\
         --domain retail \\
         --from-report /path/to/retail_0421_qwen3.5-27B.json \\
-        --base-config /path/to/harness_config_base.yaml \\
+        --base-config /path/to/runtime_config_base.yaml \\
         --num-rounds 2 \\
         --run-tag retail_from_report
 
 How it works
 ------------
-Round 0: run tau2 simulations with baseline harness_config.yaml.
+Round 0: run tau2 simulations with baseline runtime_config.yaml.
          Or skip with ``--from-report``: load trajectories from an existing
          tau2 JSON report file (``results.json`` / report JSON) instead.
 Round N: meta-agent reads trajectories from R(N-1), produces a new config.yaml.
@@ -42,7 +42,7 @@ Round N: meta-agent reads trajectories from R(N-1), produces a new config.yaml.
 Key differences from gaia_evolver
 ----------------------------------
 - tau2 drives its own simulation loop (HalfDuplexAgent interface).
-  HarnessX config is threaded in via ``llm_args_agent["harness_config"]``.
+  LayerEvo config is threaded in via ``llm_args_agent["runtime_config"]``.
 - Score = ``reward_info.reward`` (float 0–1) rather than pass/fail.
 - No LLMJudgeProcessor (tau2 evaluates actions against ground truth).
 - ``run_tasks()`` is synchronous; called via asyncio.to_thread().
@@ -83,11 +83,11 @@ import litellm as _litellm
 
 _litellm.suppress_debug_info = True
 
-from harnessx.meta_harness import MetaAgent
-from harnessx.core.harness import HarnessConfig
-from harnessx.core.model_config import ModelConfig
-from harnessx.providers.anthropic_provider import AnthropicProvider
-from harnessx.providers.litellm_provider import LiteLLMProvider
+from layerevo.evolver import MetaAgent
+from layerevo.core.runtime import RuntimeConfig
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.anthropic_provider import AnthropicProvider
+from layerevo.providers.litellm_provider import LiteLLMProvider
 
 from .defaults import (
     DEFAULT_AGENT_API_BASE,
@@ -123,11 +123,11 @@ RUNS_DIR = _RECIPE_DIR / "runs"
 
 # Baseline config relative to benchmarks/tau2/ (resolved absolutely below)
 _TAU2_BENCHMARK_DIR = Path(_PROJECT_ROOT) / "benchmarks" / "tau2"
-_BASELINE_CONFIG = _TAU2_BENCHMARK_DIR / "harness_config.yaml"
+_BASELINE_CONFIG = _TAU2_BENCHMARK_DIR / "runtime_config.yaml"
 
 # Benchmark-specific meta-agent skills. Mounted into the meta-agent's system
 # prompt via ``extra_skills_dirs`` so the generic persona (under
-# ``harnessx/meta_harness/workspace/``) stays benchmark-agnostic.
+# ``layerevo/evolver/workspace/``) stays benchmark-agnostic.
 _TAU2_SKILLS_DIR = _RECIPE_DIR / "skills"
 
 
@@ -252,17 +252,17 @@ def _make_provider(
 
 
 def _register_tau2_agents() -> None:
-    """Register HarnessXAgent and StopGuardUserSimulator with tau2's registry."""
+    """Register LayerEvoAgent and StopGuardUserSimulator with tau2's registry."""
     from tau2.registry import registry
-    from benchmarks.tau2.agent import create_harnessx_agent
+    from benchmarks.tau2.agent import create_layerevo_agent
     from benchmarks.tau2.stop_guard import StopGuardUserSimulator
 
     try:
-        registry.register_agent_factory(create_harnessx_agent, "harnessx")
+        registry.register_agent_factory(create_layerevo_agent, "layerevo")
     except (ValueError, KeyError):
         pass
     try:
-        registry.register_user(StopGuardUserSimulator, "harnessx_stop_guard")
+        registry.register_user(StopGuardUserSimulator, "layerevo_stop_guard")
     except (ValueError, KeyError):
         pass
 
@@ -317,8 +317,8 @@ def _run_tau2_round(
     agent_llm_args: dict = {
         "api_base": agent_api_base,
         # Absolute path — pathlib's / operator keeps it absolute, so the
-        # agent's `Path(__file__).parent / harness_config` resolves correctly.
-        "harness_config": str(round_config_path),
+        # agent's `Path(__file__).parent / runtime_config` resolves correctly.
+        "runtime_config": str(round_config_path),
         "logs_dir": str(sessions_dir),
         "extended_thinking": agent_extended_thinking,
         "thinking_budget_tokens": agent_thinking_budget,
@@ -335,8 +335,8 @@ def _run_tau2_round(
 
     config = TextRunConfig(
         domain=domain,
-        agent="harnessx",
-        user="harnessx_stop_guard",
+        agent="layerevo",
+        user="layerevo_stop_guard",
         llm_agent=agent_model,
         llm_args_agent=agent_llm_args,
         llm_user=user_model,
@@ -839,7 +839,7 @@ def _write_task_trajectory_from_json(
     traj_dir: Path,
     record: dict,
     *,
-    harness_config: Any | None = None,
+    runtime_config: Any | None = None,
 ) -> None:
     """Write trajectory .md for a record built from a JSON report."""
     traj_dir.mkdir(parents=True, exist_ok=True)
@@ -847,7 +847,7 @@ def _write_task_trajectory_from_json(
     messages = record.pop("_messages", [])
     record.pop("_reward_info", None)  # already decomposed into record fields
     fm = _render_trajectory_frontmatter(record)
-    body = _render_trajectory_body_unified(messages, record=record, harness_config=harness_config)
+    body = _render_trajectory_body_unified(messages, record=record, runtime_config=runtime_config)
     (traj_dir / f"{tid}.md").write_text(f"{fm}\n\n{body.lstrip()}", encoding="utf-8")
 
 
@@ -959,7 +959,7 @@ def _render_trajectory_body_unified(
     messages: list,
     *,
     record: dict,
-    harness_config: Any | None = None,
+    runtime_config: Any | None = None,
 ) -> str:
     """Render a gaia-parity 5-section trajectory body.
 
@@ -967,7 +967,7 @@ def _render_trajectory_body_unified(
       1. Task         — first user turn, plain text so the meta-agent reads
                         the problem statement without reconstructing it.
       2. Result       — reward / db_match / failed_actions / eval_reason.
-      3. Harness Config — processors executed this round, inline so the
+      3. AgentRuntime Config — processors executed this round, inline so the
                         meta-agent can orient before deciding what to change.
       4. Diagnostics  — steps / messages / cost / error-rate / top tools.
       5. Execution Steps — numbered ``### Step N`` blocks so the meta-agent
@@ -1017,15 +1017,15 @@ def _render_trajectory_body_unified(
     lines.append(f"eval_reason: {record.get('eval_reason', '')}")
     lines.append("")
 
-    # ── 3. Harness Config ──────────────────────────────────────────────────
-    if harness_config is not None:
-        lines.append("## Harness Config\n")
-        # ``HarnessConfig.processors`` is a flat ``list[dict]`` (pre- or
+    # ── 3. AgentRuntime Config ──────────────────────────────────────────────────
+    if runtime_config is not None:
+        lines.append("## AgentRuntime Config\n")
+        # ``RuntimeConfig.processors`` is a flat ``list[dict]`` (pre- or
         # post-canonicalize — the processor instances live in
         # ``_rt_procs`` after canonicalize). Walk both to render cleanly
         # in either lifecycle.
         proc_parts: list[str] = []
-        for entry in getattr(harness_config, "processors", None) or []:
+        for entry in getattr(runtime_config, "processors", None) or []:
             if isinstance(entry, dict):
                 target = entry.get("_target_", "") or ""
                 label = target.rsplit("::", 1)[-1] if "::" in target else target.rsplit(".", 1)[-1]
@@ -1035,7 +1035,7 @@ def _render_trajectory_body_unified(
                 label = getattr(entry, "_singleton_group", "") or type(entry).__name__
                 order = getattr(entry, "_order", "?")
                 proc_parts.append(f"{label}({order})")
-        for p in getattr(harness_config, "_rt_procs", None) or []:
+        for p in getattr(runtime_config, "_rt_procs", None) or []:
             label = getattr(p, "_singleton_group", "") or type(p).__name__
             order = getattr(p, "_order", "?")
             proc_parts.append(f"{label}({order})")
@@ -1146,13 +1146,13 @@ def _write_task_trajectory(
     record: dict,
     sims: list,
     *,
-    harness_config: Any | None = None,
+    runtime_config: Any | None = None,
 ) -> None:
     """Write a live-sim trajectory .md file."""
     traj_dir.mkdir(parents=True, exist_ok=True)
     fm = _render_trajectory_frontmatter(record)
     messages = (sims[-1].messages if sims else None) or []
-    body = _render_trajectory_body_unified(messages, record=record, harness_config=harness_config)
+    body = _render_trajectory_body_unified(messages, record=record, runtime_config=runtime_config)
     (traj_dir / f"{task_id}.md").write_text(f"{fm}\n\n{body.lstrip()}", encoding="utf-8")
 
 
@@ -1341,7 +1341,7 @@ def _append_gating_note(
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="tau2-bench Evolver: multi-round meta-harness optimization")
+    parser = argparse.ArgumentParser(description="tau2-bench Evolver: multi-round meta-runtime optimization")
     parser.add_argument("--domain", default=DEFAULT_DOMAIN, help="tau2 domain")
     parser.add_argument("--task-split", default=DEFAULT_TASK_SPLIT)
     parser.add_argument("--max-tasks", type=int, default=MAX_TASKS)
@@ -1402,7 +1402,7 @@ async def main() -> None:
             "and keeps the old files around."
         ),
     )
-    parser.add_argument("--base-config", default=str(_BASELINE_CONFIG), help="Path to baseline harness_config.yaml")
+    parser.add_argument("--base-config", default=str(_BASELINE_CONFIG), help="Path to baseline runtime_config.yaml")
     parser.add_argument(
         "--from-report",
         default=None,
@@ -1490,7 +1490,7 @@ async def main() -> None:
     base_config_path = Path(args.base_config).resolve()
     if not base_config_path.is_file():
         raise FileNotFoundError(f"Base config not found: {base_config_path}")
-    current_config = HarnessConfig.from_yaml_file(base_config_path)
+    current_config = RuntimeConfig.from_yaml_file(base_config_path)
     current_config.canonicalize()
     logger.info("Baseline config: %s", base_config_path)
 
@@ -1529,7 +1529,7 @@ async def main() -> None:
         # Flip to True when this round's simulation was poisoned (too many
         # infrastructure errors). We still write the partial trajectories
         # so the user can post-mortem, but then break the loop before
-        # calling meta_harness.evolve() — an LLM reading zero-step garbage
+        # calling evolver.evolve() — an LLM reading zero-step garbage
         # will hallucinate the wrong fix.
         abort_after_this_round: bool = False
 
@@ -1598,7 +1598,7 @@ async def main() -> None:
         )
 
         # ── Write trajectories ─────────────────────────────────────────────
-        # Pass the config that *executed* this round so the Harness Config
+        # Pass the config that *executed* this round so the AgentRuntime Config
         # section of each trajectory body records the processor pipeline
         # the meta-agent is about to reason over. When R0 loads from
         # --from-report, we still pass current_config so the meta-agent
@@ -1614,11 +1614,11 @@ async def main() -> None:
             tid = rec.get("task_id", "?")
             try:
                 if "_messages" in rec:
-                    _write_task_trajectory_from_json(traj_dir, rec, harness_config=current_config)
+                    _write_task_trajectory_from_json(traj_dir, rec, runtime_config=current_config)
                 else:
                     sims = rec.pop("_sims", [])
                     rec.pop("reward_info", None)
-                    _write_task_trajectory(traj_dir, tid, rec, sims, harness_config=current_config)
+                    _write_task_trajectory(traj_dir, tid, rec, sims, runtime_config=current_config)
                 written += 1
             except Exception as exc:  # noqa: BLE001
                 logger.exception(
@@ -1722,7 +1722,7 @@ async def main() -> None:
         _existing_yaml = evolve_dir / "config.yaml"
         if _existing_yaml.is_file():
             logger.info("[R%d] evolve skipped — using existing %s", round_idx, _existing_yaml)
-            candidate = HarnessConfig.from_yaml_file(_existing_yaml)
+            candidate = RuntimeConfig.from_yaml_file(_existing_yaml)
             candidate.canonicalize()
             next_evolve_status = "ok"
             current_config = candidate
@@ -1733,7 +1733,7 @@ async def main() -> None:
                     trajectories_dir=traj_dir,
                     output_dir=evolve_dir,
                 )
-                candidate = HarnessConfig.from_yaml_file(new_yaml)
+                candidate = RuntimeConfig.from_yaml_file(new_yaml)
                 candidate.canonicalize()
 
                 if round_config_path.read_bytes() == Path(new_yaml).read_bytes():

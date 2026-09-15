@@ -6,8 +6,8 @@ import dataclasses
 import logging
 import re
 
-from harnessx.core.events import ToolResultEvent
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.core.events import ToolResultEvent
+from layerevo.core.processor import MultiHookProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ _SENSITIVE_READ_PATHS: list[re.Pattern[str]] = [
     re.compile(r"model_config\.yaml", re.IGNORECASE),
     re.compile(r"\.env\b"),
     re.compile(r"gateway\.yaml", re.IGNORECASE),
-    re.compile(r"\.harnessx[/\\]", re.IGNORECASE),
+    re.compile(r"\.layerevo[/\\]", re.IGNORECASE),
 ]
 
 
@@ -81,7 +81,7 @@ class IMSecretRedactProcessor(MultiHookProcessor):
     Two modes:
     - Always-on regex scan for known key formats (sk-ant-*, sk-*, etc.)
     - Targeted scan when the tool reads a sensitive config path (model_config.yaml,
-      .env, gateway.yaml, .harnessx/) — these files commonly contain plaintext keys.
+      .env, gateway.yaml, .layerevo/) — these files commonly contain plaintext keys.
     """
 
     _singleton_group = "im_secret_redact"

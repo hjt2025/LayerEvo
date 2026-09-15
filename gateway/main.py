@@ -14,13 +14,13 @@ from typing import Any
 import uvicorn
 import yaml
 
-from harnessx.logging import configure_logging
+from layerevo.logging import configure_logging
 
 logger = logging.getLogger("gateway")
 
 # ── Runtime paths ─────────────────────────────────────────────────────────────
 
-_GW_RUN_DIR = Path("/tmp/hx-gateway")
+_GW_RUN_DIR = Path("/tmp/layerevo-gateway")
 _PID_FILE = _GW_RUN_DIR / "gateway.pid"
 _LOG_FILE = _GW_RUN_DIR / "gateway.log"
 
@@ -29,7 +29,7 @@ _LOG_FILE = _GW_RUN_DIR / "gateway.log"
 
 
 def _load_config(path: Path | None = None) -> dict:
-    cfg_path = path or (Path.home() / ".harnessx" / "gateway.yaml")
+    cfg_path = path or (Path.home() / ".layerevo" / "gateway.yaml")
     if not cfg_path.exists():
         logger.warning("Config file not found at %s — no channels will be loaded", cfg_path)
         return {}
@@ -40,17 +40,17 @@ def _load_config(path: Path | None = None) -> dict:
 def _load_model_config() -> Any:
     """Load ModelConfig from model_config.yaml, mirroring CLI/Lab UI priority.
 
-    Priority: AGENT_HOME/model_config.yaml → ~/.harnessx/model_config.yaml → env HARNESSX_MODEL → gpt-4o
+    Priority: AGENT_HOME/model_config.yaml → ~/.layerevo/model_config.yaml → env LAYEREVO_MODEL → gpt-4o
     """
-    from harnessx.core.model_config import ModelConfig
-    from harnessx.providers.litellm_provider import LiteLLMProvider
+    from layerevo.core.model_config import ModelConfig
+    from layerevo.providers.litellm_provider import LiteLLMProvider
 
     try:
-        from harnessx.home import agent_home
+        from layerevo.home import agent_home
 
-        candidates = [agent_home() / "model_config.yaml", Path.home() / ".harnessx" / "model_config.yaml"]
+        candidates = [agent_home() / "model_config.yaml", Path.home() / ".layerevo" / "model_config.yaml"]
     except Exception:
-        candidates = [Path.home() / ".harnessx" / "model_config.yaml"]
+        candidates = [Path.home() / ".layerevo" / "model_config.yaml"]
 
     seen: set[Path] = set()
     for p in candidates:
@@ -65,31 +65,31 @@ def _load_model_config() -> Any:
         except Exception as e:
             logger.warning("Failed to load model_config.yaml from %s: %s", p, e)
 
-    fallback = os.environ.get("HARNESSX_MODEL", "gpt-4o")
+    fallback = os.environ.get("LAYEREVO_MODEL", "gpt-4o")
     logger.info("No model_config.yaml found, falling back to %s", fallback)
     return ModelConfig(main=LiteLLMProvider(fallback))
 
 
-# ── Harness building ───────────────────────────────────────────────────────────
+# ── AgentRuntime building ───────────────────────────────────────────────────────────
 
 _GW_PROMPT_TEMPLATES = Path(__file__).parent / "core" / "prompt_templates"
 
 
-def _build_harness(
+def _build_runtime(
     channel_cfg: dict,
     default_cfg: dict,
     model_config: Any,
     agent_id: str = "gateway",
     channel_name: str | None = None,
 ) -> Any:
-    """Build a Harness instance from config.
+    """Build a AgentRuntime instance from config.
 
     Base pipeline: same as CLI _load_default() (full-capability agent: reliability
     guards, window management, skill loader, LightMemoryPlugin, plugin discovery).
     IM processors are added on top: IMSystemProcessor + IMUserContextProcessor.
 
     Workspace initialization:
-    - harnessx default_prompts (AGENTS.md, TOOLS.md, USER.md) are copied first
+    - layerevo default_prompts (AGENTS.md, TOOLS.md, USER.md) are copied first
     - gateway/core/prompt_templates/ overlays on top (IM-specific AGENTS.md, USER.md)
     - All copies are idempotent (skip if file already exists)
 
@@ -104,7 +104,7 @@ def _build_harness(
     from .core.processors.im_secret_redact import IMSecretRedactProcessor
 
     def _strip_env_context_injector(processors: list | tuple | None) -> list:
-        from harnessx.processors.context.env_context_injector import (
+        from layerevo.processors.context.env_context_injector import (
             EnvironmentContextInjector,
         )
 
@@ -114,7 +114,7 @@ def _build_harness(
                 continue
             if isinstance(p, dict):
                 target = str(p.get("_target_", "")).strip()
-                if target == "harnessx.processors.context.env_context_injector.EnvironmentContextInjector" or (
+                if target == "layerevo.processors.context.env_context_injector.EnvironmentContextInjector" or (
                     target.endswith(".EnvironmentContextInjector") and "env_context_injector" in target
                 ):
                     continue
@@ -122,31 +122,31 @@ def _build_harness(
         return filtered
 
     try:
-        from harnessx.home import agent_home
+        from layerevo.home import agent_home
 
         home = agent_home()
     except Exception:
-        home = Path.home() / ".harnessx"
+        home = Path.home() / ".layerevo"
     agent_root = home / "im-workspaces" / agent_id
 
-    # HarnessConfig path override (load external YAML)
-    harness_config = None
-    harness_cfg_path = channel_cfg.get("harness_config") or default_cfg.get("harness_config")
-    if harness_cfg_path:
+    # RuntimeConfig path override (load external YAML)
+    runtime_config = None
+    runtime_cfg_path = channel_cfg.get("runtime_config") or default_cfg.get("runtime_config")
+    if runtime_cfg_path:
         try:
-            p = Path(harness_cfg_path).expanduser()
+            p = Path(runtime_cfg_path).expanduser()
             with open(p) as f:
                 raw = yaml.safe_load(f)
             import yaml as _yaml
-            from harnessx.core.harness import HarnessConfig as _HC
+            from layerevo.core.runtime import RuntimeConfig as _HC
 
-            harness_config = _HC.from_yaml(_yaml.dump(raw))
+            runtime_config = _HC.from_yaml(_yaml.dump(raw))
         except Exception as e:
-            logger.warning("Failed to load harness_config from %s: %s", harness_cfg_path, e)
+            logger.warning("Failed to load runtime_config from %s: %s", runtime_cfg_path, e)
 
-    if harness_config is None:
+    if runtime_config is None:
         # Directory layout:
-        #   agent_root/                     ← shared workspace root + prompt templates + harness_config.yaml
+        #   agent_root/                     ← shared workspace root + prompt templates + runtime_config.yaml
         #   agent_root/{channel}/sessions/  ← per-channel run artifacts (sessions/traces)
         channel_dir = agent_root / (channel_name or "default")
         sessions_dir = channel_dir / "sessions"
@@ -158,8 +158,8 @@ def _build_harness(
         # Start from the same full-capability pipeline as the CLI default agent
         # (reliability guards, window mgmt, skill loader, LightMemoryPlugin, plugins),
         # then prepend the IM-specific processors so they run first.
-        from harnessx.cli import _load_default as _cli_load_default
-        from harnessx.core.config_schema import TracerConfig
+        from layerevo.cli import _load_default as _cli_load_default
+        from layerevo.core.config_schema import TracerConfig
 
         base = _cli_load_default()
         im_procs = [
@@ -170,53 +170,53 @@ def _build_harness(
             IMProgressProcessor(),
         ]
         base_procs = _strip_env_context_injector(list(base.processors or []))
-        harness_config = base.copy(processors=im_procs + base_procs)
+        runtime_config = base.copy(processors=im_procs + base_procs)
 
         # Wire in the default tool registry (same as CLI — filesystem + web + browser),
         # then add the IM-only im_send_file tool so agents can push files back to users.
-        from harnessx.tools.builtin import build_default_tools
+        from layerevo.tools.builtin import build_default_tools
         from .core.im_send_file import im_send_file as _im_send_file_tool
         from .core.im_cron import im_cron as _im_cron_tool
 
         _tool_registry = build_default_tools()
         _tool_registry.register(_im_send_file_tool)
         _tool_registry.register(_im_cron_tool)
-        harness_config = harness_config.copy(tool_registry=_tool_registry)
+        runtime_config = runtime_config.copy(tool_registry=_tool_registry)
 
-        harness_config = harness_config.copy(tracer=TracerConfig(base_dir=str(sessions_dir), silent=True))
+        runtime_config = runtime_config.copy(tracer=TracerConfig(base_dir=str(sessions_dir), silent=True))
 
-        # Persist harness_config.yaml at the agent level (shared, idempotent).
-        cfg_yaml_path = agent_root / "harness_config.yaml"
+        # Persist runtime_config.yaml at the agent level (shared, idempotent).
+        cfg_yaml_path = agent_root / "runtime_config.yaml"
         if not cfg_yaml_path.exists():
             try:
-                harness_config.to_yaml_file(cfg_yaml_path)
-                logger.debug("Wrote harness_config.yaml → %s", cfg_yaml_path)
+                runtime_config.to_yaml_file(cfg_yaml_path)
+                logger.debug("Wrote runtime_config.yaml → %s", cfg_yaml_path)
             except Exception as e:
-                logger.warning("Failed to write harness_config.yaml: %s", e)
+                logger.warning("Failed to write runtime_config.yaml: %s", e)
 
     # Gateway should not inject EnvironmentContextInjector.
-    harness_config = harness_config.copy(processors=_strip_env_context_injector(list(harness_config.processors or [])))
+    runtime_config = runtime_config.copy(processors=_strip_env_context_injector(list(runtime_config.processors or [])))
 
     # Gateway workspace is always derived from AGENT_HOME, not gateway.yaml.
     try:
-        from harnessx.workspace.workspace import Workspace
+        from layerevo.workspace.workspace import Workspace
 
-        harness_config = harness_config.copy(
+        runtime_config = runtime_config.copy(
             workspace=Workspace(root=agent_root, agent_id=agent_id, home=home, mode="home")
         )
         logger.info("[%s/%s] workspace: %s", agent_id, channel_name or "default", agent_root)
     except Exception as e:
         logger.warning("[%s/%s] workspace setup failed: %s", agent_id, channel_name or "default", e)
 
-    harness = model_config.agentic(harness_config)
+    runtime = model_config.agentic(runtime_config)
 
     # Build a stripped child config for sub-agents: CLI base pipeline only,
     # no IM-specific processors, no workspace files, no IM-only tools.
     try:
-        from harnessx.cli import _load_default as _cli_load_default_child
-        from harnessx.tools.builtin import build_default_tools as _build_child_tools
-        from harnessx.processors.context.system_prompt import SystemPromptProcessor
-        from harnessx.processors.context.strategies.system_prompt.default import DefaultSystemPromptBuilder
+        from layerevo.cli import _load_default as _cli_load_default_child
+        from layerevo.tools.builtin import build_default_tools as _build_child_tools
+        from layerevo.processors.context.system_prompt import SystemPromptProcessor
+        from layerevo.processors.context.strategies.system_prompt.default import DefaultSystemPromptBuilder
 
         _child_persona_root = str(_GW_PROMPT_TEMPLATES / "subagents")
 
@@ -244,11 +244,11 @@ def _build_harness(
             workspace=None,
             init_workspace=False,
         )
-        harness.child_harness_config = child_config
+        runtime.child_runtime_config = child_config
     except Exception as e:
-        logger.warning("[%s/%s] child_harness_config build failed: %s", agent_id, channel_name or "default", e)
+        logger.warning("[%s/%s] child_runtime_config build failed: %s", agent_id, channel_name or "default", e)
 
-    return harness
+    return runtime
 
 
 def _copy_prompt_templates(ws_root: Path) -> None:
@@ -256,12 +256,12 @@ def _copy_prompt_templates(ws_root: Path) -> None:
 
     Priority (highest wins):
     1. gateway/core/prompt_templates/*.md  — IM-specific overrides
-    2. harnessx/workspace/default_prompts/*.md  — base defaults (TOOLS.md etc.)
+    2. layerevo/workspace/default_prompts/*.md  — base defaults (TOOLS.md etc.)
 
     Files that already exist in the workspace are never overwritten.
     """
     import shutil
-    from harnessx.workspace.initializer import WorkspaceInitializer
+    from layerevo.workspace.initializer import WorkspaceInitializer
 
     ws_root.mkdir(parents=True, exist_ok=True)
 
@@ -274,7 +274,7 @@ def _copy_prompt_templates(ws_root: Path) -> None:
                 shutil.copy2(src, dst)
                 logger.debug("prompt template → %s", dst)
 
-    # harnessx default_prompts second (fills in TOOLS.md etc. not in gateway templates).
+    # layerevo default_prompts second (fills in TOOLS.md etc. not in gateway templates).
     default_prompts = WorkspaceInitializer().prompts_root
     if default_prompts.exists():
         for src in sorted(default_prompts.glob("*.md")):
@@ -328,7 +328,7 @@ async def _run(config_path: Path | None = None, host: str = "0.0.0.0", port: int
     from .core.cron import CronManager
     from .server import app, set_dispatcher, set_config_path, set_cron_manager
 
-    effective_config_path = config_path or (Path.home() / ".harnessx" / "gateway.yaml")
+    effective_config_path = config_path or (Path.home() / ".layerevo" / "gateway.yaml")
     set_config_path(effective_config_path)
 
     store = SessionStore()
@@ -337,22 +337,22 @@ async def _run(config_path: Path | None = None, host: str = "0.0.0.0", port: int
     gw_agent_id = gateway_cfg.get("agent_id", "gateway")
     model_config = _load_model_config()
 
-    channel_harnesses: dict[str, Any] = {}
+    channel_runtimees: dict[str, Any] = {}
     for name, ch_cfg in config.get("channels", {}).items():
         if not ch_cfg.get("enabled", False):
             continue
         agent_id = ch_cfg.get("agent_id", gw_agent_id)
-        channel_harnesses[name] = _build_harness(
+        channel_runtimees[name] = _build_runtime(
             ch_cfg, default_cfg, model_config, agent_id=agent_id, channel_name=name
         )
 
-    # default_harness is used by the web UI chat and as a fallback
-    default_harness = _build_harness({}, default_cfg, model_config, agent_id=gw_agent_id)
+    # default_runtime is used by the web UI chat and as a fallback
+    default_runtime = _build_runtime({}, default_cfg, model_config, agent_id=gw_agent_id)
 
     dispatcher = ChannelDispatcher(
-        default_harness=default_harness,
+        default_runtime=default_runtime,
         session_store=store,
-        channel_harnesses=channel_harnesses,
+        channel_runtimees=channel_runtimees,
     )
     dispatcher.set_config_path(effective_config_path)
     set_dispatcher(dispatcher)
@@ -360,11 +360,11 @@ async def _run(config_path: Path | None = None, host: str = "0.0.0.0", port: int
     # Inject per-channel workspace media dir into channel configs before instantiation.
     # Files received from users land in agent_root/{channel}/media/ alongside sessions/.
     try:
-        from harnessx.home import agent_home as _agent_home_fn
+        from layerevo.home import agent_home as _agent_home_fn
 
         _gw_home = _agent_home_fn()
     except Exception:
-        _gw_home = Path.home() / ".harnessx"
+        _gw_home = Path.home() / ".layerevo"
     for _ch_name, _ch_cfg in config.get("channels", {}).items():
         if not _ch_cfg.get("enabled", False):
             continue
@@ -376,7 +376,7 @@ async def _run(config_path: Path | None = None, host: str = "0.0.0.0", port: int
     _instantiate_channels(config, dispatcher)
 
     if not dispatcher.channels:
-        logger.warning("No channels enabled. Add channels to ~/.harnessx/gateway.yaml")
+        logger.warning("No channels enabled. Add channels to ~/.layerevo/gateway.yaml")
 
     stop_event = asyncio.Event()
     _sig_count = 0
@@ -401,11 +401,11 @@ async def _run(config_path: Path | None = None, host: str = "0.0.0.0", port: int
 
     # CronManager — lives at agent_root (shared across channels)
     try:
-        from harnessx.home import agent_home as _agent_home
+        from layerevo.home import agent_home as _agent_home
 
         _home = _agent_home()
     except Exception:
-        _home = Path.home() / ".harnessx"
+        _home = Path.home() / ".layerevo"
     agent_root = _home / "im-workspaces" / gw_agent_id
     cron_manager = CronManager(dispatcher=dispatcher, agent_root=agent_root)
     set_cron_manager(cron_manager)
@@ -474,7 +474,7 @@ def _read_pid() -> int | None:
 
 def _self_exe() -> list[str]:
     """Return argv prefix to re-invoke this CLI (installed script or direct python)."""
-    exe = shutil.which("hx-gateway")
+    exe = shutil.which("layerevo-gateway")
     if exe:
         return [exe]
     return [sys.executable, str(Path(__file__))]
@@ -514,10 +514,10 @@ def _cmd_start(config: Path | None, host: str, port: int, log_level: str) -> Non
         sys.exit(1)
 
     print(f"Gateway started  [PID {proc.pid}]")
-    print(f"  Logs:    {_LOG_FILE}  (hx-gateway logs)")
+    print(f"  Logs:    {_LOG_FILE}  (layerevo-gateway logs)")
     print(f"  Console: http://localhost:{port}/console/")
-    print("  Stop:    hx-gateway stop")
-    print("  Restart: hx-gateway restart")
+    print("  Stop:    layerevo-gateway stop")
+    print("  Restart: layerevo-gateway restart")
 
 
 def _cmd_stop(quiet: bool = False) -> None:
@@ -581,8 +581,8 @@ def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(
-        prog="hx-gateway",
-        description="HarnessX IM Gateway",
+        prog="layerevo-gateway",
+        description="LayerEvo IM Gateway",
     )
     sub = parser.add_subparsers(dest="cmd", metavar="command")
 
@@ -594,7 +594,7 @@ def main() -> None:
         type=Path,
         default=None,
         metavar="PATH",
-        help="Path to gateway.yaml (default: ~/.harnessx/gateway.yaml)",
+        help="Path to gateway.yaml (default: ~/.layerevo/gateway.yaml)",
     )
     p_start.add_argument("--host", default="0.0.0.0", help="Bind host (default: 0.0.0.0)")
     p_start.add_argument("--port", type=int, default=8080, help="Bind port (default: 8080)")

@@ -9,17 +9,17 @@ from pathlib import Path
 
 import pytest
 
-from harnessx.tracing.journal import HarnessJournal
-from harnessx.core.events import Message
-from harnessx.core.state import State, StateSlot
+from layerevo.tracing.journal import RunJournal
+from layerevo.core.events import Message
+from layerevo.core.state import State, StateSlot
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 
-def _make_journal(tmp_path: Path, session_id: str | None = None) -> HarnessJournal:
+def _make_journal(tmp_path: Path, session_id: str | None = None) -> RunJournal:
     sessions_dir = str(tmp_path / "sessions")
-    return HarnessJournal(base_dir=sessions_dir, export_jsonl=True, silent=True, session_id=session_id)
+    return RunJournal(base_dir=sessions_dir, export_jsonl=True, silent=True, session_id=session_id)
 
 
 def _make_snapshot(run_id: str = "run-abc123", step: int = 3) -> dict:
@@ -42,7 +42,7 @@ def _make_snapshot(run_id: str = "run-abc123", step: int = 3) -> dict:
     }
 
 
-def _setup_session_dir(journal: HarnessJournal, tmp_path: Path, run_id: str) -> str:
+def _setup_session_dir(journal: RunJournal, tmp_path: Path, run_id: str) -> str:
     """Open files for a journal so internal state is ready (mirrors TaskStartEvent side-effects)."""
     journal._open_files(run_id)
     return journal._session_dir
@@ -210,7 +210,7 @@ class TestWake:
             "run_ids": [run_id],
             "latest_run_id": run_id,
             "latest_state_path": f"sessions/{session_id}/{run_id}_state.json",
-            "latest_config_path": "harness_config.yaml",
+            "latest_config_path": "runtime_config.yaml",
             "updated_at": "2026-04-10T00:00:00.000Z",
         }
         with open(sessions_dir / f"{session_id}.json", "w") as f:
@@ -218,14 +218,14 @@ class TestWake:
 
     def test_wake_returns_state(self, tmp_path):
         self._write_session_and_state(tmp_path, "my-session", "run-abc")
-        state = HarnessJournal.wake("my-session", str(tmp_path))
+        state = RunJournal.wake("my-session", str(tmp_path))
         assert isinstance(state, State)
         assert state.run_id == "run-abc"
         assert state.step == 3  # from _make_snapshot default
 
     def test_wake_session_not_found_raises(self, tmp_path):
         with pytest.raises(FileNotFoundError, match="Session index not found"):
-            HarnessJournal.wake("nonexistent-session", str(tmp_path))
+            RunJournal.wake("nonexistent-session", str(tmp_path))
 
     def test_wake_missing_state_file_raises(self, tmp_path):
         # Write only the index, not the state file
@@ -237,14 +237,14 @@ class TestWake:
             "run_ids": ["run-abc"],
             "latest_run_id": "run-abc",
             "latest_state_path": "sessions/my-session/run-abc_state.json",
-            "latest_config_path": "harness_config.yaml",
+            "latest_config_path": "runtime_config.yaml",
             "updated_at": "2026-04-10T00:00:00.000Z",
         }
         with open(sessions_dir / "my-session.json", "w") as f:
             json.dump(index, f)
         # Don't create the state file
         with pytest.raises(FileNotFoundError, match="State file not found"):
-            HarnessJournal.wake("my-session", str(tmp_path))
+            RunJournal.wake("my-session", str(tmp_path))
 
     def test_wake_restores_messages(self, tmp_path):
         # Current schema: messages live in JSONL, not in the state snapshot.
@@ -274,7 +274,7 @@ class TestWake:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-msg", str(tmp_path))
+        state = RunJournal.wake("sess-msg", str(tmp_path))
         assert len(state.messages) == 2
         assert state.messages[0].role == "user"
         assert state.messages[1].role == "assistant"
@@ -320,7 +320,7 @@ class TestWake:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-pri", str(tmp_path))
+        state = RunJournal.wake("sess-pri", str(tmp_path))
         assert len(state.messages) == 2
         # Regular JSONL records used — model_input_snapshot is ignored.
         assert all("stale" not in str(m.content) for m in state.messages)
@@ -350,7 +350,7 @@ class TestWake:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-eff", str(tmp_path))
+        state = RunJournal.wake("sess-eff", str(tmp_path))
         # model_input_snapshot is the only source; used as last resort.
         assert len(state.messages) == 1
         assert "wrapped" in str(state.messages[0].content)
@@ -364,8 +364,8 @@ class TestStepStateCheckpoint:
     """step_state.json is written per-step so wake() recovers on hard crash."""
 
     def test_step_state_written_by_journal(self, tmp_path):
-        """HarnessJournal writes step_state.json when StepEndEvent carries snapshot."""
-        from harnessx.core.events import StepEndEvent
+        """RunJournal writes step_state.json when StepEndEvent carries snapshot."""
+        from layerevo.core.events import StepEndEvent
 
         session_id = "sess-crash"
         run_id = "run-crash"
@@ -395,7 +395,7 @@ class TestStepStateCheckpoint:
 
     def test_session_index_written_at_task_start(self, tmp_path):
         """Session index is written at TaskStartEvent pointing to step_state.json."""
-        from harnessx.core.events import TaskStartEvent
+        from layerevo.core.events import TaskStartEvent
 
         session_id = "sess-start"
         run_id = "run-start"
@@ -441,7 +441,7 @@ class TestStepStateCheckpoint:
             "run_ids": [run_id],
             "latest_run_id": run_id,
             "latest_state_path": f"sessions/{session_id}/step_state.json",
-            "latest_config_path": "harness_config.yaml",
+            "latest_config_path": "runtime_config.yaml",
             "updated_at": "2026-04-10T00:00:00.000Z",
         }
         with open(sessions_dir / f"{session_id}.json", "w") as f:
@@ -451,13 +451,13 @@ class TestStepStateCheckpoint:
         assert not (session_dir / f"{run_id}_state.json").exists()
 
         # wake() must still return a State
-        state = HarnessJournal.wake(session_id, str(tmp_path))
+        state = RunJournal.wake(session_id, str(tmp_path))
         assert isinstance(state, State)
         assert state.step == 3
 
     def test_step_state_deleted_on_normal_completion(self, tmp_path):
         """step_state.json is cleaned up when task completes normally."""
-        from harnessx.core.events import TaskEndEvent
+        from layerevo.core.events import TaskEndEvent
 
         session_id = "sess-clean"
         run_id = "run-clean"
@@ -501,11 +501,11 @@ class TestStepStateCheckpoint:
 
 
 class TestSegmentBoundary:
-    """HarnessJournal correctly rotates files on SegmentBoundaryEvent."""
+    """RunJournal correctly rotates files on SegmentBoundaryEvent."""
 
     def test_segment_rotation_creates_new_files(self, tmp_path):
         """After SegmentBoundaryEvent, new {run_id}.jsonl and {run_id}_trace.jsonl are opened."""
-        from harnessx.core.events import SegmentBoundaryEvent, make_run_id
+        from layerevo.core.events import SegmentBoundaryEvent, make_run_id
 
         session_id = "sess-rotate"
         run_id_1 = "run-seg-1"
@@ -542,7 +542,7 @@ class TestSegmentBoundary:
 
     def test_segment_state_contains_reason(self, tmp_path):
         """Checkpoint written at SegmentBoundaryEvent records the boundary reason."""
-        from harnessx.core.events import SegmentBoundaryEvent, make_run_id
+        from layerevo.core.events import SegmentBoundaryEvent, make_run_id
 
         session_id = "sess-reason"
         run_id_1 = "run-r1"
@@ -569,7 +569,7 @@ class TestSegmentBoundary:
 
     def test_session_index_updated_with_new_run_id(self, tmp_path):
         """Session index lists both run_ids after a segment boundary."""
-        from harnessx.core.events import SegmentBoundaryEvent, make_run_id
+        from layerevo.core.events import SegmentBoundaryEvent, make_run_id
 
         session_id = "sess-index"
         run_id_1 = "run-i1"
@@ -599,7 +599,7 @@ class TestSegmentBoundary:
 
     def test_segment_boundary_writes_dual_context_snapshots(self, tmp_path):
         """Compaction boundary writes context_snapshot_raw + context_snapshot."""
-        from harnessx.core.events import SegmentBoundaryEvent, Message, make_run_id
+        from layerevo.core.events import SegmentBoundaryEvent, Message, make_run_id
 
         session_id = "sess-dual-snap"
         run_id_1 = "run-dual-1"
@@ -641,19 +641,19 @@ class TestNewFormatJournalWrites:
     """Verify on_raw_event writes raw_* records and on_event writes deltas only
     when processors actually modified the event content."""
 
-    def _read_session_records(self, journal: HarnessJournal) -> list[dict]:
+    def _read_session_records(self, journal: RunJournal) -> list[dict]:
         path = journal._session_file.name
         with open(path, encoding="utf-8") as f:
             return [json.loads(line) for line in f if line.strip()]
 
-    def _read_trace_records(self, journal: HarnessJournal) -> list[dict]:
+    def _read_trace_records(self, journal: RunJournal) -> list[dict]:
         path = journal._trace_file.name
         with open(path, encoding="utf-8") as f:
             return [json.loads(line) for line in f if line.strip()]
 
     def test_on_raw_event_writes_raw_assistant(self, tmp_path):
         """on_raw_event for ModelResponseEvent writes a raw_assistant record."""
-        from harnessx.core.events import ModelResponseEvent, Usage
+        from layerevo.core.events import ModelResponseEvent, Usage
 
         run_id = "run-raw-a"
         journal = _make_journal(tmp_path, session_id="s-raw-a")
@@ -681,7 +681,7 @@ class TestNewFormatJournalWrites:
 
     def test_on_event_no_delta_when_assistant_content_unchanged(self, tmp_path):
         """When on_raw_event and on_event see identical content, no assistant delta."""
-        from harnessx.core.events import ModelResponseEvent, Usage
+        from layerevo.core.events import ModelResponseEvent, Usage
 
         run_id = "run-nodelta-a"
         journal = _make_journal(tmp_path, session_id="s-nodelta-a")
@@ -709,7 +709,7 @@ class TestNewFormatJournalWrites:
     def test_on_event_writes_assistant_delta_when_content_changed(self, tmp_path):
         """When a processor modifies the assistant message, an assistant delta is written."""
         import dataclasses
-        from harnessx.core.events import ModelResponseEvent, ToolCall, Usage
+        from layerevo.core.events import ModelResponseEvent, ToolCall, Usage
 
         run_id = "run-delta-a"
         journal = _make_journal(tmp_path, session_id="s-delta-a")
@@ -743,7 +743,7 @@ class TestNewFormatJournalWrites:
 
     def test_on_raw_event_writes_raw_tool(self, tmp_path):
         """on_raw_event for ToolResultEvent writes a raw_tool record."""
-        from harnessx.core.events import ToolResultEvent
+        from layerevo.core.events import ToolResultEvent
 
         run_id = "run-raw-t"
         journal = _make_journal(tmp_path, session_id="s-raw-t")
@@ -771,7 +771,7 @@ class TestNewFormatJournalWrites:
 
     def test_on_event_no_tool_delta_when_result_unchanged(self, tmp_path):
         """No tool delta record written when processors did not change the tool result."""
-        from harnessx.core.events import ToolResultEvent
+        from layerevo.core.events import ToolResultEvent
 
         run_id = "run-nodelta-t"
         journal = _make_journal(tmp_path, session_id="s-nodelta-t")
@@ -799,7 +799,7 @@ class TestNewFormatJournalWrites:
     def test_on_event_writes_tool_delta_when_result_modified(self, tmp_path):
         """A tool delta is written when a processor appended content to the result."""
         import dataclasses
-        from harnessx.core.events import ToolResultEvent
+        from layerevo.core.events import ToolResultEvent
 
         run_id = "run-delta-t"
         journal = _make_journal(tmp_path, session_id="s-delta-t")
@@ -832,7 +832,7 @@ class TestNewFormatJournalWrites:
     def test_on_event_trace_records_input_override(self, tmp_path):
         """Trace record includes input_override when a processor rewrote tool input."""
         import dataclasses
-        from harnessx.core.events import ToolCallEvent
+        from layerevo.core.events import ToolCallEvent
 
         run_id = "run-input-ovrd"
         journal = _make_journal(tmp_path, session_id="s-ovrd")
@@ -861,7 +861,7 @@ class TestNewFormatJournalWrites:
 
     def test_on_event_no_input_override_when_input_unchanged(self, tmp_path):
         """No input_override in trace when processor did not rewrite the tool input."""
-        from harnessx.core.events import ToolCallEvent
+        from layerevo.core.events import ToolCallEvent
 
         run_id = "run-no-ovrd"
         journal = _make_journal(tmp_path, session_id="s-no-ovrd")
@@ -893,7 +893,7 @@ class TestNewFormatJournalWrites:
         This covers the RunLoop CancelledError path where ModelResponseEvent is
         emitted directly without going through ProcessorChain.
         """
-        from harnessx.core.events import ModelResponseEvent, Usage
+        from layerevo.core.events import ModelResponseEvent, Usage
 
         run_id = "run-interrupt-assist"
         journal = _make_journal(tmp_path, session_id="s-interrupt-assist")
@@ -926,7 +926,7 @@ class TestNewFormatJournalWrites:
         Without this fix a standalone 'tool' delta with no raw_tool anchor would
         be silently dropped by _rebuild_messages_from_jsonl Pass B.
         """
-        from harnessx.core.events import ToolResultEvent
+        from layerevo.core.events import ToolResultEvent
 
         run_id = "run-interrupt-tool"
         journal = _make_journal(tmp_path, session_id="s-interrupt-tool")
@@ -957,7 +957,7 @@ class TestNewFormatJournalWrites:
 
     def test_on_event_no_user_delta_when_unchanged(self, tmp_path):
         """No user delta written when processors did not modify the user message."""
-        from harnessx.core.events import StepStartEvent, Message
+        from layerevo.core.events import StepStartEvent, Message
 
         run_id = "run-nodelta-u"
         journal = _make_journal(tmp_path, session_id="s-nodelta-u")
@@ -983,7 +983,7 @@ class TestNewFormatJournalWrites:
     def test_on_event_writes_user_delta_when_user_message_modified(self, tmp_path):
         """A user delta is written when a processor appended to the user message
         (e.g. SimpleGuardProcessor appends a warning)."""
-        from harnessx.core.events import StepStartEvent, Message
+        from layerevo.core.events import StepStartEvent, Message
 
         run_id = "run-delta-u"
         journal = _make_journal(tmp_path, session_id="s-delta-u")
@@ -1041,7 +1041,7 @@ class TestWakeNewFormat:
             "run_ids": [run_id],
             "latest_run_id": run_id,
             "latest_state_path": f"sessions/{session_id}/{run_id}_state.json",
-            "latest_config_path": "harness_config.yaml",
+            "latest_config_path": "runtime_config.yaml",
             "updated_at": "2026-04-16T00:00:00.000Z",
         }
         with open(sessions_dir / f"{session_id}.json", "w") as f:
@@ -1091,7 +1091,7 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-nf", str(tmp_path))
+        state = RunJournal.wake("sess-nf", str(tmp_path))
         assert len(state.raw_messages) == 4
         assert state.raw_messages[0].role == "user"
         assert state.raw_messages[1].role == "assistant"
@@ -1137,11 +1137,11 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-ad", str(tmp_path))
+        state = RunJournal.wake("sess-ad", str(tmp_path))
         assert len(state.raw_messages) == 2
         assert len(state.messages) == 2
         # raw_messages keeps pre-processor content.
-        from harnessx.core.events import message_to_dict
+        from layerevo.core.events import message_to_dict
 
         raw_d = message_to_dict(state.raw_messages[1])
         assert "tool_calls" not in raw_d
@@ -1201,7 +1201,7 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-td", str(tmp_path))
+        state = RunJournal.wake("sess-td", str(tmp_path))
         assert len(state.raw_messages) == 3
         assert len(state.messages) == 3
         raw_tool_msg = state.raw_messages[2]
@@ -1236,7 +1236,7 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-nodt", str(tmp_path))
+        state = RunJournal.wake("sess-nodt", str(tmp_path))
         assert len(state.raw_messages) == 2
         assert state.raw_messages[1].content == "no modification"
 
@@ -1290,7 +1290,7 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-tbypass", str(tmp_path))
+        state = RunJournal.wake("sess-tbypass", str(tmp_path))
         assert len(state.raw_messages) == 3
         tool_msg = state.raw_messages[2]
         assert tool_msg.role == "tool"
@@ -1337,7 +1337,7 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-ud", str(tmp_path))
+        state = RunJournal.wake("sess-ud", str(tmp_path))
         assert len(state.raw_messages) == 2
         assert len(state.messages) == 2
         raw_user_msg = state.raw_messages[0]
@@ -1417,7 +1417,7 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-ud-hist", str(tmp_path))
+        state = RunJournal.wake("sess-ud-hist", str(tmp_path))
         assert len(state.raw_messages) == 6  # 3 user + 3 asst
         assert len(state.messages) == 6
         raw_user_msgs = [m for m in state.raw_messages if m.role == "user"]
@@ -1458,7 +1458,7 @@ class TestWakeNewFormat:
             for r in records:
                 f.write(json.dumps(r) + "\n")
 
-        state = HarnessJournal.wake("sess-ud-nodt", str(tmp_path))
+        state = RunJournal.wake("sess-ud-nodt", str(tmp_path))
         assert len(state.raw_messages) == 2
         assert len(state.messages) == 2
         user_msg = state.raw_messages[0]
@@ -1490,4 +1490,4 @@ class TestWakeNewFormat:
                 f.write(json.dumps(r) + "\n")
 
         with pytest.raises(ValueError, match="len\\(raw_messages\\)"):
-            HarnessJournal.wake("sess-strict", str(tmp_path))
+            RunJournal.wake("sess-strict", str(tmp_path))

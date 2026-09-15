@@ -10,10 +10,10 @@ _SCENARIO_TIMEOUT = 300  # 5 minutes per test scenario
 
 def pytest_configure(config):
     """Set a sane per-request timeout for all e2e tests."""
-    os.environ.setdefault("HARNESSX_REQUEST_TIMEOUT", "30")
+    os.environ.setdefault("LAYEREVO_REQUEST_TIMEOUT", "30")
     from ._utils import get_test_home
 
-    os.environ.setdefault("HARNESSX_HOME", str(get_test_home()))
+    os.environ.setdefault("LAYEREVO_HOME", str(get_test_home()))
 
 
 @pytest.fixture(autouse=True)

@@ -9,12 +9,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from harnessx.plugins import load_plugin
-from harnessx.plugins.base import HarnessPlugin
-from harnessx.plugins.registry import PluginRegistry
-from harnessx.plugins.loader import load_from_manifest, load_from_directory
-from harnessx.plugins.builtins.session import SessionPlugin
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.plugins import load_plugin
+from layerevo.plugins.base import RuntimePlugin
+from layerevo.plugins.registry import PluginRegistry
+from layerevo.plugins.loader import load_from_manifest, load_from_directory
+from layerevo.plugins.builtins.session import SessionPlugin
+from layerevo.core.processor import MultiHookProcessor
 
 
 # ── Fixtures & helpers ────────────────────────────────────────────────────────
@@ -32,7 +32,7 @@ class EchoProcessor(MultiHookProcessor):
         yield event
 
 
-class MyTestPlugin(HarnessPlugin):
+class MyTestPlugin(RuntimePlugin):
     name = "test-plugin"
     version = "0.1.0"
     description = "A test plugin"
@@ -46,12 +46,12 @@ def _make_registry() -> PluginRegistry:
     return PluginRegistry()
 
 
-# ── HarnessPlugin base ────────────────────────────────────────────────────────
+# ── RuntimePlugin base ────────────────────────────────────────────────────────
 
 
-class TestHarnessPluginBase:
+class TestRuntimePluginBase:
     def test_default_attrs(self):
-        plugin = HarnessPlugin()
+        plugin = RuntimePlugin()
         assert plugin.name == ""
         assert plugin.version == "0.1.0"
         assert plugin.processors == []
@@ -60,7 +60,7 @@ class TestHarnessPluginBase:
         assert plugin.commands == []
 
     def test_setup_and_stop_are_noops(self):
-        plugin = HarnessPlugin()
+        plugin = RuntimePlugin()
         plugin.setup(None)  # should not raise
         plugin.stop()  # should not raise
 
@@ -95,32 +95,32 @@ class TestPluginRegistry:
 
     def test_dispatch_slash_unknown_returns_false(self):
         reg = _make_registry()
-        harness = MagicMock()
-        handled = reg.dispatch_slash("/unknown", "sid", harness)
+        runtime = MagicMock()
+        handled = reg.dispatch_slash("/unknown", "sid", runtime)
         assert handled is False
 
     def test_dispatch_slash_sets_pending_slot(self):
         reg = _make_registry()
         reg.register(MyTestPlugin())
-        harness = MagicMock(spec=[])  # bare mock without _pending_slash_slots
-        handled = reg.dispatch_slash("/mycommand extra_arg", "sid", harness)
+        runtime = MagicMock(spec=[])  # bare mock without _pending_slash_slots
+        handled = reg.dispatch_slash("/mycommand extra_arg", "sid", runtime)
         assert handled is True
-        assert hasattr(harness, "_pending_slash_slots")
-        assert "_my_slot" in harness._pending_slash_slots
+        assert hasattr(runtime, "_pending_slash_slots")
+        assert "_my_slot" in runtime._pending_slash_slots
 
     def test_dispatch_slash_quit_via_direct_handler(self):
         reg = _make_registry()
         reg.register(SessionPlugin())
-        harness = MagicMock(spec=[])
-        handled = reg.dispatch_slash("/quit", "sid", harness)
+        runtime = MagicMock(spec=[])
+        handled = reg.dispatch_slash("/quit", "sid", runtime)
         assert handled is True
-        assert getattr(harness, "_quit_requested", False) is True
+        assert getattr(runtime, "_quit_requested", False) is True
 
     def test_dispatch_slash_session(self, capsys):
         reg = _make_registry()
         reg.register(SessionPlugin())
-        harness = MagicMock(spec=[])
-        handled = reg.dispatch_slash("/session", "my-session-123", harness)
+        runtime = MagicMock(spec=[])
+        handled = reg.dispatch_slash("/session", "my-session-123", runtime)
         assert handled is True
         captured = capsys.readouterr()
         assert "my-session-123" in captured.err
@@ -128,12 +128,12 @@ class TestPluginRegistry:
     def test_dispatch_slash_new_generates_uuid(self):
         reg = _make_registry()
         reg.register(SessionPlugin())
-        harness = MagicMock(spec=[])
+        runtime = MagicMock(spec=[])
         make_fn = MagicMock(return_value=MagicMock())
-        handled = reg.dispatch_slash("/new", "old-session", harness, make_fn)
+        handled = reg.dispatch_slash("/new", "old-session", runtime, make_fn)
         assert handled is True
-        assert hasattr(harness, "_new_session_id")
-        new_sid = harness._new_session_id
+        assert hasattr(runtime, "_new_session_id")
+        new_sid = runtime._new_session_id
         # Should be a valid UUID
         uuid.UUID(new_sid)
 
@@ -269,16 +269,16 @@ class TestSessionPlugin:
         p = SessionPlugin()
         assert p.slash_commands["/compact"] == "_force_compact"
 
-    def test_new_session_id_assigned_to_harness(self):
+    def test_new_session_id_assigned_to_runtime(self):
         p = SessionPlugin()
-        harness = MagicMock(spec=[])
+        runtime = MagicMock(spec=[])
         make_fn = MagicMock(return_value=MagicMock())
-        p._handle_new([], "old-sid", harness, make_fn)
-        assert hasattr(harness, "_new_session_id")
-        uuid.UUID(harness._new_session_id)  # valid UUID
+        p._handle_new([], "old-sid", runtime, make_fn)
+        assert hasattr(runtime, "_new_session_id")
+        uuid.UUID(runtime._new_session_id)  # valid UUID
 
     def test_quit_sets_flag(self):
         p = SessionPlugin()
-        harness = MagicMock(spec=[])
-        p._handle_quit([], "sid", harness, None)
-        assert harness._quit_requested is True
+        runtime = MagicMock(spec=[])
+        p._handle_quit([], "sid", runtime, None)
+        assert runtime._quit_requested is True

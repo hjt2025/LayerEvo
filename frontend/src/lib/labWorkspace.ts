@@ -1,4 +1,4 @@
-import type { CustomHarness, ExampleDescriptor } from '../api/types'
+import type { CustomRuntime, ExampleDescriptor } from '../api/types'
 
 export const LAB_AGENT_ID = 'lab_agent'
 
@@ -12,7 +12,7 @@ function hashName(input: string): string {
   return h.toString(36)
 }
 
-export function slugifyHarnessProject(name: string): string {
+export function slugifyRuntimeProject(name: string): string {
   const raw = (name || '').trim()
   const slug = raw
     .toLowerCase()
@@ -20,13 +20,13 @@ export function slugifyHarnessProject(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 80)
   if (slug) return slug
-  return `harness-${hashName(raw || 'default')}`
+  return `runtime-${hashName(raw || 'default')}`
 }
 
-export function workspaceFromHarnessName(harnessName: string): { agentId: string; project: string } {
+export function workspaceFromRuntimeName(runtimeName: string): { agentId: string; project: string } {
   return {
     agentId: LAB_AGENT_ID,
-    project: slugifyHarnessProject(harnessName),
+    project: slugifyRuntimeProject(runtimeName),
   }
 }
 
@@ -37,15 +37,15 @@ export function defaultCustomWorkspace(): { agent_id: string; project: string } 
   }
 }
 
-export function resolveBuilderHarnessName(input: {
+export function resolveBuilderRuntimeName(input: {
   selectedCustomId: string | null
   selectedExampleKey: string | null
-  customHarnesses: CustomHarness[]
+  customRuntimees: CustomRuntime[]
   examples: ExampleDescriptor[]
 }): string {
-  const { selectedCustomId, selectedExampleKey, customHarnesses, examples } = input
+  const { selectedCustomId, selectedExampleKey, customRuntimees, examples } = input
   if (selectedCustomId) {
-    return customHarnesses.find((c) => c.id === selectedCustomId)?.name || selectedCustomId
+    return customRuntimees.find((c) => c.id === selectedCustomId)?.name || selectedCustomId
   }
   if (selectedExampleKey) {
     const ex = examples.find((e) => e.key === selectedExampleKey)

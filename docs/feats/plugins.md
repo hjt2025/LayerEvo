@@ -1,6 +1,6 @@
 # Plugin System
 
-The HarnessX plugin system lets you bundle tools, processors, slash commands, MCP servers, and shell hooks into a single reusable unit. Plugins can be written in Python or declared as a `plugin.json` manifest. The manifest format is a strict superset of the Claude Code plugin format — any Claude Code plugin loads without modification.
+The LayerEvo plugin system lets you bundle tools, processors, slash commands, MCP servers, and shell hooks into a single reusable unit. Plugins can be written in Python or declared as a `plugin.json` manifest. The manifest format is a strict superset of the Claude Code plugin format — any Claude Code plugin loads without modification.
 
 ---
 
@@ -10,7 +10,7 @@ A plugin is a self-contained capability pack:
 
 | Capability | What it does |
 |---|---|
-| **tools** | Tool callables registered into the harness tool registry |
+| **tools** | Tool callables registered into the runtime tool registry |
 | **processors** | `MultiHookProcessor` instances wired into the run loop |
 | **slash commands** | `/cmd` handlers — inject prompts, filter tools, or trigger processor logic via state slots |
 | **MCP servers** | External tool servers connected at run time via stdio or HTTP |
@@ -21,11 +21,11 @@ A plugin is a self-contained capability pack:
 
 ## Python plugin (class-based)
 
-The simplest way to write a plugin is to subclass `HarnessPlugin`:
+The simplest way to write a plugin is to subclass `RuntimePlugin`:
 
 ```python
-from harnessx.plugins import HarnessPlugin
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.plugins import RuntimePlugin
+from layerevo.core.processor import MultiHookProcessor
 from typing import AsyncIterator
 
 class LoggingProcessor(MultiHookProcessor):
@@ -35,29 +35,29 @@ class LoggingProcessor(MultiHookProcessor):
         print(f"Task started: {event.task.description}")
         yield event
 
-class MyPlugin(HarnessPlugin):
+class MyPlugin(RuntimePlugin):
     name = "my-plugin"
     version = "0.1.0"
     description = "Log every task start"
     processors = [LoggingProcessor()]
 ```
 
-Register it with a `HarnessBuilder`:
+Register it with a `RuntimeBuilder`:
 
 ```python
-from harnessx.core.builder import HarnessBuilder
+from layerevo.core.builder import RuntimeBuilder
 
-harness = (
-    HarnessBuilder()
+runtime = (
+    RuntimeBuilder()
     .plugin(MyPlugin())
     .build()
 )
 ```
 
-Or register it at the global level so it applies to all harnesses in a process:
+Or register it at the global level so it applies to all runtimes in a process:
 
 ```python
-from harnessx.plugins import plugin_registry
+from layerevo.plugins import plugin_registry
 plugin_registry.register(MyPlugin())
 ```
 
@@ -83,15 +83,15 @@ my-plugin/
 Load it:
 
 ```python
-harness = HarnessBuilder().plugin("./my-plugin").build()
+runtime = RuntimeBuilder().plugin("./my-plugin").build()
 ```
 
 Or from the CLI:
 
 ```bash
-hx plugin install ./my-plugin      # install to ~/.harnessx/plugins/ (same as: plugin add)
-hx plugin list                     # list discovered plugins (installed + external)
-hx plugin remove my-plugin         # uninstall
+layerevo plugin install ./my-plugin      # install to ~/.layerevo/plugins/ (same as: plugin add)
+layerevo plugin list                     # list discovered plugins (installed + external)
+layerevo plugin remove my-plugin         # uninstall
 ```
 
 ---
@@ -166,7 +166,7 @@ You are in recall mode. $ARGUMENTS
 
 ### MCP servers (`mcpServers`)
 
-Connect one or more [Model Context Protocol](https://modelcontextprotocol.io) servers. Their tools are injected into the harness tool registry at the first `task_start`.
+Connect one or more [Model Context Protocol](https://modelcontextprotocol.io) servers. Their tools are injected into the runtime tool registry at the first `task_start`.
 
 **Claude Code format** (dict-of-dicts):
 
@@ -184,7 +184,7 @@ Connect one or more [Model Context Protocol](https://modelcontextprotocol.io) se
 }
 ```
 
-**HarnessX list format**:
+**LayerEvo list format**:
 
 ```json
 {
@@ -207,13 +207,13 @@ Connect one or more [Model Context Protocol](https://modelcontextprotocol.io) se
 
 `transport` is inferred automatically if absent: `"stdio"` when `command` is present, `"http"` when `url` is present.
 
-The `env` field (HarnessX extension) injects extra environment variables into the MCP subprocess. They are merged on top of `os.environ`, so the subprocess inherits `PATH` and other system variables.
+The `env` field (LayerEvo extension) injects extra environment variables into the MCP subprocess. They are merged on top of `os.environ`, so the subprocess inherits `PATH` and other system variables.
 
 **Retry behaviour** — if the MCP server is unavailable at first `task_start`, the processor retries with exponential back-off (1 s, 2 s, 4 s) for up to 3 attempts. After the third failure the processor gives up silently (no exception propagates to the run loop).
 
 ---
 
-### HarnessX processors (`processors`)
+### LayerEvo processors (`processors`)
 
 Register `MultiHookProcessor` subclasses defined in Python:
 
@@ -233,7 +233,7 @@ Register `MultiHookProcessor` subclasses defined in Python:
 
 ---
 
-### HarnessX tools (`tools`)
+### LayerEvo tools (`tools`)
 
 Register tool callables:
 
@@ -246,7 +246,7 @@ Register tool callables:
 }
 ```
 
-Objects with a `_note` field are skipped (generated by `harnessx plugin convert`).
+Objects with a `_note` field are skipped (generated by `layerevo plugin convert`).
 
 ---
 
@@ -263,13 +263,13 @@ Map a slash command to a State slot key. This drives processor-triggered command
 }
 ```
 
-When the user types `/compact`, the registry sets `state.slots["_force_compact"] = True` and calls `harness.run()`. A processor that checks this slot at `on_task_start` can then perform the compaction logic.
+When the user types `/compact`, the registry sets `state.slots["_force_compact"] = True` and calls `runtime.run()`. A processor that checks this slot at `on_task_start` can then perform the compaction logic.
 
 ---
 
 ## Shell hooks (`hooks/hooks.json`)
 
-Shell scripts that run at lifecycle events. Supports both HarnessX flat format and the Claude Code nested format.
+Shell scripts that run at lifecycle events. Supports both LayerEvo flat format and the Claude Code nested format.
 
 **Flat format**:
 
@@ -302,7 +302,7 @@ Shell scripts that run at lifecycle events. Supports both HarnessX flat format a
 }
 ```
 
-| Claude Code event | HarnessX hook | `matcher` tests against |
+| Claude Code event | LayerEvo hook | `matcher` tests against |
 |---|---|---|
 | `Stop` | `on_task_end` | `TaskEndEvent.exit_reason` |
 | `PreToolUse` | `on_before_tool` | `ToolCallEvent.tool_name` |
@@ -323,9 +323,9 @@ python "$CLAUDE_PLUGIN_ROOT/scripts/export_session.py"
 
 ## Claude Code plugin compatibility
 
-HarnessX loads Claude Code plugins without any conversion. Both directory layouts are supported:
+LayerEvo loads Claude Code plugins without any conversion. Both directory layouts are supported:
 
-**HarnessX layout**:
+**LayerEvo layout**:
 ```
 my-plugin/
   plugin.json
@@ -348,10 +348,10 @@ my-plugin/
 Load either layout the same way:
 
 ```python
-harness = HarnessBuilder().plugin("./my-plugin").build()
+runtime = RuntimeBuilder().plugin("./my-plugin").build()
 ```
 
-The only Claude Code capabilities not yet mapped to HarnessX are:
+The only Claude Code capabilities not yet mapped to LayerEvo are:
 
 | Claude Code feature | Status |
 |---|---|
@@ -363,21 +363,21 @@ The only Claude Code capabilities not yet mapped to HarnessX are:
 
 ---
 
-## `HarnessBuilder.plugin()` API
+## `RuntimeBuilder.plugin()` API
 
 ```python
-from harnessx.core.builder import HarnessBuilder
+from layerevo.core.builder import RuntimeBuilder
 from pathlib import Path
 
-harness = (
-    HarnessBuilder()
+runtime = (
+    RuntimeBuilder()
     # From a Python class or instance:
     .plugin(MyPlugin())
     .plugin(MyPlugin)          # class is auto-instantiated
 
     # From a filesystem path (str or Path):
     .plugin("./plugins/memory")
-    .plugin(Path("~/.harnessx/plugins/search").expanduser())
+    .plugin(Path("~/.layerevo/plugins/search").expanduser())
 
     # From a dotted Python import path:
     .plugin("my_package.plugins.MemoryPlugin")
@@ -407,7 +407,7 @@ Some commands should trigger internal logic rather than prompt injection. Use th
 **1. Declare the command in your plugin:**
 
 ```python
-class MyPlugin(HarnessPlugin):
+class MyPlugin(RuntimePlugin):
     name = "my-plugin"
     slash_commands = {"/recall": "_trigger_recall"}
     processors = [RecallProcessor()]
@@ -430,33 +430,33 @@ class RecallProcessor(MultiHookProcessor):
         yield event
 ```
 
-When the user types `/recall`, the registry sets `state.slots["_trigger_recall"] = True` and calls `harness.run()`. On the next `on_task_start`, your processor sees the slot, pops it, and injects its context.
+When the user types `/recall`, the registry sets `state.slots["_trigger_recall"] = True` and calls `runtime.run()`. On the next `on_task_start`, your processor sees the slot, pops it, and injects its context.
 
 ---
 
 ## Plugin CLI reference
 
 ```
-hx plugin list
+layerevo plugin list
     List discovered plugins with status/source/path.
     External plugins (for example from Claude cache) are shown as [external].
 
-hx plugin add <path>
-    Copy a plugin directory into ~/.harnessx/plugins/.
+layerevo plugin add <path>
+    Copy a plugin directory into ~/.layerevo/plugins/.
 
-hx plugin install <src>
+layerevo plugin install <src>
     Alias of `plugin add`.
     `src` can be:
       - a plugin directory path
-      - a plugin name from `hx plugin list` (when uniquely resolvable)
+      - a plugin name from `layerevo plugin list` (when uniquely resolvable)
       - a dotted Python path
 
-hx plugin remove <name> [--yes]
-    Delete a plugin from ~/.harnessx/plugins/.
+layerevo plugin remove <name> [--yes]
+    Delete a plugin from ~/.layerevo/plugins/.
     Prompts for confirmation unless --yes is given.
 
-hx plugin convert <src-dir> [--out <dst-dir>]
-    Convert a Claude Code plugin to an HarnessX extended manifest.
+layerevo plugin convert <src-dir> [--out <dst-dir>]
+    Convert a Claude Code plugin to an LayerEvo extended manifest.
     Generates plugin.json with processor/tool stubs and a processors/stub.py
     template with TODO comments.
 ```
@@ -467,13 +467,13 @@ hx plugin convert <src-dir> [--out <dst-dir>]
 
 | Plugin | Registered by | Slash commands |
 |---|---|---|
-| `_builtin.session` | `hx` CLI | `/new`, `/compact`, `/session`, `/help`, `/quit` |
+| `_builtin.session` | `layerevo` CLI | `/new`, `/compact`, `/session`, `/help`, `/quit` |
 
 The session plugin is registered automatically when you run the CLI. In API usage it is not registered by default — create and register it yourself if you need those commands:
 
 ```python
-from harnessx.plugins.builtins.session import SessionPlugin
-from harnessx.plugins import plugin_registry
+from layerevo.plugins.builtins.session import SessionPlugin
+from layerevo.plugins import plugin_registry
 plugin_registry.register(SessionPlugin())
 ```
 

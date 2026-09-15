@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from harnessx.core.events import Message
+    from layerevo.core.events import Message
 
 _logger = logging.getLogger(__name__)
 
@@ -83,7 +83,7 @@ async def spawn_extractor(
     extractor_model: str,
     on_done: "asyncio.Future[bool] | None" = None,
 ) -> None:
-    """Spawn a sub-harness to extract workflow YAMLs from *messages*.
+    """Spawn a sub-runtime to extract workflow YAMLs from *messages*.
 
     Fire-and-forget: launched via ``asyncio.create_task()``.  Resolves
     ``on_done`` (if provided) with True on success, False on any error.
@@ -103,11 +103,11 @@ async def _run_extractor(
     workflow_dir: str,
     extractor_model: str,
 ) -> bool:
-    """Build and run the extractor sub-harness."""
+    """Build and run the extractor sub-runtime."""
     try:
-        from harnessx.core.builder import HarnessBuilder
-        from harnessx.core.state import State  # noqa: F401
-        from harnessx.tools.builtin import Bash, Read, Write
+        from layerevo.core.builder import RuntimeBuilder
+        from layerevo.core.state import State  # noqa: F401
+        from layerevo.tools.builtin import Bash, Read, Write
     except ImportError as e:
         _logger.warning("workflow extractor: import error: %s", e)
         return False
@@ -115,11 +115,11 @@ async def _run_extractor(
     # Ensure workflow dir exists
     Path(workflow_dir).mkdir(parents=True, exist_ok=True)
 
-    # Build extractor harness: minimal — just file tools, no processors
+    # Build extractor runtime: minimal — just file tools, no processors
     try:
-        config = HarnessBuilder(model=extractor_model).add_tool(Read).add_tool(Write).add_tool(Bash).build()
+        config = RuntimeBuilder(model=extractor_model).add_tool(Read).add_tool(Write).add_tool(Bash).build()
     except Exception as e:
-        _logger.warning("workflow extractor: failed to build harness: %s", e)
+        _logger.warning("workflow extractor: failed to build runtime: %s", e)
         return False
 
     # Format conversation
@@ -132,10 +132,10 @@ async def _run_extractor(
     )
 
     try:
-        from harnessx.core.harness import Harness
+        from layerevo.core.runtime import AgentRuntime
 
-        harness = Harness(config)
-        await harness.run(user_prompt, system_prompt=system)
+        runtime = AgentRuntime(config)
+        await runtime.run(user_prompt, system_prompt=system)
         return True
     except Exception as e:
         _logger.warning("workflow extractor: run failed: %s", e)

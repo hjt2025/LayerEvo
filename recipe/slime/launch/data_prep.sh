@@ -26,7 +26,7 @@ MEGATRON_ROOT="${MEGATRON_ROOT:?MEGATRON_ROOT env var is required}"
 # ── Unified data / model storage paths ───────────────────────────────────────
 DATA_ROOT="${DATA_ROOT:?DATA_ROOT env var is required}"
 export HF_HOME="${DATA_ROOT}/hf_cache"          # HuggingFace model cache
-CKPT_ROOT="${DATA_ROOT}/harnessx_slime/ckpt"  # Megatron torch_dist checkpoints + training outputs
+CKPT_ROOT="${DATA_ROOT}/layerevo_slime/ckpt"  # Megatron torch_dist checkpoints + training outputs
 mkdir -p "${HF_HOME}" "${CKPT_ROOT}"
 
 # ── High-speed download configuration ────────────────────────────────────────

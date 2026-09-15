@@ -129,7 +129,7 @@ channels:
 
 In DingTalk Stream mode, each user message carries a `session_webhook` URL (valid for approximately 1 hour).
 
-Gateway persists this URL to `~/.harnessx/store/dingtalk_webhooks.json`. Even after a process restart, previously recorded webhook URLs can be used to send messages to users (useful for Cron scheduled pushes).
+Gateway persists this URL to `~/.layerevo/store/dingtalk_webhooks.json`. Even after a process restart, previously recorded webhook URLs can be used to send messages to users (useful for Cron scheduled pushes).
 
 When a webhook expires, it automatically falls back to sending via the DingTalk Open API (requires `client_id` and `client_secret` to be correctly configured).
 
@@ -160,7 +160,7 @@ Any message matching at least one regex will trigger the bot; messages that matc
 
 - Confirm that `client_id` and `client_secret` are correct
 - Confirm that the enterprise has installed the application
-- View logs: `hx-gateway logs -n 100 | grep dingtalk`
+- View logs: `layerevo-gateway logs -n 100 | grep dingtalk`
 
 ### Bot cannot send messages to a group
 

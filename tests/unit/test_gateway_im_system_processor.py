@@ -6,8 +6,8 @@ import pytest
 
 from gateway.core.dispatch import _im_channel_var
 from gateway.core.processors.im_system import IMSystemProcessor
-from harnessx.core.events import TaskStartEvent
-from harnessx.core.processor import ProcessorChain
+from layerevo.core.events import TaskStartEvent
+from layerevo.core.processor import ProcessorChain
 
 
 def _mk_channel() -> SimpleNamespace:

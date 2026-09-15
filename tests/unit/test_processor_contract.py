@@ -8,13 +8,13 @@ import dataclasses
 
 import pytest
 
-from harnessx.core.events import (
+from layerevo.core.events import (
     BeforeModelEvent,
     Message,
     StepStartEvent,
     TaskStartEvent,
 )
-from harnessx.core.processor import (
+from layerevo.core.processor import (
     ContractViolationError,
     ProcessorChain,
     check_post_hook_invariants,
@@ -60,7 +60,7 @@ async def _run(event, hook: str, *processors) -> list:
 
 @pytest.fixture(autouse=True)
 def strict_contract(monkeypatch):
-    monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+    monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
 
 
 # ══════════════════════════════════════════════════════════════════════════════

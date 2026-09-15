@@ -1,0 +1,18 @@
+# LayerEvo AgentRuntime Config — tau2-bench (baseline)
+#
+# Direct equivalent of the original make_tau2_runtime() Python function.
+# Minimal pipeline: context assembly + token safety only.
+# No loop detection, no parse retry, no tool correction, no tool filtering.
+#
+# Use this as a reference baseline when comparing evaluation scores against
+# runtime_config.yaml (hardened) or runtime_config_policy.yaml (hardened + hints).
+
+processors:
+
+  # tau2 injects its own system prompt; Null strategy passes it through unchanged.
+  - _target_: layerevo.processors.context.system_prompt.SystemPromptProcessor
+    system_builder:
+      _target_: layerevo.processors.context.strategies.system_prompt.null.NullSystemPromptBuilder
+
+  # Hard context-window truncation (only safety guard in the baseline).
+  - _target_: layerevo.processors.control.token_budget.TokenBudgetProcessor

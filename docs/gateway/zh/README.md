@@ -1,6 +1,6 @@
-# HarnessX Gateway
+# LayerEvo Gateway
 
-HarnessX Gateway 是一个多平台 IM 消息网关，将飞书、钉钉、Telegram、Slack、Discord 等 IM 平台的消息路由到 HarnessX Agent，并将 Agent 的流式回复实时推送回各平台。
+LayerEvo Gateway 是一个多平台 IM 消息网关，将飞书、钉钉、Telegram、Slack、Discord 等 IM 平台的消息路由到 LayerEvo Agent，并将 Agent 的流式回复实时推送回各平台。
 
 ---
 
@@ -8,7 +8,7 @@ HarnessX Gateway 是一个多平台 IM 消息网关，将飞书、钉钉、Teleg
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                          hx-gateway 进程                             │
+│                          layerevo-gateway 进程                             │
 │                                                                     │
 │  ┌────────────┐   MessageEvent    ┌─────────────────────────────┐   │
 │  │  Channel   │ ──────────────→  │     ChannelDispatcher        │   │
@@ -21,7 +21,7 @@ HarnessX Gateway 是一个多平台 IM 消息网关，将飞书、钉钉、Teleg
 │  │  Server    │                  │  │  (session per conv)  │    │   │
 │  └────────────┘                  │  └──────────────────────┘    │   │
 │       │                          │  ┌──────────────────────┐    │   │
-│       │ REST API                 │  │  Harness.run()       │    │   │
+│       │ REST API                 │  │  AgentRuntime.run()       │    │   │
 │       │ /gateway/*               │  │  (per session)       │    │   │
 │       │ /console/                │  └──────────────────────┘    │   │
 │                                  └─────────────────────────────┘   │
@@ -36,7 +36,7 @@ HarnessX Gateway 是一个多平台 IM 消息网关，将飞书、钉钉、Teleg
 | 组件 | 文件 | 职责 |
 |------|------|------|
 | `BaseChannel` | `gateway/core/base_channel.py` | 连接管理、断线重连、去重、防抖、限速 |
-| `ChannelDispatcher` | `gateway/core/dispatch.py` | 消息优先级队列、Session 管理、Harness 调度 |
+| `ChannelDispatcher` | `gateway/core/dispatch.py` | 消息优先级队列、Session 管理、AgentRuntime 调度 |
 | `SessionStore` | `gateway/core/session_store.py` | 对话状态持久化，idle timeout GC |
 | `CronManager` | `gateway/core/cron.py` | 5-field cron / `every:` 定时任务 |
 | `IMProgressProcessor` | `gateway/core/im_stream.py` | 流式进度注入（工具调用进度卡片） |
@@ -49,7 +49,7 @@ HarnessX Gateway 是一个多平台 IM 消息网关，将飞书、钉钉、Teleg
 2. Channel._listen()       — 接收平台推送，调用 _enqueue(event)
 3. _enqueue()              — 去重检查 → 50ms 防抖合并 → dispatcher.enqueue()
 4. Dispatcher              — PriorityQueue(cmd=0, msg=1) → 按 session 串行消费
-5. harness.run(task)       — 调用 HarnessX Agent，流式 token 写入 asyncio.Queue
+5. runtime.run(task)       — 调用 LayerEvo Agent，流式 token 写入 asyncio.Queue
 6. channel.send_stream()   — 消费 token queue，实时更新/编辑 IM 消息
 ```
 
@@ -59,14 +59,14 @@ HarnessX Gateway 是一个多平台 IM 消息网关，将飞书、钉钉、Teleg
 - **优先级队列**：`/cancel`、`/reset` 等命令优先级为 0，普通消息为 1，确保命令立即生效。
 - **流式编辑**：支持编辑消息的平台（飞书、Telegram、Slack、Discord）通过定时 edit 实现打字机效果；不支持编辑的平台（钉钉）发送新消息替代。
 - **Token Bucket 限速**：`OutboundRateLimiter` 防止超过平台 API 速率限制，内置抖动（jitter）防止雪崩。
-- **持久化去重**：`~/.harnessx/dedup/{channel}.json` 跨重启防消息重复处理（TTL 10 分钟）。
+- **持久化去重**：`~/.layerevo/dedup/{channel}.json` 跨重启防消息重复处理（TTL 10 分钟）。
 
 ---
 
 ## 安装
 
 ```bash
-pip install harnessx[gateway]
+pip install layerevo[gateway]
 # 或手动安装所需平台依赖：
 pip install lark-oapi           # 飞书
 pip install dingtalk-stream     # 钉钉
@@ -81,20 +81,20 @@ pip install "discord.py>=2.0"   # Discord
 
 ```bash
 # 1. 创建配置文件（见下节）
-mkdir -p ~/.harnessx
-vi ~/.harnessx/gateway.yaml
+mkdir -p ~/.layerevo
+vi ~/.layerevo/gateway.yaml
 
 # 2. 启动（后台守护进程）
-hx-gateway start
+layerevo-gateway start
 
 # 3. 查看状态
-hx-gateway status
+layerevo-gateway status
 
 # 4. 查看日志
-hx-gateway logs -f
+layerevo-gateway logs -f
 
 # 5. 停止
-hx-gateway stop
+layerevo-gateway stop
 ```
 
 启动后访问 **`http://localhost:8080/console/`** 打开 Web 管理控制台。
@@ -104,7 +104,7 @@ hx-gateway stop
 ## gateway.yaml 配置参考
 
 ```yaml
-# ~/.harnessx/gateway.yaml
+# ~/.layerevo/gateway.yaml
 
 # ── Gateway 服务器设置 ─────────────────────────────────────────────────────
 gateway:
@@ -170,12 +170,12 @@ heartbeat:
 Gateway 使用与 CLI 相同的模型配置优先级：
 
 1. `{agent_home}/model_config.yaml`
-2. `~/.harnessx/model_config.yaml`
-3. 环境变量 `HARNESSX_MODEL`
+2. `~/.layerevo/model_config.yaml`
+3. 环境变量 `LAYEREVO_MODEL`
 4. 默认 `gpt-4o`
 
 ```yaml
-# ~/.harnessx/model_config.yaml
+# ~/.layerevo/model_config.yaml
 main:
   provider: litellm
   model: claude-sonnet-4-6
@@ -253,7 +253,7 @@ Gateway 启动后在 `http://localhost:8080` 提供以下 API：
 
 ## 定时任务（Cron）
 
-定时任务存储在 `~/.harnessx/im-workspaces/{agent_id}/cron_jobs.json`，支持通过 API 或配置文件管理。
+定时任务存储在 `~/.layerevo/im-workspaces/{agent_id}/cron_jobs.json`，支持通过 API 或配置文件管理。
 
 ### 创建定时任务
 
@@ -325,15 +325,15 @@ DM（私聊）始终为 `per_user` 模式，不受此配置影响。
 
 | 路径 | 内容 |
 |------|------|
-| `~/.harnessx/gateway.yaml` | 主配置文件 |
-| `~/.harnessx/dedup/` | 消息去重状态（per channel，JSON） |
-| `~/.harnessx/store/` | 持久化存储（webhook 缓存、receive_id 等） |
-| `~/.harnessx/media_cache/` | 媒体文件缓存（图片、语音等） |
-| `~/.harnessx/im-workspaces/{agent_id}/` | Agent 工作区根目录 |
-| `~/.harnessx/im-workspaces/{agent_id}/{channel}/sessions/` | 会话 trace（JSONL） |
-| `~/.harnessx/im-workspaces/{agent_id}/cron_jobs.json` | 定时任务持久化 |
-| `/tmp/hx-gateway/gateway.pid` | 守护进程 PID |
-| `/tmp/hx-gateway/gateway.log` | 守护进程日志 |
+| `~/.layerevo/gateway.yaml` | 主配置文件 |
+| `~/.layerevo/dedup/` | 消息去重状态（per channel，JSON） |
+| `~/.layerevo/store/` | 持久化存储（webhook 缓存、receive_id 等） |
+| `~/.layerevo/media_cache/` | 媒体文件缓存（图片、语音等） |
+| `~/.layerevo/im-workspaces/{agent_id}/` | Agent 工作区根目录 |
+| `~/.layerevo/im-workspaces/{agent_id}/{channel}/sessions/` | 会话 trace（JSONL） |
+| `~/.layerevo/im-workspaces/{agent_id}/cron_jobs.json` | 定时任务持久化 |
+| `/tmp/layerevo-gateway/gateway.pid` | 守护进程 PID |
+| `/tmp/layerevo-gateway/gateway.log` | 守护进程日志 |
 
 ---
 

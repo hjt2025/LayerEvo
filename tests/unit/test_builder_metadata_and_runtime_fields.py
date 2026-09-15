@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: MIT
 from __future__ import annotations
 
-from harnessx.core.builder import HarnessBuilder
-from harnessx.core.harness import HarnessConfig
-from harnessx.core.model_config import ModelConfig
-from harnessx.plugins.builtins.slash_processor import SlashCommandProcessor
-from harnessx.providers.unconfigured import UnConfiguredProvider
+from layerevo.core.builder import RuntimeBuilder
+from layerevo.core.runtime import RuntimeConfig
+from layerevo.core.model_config import ModelConfig
+from layerevo.plugins.builtins.slash_processor import SlashCommandProcessor
+from layerevo.providers.unconfigured import UnConfiguredProvider
 
 
 def _flatten_processors(cfg) -> list[object]:
-    from harnessx.core.harness import _instantiate_runtime
+    from layerevo.core.runtime import _instantiate_runtime
 
     rt = _instantiate_runtime(cfg)
     out: list[object] = []
@@ -20,11 +20,11 @@ def _flatten_processors(cfg) -> list[object]:
 
 
 class TestBuilderMetadataAndRuntimeFields:
-    def test_harness_config_ignores_metadata_keys(self) -> None:
-        cfg = HarnessConfig(
+    def test_runtime_config_ignores_metadata_keys(self) -> None:
+        cfg = RuntimeConfig(
             processors=[
                 {
-                    "_target_": "harnessx.plugins.builtins.slash_processor.SlashCommandProcessor",
+                    "_target_": "layerevo.plugins.builtins.slash_processor.SlashCommandProcessor",
                     "_code_hash": "sha256:deadbeefdeadbeef",
                 }
             ]
@@ -32,9 +32,9 @@ class TestBuilderMetadataAndRuntimeFields:
 
         assert any(isinstance(p, SlashCommandProcessor) for p in _flatten_processors(cfg))
 
-    def test_exported_harness_config_does_not_embed_model_config(self) -> None:
+    def test_exported_runtime_config_does_not_embed_model_config(self) -> None:
         mc = ModelConfig(main=UnConfiguredProvider("main"))
-        cfg = HarnessBuilder().add(SlashCommandProcessor(model_config=mc)).build()
+        cfg = RuntimeBuilder().add(SlashCommandProcessor(model_config=mc)).build()
 
         processors = [p for p in cfg.processors if isinstance(p, dict)]
         slash = next(p for p in processors if p.get("_target_", "").endswith(".SlashCommandProcessor"))
@@ -42,7 +42,7 @@ class TestBuilderMetadataAndRuntimeFields:
         assert "model_config" not in slash
 
     def test_serialize_processor_skips_local_classes(self) -> None:
-        from harnessx.core.harness import _serialize_processor
+        from layerevo.core.runtime import _serialize_processor
 
         class _LocalProc:
             def __init__(self, x: int = 1):

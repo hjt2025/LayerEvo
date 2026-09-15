@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# scripts/update.sh — Update HarnessX to the latest version
+# scripts/update.sh — Update LayerEvo to the latest version
 #
 # Runs: git pull + reinstall Python package + rebuild frontend (if Node.js available)
 #
 # Usage:
 #   bash scripts/update.sh
-#   bash $HOME/.local/share/harnessx/scripts/update.sh
+#   bash $HOME/.local/share/layerevo/scripts/update.sh
 
 set -euo pipefail
 
-INSTALL_DIR="${HARNESSX_INSTALL_DIR:-$HOME/.local/share/harnessx}"
+INSTALL_DIR="${LAYEREVO_INSTALL_DIR:-$HOME/.local/share/layerevo}"
 PYTHON_VERSION="3.12"
 NODE_MIN_VERSION=18
 
@@ -38,7 +38,7 @@ check_install() {
         exit 0
     fi
     if [[ ! -d "$INSTALL_DIR/.git" ]]; then
-        error "HarnessX install directory not found: $INSTALL_DIR"
+        error "LayerEvo install directory not found: $INSTALL_DIR"
         error "Please run the installer first: bash scripts/install.sh"
         exit 1
     fi
@@ -82,10 +82,10 @@ reinstall_package() {
     success "Python package updated"
 
     # Update gateway if it was previously installed
-    if [[ -f "$venv/bin/hx-gateway" ]] && [[ -d "$INSTALL_DIR/gateway" ]]; then
-        info "Updating harnessx-gateway ..."
+    if [[ -f "$venv/bin/layerevo-gateway" ]] && [[ -d "$INSTALL_DIR/gateway" ]]; then
+        info "Updating layerevo-gateway ..."
         uv pip install --python "$venv/bin/python" -e "$INSTALL_DIR/gateway"
-        success "harnessx-gateway updated"
+        success "layerevo-gateway updated"
     fi
 }
 
@@ -110,13 +110,13 @@ rebuild_frontend() {
     local changed
     changed=$(git diff HEAD@{1} --name-only 2>/dev/null || true)
 
-    # Harness Lab frontend
+    # LayerEvo Lab frontend
     local lab_changed
     lab_changed=$(echo "$changed" | grep '^frontend/' || true)
     if [[ -z "$lab_changed" ]] && [[ -d "frontend/dist" ]]; then
         success "No changes in frontend/, skipping rebuild"
     else
-        info "Rebuilding Harness Lab frontend ..."
+        info "Rebuilding LayerEvo Lab frontend ..."
         cd "$INSTALL_DIR/frontend"
         npm ci --silent
         npm run build
@@ -125,7 +125,7 @@ rebuild_frontend() {
 
     # Gateway console (only if gateway is installed)
     local venv="$INSTALL_DIR/.venv"
-    if [[ -f "$venv/bin/hx-gateway" ]] && [[ -d "$INSTALL_DIR/gateway/console" ]]; then
+    if [[ -f "$venv/bin/layerevo-gateway" ]] && [[ -d "$INSTALL_DIR/gateway/console" ]]; then
         local gw_changed
         gw_changed=$(echo "$changed" | grep '^gateway/console/' || true)
         if [[ -z "$gw_changed" ]] && [[ -d "$INSTALL_DIR/gateway/console/dist" ]]; then
@@ -145,7 +145,7 @@ rebuild_frontend() {
 print_summary() {
     echo
     echo -e "${BOLD}══════════════════════════════════${NC}"
-    echo -e "${GREEN}  HarnessX updated!${NC}"
+    echo -e "${GREEN}  LayerEvo updated!${NC}"
     echo -e "${BOLD}══════════════════════════════════${NC}"
     echo
     echo "  Current version: $(cd "$INSTALL_DIR" && git log -1 --format='%h %s')"
@@ -165,7 +165,7 @@ print_banner() {
 LOGO
     printf "${NC}"
     echo
-    echo -e "  ${DIM}Updater  ·  Agent Harness for LLM Agents${NC}"
+    echo -e "  ${DIM}Updater  ·  Agent AgentRuntime for LLM Agents${NC}"
     echo
     echo    "────────────────────────────────────────────────────────────"
     echo

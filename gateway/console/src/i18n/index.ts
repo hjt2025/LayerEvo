@@ -16,9 +16,9 @@ const en: Dict = {
   'ch.tab.status':          'Status',
   'ch.tab.config':          'Config',
   'ch.tab.sessions':        'Sessions',
-  'ch.tab.harness':         'Harness',
-  'ch.harness.title':       'Harness Config',
-  'ch.harness.processors':  'processors',
+  'ch.tab.runtime':         'AgentRuntime',
+  'ch.runtime.title':       'AgentRuntime Config',
+  'ch.runtime.processors':  'processors',
   'ch.status.queue':        'Queue',
   'ch.status.sessions':     'Active Sessions',
   'ch.status.state':        'State',
@@ -52,19 +52,19 @@ const en: Dict = {
   // ── Settings page ─────────────────────────────────────────────
   'gw.settings.title':         'Gateway Settings',
   'gw.settings.tab.models':    'Models',
-  'gw.settings.tab.harness':   'Harness',
+  'gw.settings.tab.runtime':   'AgentRuntime',
   'gw.settings.tab.env':       'Environment',
   'gw.settings.agent_id':      'Agent ID',
   'gw.settings.agent_id_hint': 'Workspace identity for all IM sessions (im-workspaces/{agent_id}/)',
   'gw.settings.save':          'Save',
   'gw.settings.saved':         'Saved',
-  'gw.settings.harness_title': 'Default Harness Config',
-  'gw.settings.harness_hint':  'Shared by all channels unless overridden per-channel.',
+  'gw.settings.runtime_title': 'Default AgentRuntime Config',
+  'gw.settings.runtime_hint':  'Shared by all channels unless overridden per-channel.',
 
-  // ── Harness readonly section ──────────────────────────────────
-  'gw.harness.export':        'Export',
-  'gw.harness.import':        'Import',
-  'gw.harness.readonly_hint': 'Edit in Lab UI',
+  // ── AgentRuntime readonly section ──────────────────────────────────
+  'gw.runtime.export':        'Export',
+  'gw.runtime.import':        'Import',
+  'gw.runtime.readonly_hint': 'Edit in Lab UI',
 
   // ── Sessions page ─────────────────────────────────────────────
   'gw.sessions.title':   'IM Sessions',
@@ -154,9 +154,9 @@ const zh: Dict = {
   'ch.tab.status':          '状态',
   'ch.tab.config':          '配置',
   'ch.tab.sessions':        '会话',
-  'ch.tab.harness':         'Harness',
-  'ch.harness.title':       'Harness 配置',
-  'ch.harness.processors':  '个处理器',
+  'ch.tab.runtime':         'AgentRuntime',
+  'ch.runtime.title':       'AgentRuntime 配置',
+  'ch.runtime.processors':  '个处理器',
   'ch.status.queue':        '队列',
   'ch.status.sessions':     '活跃会话',
   'ch.status.state':        '状态',
@@ -190,19 +190,19 @@ const zh: Dict = {
   // ── Settings page ─────────────────────────────────────────────
   'gw.settings.title':         '网关设置',
   'gw.settings.tab.models':    '模型配置',
-  'gw.settings.tab.harness':   'Harness',
+  'gw.settings.tab.runtime':   'AgentRuntime',
   'gw.settings.tab.env':       '环境配置',
   'gw.settings.agent_id':      'Agent ID',
   'gw.settings.agent_id_hint': 'IM 会话的工作空间标识符（im-workspaces/{agent_id}/）',
   'gw.settings.save':          '保存',
   'gw.settings.saved':         '已保存',
-  'gw.settings.harness_title': '全局默认 Harness 配置',
-  'gw.settings.harness_hint':  '所有 channel 共用，per-channel 可覆盖。',
+  'gw.settings.runtime_title': '全局默认 AgentRuntime 配置',
+  'gw.settings.runtime_hint':  '所有 channel 共用，per-channel 可覆盖。',
 
-  // ── Harness readonly section ──────────────────────────────────
-  'gw.harness.export':        '导出',
-  'gw.harness.import':        '导入',
-  'gw.harness.readonly_hint': '在 Lab UI 中编辑',
+  // ── AgentRuntime readonly section ──────────────────────────────────
+  'gw.runtime.export':        '导出',
+  'gw.runtime.import':        '导入',
+  'gw.runtime.readonly_hint': '在 Lab UI 中编辑',
 
   // ── Sessions page ─────────────────────────────────────────────
   'gw.sessions.title':   'IM 会话',

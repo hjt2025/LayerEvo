@@ -12,23 +12,23 @@ const en: Dict = {
   'sidebar.presets':          'Presets',
   'sidebar.examples':         'Examples',
   'sidebar.custom':           'Custom',
-  'sidebar.new_blank':        'New blank harness…',
-  'sidebar.new_blank_hint':   'Create empty harness — configure all processors from scratch',
+  'sidebar.new_blank':        'New blank runtime…',
+  'sidebar.new_blank_hint':   'Create empty runtime — configure all processors from scratch',
   'sidebar.save_current':     'Save current as custom…',
-  'sidebar.save_current_hint':'Saves the current harness config as a new custom entry',
+  'sidebar.save_current_hint':'Saves the current runtime config as a new custom entry',
   'sidebar.import_yaml':      'Import from YAML…',
   'sidebar.save':             'Save',
   'sidebar.create':           'Create',
   'sidebar.duplicate':        'Duplicate',
   'sidebar.delete':           'Delete',
-  'sidebar.harness_name_placeholder': 'Harness name…',
-  'sidebar.import_yaml_parse_error':  'Could not parse YAML — make sure it is a valid HarnessX config file.',
-  'sidebar.broken_processor_hint':    'One or more custom processors are missing from the backend. Delete this harness or re-import the processor.',
+  'sidebar.runtime_name_placeholder': 'AgentRuntime name…',
+  'sidebar.import_yaml_parse_error':  'Could not parse YAML — make sure it is a valid LayerEvo config file.',
+  'sidebar.broken_processor_hint':    'One or more custom processors are missing from the backend. Delete this runtime or re-import the processor.',
   'sidebar.default_agent':    'CLI Agent',
   'sidebar.default_agent_desc': 'Built-in universal agent',
 
   // ── Builder page ────────────────────────────────────────────
-  'builder.empty.title':   'Select a preset or create a custom harness',
+  'builder.empty.title':   'Select a preset or create a custom runtime',
   'builder.empty.desc':    'Choose a preset from the sidebar to view and edit its configuration, then start chatting with it.',
   'builder.export_yaml':   'Export YAML',
   'builder.save_custom':   'Save as Custom',
@@ -65,8 +65,8 @@ const en: Dict = {
   'compare.drop_hint':   'Drop',  // "Drop 'label' here"
   'compare.applied':     'Applied',
   'compare.columns_of':  'of',    // "2 of 4 columns"
-  'compare.no_custom_harness': 'No saved custom harness.',
-  'compare.no_custom_harness_hint': 'No saved custom harness. Please go to Builder and save one first.',
+  'compare.no_custom_runtime': 'No saved custom runtime.',
+  'compare.no_custom_runtime_hint': 'No saved custom runtime. Please go to Builder and save one first.',
 
   // ── Vendor / Model config ────────────────────────────────────
   'vendor.model':           'Model',
@@ -116,7 +116,7 @@ const en: Dict = {
   'model.export_yaml':      'Export YAML',
   'model.save':             'Save',
   'model.saving':           'Saving…',
-  'model.save_success':     'Saved to ~/.harnessx/model_config.yaml',
+  'model.save_success':     'Saved to ~/.layerevo/model_config.yaml',
   'model.save_error':       'Save failed',
   'model.import_success':   'Model config imported.',
   'model.import_error':     'Import failed — invalid model config YAML.',
@@ -127,7 +127,7 @@ const en: Dict = {
 
   // ── Model Slots ───────────────────────────────────────────────
   'slot.section':           'Slot Configuration',
-  'slot.section_desc':      'Assign registry models to named slots used by harness processors.',
+  'slot.section_desc':      'Assign registry models to named slots used by runtime processors.',
   'slot.add':               '+ Add custom slot',
   'slot.remove':            'Remove slot',
   'slot.strategy':          'Strategy',
@@ -207,8 +207,8 @@ const en: Dict = {
   'plugin.scan_dirs_desc':    'Parent directories auto-scanned for plugins on startup.',
   'plugin.scan_add':          '+ Add scan directory',
   'plugin.scan_add_hint':     'Path to a directory containing plugin subdirectories',
-  'plugin.scan_empty':        'No extra scan directories. Default: ~/.harnessx/plugins/',
-  'plugin.install_hint':      'Auto-discovered from ~/.harnessx/plugins/ · Install via claude plugin install or drop plugin folders into a scan directory.',
+  'plugin.scan_empty':        'No extra scan directories. Default: ~/.layerevo/plugins/',
+  'plugin.install_hint':      'Auto-discovered from ~/.layerevo/plugins/ · Install via claude plugin install or drop plugin folders into a scan directory.',
 
   // ── Workspace ──────────────────────────────────────────────────
   'workspace.dir_local':      'Workspace Directory',
@@ -237,7 +237,7 @@ const zh: Dict = {
   'sidebar.presets':          '预设',
   'sidebar.examples':         '示例',
   'sidebar.custom':           '自定义',
-  'sidebar.new_blank':        '新建空白 Harness…',
+  'sidebar.new_blank':        '新建空白 AgentRuntime…',
   'sidebar.new_blank_hint':   '从零开始配置所有处理器维度',
   'sidebar.save_current':     '将当前保存为自定义…',
   'sidebar.save_current_hint':'将当前配置另存为新的自定义条目',
@@ -246,14 +246,14 @@ const zh: Dict = {
   'sidebar.create':           '创建',
   'sidebar.duplicate':        '复制',
   'sidebar.delete':           '删除',
-  'sidebar.harness_name_placeholder': 'Harness 名称…',
-  'sidebar.import_yaml_parse_error':  'YAML 解析失败，请确认是合法的 HarnessX 配置文件。',
-  'sidebar.broken_processor_hint':    '一个或多个自定义处理器文件在后端已不存在，请删除此 Harness 或重新导入处理器。',
+  'sidebar.runtime_name_placeholder': 'AgentRuntime 名称…',
+  'sidebar.import_yaml_parse_error':  'YAML 解析失败，请确认是合法的 LayerEvo 配置文件。',
+  'sidebar.broken_processor_hint':    '一个或多个自定义处理器文件在后端已不存在，请删除此 AgentRuntime 或重新导入处理器。',
   'sidebar.default_agent':    'CLI Agent',
   'sidebar.default_agent_desc': '内置通用 Agent',
 
   // ── Builder page ────────────────────────────────────────────
-  'builder.empty.title':   '选择预设或创建自定义 Harness',
+  'builder.empty.title':   '选择预设或创建自定义 AgentRuntime',
   'builder.empty.desc':    '从侧边栏选择预设，查看并编辑配置，然后开始对话。',
   'builder.export_yaml':   '导出 YAML',
   'builder.save_custom':   '保存为自定义',
@@ -290,8 +290,8 @@ const zh: Dict = {
   'compare.drop_hint':   '放置',
   'compare.applied':     '已应用',
   'compare.columns_of':  '/',
-  'compare.no_custom_harness': '没有已保存的自定义 Harness。',
-  'compare.no_custom_harness_hint': '没有可用的自定义 Harness。请先到 Builder 页面保存一个自定义 Harness，再返回 Compare。',
+  'compare.no_custom_runtime': '没有已保存的自定义 AgentRuntime。',
+  'compare.no_custom_runtime_hint': '没有可用的自定义 AgentRuntime。请先到 Builder 页面保存一个自定义 AgentRuntime，再返回 Compare。',
 
   // ── Vendor / Model config ────────────────────────────────────
   'vendor.model':           '模型',
@@ -341,7 +341,7 @@ const zh: Dict = {
   'model.export_yaml':      '导出 YAML',
   'model.save':             '保存',
   'model.saving':           '保存中…',
-  'model.save_success':     '已保存到 ~/.harnessx/model_config.yaml',
+  'model.save_success':     '已保存到 ~/.layerevo/model_config.yaml',
   'model.save_error':       '保存失败',
   'model.import_success':   '模型配置已导入。',
   'model.import_error':     '导入失败 — YAML 格式无效。',
@@ -432,8 +432,8 @@ const zh: Dict = {
   'plugin.scan_dirs_desc':    '启动时自动扫描以下目录中的插件子目录。',
   'plugin.scan_add':          '+ 添加扫描目录',
   'plugin.scan_add_hint':     '包含插件子目录的父目录路径',
-  'plugin.scan_empty':        '未配置额外扫描目录，默认扫描 ~/.harnessx/plugins/',
-  'plugin.install_hint':      '自动发现 ~/.harnessx/plugins/ 中的插件 · 也可通过 claude plugin install 安装或将插件文件夹放入扫描目录。',
+  'plugin.scan_empty':        '未配置额外扫描目录，默认扫描 ~/.layerevo/plugins/',
+  'plugin.install_hint':      '自动发现 ~/.layerevo/plugins/ 中的插件 · 也可通过 claude plugin install 安装或将插件文件夹放入扫描目录。',
 
   // ── Workspace ──────────────────────────────────────────────────
   'workspace.dir_local':      '工作目录',

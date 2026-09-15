@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run GAIA benchmark with HarnessX.
+"""Run GAIA benchmark with LayerEvo.
 
 Usage:
     # Run curated cases (default)
@@ -36,10 +36,10 @@ _PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-from harnessx.core.harness import Harness
-from harnessx.core.model_config import ModelConfig
-from harnessx.providers.litellm_provider import LiteLLMProvider
-from harnessx.workspace.factory import build_spawn_tool
+from layerevo.core.runtime import AgentRuntime
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.litellm_provider import LiteLLMProvider
+from layerevo.workspace.factory import build_spawn_tool
 
 from .defaults import (
     DEFAULT_MODEL,
@@ -54,7 +54,7 @@ from .defaults import (
     MAX_STEPS,
 )
 from .evaluator import GAIAPipelineEvaluator
-from .harness import make_gaia_harness, make_gaia_harness_gpt5
+from .runtime import make_gaia_runtime, make_gaia_runtime_gpt5
 from .task import GAIATask, load_gaia_tasks, load_webthinker_gaia_tasks
 
 logger = logging.getLogger(__name__)
@@ -174,7 +174,7 @@ def _build_provider(
 ):
     """Create a model provider based on --provider-type flag."""
     if provider_type == "responses":
-        from harnessx.providers.responses_provider import ResponsesAPIProvider
+        from layerevo.providers.responses_provider import ResponsesAPIProvider
 
         kwargs = {}
         if reasoning_effort:
@@ -187,7 +187,7 @@ def _build_provider(
         return ResponsesAPIProvider(model=model, **kwargs)
 
     if provider_type == "openai":
-        from harnessx.providers.openai_provider import OpenAIProvider
+        from layerevo.providers.openai_provider import OpenAIProvider
 
         kwargs = {}
         if temperature is not None:
@@ -332,18 +332,18 @@ async def run_native_tools(
     task: GAIATask,
     max_steps: int = 15,
 ) -> dict:
-    """GPT-5 with tools but WITHOUT HarnessX orchestration.
+    """GPT-5 with tools but WITHOUT LayerEvo orchestration.
 
-    Uses the same tools as HarnessX (WebSearch, WebFetch, Browser, Bash) but runs them
+    Uses the same tools as LayerEvo (WebSearch, WebFetch, Browser, Bash) but runs them
     in a naive OpenAI function-calling loop. No token budget, no loop detection,
     no verification forcing, no special GAIA system prompt.
-    This is the fair 'model-with-tools baseline' to compare against HarnessX.
+    This is the fair 'model-with-tools baseline' to compare against LayerEvo.
     """
     import re
     import httpx
     from openai import AsyncOpenAI
-    from harnessx.tools.builtin import web_search_tool, web_fetch_tool, browser_tool, bash_tool
-    from harnessx.providers._utils import to_openai_tools
+    from layerevo.tools.builtin import web_search_tool, web_fetch_tool, browser_tool, bash_tool
+    from layerevo.providers._utils import to_openai_tools
 
     _NATIVE_SYSTEM = (
         "You are an expert research assistant. Answer the question by using the available tools.\n"
@@ -516,7 +516,7 @@ async def run_native_tools(
     }
 
 
-async def run_single(harness: Harness, task: GAIATask) -> dict:
+async def run_single(runtime: AgentRuntime, task: GAIATask) -> dict:
     """Run a single GAIA task and return results.
 
     Evaluation happens inside the pipeline (EvaluationProcessor) — this
@@ -526,7 +526,7 @@ async def run_single(harness: Harness, task: GAIATask) -> dict:
     logger.info("▶ Running [%s] Level %d: %s", task.task_id, task.level, task.question[:80])
 
     try:
-        result = await harness.run(task)
+        result = await runtime.run(task)
         elapsed = time.time() - t0
 
         eval_result = result.eval_result
@@ -607,7 +607,7 @@ def _print_summary(results: list[dict], output_path: Path) -> None:
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="Run GAIA benchmark with HarnessX")
+    parser = argparse.ArgumentParser(description="Run GAIA benchmark with LayerEvo")
     parser.add_argument("--model", default=None, help="Model to test (e.g., gpt-5-medium, openai/gpt-4o)")
     parser.add_argument("--judge-model", default=None, help="Judge model (default: same as model)")
     parser.add_argument("--level", type=int, default=None, help="GAIA level (1/2/3)")
@@ -650,7 +650,7 @@ async def main() -> None:
     parser.add_argument(
         "--native-tools",
         action="store_true",
-        help="Native tools baseline: GPT-5 with same tools as HarnessX but naive loop (no HarnessX orchestration)",
+        help="Native tools baseline: GPT-5 with same tools as LayerEvo but naive loop (no LayerEvo orchestration)",
     )
     parser.add_argument(
         "--api-base", default=None, help="Custom API base URL (e.g., https://your-api-base.example.com/v1)"
@@ -683,7 +683,7 @@ async def main() -> None:
         "--concurrency",
         type=int,
         default=1,
-        help="Number of concurrent tasks (default 1). Each slot gets its own harness.",
+        help="Number of concurrent tasks (default 1). Each slot gets its own runtime.",
     )
     parser.add_argument(
         "--adaptive-steps",
@@ -775,7 +775,7 @@ async def main() -> None:
     else:
         steps_per_level = {1: MAX_STEPS, 2: MAX_STEPS, 3: MAX_STEPS}
 
-    # Bare mode: direct single-shot calls, no harness pool needed
+    # Bare mode: direct single-shot calls, no runtime pool needed
     if args.bare:
         import gc
 
@@ -800,7 +800,7 @@ async def main() -> None:
         _print_summary(results, output_path)
         return
 
-    # Native tools mode: same tools as HarnessX, naive loop, no orchestration
+    # Native tools mode: same tools as LayerEvo, naive loop, no orchestration
     if args.native_tools:
         import gc
 
@@ -827,28 +827,28 @@ async def main() -> None:
 
     concurrency = max(1, args.concurrency)
 
-    # Build harness pool (one slot per concurrency level for thread-safety)
+    # Build runtime pool (one slot per concurrency level for thread-safety)
     model_config = ModelConfig(main=provider, evaluator=judge_provider)
-    harness_pool: asyncio.Queue = asyncio.Queue()
+    runtime_pool: asyncio.Queue = asyncio.Queue()
 
     for _ in range(concurrency):
         eval_i = GAIAPipelineEvaluator(judge_provider=judge_provider)
         if is_gpt5:
-            config_i = make_gaia_harness_gpt5(
+            config_i = make_gaia_runtime_gpt5(
                 max_cost_usd=max_cost,
                 pipeline_evaluator=eval_i,
             )
         else:
-            config_i = make_gaia_harness(
+            config_i = make_gaia_runtime(
                 max_cost_usd=max_cost,
                 pipeline_evaluator=eval_i,
             )
         config_i.tool_registry.register(build_spawn_tool(model_config, config_i))
-        harness_i = model_config.agentic(config_i)
-        harness_pool.put_nowait((eval_i, harness_i))
+        runtime_i = model_config.agentic(config_i)
+        runtime_pool.put_nowait((eval_i, runtime_i))
 
     if concurrency > 1:
-        logger.info("Using %d concurrent harness slots", concurrency)
+        logger.info("Using %d concurrent runtime slots", concurrency)
 
     # Run all tasks — write results incrementally to survive OOM/crashes
     import gc
@@ -922,10 +922,10 @@ async def main() -> None:
 
     async def _run_one(task: GAIATask) -> dict:
         nonlocal completed_count
-        eval_i, harness_i = await harness_pool.get()
+        eval_i, runtime_i = await runtime_pool.get()
         try:
             eval_i.set_ground_truth(task.final_answer)
-            record = await run_single(harness_i, task)
+            record = await run_single(runtime_i, task)
             async with write_lock:
                 results.append(record)
                 outfile.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -943,7 +943,7 @@ async def main() -> None:
                     )
             return record
         finally:
-            harness_pool.put_nowait((eval_i, harness_i))
+            runtime_pool.put_nowait((eval_i, runtime_i))
 
     if concurrency > 1:
         await asyncio.gather(*[_run_one(t) for t in tasks_to_run])
@@ -970,7 +970,7 @@ async def main() -> None:
 
             async def _retry_one(task: GAIATask, f_handle) -> None:
                 nonlocal results
-                eval_i, harness_i = await harness_pool.get()
+                eval_i, runtime_i = await runtime_pool.get()
                 try:
                     task.max_steps = steps_per_level.get(task.level, max_steps) if adaptive_steps else max_steps
                     task.max_cost_usd = max_cost
@@ -1025,7 +1025,7 @@ async def main() -> None:
                                 if isinstance(block, dict) and block.get("type") == "text":
                                     block["text"] = block["text"] + hint
                                     break
-                    record = await run_single(harness_i, task)
+                    record = await run_single(runtime_i, task)
                     record["retry"] = retry_round
                     task.description = original_desc
                     if record.get("passed"):
@@ -1039,7 +1039,7 @@ async def main() -> None:
                         failed_records[task.task_id] = record
                     gc.collect()
                 finally:
-                    harness_pool.put_nowait((eval_i, harness_i))
+                    runtime_pool.put_nowait((eval_i, runtime_i))
 
             with open(output_path, "a") as f:
                 if concurrency > 1:

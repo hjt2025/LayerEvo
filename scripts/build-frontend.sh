@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# scripts/build-frontend.sh — Build Harness Lab frontend (and optionally Gateway console)
+# scripts/build-frontend.sh — Build LayerEvo Lab frontend (and optionally Gateway console)
 #
 # Use this when:
 #   - Node.js was skipped during install and you want to enable the Lab UI
 #   - You pulled new code and need to rebuild the frontend
 #
 # Usage:
-#   bash scripts/build-frontend.sh            # build Harness Lab frontend only
+#   bash scripts/build-frontend.sh            # build LayerEvo Lab frontend only
 #   bash scripts/build-frontend.sh --gateway  # build Gateway console only
 #   bash scripts/build-frontend.sh --all      # build both
-#   bash $HOME/.local/share/harnessx/scripts/build-frontend.sh
+#   bash $HOME/.local/share/layerevo/scripts/build-frontend.sh
 
 set -euo pipefail
 
-INSTALL_DIR="${HARNESSX_INSTALL_DIR:-$HOME/.local/share/harnessx}"
+INSTALL_DIR="${LAYEREVO_INSTALL_DIR:-$HOME/.local/share/layerevo}"
 NODE_MIN_VERSION=18
 
 BUILD_LAB=true
@@ -84,7 +84,7 @@ ensure_lab_backend_deps() {
         exit 1
     fi
 
-    # FastAPI is required by `hx lab`; if missing, reinstall the package.
+    # FastAPI is required by `layerevo lab`; if missing, reinstall the package.
     if ! "$venv/bin/python" -c "import fastapi" &>/dev/null; then
         info "Reinstalling package to ensure Lab backend dependencies ..."
         uv pip install --python "$venv/bin/python" -e "$INSTALL_DIR"
@@ -96,7 +96,7 @@ ensure_lab_backend_deps() {
 
 build() {
     if $BUILD_LAB; then
-        info "Building Harness Lab frontend ..."
+        info "Building LayerEvo Lab frontend ..."
         cd "$INSTALL_DIR/frontend"
         npm ci --silent
         npm run build
@@ -125,7 +125,7 @@ print_banner() {
 LOGO
     printf "${NC}"
     echo
-    echo -e "  ${DIM}Frontend Build  ·  Agent Harness for LLM Agents${NC}"
+    echo -e "  ${DIM}Frontend Build  ·  Agent AgentRuntime for LLM Agents${NC}"
     echo
     echo    "────────────────────────────────────────────────────────────"
     echo
@@ -141,8 +141,8 @@ main() {
     build
     echo
     echo "  You can now run:"
-    if $BUILD_LAB;     then echo "    hx lab"; fi
-    if $BUILD_GATEWAY; then echo "    hx-gateway"; fi
+    if $BUILD_LAB;     then echo "    layerevo lab"; fi
+    if $BUILD_GATEWAY; then echo "    layerevo-gateway"; fi
     echo
 }
 

@@ -2,21 +2,21 @@ import { useLabStore } from '../../store/lab'
 import { useSlotsStore } from '../../store/slots'
 import { useT } from '../../i18n'
 
-const SKILL_LOAD_TARGET = 'harnessx.processors.tools.skill_loader.ProgressiveSkillLoader'
+const SKILL_LOAD_TARGET = 'layerevo.processors.tools.skill_loader.ProgressiveSkillLoader'
 
 export function SkillsSection() {
   const t = useT()
-  const { harnessConfig, updateProcessors } = useLabStore()
+  const { runtimeConfig, updateProcessors } = useLabStore()
   const { skillInfos, setEnabledSkills } = useSlotsStore()
-  const enabled = harnessConfig.processors.some((p) => p._target_ === SKILL_LOAD_TARGET)
+  const enabled = runtimeConfig.processors.some((p) => p._target_ === SKILL_LOAD_TARGET)
 
   function setEnabled(on: boolean) {
     if (on) {
-      updateProcessors([...harnessConfig.processors, { _target_: SKILL_LOAD_TARGET }])
+      updateProcessors([...runtimeConfig.processors, { _target_: SKILL_LOAD_TARGET }])
       // Sync enabledSkills: null = all enabled, consistent with SkillsPage toggle ON
       setEnabledSkills(null)
     } else {
-      updateProcessors(harnessConfig.processors.filter((p) => p._target_ !== SKILL_LOAD_TARGET))
+      updateProcessors(runtimeConfig.processors.filter((p) => p._target_ !== SKILL_LOAD_TARGET))
       // Sync enabledSkills: [] = none, consistent with SkillsPage toggle OFF
       setEnabledSkills([])
     }

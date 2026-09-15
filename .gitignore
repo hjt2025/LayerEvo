@@ -17,7 +17,7 @@ MANIFEST
 venv/
 env/
 .env/
-.harness_env/
+.runtime_env/
 
 # Environment / secrets
 .env
@@ -44,7 +44,7 @@ coverage.xml
 runs/
 traces/
 .test_e2e/
-.harnessx/
+.layerevo/
 oh_runs/
 recipe/gaia_evolver/skills/
 

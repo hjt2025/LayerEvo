@@ -47,7 +47,7 @@ the harbor environment only exposes `Bash` to the agent regardless.
 
 ## What `config.yaml` can evolve
 
-The harness config controls the **processor pipeline and system
+The runtime config controls the **processor pipeline and system
 prompt**, not the benchmark infrastructure. Evolvable surface:
 
 | Lever | How |

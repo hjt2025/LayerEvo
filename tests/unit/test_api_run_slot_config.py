@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 
-from harnessx.api.routes import run as run_route
+from layerevo.api.routes import run as run_route
 
 
 class TestApiRunSlotConfig:
     def test_persist_slot_config_writes_agent_home_file(self, tmp_path, monkeypatch) -> None:
-        home = tmp_path / "hx-home"
-        monkeypatch.setenv("HARNESSX_HOME", str(home))
+        home = tmp_path / "le-home"
+        monkeypatch.setenv("LAYEREVO_HOME", str(home))
 
         run_route._persist_slot_config(
             {

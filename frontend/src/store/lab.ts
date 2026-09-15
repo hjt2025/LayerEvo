@@ -1,15 +1,15 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEFAULT_HARNESS_CONFIG } from '../api/types'
+import { DEFAULT_RUNTIME_CONFIG } from '../api/types'
 import type {
-  HarnessConfig,
-  HarnessWorkspaceConfig,
+  RuntimeConfig,
+  RuntimeWorkspaceConfig,
   Dimension,
   ExampleDescriptor,
-  CustomHarness,
+  CustomRuntime,
   DimensionDragPayload,
 } from '../api/types'
-import { defaultCustomWorkspace, workspaceFromHarnessName } from '../lib/labWorkspace'
+import { defaultCustomWorkspace, workspaceFromRuntimeName } from '../lib/labWorkspace'
 
 export type BuilderView = 'config' | 'chat'
 
@@ -18,24 +18,24 @@ interface LabState {
   dimensions:       Dimension[]
   setDimensions:    (d: Dimension[]) => void
 
-  // Example harnesses loaded from /api/examples
+  // Example runtimes loaded from /api/examples
   examples:    ExampleDescriptor[]
   setExamples: (e: ExampleDescriptor[]) => void
 
-  // Builder page: current harness config being edited
-  harnessConfig:      HarnessConfig
-  workspaceConfig:    HarnessWorkspaceConfig
-  savedHarnessConfig: HarnessConfig
-  savedWorkspaceConfig: HarnessWorkspaceConfig
+  // Builder page: current runtime config being edited
+  runtimeConfig:      RuntimeConfig
+  workspaceConfig:    RuntimeWorkspaceConfig
+  savedRuntimeConfig: RuntimeConfig
+  savedWorkspaceConfig: RuntimeWorkspaceConfig
   isDirty:            boolean
-  setHarnessConfig:   (c: HarnessConfig) => void
+  setRuntimeConfig:   (c: RuntimeConfig) => void
   updateProcessors:   (processors: Record<string, unknown>[]) => void
-  setWorkspaceConfig: (ws: Partial<HarnessWorkspaceConfig>) => void
-  saveCurrentHarness: () => void
+  setWorkspaceConfig: (ws: Partial<RuntimeWorkspaceConfig>) => void
+  saveCurrentRuntime: () => void
   discardCurrentEdits: () => void
   replaceCurrentConfig: (
-    harnessConfig: HarnessConfig,
-    workspace?: HarnessWorkspaceConfig,
+    runtimeConfig: RuntimeConfig,
+    workspace?: RuntimeWorkspaceConfig,
   ) => void
 
   // Global drag state — set when any DimensionCard is being dragged
@@ -52,27 +52,27 @@ interface LabState {
   selectedCustomId: string | null
   selectedExampleKey: string | null
 
-  selectCustom:  (id: string, harnessConfig: HarnessConfig, workspace?: HarnessWorkspaceConfig) => void
-  selectExample: (key: string, harnessConfig: HarnessConfig, workspace?: HarnessWorkspaceConfig) => void
+  selectCustom:  (id: string, runtimeConfig: RuntimeConfig, workspace?: RuntimeWorkspaceConfig) => void
+  selectExample: (key: string, runtimeConfig: RuntimeConfig, workspace?: RuntimeWorkspaceConfig) => void
   startChat:     () => void
   backToConfig:  () => void
 
-  // Custom harnesses (user-defined, persisted to localStorage)
-  customHarnesses:          CustomHarness[]
-  addCustomHarness:         (name: string, harnessConfig: HarnessConfig, workspace?: HarnessWorkspaceConfig) => void
-  createAndSelectCustom:    (name: string, harnessConfig: HarnessConfig, workspace?: HarnessWorkspaceConfig) => void
-  removeCustomHarness:      (id: string) => void
-  renameCustomHarness:      (id: string, name: string) => void
-  duplicateCustomHarness:   (id: string) => void
+  // Custom runtimes (user-defined, persisted to localStorage)
+  customRuntimees:          CustomRuntime[]
+  addCustomRuntime:         (name: string, runtimeConfig: RuntimeConfig, workspace?: RuntimeWorkspaceConfig) => void
+  createAndSelectCustom:    (name: string, runtimeConfig: RuntimeConfig, workspace?: RuntimeWorkspaceConfig) => void
+  removeCustomRuntime:      (id: string) => void
+  renameCustomRuntime:      (id: string, name: string) => void
+  duplicateCustomRuntime:   (id: string) => void
   switchToDefault:          () => void  // select the built-in CLI agent
 
-  // Validation: custom harnesses whose processor files no longer exist on the backend.
+  // Validation: custom runtimes whose processor files no longer exist on the backend.
   // Not persisted — recomputed on BuilderPage mount via GET /processors/custom.
   brokenIds:                  string[]
   validateAgainstInstalled:   (validTargets: string[]) => void
 
   // Repair: after re-importing a custom processor, replace stale file:// targets
-  // in harnessConfig / savedHarnessConfig / customHarnesses with fresh paths.
+  // in runtimeConfig / savedRuntimeConfig / customRuntimees with fresh paths.
   repairFileTargets: (installedProcessors: { target: string }[]) => void
 
   // Task input (shared across builder + compare)
@@ -83,30 +83,30 @@ interface LabState {
 let _nextCustomId = 1
 function newId() { return `custom-${Date.now()}-${_nextCustomId++}` }
 
-function cloneHarnessConfig(cfg: HarnessConfig): HarnessConfig {
+function cloneRuntimeConfig(cfg: RuntimeConfig): RuntimeConfig {
   if (typeof structuredClone === 'function') return structuredClone(cfg)
-  return JSON.parse(JSON.stringify(cfg)) as HarnessConfig
+  return JSON.parse(JSON.stringify(cfg)) as RuntimeConfig
 }
 
-function cloneWorkspaceConfig(ws: HarnessWorkspaceConfig): HarnessWorkspaceConfig {
+function cloneWorkspaceConfig(ws: RuntimeWorkspaceConfig): RuntimeWorkspaceConfig {
   return { agent_id: ws.agent_id, project: ws.project }
 }
 
 function normalizeWorkspaceConfig(
-  ws: HarnessWorkspaceConfig | undefined | null,
+  ws: RuntimeWorkspaceConfig | undefined | null,
   fallbackName: string,
-): HarnessWorkspaceConfig {
-  const fallback = workspaceFromHarnessName(fallbackName)
+): RuntimeWorkspaceConfig {
+  const fallback = workspaceFromRuntimeName(fallbackName)
   const agent_id = (ws?.agent_id || '').trim() || fallback.agentId
   const project = (ws?.project || '').trim() || fallback.project
   return { agent_id, project }
 }
 
-function sameHarnessConfig(a: HarnessConfig, b: HarnessConfig): boolean {
+function sameRuntimeConfig(a: RuntimeConfig, b: RuntimeConfig): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
-function sameWorkspaceConfig(a: HarnessWorkspaceConfig, b: HarnessWorkspaceConfig): boolean {
+function sameWorkspaceConfig(a: RuntimeWorkspaceConfig, b: RuntimeWorkspaceConfig): boolean {
   return a.agent_id === b.agent_id && a.project === b.project
 }
 
@@ -158,9 +158,9 @@ function repairProcessors(
   return { repaired, changed }
 }
 
-/** Collect all file:// _target_ strings from a harness config's processor list. */
-function getCustomTargets(harnessConfig: HarnessConfig): string[] {
-  return harnessConfig.processors
+/** Collect all file:// _target_ strings from a runtime config's processor list. */
+function getCustomTargets(runtimeConfig: RuntimeConfig): string[] {
+  return runtimeConfig.processors
     .map((p) => p._target_ as string | undefined)
     .filter((t): t is string => typeof t === 'string' && t.startsWith('file://'))
 }
@@ -174,33 +174,33 @@ export const useLabStore = create<LabState>()(
       examples:    [],
       setExamples: (examples) => set({ examples }),
 
-      harnessConfig:      { ...DEFAULT_HARNESS_CONFIG },
+      runtimeConfig:      { ...DEFAULT_RUNTIME_CONFIG },
       workspaceConfig:    normalizeWorkspaceConfig(null, 'cli-agent'),
-      savedHarnessConfig: { ...DEFAULT_HARNESS_CONFIG },
+      savedRuntimeConfig: { ...DEFAULT_RUNTIME_CONFIG },
       savedWorkspaceConfig: normalizeWorkspaceConfig(null, 'cli-agent'),
       isDirty:            false,
-      setHarnessConfig: (harnessConfig) =>
+      setRuntimeConfig: (runtimeConfig) =>
         set((s) => {
-          const next = cloneHarnessConfig(harnessConfig)
+          const next = cloneRuntimeConfig(runtimeConfig)
           return {
-            harnessConfig: next,
-            isDirty: !sameHarnessConfig(next, s.savedHarnessConfig)
+            runtimeConfig: next,
+            isDirty: !sameRuntimeConfig(next, s.savedRuntimeConfig)
               || !sameWorkspaceConfig(s.workspaceConfig, s.savedWorkspaceConfig),
           }
         }),
       updateProcessors: (processors) =>
         set((s) => {
-          const nextHarnessConfig = { ...s.harnessConfig, processors } as HarnessConfig
+          const nextRuntimeConfig = { ...s.runtimeConfig, processors } as RuntimeConfig
           return {
-            harnessConfig: nextHarnessConfig,
-            isDirty: !sameHarnessConfig(nextHarnessConfig, s.savedHarnessConfig)
+            runtimeConfig: nextRuntimeConfig,
+            isDirty: !sameRuntimeConfig(nextRuntimeConfig, s.savedRuntimeConfig)
               || !sameWorkspaceConfig(s.workspaceConfig, s.savedWorkspaceConfig),
           }
         }),
       setWorkspaceConfig: (ws) =>
         set((s) => {
           const selectedCustomName = s.selectedCustomId
-            ? (s.customHarnesses.find((c) => c.id === s.selectedCustomId)?.name ?? s.selectedCustomId)
+            ? (s.customRuntimees.find((c) => c.id === s.selectedCustomId)?.name ?? s.selectedCustomId)
             : null
           const selectedExampleName = s.selectedExampleKey
             ? (s.examples.find((e) => e.key === s.selectedExampleKey)?.label ?? s.selectedExampleKey)
@@ -213,29 +213,29 @@ export const useLabStore = create<LabState>()(
           return {
             workspaceConfig: next,
             isDirty: !sameWorkspaceConfig(next, s.savedWorkspaceConfig)
-              || !sameHarnessConfig(s.harnessConfig, s.savedHarnessConfig),
+              || !sameRuntimeConfig(s.runtimeConfig, s.savedRuntimeConfig),
           }
         }),
-      saveCurrentHarness: () =>
+      saveCurrentRuntime: () =>
         set((s) => {
-          const cleanHarness = {
-            ...s.harnessConfig,
-            processors: deduplicateProcessors(s.harnessConfig.processors),
+          const cleanRuntime = {
+            ...s.runtimeConfig,
+            processors: deduplicateProcessors(s.runtimeConfig.processors),
           }
-          const nextSavedHarness = cloneHarnessConfig(cleanHarness)
+          const nextSavedRuntime = cloneRuntimeConfig(cleanRuntime)
           const nextSavedWorkspace = cloneWorkspaceConfig(s.workspaceConfig)
           const statePatch: Partial<LabState> = {
-            harnessConfig: cleanHarness,
-            savedHarnessConfig: nextSavedHarness,
+            runtimeConfig: cleanRuntime,
+            savedRuntimeConfig: nextSavedRuntime,
             savedWorkspaceConfig: nextSavedWorkspace,
             isDirty: false,
           }
           if (s.selectedCustomId !== null) {
-            statePatch.customHarnesses = s.customHarnesses.map((c) =>
+            statePatch.customRuntimees = s.customRuntimees.map((c) =>
               c.id === s.selectedCustomId
                 ? {
                     ...c,
-                    harness_config: cloneHarnessConfig(nextSavedHarness),
+                    runtime_config: cloneRuntimeConfig(nextSavedRuntime),
                     workspace: cloneWorkspaceConfig(nextSavedWorkspace),
                   }
                 : c
@@ -245,18 +245,18 @@ export const useLabStore = create<LabState>()(
         }),
       discardCurrentEdits: () =>
         set((s) => ({
-          harnessConfig: cloneHarnessConfig(s.savedHarnessConfig),
+          runtimeConfig: cloneRuntimeConfig(s.savedRuntimeConfig),
           workspaceConfig: cloneWorkspaceConfig(s.savedWorkspaceConfig),
           isDirty: false,
         })),
-      replaceCurrentConfig: (harnessConfig, workspace) =>
+      replaceCurrentConfig: (runtimeConfig, workspace) =>
         set((s) => {
           const fallbackName = s.selectedCustomId ?? s.selectedExampleKey ?? 'cli-agent'
-          const nextHarness = cloneHarnessConfig(harnessConfig)
+          const nextRuntime = cloneRuntimeConfig(runtimeConfig)
           const nextWorkspace = normalizeWorkspaceConfig(workspace, fallbackName)
           return {
-            harnessConfig: nextHarness,
-            savedHarnessConfig: cloneHarnessConfig(nextHarness),
+            runtimeConfig: nextRuntime,
+            savedRuntimeConfig: cloneRuntimeConfig(nextRuntime),
             workspaceConfig: nextWorkspace,
             savedWorkspaceConfig: cloneWorkspaceConfig(nextWorkspace),
             isDirty: false,
@@ -275,10 +275,10 @@ export const useLabStore = create<LabState>()(
       selectedCustomId: null,
       selectedExampleKey: null,
 
-      selectCustom: (id, harnessConfig, workspace) =>
+      selectCustom: (id, runtimeConfig, workspace) =>
         set((s) => {
-          const selected = s.customHarnesses.find((c) => c.id === id)
-          const nextHarness = cloneHarnessConfig(selected?.harness_config ?? harnessConfig)
+          const selected = s.customRuntimees.find((c) => c.id === id)
+          const nextRuntime = cloneRuntimeConfig(selected?.runtime_config ?? runtimeConfig)
           const nextWorkspace = normalizeWorkspaceConfig(
             selected?.workspace ?? workspace,
             selected?.name ?? id,
@@ -286,8 +286,8 @@ export const useLabStore = create<LabState>()(
           return {
             selectedCustomId: id,
             selectedExampleKey: null,
-            harnessConfig: nextHarness,
-            savedHarnessConfig: cloneHarnessConfig(nextHarness),
+            runtimeConfig: nextRuntime,
+            savedRuntimeConfig: cloneRuntimeConfig(nextRuntime),
             workspaceConfig: nextWorkspace,
             savedWorkspaceConfig: cloneWorkspaceConfig(nextWorkspace),
             isDirty: false,
@@ -295,17 +295,17 @@ export const useLabStore = create<LabState>()(
           }
         }),
 
-      selectExample: (key, harnessConfig, workspace) =>
+      selectExample: (key, runtimeConfig, workspace) =>
         set((s) => {
           const ex = s.examples.find((e) => e.key === key)
-          const nextHarness = cloneHarnessConfig(ex?.harness_config ?? harnessConfig)
+          const nextRuntime = cloneRuntimeConfig(ex?.runtime_config ?? runtimeConfig)
           const fallbackName = ex?.label || ex?.key || key
           const nextWorkspace = normalizeWorkspaceConfig(ex?.workspace ?? workspace, fallbackName)
           return {
             selectedCustomId: null,
             selectedExampleKey: key,
-            harnessConfig: nextHarness,
-            savedHarnessConfig: cloneHarnessConfig(nextHarness),
+            runtimeConfig: nextRuntime,
+            savedRuntimeConfig: cloneRuntimeConfig(nextRuntime),
             workspaceConfig: nextWorkspace,
             savedWorkspaceConfig: cloneWorkspaceConfig(nextWorkspace),
             isDirty: false,
@@ -316,46 +316,46 @@ export const useLabStore = create<LabState>()(
       startChat:    () => set({ builderView: 'chat' }),
       backToConfig: () => set({ builderView: 'config' }),
 
-      // Custom harnesses
-      customHarnesses: [],
+      // Custom runtimes
+      customRuntimees: [],
 
-      addCustomHarness: (name, harnessConfig, workspace) =>
+      addCustomRuntime: (name, runtimeConfig, workspace) =>
         set((s) => {
-          // New custom harnesses default to lab_agent/default unless explicitly overridden.
-          // This avoids inheriting CLI workspace (e.g. hxagent/...) unintentionally.
+          // New custom runtimes default to lab_agent/default unless explicitly overridden.
+          // This avoids inheriting CLI workspace (e.g. leagent/...) unintentionally.
           const customWs = normalizeWorkspaceConfig(
             workspace ?? defaultCustomWorkspace(),
             name,
           )
           return {
-            customHarnesses: [
-              ...s.customHarnesses,
+            customRuntimees: [
+              ...s.customRuntimees,
               {
                 id: newId(),
                 name,
-                harness_config: cloneHarnessConfig(harnessConfig),
+                runtime_config: cloneRuntimeConfig(runtimeConfig),
                 workspace: customWs,
               },
             ],
           }
         }),
 
-      createAndSelectCustom: (name, harnessConfig, workspace) => {
+      createAndSelectCustom: (name, runtimeConfig, workspace) => {
         const id = newId()
-        const next = cloneHarnessConfig(harnessConfig)
+        const next = cloneRuntimeConfig(runtimeConfig)
         const nextWorkspace = normalizeWorkspaceConfig(
           workspace ?? defaultCustomWorkspace(),
           name,
         )
         set((s) => ({
-          customHarnesses:  [
-            ...s.customHarnesses,
-            { id, name, harness_config: cloneHarnessConfig(next), workspace: cloneWorkspaceConfig(nextWorkspace) },
+          customRuntimees:  [
+            ...s.customRuntimees,
+            { id, name, runtime_config: cloneRuntimeConfig(next), workspace: cloneWorkspaceConfig(nextWorkspace) },
           ],
           selectedCustomId: id,
           selectedExampleKey: null,
-          harnessConfig: next,
-          savedHarnessConfig: cloneHarnessConfig(next),
+          runtimeConfig: next,
+          savedRuntimeConfig: cloneRuntimeConfig(next),
           workspaceConfig: nextWorkspace,
           savedWorkspaceConfig: cloneWorkspaceConfig(nextWorkspace),
           isDirty: false,
@@ -363,31 +363,31 @@ export const useLabStore = create<LabState>()(
         }))
       },
 
-      removeCustomHarness: (id) =>
+      removeCustomRuntime: (id) =>
         set((s) => ({
-          customHarnesses: s.customHarnesses.filter((c) => c.id !== id),
+          customRuntimees: s.customRuntimees.filter((c) => c.id !== id),
           brokenIds:       s.brokenIds.filter((bid) => bid !== id),
           // If removed item was selected, go back to chat
           selectedCustomId:  s.selectedCustomId === id ? null : s.selectedCustomId,
           builderView:       s.selectedCustomId === id ? 'chat' : s.builderView,
         })),
 
-      renameCustomHarness: (id, name) =>
+      renameCustomRuntime: (id, name) =>
         set((s) => ({
-          customHarnesses: s.customHarnesses.map((c) => c.id === id ? { ...c, name } : c),
+          customRuntimees: s.customRuntimees.map((c) => c.id === id ? { ...c, name } : c),
         })),
 
-      duplicateCustomHarness: (id) =>
+      duplicateCustomRuntime: (id) =>
         set((s) => {
-          const src = s.customHarnesses.find((c) => c.id === id)
+          const src = s.customRuntimees.find((c) => c.id === id)
           if (!src) return s
-          const copy: CustomHarness = {
+          const copy: CustomRuntime = {
             id: newId(),
             name: `${src.name} (copy)`,
-            harness_config: cloneHarnessConfig(src.harness_config),
+            runtime_config: cloneRuntimeConfig(src.runtime_config),
             workspace: normalizeWorkspaceConfig(src.workspace, `${src.name} (copy)`),
           }
-          return { customHarnesses: [...s.customHarnesses, copy] }
+          return { customRuntimees: [...s.customRuntimees, copy] }
         }),
 
       switchToDefault: () =>
@@ -397,8 +397,8 @@ export const useLabStore = create<LabState>()(
       validateAgainstInstalled: (validTargets) =>
         set((s) => {
           const validSet = new Set(validTargets)
-          const brokenIds = s.customHarnesses
-            .filter((ch) => getCustomTargets(ch.harness_config).some((t) => !validSet.has(t)))
+          const brokenIds = s.customRuntimees
+            .filter((ch) => getCustomTargets(ch.runtime_config).some((t) => !validSet.has(t)))
             .map((ch) => ch.id)
           return { brokenIds }
         }),
@@ -416,30 +416,30 @@ export const useLabStore = create<LabState>()(
 
           const patch: Partial<typeof s> = {}
 
-          // Repair live harnessConfig
-          const { repaired: rh, changed: ch } = repairProcessors(s.harnessConfig.processors, classToTarget)
-          if (ch) patch.harnessConfig = { ...s.harnessConfig, processors: rh }
+          // Repair live runtimeConfig
+          const { repaired: rh, changed: ch } = repairProcessors(s.runtimeConfig.processors, classToTarget)
+          if (ch) patch.runtimeConfig = { ...s.runtimeConfig, processors: rh }
 
-          // Repair saved harnessConfig
-          const { repaired: rs, changed: cs } = repairProcessors(s.savedHarnessConfig.processors, classToTarget)
-          if (cs) patch.savedHarnessConfig = { ...s.savedHarnessConfig, processors: rs }
+          // Repair saved runtimeConfig
+          const { repaired: rs, changed: cs } = repairProcessors(s.savedRuntimeConfig.processors, classToTarget)
+          if (cs) patch.savedRuntimeConfig = { ...s.savedRuntimeConfig, processors: rs }
 
-          // Repair each stored custom harness
+          // Repair each stored custom runtime
           let anyCustomChanged = false
-          const customHarnesses = s.customHarnesses.map((c) => {
-            const { repaired: rp, changed: cp } = repairProcessors(c.harness_config.processors, classToTarget)
+          const customRuntimees = s.customRuntimees.map((c) => {
+            const { repaired: rp, changed: cp } = repairProcessors(c.runtime_config.processors, classToTarget)
             if (!cp) return c
             anyCustomChanged = true
-            return { ...c, harness_config: { ...c.harness_config, processors: rp } }
+            return { ...c, runtime_config: { ...c.runtime_config, processors: rp } }
           })
-          if (anyCustomChanged) patch.customHarnesses = customHarnesses
+          if (anyCustomChanged) patch.customRuntimees = customRuntimees
 
           // Re-run broken-ID validation after repair
           if (ch || cs || anyCustomChanged) {
             const validSet = new Set(installedProcessors.map((p) => p.target))
-            const effectiveCustom = (patch.customHarnesses ?? s.customHarnesses)
+            const effectiveCustom = (patch.customRuntimees ?? s.customRuntimees)
             patch.brokenIds = effectiveCustom
-              .filter((c) => getCustomTargets(c.harness_config).some((t) => !validSet.has(t)))
+              .filter((c) => getCustomTargets(c.runtime_config).some((t) => !validSet.has(t)))
               .map((c) => c.id)
           }
 
@@ -450,9 +450,9 @@ export const useLabStore = create<LabState>()(
       setSuccessCriteria: (successCriteria) => set({ successCriteria }),
     }),
     {
-      name: 'harness-lab-custom',
-      // Only persist custom harnesses; all other state is ephemeral
-      partialize: (s) => ({ customHarnesses: s.customHarnesses }),
+      name: 'layerevo-lab-custom',
+      // Only persist custom runtimes; all other state is ephemeral
+      partialize: (s) => ({ customRuntimees: s.customRuntimees }),
     },
   ),
 )

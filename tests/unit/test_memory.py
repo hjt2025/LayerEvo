@@ -1,15 +1,15 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
 import pytest
-from harnessx.core.events import Message, rough_token_count, estimate_block_tokens
-from harnessx.processors.memory.strategies.base import (
+from layerevo.core.events import Message, rough_token_count, estimate_block_tokens
+from layerevo.processors.memory.strategies.base import (
     BaseMemory,
     MutableMemory,
     compress_by_token_budget,
 )
-from harnessx.processors.memory.strategies.sliding_window import SlidingWindowMemory
-from harnessx.processors.memory.strategies.summarization import SummarizationMemory
-from harnessx.processors.memory.strategies.custom import InMemoryMemory
+from layerevo.processors.memory.strategies.sliding_window import SlidingWindowMemory
+from layerevo.processors.memory.strategies.summarization import SummarizationMemory
+from layerevo.processors.memory.strategies.custom import InMemoryMemory
 
 
 class TestMemory:

@@ -2,7 +2,7 @@
 
 Each LoCoMo QA pair becomes one ``LoCoMoTask``.  The full session history is
 carried on the task so that ``SessionIngester`` can pre-load memories before
-``Harness.run()`` is called.
+``AgentRuntime.run()`` is called.
 
 Dataset format (HuggingFace snap-research/locomo)
 -------------------------------------------------
@@ -239,7 +239,7 @@ class LoCoMoSample:
 # ─── Task ────────────────────────────────────────────────────────────────────
 
 try:
-    from harnessx.core.harness import BaseTask
+    from layerevo.core.runtime import BaseTask
 except ImportError:
     # Allow importing this module standalone (e.g., for unit tests)
     BaseTask = object  # type: ignore
@@ -247,10 +247,10 @@ except ImportError:
 
 @dataclass
 class LoCoMoTask(BaseTask):
-    """One LoCoMo QA pair as a Harness task.
+    """One LoCoMo QA pair as a AgentRuntime task.
 
     The session history is carried here so that the runner can call
-    ``SessionIngester.ingest(task.sessions, memory)`` before ``Harness.run()``.
+    ``SessionIngester.ingest(task.sessions, memory)`` before ``AgentRuntime.run()``.
     """
 
     sample_id: str = ""
@@ -424,7 +424,7 @@ class LoCoMoEvaluator:
     adversarial_qa     : exact match (expected answer is "unknown" / "N/A")
     single/multi_hop   : F1 (primary) + exact match
 
-    LLM-as-judge is wired via ``_sub_harnesses["judge"]`` when available,
+    LLM-as-judge is wired via ``_sub_runtimees["judge"]`` when available,
     and its score is averaged with the automatic score.
     """
 

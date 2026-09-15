@@ -1,11 +1,11 @@
 #!/bin/bash
-# run_math_rl.sh — Phase 2: RL training with HarnessX tool execution.
+# run_math_rl.sh — Phase 2: RL training with LayerEvo tool execution.
 #
 # Aligned with OpenClaw-RL retool_qwen3_4b_rl.sh parameters.
 # Changes from retool:
-#   - CUSTOM_ARGS: generate_with_retool → recipe.slime.harness_rollout
+#   - CUSTOM_ARGS: generate_with_retool → recipe.slime.runtime_rollout
 #   - HF checkpoint: resolved dynamically from ${DATA_ROOT}/hf_cache
-#   - ref-load / save: under ${DATA_ROOT}/harnessx_slime/ckpt/
+#   - ref-load / save: under ${DATA_ROOT}/layerevo_slime/ckpt/
 #   - prompt-data / eval-data: ${HX_ROOT}/data/slime/retool/
 #   - PYTHONPATH: includes ${HX_ROOT} so recipe.slime.* is importable
 #
@@ -29,7 +29,7 @@ set -ex
 # keep stdout/stderr unbuffered in ray jobs
 export PYTHONUNBUFFERED=1
 export PYTHONFAULTHANDLER=1
-export HARNESSX_SAMPLE_TIMEOUT=360
+export LAYEREVO_SAMPLE_TIMEOUT=360
 export KEEP_LAST_CKPTS=10
 
 # default to 8 GPUs if not set by scheduler
@@ -59,7 +59,7 @@ DATA_ROOT="${DATA_ROOT:?DATA_ROOT env var is required}"
 export HF_HOME="${DATA_ROOT}/hf_cache"
 export HF_HUB_ENABLE_HF_TRANSFER=1
 export HF_ENDPOINT="https://hf-mirror.com"
-CKPT_ROOT="${DATA_ROOT}/harnessx_slime/ckpt"
+CKPT_ROOT="${DATA_ROOT}/layerevo_slime/ckpt"
 
 # NVLink detection (identical to retool)
 NVLINK_COUNT=$(nvidia-smi topo -m 2>/dev/null | grep -o 'NV[0-9][0-9]*' | wc -l)
@@ -79,7 +79,7 @@ echo "SFT HF model: ${SFT_HF_PATH}"
 SFT_TORCH_DIST_PATH="${CKPT_ROOT}/qwen3-4b-sft_torch_dist"
 echo "SFT torch_dist: ${SFT_TORCH_DIST_PATH}"
 
-SAVE_CKPT="${CKPT_ROOT}/qwen3-4b-harnessx-rl/"
+SAVE_CKPT="${CKPT_ROOT}/qwen3-4b-layerevo-rl/"
 RESUME_LOAD=${RESUME_LOAD:-${SAVE_CKPT}}
 
 # ── Persist wandb run id across restarts ─────────────────────────────────────
@@ -201,10 +201,10 @@ MISC_ARGS=(
     --attention-backend      flash
 )
 
-# ── Key change: Harness.run()-based generate() + reward_func() ───────────────
+# ── Key change: AgentRuntime.run()-based generate() + reward_func() ───────────────
 CUSTOM_ARGS=(
-    --custom-generate-function-path recipe.slime.harness_rollout.generate
-    --custom-rm-path                recipe.slime.harness_rollout.reward_func
+    --custom-generate-function-path recipe.slime.runtime_rollout.generate
+    --custom-rm-path                recipe.slime.runtime_rollout.reward_func
 )
 
 # ── Launch Ray ────────────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ RUNTIME_ENV_JSON="{
     \"no_proxy\": \"${NO_PROXY_LIST}\",
     \"NO_PROXY\": \"${NO_PROXY_LIST}\",
     \"KEEP_LAST_CKPTS\": \"${KEEP_LAST_CKPTS}\",
-    \"HARNESSX_SAMPLE_TIMEOUT\": \"${HARNESSX_SAMPLE_TIMEOUT}\"
+    \"LAYEREVO_SAMPLE_TIMEOUT\": \"${LAYEREVO_SAMPLE_TIMEOUT}\"
   }
 }"
 

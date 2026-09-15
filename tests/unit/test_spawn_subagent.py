@@ -6,15 +6,15 @@ import asyncio
 import pytest
 from unittest.mock import MagicMock
 
-from harnessx.core.model_config import ModelConfig
-from harnessx.core.state import State, PendingSubagent
-from harnessx.tools.spawn_subagent import (
+from layerevo.core.model_config import ModelConfig
+from layerevo.core.state import State, PendingSubagent
+from layerevo.tools.spawn_subagent import (
     _spawn_ctx,
     spawn_subagent,
     spawn_subagent_tool,
     SPAWN_TOOL_NAME,
 )
-from harnessx.processors.context.strategies.system_prompt.default import (
+from layerevo.processors.context.strategies.system_prompt.default import (
     DefaultSystemPromptBuilder,
 )
 
@@ -95,12 +95,12 @@ class TestSpawnSubagent:
     @pytest.mark.asyncio
     async def test_spawn_depth_limit(self):
         """Spawn at max depth returns error string, does not raise."""
-        from harnessx.core.harness import HarnessConfig
-        from harnessx.tools.inmemory import InMemoryToolRegistry
-        from harnessx.tools.spawn_subagent import _MAX_SPAWN_DEPTH
+        from layerevo.core.runtime import RuntimeConfig
+        from layerevo.tools.inmemory import InMemoryToolRegistry
+        from layerevo.tools.spawn_subagent import _MAX_SPAWN_DEPTH
 
         model_config = ModelConfig(main=MagicMock())
-        config = HarnessConfig(tool_registry=InMemoryToolRegistry())
+        config = RuntimeConfig(tool_registry=InMemoryToolRegistry())
 
         token = _spawn_ctx.set(
             {
@@ -109,7 +109,7 @@ class TestSpawnSubagent:
                 "spawn_depth": _MAX_SPAWN_DEPTH,
                 "state": None,
                 "model_config": model_config,
-                "harness_config": config,
+                "runtime_config": config,
             }
         )
         try:
@@ -121,18 +121,18 @@ class TestSpawnSubagent:
         assert str(_MAX_SPAWN_DEPTH) in result
 
     # ---------------------------------------------------------------------------
-    # spawn_subagent tool: sync mode (mock harness)
+    # spawn_subagent tool: sync mode (mock runtime)
     # ---------------------------------------------------------------------------
 
     @pytest.mark.asyncio
     async def test_spawn_sync_returns_output(self, monkeypatch):
-        """Sync spawn awaits child harness and returns final_output."""
-        from harnessx.core.harness import HarnessConfig
-        from harnessx.tools.inmemory import InMemoryToolRegistry
-        from harnessx.core.events import make_run_id
+        """Sync spawn awaits child runtime and returns final_output."""
+        from layerevo.core.runtime import RuntimeConfig
+        from layerevo.tools.inmemory import InMemoryToolRegistry
+        from layerevo.core.events import make_run_id
 
         model_config = ModelConfig(main=MagicMock())
-        config = HarnessConfig(tool_registry=InMemoryToolRegistry())
+        config = RuntimeConfig(tool_registry=InMemoryToolRegistry())
 
         class _FakeResult:
             final_output = "child result"
@@ -141,9 +141,9 @@ class TestSpawnSubagent:
         async def _fake_run(self, subtask, parent_run_id=None, run_id=None):
             return _FakeResult()
 
-        import harnessx.core.harness as harness_mod
+        import layerevo.core.runtime as runtime_mod
 
-        monkeypatch.setattr(harness_mod.Harness, "run", _fake_run)
+        monkeypatch.setattr(runtime_mod.AgentRuntime, "run", _fake_run)
 
         token = _spawn_ctx.set(
             {
@@ -153,7 +153,7 @@ class TestSpawnSubagent:
                 "state": None,
                 "tracer": None,
                 "model_config": model_config,
-                "harness_config": config,
+                "runtime_config": config,
             }
         )
         try:
@@ -170,12 +170,12 @@ class TestSpawnSubagent:
     @pytest.mark.asyncio
     async def test_spawn_async_injects_completion_message(self, monkeypatch):
         """Async spawn returns accepted JSON and pushes completion into parent state."""
-        from harnessx.core.harness import HarnessConfig
-        from harnessx.core.state import State
-        from harnessx.tools.inmemory import InMemoryToolRegistry
+        from layerevo.core.runtime import RuntimeConfig
+        from layerevo.core.state import State
+        from layerevo.tools.inmemory import InMemoryToolRegistry
 
         model_config = ModelConfig(main=MagicMock())
-        config = HarnessConfig(tool_registry=InMemoryToolRegistry())
+        config = RuntimeConfig(tool_registry=InMemoryToolRegistry())
 
         class _FakeResult:
             final_output = "async result"
@@ -184,9 +184,9 @@ class TestSpawnSubagent:
         async def _fake_run(self, subtask, parent_run_id=None, run_id=None):
             return _FakeResult()
 
-        import harnessx.core.harness as harness_mod
+        import layerevo.core.runtime as runtime_mod
 
-        monkeypatch.setattr(harness_mod.Harness, "run", _fake_run)
+        monkeypatch.setattr(runtime_mod.AgentRuntime, "run", _fake_run)
 
         parent_state = State(run_id="parent-1")
         token = _spawn_ctx.set(
@@ -197,7 +197,7 @@ class TestSpawnSubagent:
                 "state": parent_state,
                 "tracer": None,
                 "model_config": model_config,
-                "harness_config": config,
+                "runtime_config": config,
             }
         )
         try:
@@ -230,16 +230,16 @@ class TestSpawnSubagent:
         Regression: asyncio only holds weak refs to tasks. Without a module-level
         strong ref, the returned Task from asyncio.create_task() could be
         collected between the tool return and the await point in the child
-        harness, silently dropping the subagent's result.
+        runtime, silently dropping the subagent's result.
         """
         import gc
-        from harnessx.core.harness import HarnessConfig
-        from harnessx.core.state import State
-        from harnessx.tools.inmemory import InMemoryToolRegistry
-        from harnessx.tools.spawn_subagent import _BACKGROUND_TASKS
+        from layerevo.core.runtime import RuntimeConfig
+        from layerevo.core.state import State
+        from layerevo.tools.inmemory import InMemoryToolRegistry
+        from layerevo.tools.spawn_subagent import _BACKGROUND_TASKS
 
         model_config = ModelConfig(main=MagicMock())
-        config = HarnessConfig(tool_registry=InMemoryToolRegistry())
+        config = RuntimeConfig(tool_registry=InMemoryToolRegistry())
 
         child_started = asyncio.Event()
         release_child = asyncio.Event()
@@ -253,9 +253,9 @@ class TestSpawnSubagent:
             await release_child.wait()
             return _FakeResult()
 
-        import harnessx.core.harness as harness_mod
+        import layerevo.core.runtime as runtime_mod
 
-        monkeypatch.setattr(harness_mod.Harness, "run", _fake_run)
+        monkeypatch.setattr(runtime_mod.AgentRuntime, "run", _fake_run)
 
         parent_state = State(run_id="parent-ref")
         token = _spawn_ctx.set(
@@ -266,7 +266,7 @@ class TestSpawnSubagent:
                 "state": parent_state,
                 "tracer": None,
                 "model_config": model_config,
-                "harness_config": config,
+                "runtime_config": config,
             }
         )
         try:

@@ -21,14 +21,14 @@ def check_slime() -> bool:
         return False
 
 
-def check_harnessx() -> bool:
+def check_layerevo() -> bool:
     try:
-        import harnessx  # noqa: F401
+        import layerevo  # noqa: F401
 
-        logger.info("  harnessx OK")
+        logger.info("  layerevo OK")
         return True
     except ImportError as exc:
-        logger.error("  harnessx NOT found: %s", exc)
+        logger.error("  layerevo NOT found: %s", exc)
         return False
 
 
@@ -48,12 +48,12 @@ def check_tool_registry() -> bool:
 
 def check_rollout_imports() -> bool:
     try:
-        from recipe.slime.harness_rollout import generate, reward_func  # noqa: F401
+        from recipe.slime.runtime_rollout import generate, reward_func  # noqa: F401
 
-        logger.info("  harness_rollout imports OK")
+        logger.info("  runtime_rollout imports OK")
         return True
     except Exception as exc:
-        logger.error("  harness_rollout import FAILED: %s", exc)
+        logger.error("  runtime_rollout import FAILED: %s", exc)
         return False
 
 
@@ -116,11 +116,11 @@ def check_megatron() -> bool:
 
 def run_all(sglang_url: str | None = None) -> bool:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    logger.info("=== HarnessX + Slime preflight checks ===")
+    logger.info("=== LayerEvo + Slime preflight checks ===")
 
     checks = [
         ("slime", check_slime),
-        ("harnessx", check_harnessx),
+        ("layerevo", check_layerevo),
         ("tool_registry", check_tool_registry),
         ("rollout imports", check_rollout_imports),
         ("math_dapo_utils", check_math_dapo),
@@ -158,7 +158,7 @@ def run_all(sglang_url: str | None = None) -> bool:
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Preflight checks for HarnessX+Slime")
+    parser = argparse.ArgumentParser(description="Preflight checks for LayerEvo+Slime")
     parser.add_argument("--sglang-url", default=None, help="SGLang server URL to ping")
     args = parser.parse_args()
 

@@ -1,13 +1,13 @@
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
-import type { HarnessConfig } from '../../api/types'
+import type { RuntimeConfig } from '../../api/types'
 import { useT } from '../../i18n'
 
 interface Props {
   open:         boolean
   onClose:      () => void
-  harnessConfig: HarnessConfig
-  onChange:     (c: HarnessConfig) => void
+  runtimeConfig: RuntimeConfig
+  onChange:     (c: RuntimeConfig) => void
 }
 
 type ProcessorList = Record<string, unknown>[]
@@ -16,31 +16,31 @@ type ProcessorList = Record<string, unknown>[]
 
 const T = {
   // Context
-  SYSTEM_PROMPT:    'harnessx.processors.context.system_prompt.SystemPromptProcessor',
-  USER_WRAPPER:     'harnessx.processors.context.user_wrapper.UserWrapperProcessor',
-  ENV_INJECTION:    'harnessx.processors.context.env_context_injector.EnvironmentContextInjector',
-  COMPACTION:       'harnessx.processors.control.compaction.CompactionProcessor',
-  TOKEN_BUDGET:     'harnessx.processors.control.token_budget.TokenBudgetProcessor',
-  END_NUDGE:        'harnessx.processors.control.end_nudge.EndNudgeProcessor',
+  SYSTEM_PROMPT:    'layerevo.processors.context.system_prompt.SystemPromptProcessor',
+  USER_WRAPPER:     'layerevo.processors.context.user_wrapper.UserWrapperProcessor',
+  ENV_INJECTION:    'layerevo.processors.context.env_context_injector.EnvironmentContextInjector',
+  COMPACTION:       'layerevo.processors.control.compaction.CompactionProcessor',
+  TOKEN_BUDGET:     'layerevo.processors.control.token_budget.TokenBudgetProcessor',
+  END_NUDGE:        'layerevo.processors.control.end_nudge.EndNudgeProcessor',
   // Memory
-  MEM_EXTRACTION:   'harnessx.processors.memory.memory_extraction.MemoryExtractionProcessor',
-  MEM_RETRIEVAL:    'harnessx.processors.memory.memory_retrieval.MemoryRetrievalProcessor',
-  SLIDING_WIN:      'harnessx.processors.memory.strategies.sliding_window.SlidingWindowMemory',
+  MEM_EXTRACTION:   'layerevo.processors.memory.memory_extraction.MemoryExtractionProcessor',
+  MEM_RETRIEVAL:    'layerevo.processors.memory.memory_retrieval.MemoryRetrievalProcessor',
+  SLIDING_WIN:      'layerevo.processors.memory.strategies.sliding_window.SlidingWindowMemory',
   // Control
-  LOOP_DETECT:      'harnessx.processors.control.loop_detection.LoopDetectionProcessor',
-  TOOL_CORRECT:     'harnessx.processors.control.tool_call_correction.ToolCallCorrectionLayer',
-  PARSE_RETRY:      'harnessx.processors.control.parse_retry.ParseRetryProcessor',
-  TOOL_FAIL_GUARD:  'harnessx.processors.control.tool_failure_guard.ToolFailureGuard',
-  REPEATED_EDIT:    'harnessx.processors.control.repeated_edit_detector.RepeatedEditDetector',
-  BG_GUARD:         'harnessx.processors.control.bg_install_guard.BackgroundInstallGuard',
-  SKILL_LOAD:       'harnessx.processors.context.progressive_skill_loader.ProgressiveSkillLoader',
-  COST_GUARD:       'harnessx.processors.control.cost_guard.CostGuardProcessor',
+  LOOP_DETECT:      'layerevo.processors.control.loop_detection.LoopDetectionProcessor',
+  TOOL_CORRECT:     'layerevo.processors.control.tool_call_correction.ToolCallCorrectionLayer',
+  PARSE_RETRY:      'layerevo.processors.control.parse_retry.ParseRetryProcessor',
+  TOOL_FAIL_GUARD:  'layerevo.processors.control.tool_failure_guard.ToolFailureGuard',
+  REPEATED_EDIT:    'layerevo.processors.control.repeated_edit_detector.RepeatedEditDetector',
+  BG_GUARD:         'layerevo.processors.control.bg_install_guard.BackgroundInstallGuard',
+  SKILL_LOAD:       'layerevo.processors.context.progressive_skill_loader.ProgressiveSkillLoader',
+  COST_GUARD:       'layerevo.processors.control.cost_guard.CostGuardProcessor',
   // Observability
-  OBS_JSONL:        'harnessx.processors.observability.jsonl_obs.JsonlObsProcessor',
-  OBS_OTEL:         'harnessx.processors.observability.otel_proc.OTelProcessor',
-  OBS_CHECKPOINT:   'harnessx.processors.observability.checkpoint.CheckpointProcessor',
+  OBS_JSONL:        'layerevo.processors.observability.jsonl_obs.JsonlObsProcessor',
+  OBS_OTEL:         'layerevo.processors.observability.otel_proc.OTelProcessor',
+  OBS_CHECKPOINT:   'layerevo.processors.observability.checkpoint.CheckpointProcessor',
   // Evaluation
-  EVALUATION:       'harnessx.processors.evaluation.evaluation.EvaluationProcessor',
+  EVALUATION:       'layerevo.processors.evaluation.evaluation.EvaluationProcessor',
 }
 
 // ── Processor list helpers ────────────────────────────────────────────────────
@@ -177,9 +177,9 @@ function DimSection({
 
 // ── Main panel ────────────────────────────────────────────────────────────────
 
-export function ProcessorConfigPanel({ open, onClose, harnessConfig, onChange }: Props) {
+export function ProcessorConfigPanel({ open, onClose, runtimeConfig, onChange }: Props) {
   const t = useT()
-  const processors = harnessConfig.processors
+  const processors = runtimeConfig.processors
 
   useEffect(() => {
     if (!open) return
@@ -191,7 +191,7 @@ export function ProcessorConfigPanel({ open, onClose, harnessConfig, onChange }:
   if (!open) return null
 
   function setProcessors(next: ProcessorList) {
-    onChange({ ...harnessConfig, processors: next })
+    onChange({ ...runtimeConfig, processors: next })
   }
 
   function toggle(target: string, checked: boolean, defaultEntry?: Record<string, unknown>) {

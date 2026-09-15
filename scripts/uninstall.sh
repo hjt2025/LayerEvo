@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# scripts/uninstall.sh — HarnessX complete uninstaller
+# scripts/uninstall.sh — LayerEvo complete uninstaller
 #
 # Usage:
 #   bash scripts/uninstall.sh          # interactive (asks before each step)
 #   bash scripts/uninstall.sh --yes    # non-interactive, remove everything
-#   hx uninstall                       # same as interactive mode
-#   hx uninstall --yes                 # same as non-interactive
+#   layerevo uninstall                       # same as interactive mode
+#   layerevo uninstall --yes                 # same as non-interactive
 
 set -euo pipefail
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-INSTALL_DIR="${HARNESSX_INSTALL_DIR:-$HOME/.local/share/harnessx}"
+INSTALL_DIR="${LAYEREVO_INSTALL_DIR:-$HOME/.local/share/layerevo}"
 BIN_DIR="$HOME/.local/bin"
 
 # ── Colors ────────────────────────────────────────────────────────────────────
@@ -65,12 +65,12 @@ _remove_rc_lines() {
     local rc_file="$1"
     [[ -f "$rc_file" ]] || return 0
 
-    # Lines added by install.sh: the "# HarnessX" comment, PATH export, and HARNESSX_WORKSPACE
+    # Lines added by install.sh: the "# LayerEvo" comment, PATH export, and LAYEREVO_WORKSPACE
     local tmp
     tmp=$(mktemp)
-    grep -v "# HarnessX" "$rc_file" \
-        | grep -v 'export PATH=.*harnessx\|export PATH=.*\.local/bin' \
-        | grep -v 'HARNESSX_WORKSPACE' \
+    grep -v "# LayerEvo" "$rc_file" \
+        | grep -v 'export PATH=.*layerevo\|export PATH=.*\.local/bin' \
+        | grep -v 'LAYEREVO_WORKSPACE' \
         > "$tmp" || true
     mv "$tmp" "$rc_file"
 }
@@ -79,7 +79,7 @@ _remove_rc_lines() {
 
 remove_binaries() {
     header "Step 1/4  Remove CLI binaries"
-    local bins=("$BIN_DIR/hx" "$BIN_DIR/harnessx" "$BIN_DIR/hx-gateway" "$BIN_DIR/harnessx-gateway")
+    local bins=("$BIN_DIR/layerevo" "$BIN_DIR/layerevo" "$BIN_DIR/layerevo-gateway" "$BIN_DIR/layerevo-gateway")
     local found=()
     for b in "${bins[@]}"; do
         [[ -e "$b" || -L "$b" ]] && found+=("$b")
@@ -123,7 +123,7 @@ remove_install_dir() {
 
 remove_data_dir() {
     header "Step 3/4  Remove workspace and config data"
-    local data_dir="$HOME/.harnessx"
+    local data_dir="$HOME/.layerevo"
     if [[ ! -d "$data_dir" ]]; then
         info "Data directory $data_dir not found — skipping"
         return
@@ -151,12 +151,12 @@ remove_shell_env() {
         return
     fi
 
-    if ! grep -qE "# HarnessX|HARNESSX_WORKSPACE" "$rc_file" 2>/dev/null; then
-        info "No HarnessX entries found in $rc_file — skipping"
+    if ! grep -qE "# LayerEvo|LAYEREVO_WORKSPACE" "$rc_file" 2>/dev/null; then
+        info "No LayerEvo entries found in $rc_file — skipping"
         return
     fi
 
-    info "Will remove HarnessX PATH and HARNESSX_WORKSPACE entries from $rc_file"
+    info "Will remove LayerEvo PATH and LAYEREVO_WORKSPACE entries from $rc_file"
     local ans
     ans=$(ask_yes "Clean $rc_file?")
     if [[ "${ans,,}" =~ ^y ]]; then
@@ -165,9 +165,9 @@ remove_shell_env() {
         warn "Restart your shell or run: source $rc_file"
     else
         warn "Skipped — remove these lines manually from $rc_file:"
-        warn "  # HarnessX"
+        warn "  # LayerEvo"
         warn "  export PATH=\"$BIN_DIR:\$PATH\""
-        warn "  export HARNESSX_WORKSPACE=..."
+        warn "  export LAYEREVO_WORKSPACE=..."
     fi
 }
 
@@ -176,10 +176,10 @@ remove_shell_env() {
 print_banner() {
     echo
     echo -e "${BOLD}══════════════════════════════════${NC}"
-    echo -e "${RED}  HarnessX Uninstaller${NC}"
+    echo -e "${RED}  LayerEvo Uninstaller${NC}"
     echo -e "${BOLD}══════════════════════════════════${NC}"
     echo
-    echo -e "  ${DIM}This will remove HarnessX from your system.${NC}"
+    echo -e "  ${DIM}This will remove LayerEvo from your system.${NC}"
     echo -e "  ${DIM}You will be asked before each step.${NC}"
     echo
 }
@@ -195,7 +195,7 @@ main() {
     fi
 
     local ans
-    ans=$(ask_yes "Proceed with HarnessX uninstall?")
+    ans=$(ask_yes "Proceed with LayerEvo uninstall?")
     if [[ ! "${ans,,}" =~ ^y ]]; then
         info "Uninstall cancelled"
         exit 0
@@ -211,7 +211,7 @@ main() {
     echo -e "${GREEN}  Uninstall complete${NC}"
     echo -e "${BOLD}══════════════════════════════════${NC}"
     echo
-    info "HarnessX has been removed from your system."
+    info "LayerEvo has been removed from your system."
     echo
 }
 

@@ -11,9 +11,9 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from harnessx import HarnessConfig, BaseTask, ModelConfig
-from harnessx.processors.control.compaction import CompactionProcessor
-from harnessx.tracing.journal import HarnessJournal
+from layerevo import RuntimeConfig, BaseTask, ModelConfig
+from layerevo.processors.control.compaction import CompactionProcessor
+from layerevo.tracing.journal import RunJournal
 
 try:
     from ._utils import load_provider, make_test_workspace
@@ -26,7 +26,7 @@ _WS_NAME = "compaction_e2e"
 
 
 def _build_config(provider):
-    """HarnessConfig with token_threshold=100 — fires after ~1 model response."""
+    """RuntimeConfig with token_threshold=100 — fires after ~1 model response."""
     ws = make_test_workspace(_WS_NAME)
     compaction = CompactionProcessor(
         token_threshold=10,  # fires almost immediately (any non-trivial response exceeds this)
@@ -34,8 +34,8 @@ def _build_config(provider):
         retention_window=1,
     )
     model_config = ModelConfig(main=provider)
-    config = HarnessConfig(
-        tracer=HarnessJournal(silent=True, session_id=_SESSION_ID),
+    config = RuntimeConfig(
+        tracer=RunJournal(silent=True, session_id=_SESSION_ID),
         workspace=ws,
         processors=[compaction],
         init_workspace=False,
@@ -48,7 +48,7 @@ async def run_compaction_e2e(provider) -> dict:
     ws = make_test_workspace(_WS_NAME)
     ws_root = ws.root
     model_config, config = _build_config(provider)
-    harness = model_config.agentic(config)
+    runtime = model_config.agentic(config)
 
     task = BaseTask(
         description=("Count from 1 to 3, one number per message. Say '1', then '2', then '3', then say 'Done'."),
@@ -63,7 +63,7 @@ async def run_compaction_e2e(provider) -> dict:
         print(f"  {status} {name}: {detail}")
 
     try:
-        result = await harness.run(task)
+        result = await runtime.run(task)
 
         check(
             "task_completes",
@@ -121,7 +121,7 @@ async def run_compaction_e2e(provider) -> dict:
 
         # ── wake() recovery ───────────────────────────────────────────────────
         try:
-            state = HarnessJournal.wake(_SESSION_ID, str(ws_root))
+            state = RunJournal.wake(_SESSION_ID, str(ws_root))
             check(
                 "wake_restores_state",
                 state is not None and state.step >= 1,

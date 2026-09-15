@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""One-shot rebrand: HarnessX -> LayerEvo.
+"""One-shot rebrand: LayerEvo -> LayerEvo.
 
 Renames paths (dirs, files) then rewrites file contents with strictly
 ordered, case-sensitive patterns. Excludes the vendored verl submodule,
 uv.lock (regenerated separately), binary assets, and the paper draft
-(where HarnessX is a legitimate related-work citation).
+(where LayerEvo is a legitimate related-work citation).
 
 Run from the repo root:  python3 scripts/rebrand_layerevo.py
 """
@@ -28,7 +28,7 @@ EXCLUDE_DIRS = {
     ".mypy_cache",
 }
 # Subtree of the vendored verl submodule — never touch its contents.
-EXCLUDE_SUBTREES = [ROOT / "recipe" / "verl_layerevo" / "verl", ROOT / "recipe" / "verl_harnessX" / "verl"]
+EXCLUDE_SUBTREES = [ROOT / "recipe" / "verl_layerevo" / "verl", ROOT / "recipe" / "verl_layerevo" / "verl"]
 # Never rewrite (regenerate or manual instead).
 EXCLUDE_FILES = {ROOT / "uv.lock", ROOT / "LayerEvo_论文初稿_v0.1.md"}
 BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".ico", ".gif", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".pyc", ".so", ".lock"}
@@ -36,60 +36,60 @@ BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".ico", ".gif", ".woff", ".woff2", "
 # --- ordered content patterns (case-sensitive) -------------------------------
 # 1. atomic module-path rules FIRST, before generic tokens mangle them
 ATOMIC = [
-    (re.compile(r"harnessx\.core\.harness"), "layerevo.core.runtime"),
-    (re.compile(r"benchmarks\.(\w+)\.harness\b"), r"benchmarks.\1.runtime"),
-    (re.compile(r"recipe\.slime\.harness_rollout\b"), "recipe.slime.runtime_rollout"),
-    (re.compile(r"recipe\.slime\.harness\b"), "recipe.slime.runtime"),
-    (re.compile(r"from \.harness import"), "from .runtime import"),
-    (re.compile(r"from \.\.harness import"), "from ..runtime import"),
+    (re.compile(r"layerevo\.core\.runtime"), "layerevo.core.runtime"),
+    (re.compile(r"benchmarks\.(\w+)\.runtime\b"), r"benchmarks.\1.runtime"),
+    (re.compile(r"recipe\.slime\.runtime_rollout\b"), "recipe.slime.runtime_rollout"),
+    (re.compile(r"recipe\.slime\.runtime\b"), "recipe.slime.runtime"),
+    (re.compile(r"from \.runtime import"), "from .runtime import"),
+    (re.compile(r"from \.\.runtime import"), "from ..runtime import"),
 ]
 # 2. CamelCase compound identifiers, longest first
 CAMEL = [
-    (re.compile(r"\bHarnessConflictError\b"), "BuilderConflictError"),
-    (re.compile(r"\bHarnessWorkspaceConfig\b"), "RuntimeWorkspaceConfig"),
-    (re.compile(r"\bHarnessConfigSaveRequest\b"), "RuntimeConfigSaveRequest"),
-    (re.compile(r"\bHarnessConfigPayload\b"), "RuntimeConfigPayload"),
-    (re.compile(r"\bHarnessConfigSpec\b"), "RuntimeConfigSpec"),
-    (re.compile(r"\bHarnessMcpConfig\b"), "RuntimeMcpConfig"),
-    (re.compile(r"\bHarnessConfig"), "RuntimeConfig"),  # also plural HarnessConfigs
-    (re.compile(r"\bHarnessJournal\b"), "RunJournal"),
-    (re.compile(r"\bHarnessBuilder\b"), "RuntimeBuilder"),
-    (re.compile(r"\bHarnessResult\b"), "RunResult"),
-    (re.compile(r"\bHarnessError\b"), "LayerEvoError"),
-    (re.compile(r"\bHarnessPlugin\b"), "RuntimePlugin"),
-    (re.compile(r"\bHarnessDescriptors\b"), "RuntimeDescriptors"),
-    (re.compile(r"\bHarnessReadonlySection\b"), "RuntimeReadonlySection"),
-    (re.compile(r"\bHarnessHUB\b"), "LayerEvoHub"),
-    (re.compile(r"\bHarnesses\b"), "runtimes"),
+    (re.compile(r"\bRuntimeConflictError\b"), "BuilderConflictError"),
+    (re.compile(r"\bRuntimeWorkspaceConfig\b"), "RuntimeWorkspaceConfig"),
+    (re.compile(r"\bRuntimeConfigSaveRequest\b"), "RuntimeConfigSaveRequest"),
+    (re.compile(r"\bRuntimeConfigPayload\b"), "RuntimeConfigPayload"),
+    (re.compile(r"\bRuntimeConfigSpec\b"), "RuntimeConfigSpec"),
+    (re.compile(r"\bRuntimeMcpConfig\b"), "RuntimeMcpConfig"),
+    (re.compile(r"\bRuntimeConfig"), "RuntimeConfig"),  # also plural RuntimeConfigs
+    (re.compile(r"\bRuntimeJournal\b"), "RunJournal"),
+    (re.compile(r"\bRuntimeBuilder\b"), "RuntimeBuilder"),
+    (re.compile(r"\bRuntimeResult\b"), "RunResult"),
+    (re.compile(r"\bRuntimeError\b"), "LayerEvoError"),
+    (re.compile(r"\bRuntimePlugin\b"), "RuntimePlugin"),
+    (re.compile(r"\bRuntimeDescriptors\b"), "RuntimeDescriptors"),
+    (re.compile(r"\bRuntimeReadonlySection\b"), "RuntimeReadonlySection"),
+    (re.compile(r"\bRuntimeHUB\b"), "LayerEvoHub"),
+    (re.compile(r"\bRuntimees\b"), "runtimes"),
 ]
-# 3. brand tokens (suffix group keeps HarnessXAgent -> LayerEvoAgent etc.)
+# 3. brand tokens (suffix group keeps LayerEvoAgent -> LayerEvoAgent etc.)
 BRAND = [
-    (re.compile(r"verl_harnessX"), "verl_layerevo"),
-    (re.compile(r"\bHarnessX(\w*)"), r"LayerEvo\1"),
-    (re.compile(r"\bharnessX(\w*)"), r"layerevo\1"),
-    (re.compile(r"HARNESSX(\w*)"), r"LAYEREVO\1"),
-    (re.compile(r"\bharnessx(\w*)"), r"layerevo\1"),
+    (re.compile(r"verl_layerevo"), "verl_layerevo"),
+    (re.compile(r"\bLayerEvo(\w*)"), r"LayerEvo\1"),
+    (re.compile(r"\blayerevo(\w*)"), r"layerevo\1"),
+    (re.compile(r"LAYEREVO(\w*)"), r"LAYEREVO\1"),
+    (re.compile(r"\blayerevo(\w*)"), r"layerevo\1"),
 ]
 # 4. lowercase compound identifiers
 LOWER = [
-    (re.compile(r"\bmeta_harness"), "evolver"),
-    (re.compile(r"\bharness_rollout"), "runtime_rollout"),
-    (re.compile(r"\bharness_config"), "runtime_config"),
-    (re.compile(r"\bharness_result\b"), "run_result"),
-    (re.compile(r"\bmake_(\w+)_harness\b"), r"make_\1_runtime"),
-    (re.compile(r"\bmake_harness\b"), "make_runtime"),
-    (re.compile(r"\b_build_harness\b"), "_build_runtime"),
-    (re.compile(r"\b_make_harness\b"), "_make_runtime"),
-    (re.compile(r"\b_harness_fn\b"), "_runtime_fn"),
-    (re.compile(r"\bsub_harness\b"), "sub_runtime"),
-    (re.compile(r"\bharness_run_ms\b"), "runtime_run_ms"),
-    (re.compile(r"harness-lab"), "layerevo-lab"),
-    (re.compile(r"Harness Lab"), "LayerEvo Lab"),
+    (re.compile(r"\bevolver"), "evolver"),
+    (re.compile(r"\bruntime_rollout"), "runtime_rollout"),
+    (re.compile(r"\bruntime_config"), "runtime_config"),
+    (re.compile(r"\bruntime_result\b"), "run_result"),
+    (re.compile(r"\bmake_(\w+)_runtime\b"), r"make_\1_runtime"),
+    (re.compile(r"\bmake_runtime\b"), "make_runtime"),
+    (re.compile(r"\b_build_runtime\b"), "_build_runtime"),
+    (re.compile(r"\b_make_runtime\b"), "_make_runtime"),
+    (re.compile(r"\b_runtime_fn\b"), "_runtime_fn"),
+    (re.compile(r"\bsub_runtime\b"), "sub_runtime"),
+    (re.compile(r"\bruntime_run_ms\b"), "runtime_run_ms"),
+    (re.compile(r"layerevo-lab"), "layerevo-lab"),
+    (re.compile(r"LayerEvo Lab"), "LayerEvo Lab"),
 ]
 # 5. bare tokens (code-ish files only, incl. .md; ZH prose polished later)
 BARE = [
-    (re.compile(r"\bHarness\b"), "AgentRuntime"),
-    (re.compile(r"\bharness\b"), "runtime"),
+    (re.compile(r"\bRuntime\b"), "AgentRuntime"),
+    (re.compile(r"\bruntime\b"), "runtime"),
 ]
 
 CONTENT_RULES = ATOMIC + CAMEL + BRAND + LOWER + BARE
@@ -99,18 +99,18 @@ CONTENT_RULES_NO_BARE = ATOMIC + CAMEL + BRAND + LOWER
 
 # --- filename token mapping ---------------------------------------------------
 FILENAME_RULES = [
-    (re.compile(r"verl_harnessX"), "verl_layerevo"),
-    (re.compile(r"HarnessX"), "LayerEvo"),
-    (re.compile(r"harnessX"), "layerevo"),
-    (re.compile(r"HARNESSX"), "LAYEREVO"),
-    (re.compile(r"harnessx"), "layerevo"),
-    (re.compile(r"meta_harness"), "evolver"),
-    (re.compile(r"harness_rollout"), "runtime_rollout"),
-    (re.compile(r"harness_config"), "runtime_config"),
-    (re.compile(r"HarnessConfig"), "RuntimeConfig"),
-    (re.compile(r"_harness\b"), "_runtime"),
-    (re.compile(r"\bharness"), "runtime"),
-    (re.compile(r"Harness"), "Runtime"),
+    (re.compile(r"verl_layerevo"), "verl_layerevo"),
+    (re.compile(r"LayerEvo"), "LayerEvo"),
+    (re.compile(r"layerevo"), "layerevo"),
+    (re.compile(r"LAYEREVO"), "LAYEREVO"),
+    (re.compile(r"layerevo"), "layerevo"),
+    (re.compile(r"evolver"), "evolver"),
+    (re.compile(r"runtime_rollout"), "runtime_rollout"),
+    (re.compile(r"runtime_config"), "runtime_config"),
+    (re.compile(r"RuntimeConfig"), "RuntimeConfig"),
+    (re.compile(r"_runtime\b"), "_runtime"),
+    (re.compile(r"\bruntime"), "runtime"),
+    (re.compile(r"AgentRuntime"), "Runtime"),
 ]
 
 
@@ -141,9 +141,9 @@ def rename_dirs() -> list[str]:
     log = []
     # bottom-up: innermost first
     moves = [
-        ROOT / "recipe" / "verl_harnessX",
-        ROOT / "harnessx" / "meta_harness",
-        ROOT / "harnessx",
+        ROOT / "recipe" / "verl_layerevo",
+        ROOT / "layerevo" / "evolver",
+        ROOT / "layerevo",
     ]
     for old in moves:
         if old.is_dir():
@@ -164,7 +164,7 @@ def rename_files() -> list[str]:
     for p in sorted(ROOT.rglob("*")):
         if not p.is_file() or is_excluded(p):
             continue
-        if "harness" not in p.name.lower():
+        if "runtime" not in p.name.lower():
             continue
         new_name = FILENAME_RULES_apply(p.name)
         if new_name != p.name:
@@ -189,7 +189,7 @@ def rewrite_contents() -> tuple[int, list[tuple[str, int]]]:
         if new != text:
             p.write_text(new, encoding="utf-8")
             changed += 1
-        n = len(re.findall(r"harness", new, flags=re.IGNORECASE))
+        n = len(re.findall(r"runtime", new, flags=re.IGNORECASE))
         if n:
             residues[str(p.relative_to(ROOT))] = n
     return changed, sorted(residues.items(), key=lambda kv: -kv[1])
@@ -208,7 +208,7 @@ def main() -> None:
     changed, residues = rewrite_contents()
     print(f"{changed} files rewritten")
 
-    print("\n== residual 'harness' (audit, top 40) ==")
+    print("\n== residual 'runtime' (audit, top 40) ==")
     for name, n in residues[:40]:
         print(f"{n:5d}  {name}")
     print(f"total files with residue: {len(residues)}")

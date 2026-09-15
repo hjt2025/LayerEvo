@@ -55,11 +55,11 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, AsyncIterator
 
-from harnessx.core.events import StepStartEvent
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.core.events import StepStartEvent
+from layerevo.core.processor import MultiHookProcessor
 
 if TYPE_CHECKING:
-    from harnessx.core.events import Message
+    from layerevo.core.events import Message
 
 logger = logging.getLogger(__name__)
 

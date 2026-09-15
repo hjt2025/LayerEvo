@@ -1,27 +1,27 @@
 """
-HarnessX agent adapter for tau2-bench.
+LayerEvo agent adapter for tau2-bench.
 
 Implements tau2's HalfDuplexAgent interface.  Each call to
-``generate_next_message`` runs ``Harness.run()`` with the full processor
+``generate_next_message`` runs ``AgentRuntime.run()`` with the full processor
 pipeline (ContextAssemblyProcessor, StructlogTracer, …).
 
 How the per-turn / full-run-loop bridge works
 ---------------------------------------------
 tau2 drives the outer loop: it calls ``generate_next_message`` once per
 agent turn (user message or tool results), and it executes tool calls itself.
-HarnessX's ``Harness.run()`` also wants to own a loop.
+LayerEvo's ``AgentRuntime.run()`` also wants to own a loop.
 
 We reconcile the two loops via **interrupt_on + resume_state**:
 
 1. ``generate_next_message(message, state)`` is called by tau2.
 2. We append the incoming message to the OH ``State`` kept in ``AgentState``.
-3. We call ``Harness.run(task, resume_state=oh_state)`` where
+3. We call ``AgentRuntime.run(task, resume_state=oh_state)`` where
    ``task.interrupt_on`` lists every tool name the environment offers.
-4. Inside ``Harness.run()``:
+4. Inside ``AgentRuntime.run()``:
    - ContextAssemblyProcessor assembles context (memory, history truncation).
    - LiteLLMProvider calls the model.
    - If the model emits a tool call → ``run_loop`` hits ``interrupt_on`` and
-     exits immediately (no tool is executed by the Harness).
+     exits immediately (no tool is executed by the AgentRuntime).
    - If the model emits plain text → ``run_loop`` exits normally.
 5. On interrupt: we convert the OH ``AssistantMessage`` (already stored in the
    OH state by ``run_loop``) to a tau2 ``AssistantMessage`` with tool calls and
@@ -31,7 +31,7 @@ We reconcile the two loops via **interrupt_on + resume_state**:
 7. We save ``result.resume_state`` back into ``AgentState.oh_state`` so the
    next call can resume seamlessly.
 
-HarnessJournal writes per-run JSONL logs to ``runs/{run_id}/``.
+RunJournal writes per-run JSONL logs to ``runs/{run_id}/``.
 """
 
 from __future__ import annotations
@@ -43,11 +43,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
-    from harnessx.core.events import (
+    from layerevo.core.events import (
         Message as OHMessage,
         ToolSchema,
     )
-    from harnessx.core.harness import HarnessConfig
+    from layerevo.core.runtime import RuntimeConfig
 
 logger = logging.getLogger(__name__)
 
@@ -100,27 +100,27 @@ def _run_async(coro: Any) -> Any:
 
 @dataclass
 class AgentState:
-    """Conversation state for the HarnessX adapter.
+    """Conversation state for the LayerEvo adapter.
 
     ``system_messages`` and ``messages`` mirror tau2's expected state shape so
     ``get_init_state`` satisfies the interface contract.
 
-    ``oh_state`` is the live HarnessX ``State`` that accumulates the full
-    conversation and is passed as ``resume_state`` to each ``Harness.run()``
+    ``oh_state`` is the live LayerEvo ``State`` that accumulates the full
+    conversation and is passed as ``resume_state`` to each ``AgentRuntime.run()``
     call.
     """
 
     system_messages: list = field(default_factory=list)
     messages: list = field(default_factory=list)
-    oh_state: Any = field(default=None, repr=False)  # harnessx.core.state.State
+    oh_state: Any = field(default=None, repr=False)  # layerevo.core.state.State
 
 
 # ─── Message conversion ─────────────────────────────────────────────────────
 
 
 def _tau2_tool_to_oh_schema(tool: Any) -> "ToolSchema":
-    """Convert a tau2 Tool to HarnessX ToolSchema."""
-    from harnessx.core.events import ToolSchema
+    """Convert a tau2 Tool to LayerEvo ToolSchema."""
+    from layerevo.core.events import ToolSchema
 
     schema = tool.openai_schema
     func = schema["function"]
@@ -135,12 +135,12 @@ def _build_tau2_tool_registry(tools: list) -> Any:
     """Build an InMemoryToolRegistry with stub tau2 tools.
 
     The model needs tool schemas in the run_loop's StepStartEvent to know
-    what tools are available.  tau2 executes tools itself — the Harness
+    what tools are available.  tau2 executes tools itself — the AgentRuntime
     exits via ``interrupt_on`` before calling ``registry.execute()``.
     The stub functions are therefore never actually invoked.
     """
-    from harnessx.tools.base import Tool
-    from harnessx.tools.inmemory import InMemoryToolRegistry
+    from layerevo.tools.base import Tool
+    from layerevo.tools.inmemory import InMemoryToolRegistry
 
     registry = InMemoryToolRegistry()
     for t in tools:
@@ -169,7 +169,7 @@ def _build_tau2_tool_registry(tools: list) -> Any:
 
 
 def _tau2_messages_to_oh(messages: list) -> "list[OHMessage]":
-    """Convert a list of tau2 messages to HarnessX Message objects.
+    """Convert a list of tau2 messages to LayerEvo Message objects.
 
     Handles: SystemMessage, UserMessage, AssistantMessage,
              ToolMessage, MultiToolMessage.
@@ -181,7 +181,7 @@ def _tau2_messages_to_oh(messages: list) -> "list[OHMessage]":
         ToolMessage,
         UserMessage,
     )
-    from harnessx.core.events import Message, ToolCall
+    from layerevo.core.events import Message, ToolCall
 
     oh_messages: list[Message] = []
 
@@ -233,7 +233,7 @@ def _tau2_messages_to_oh(messages: list) -> "list[OHMessage]":
 
 
 def _build_agent_class() -> type:
-    """Build the HarnessXAgent class with proper tau2 inheritance.
+    """Build the LayerEvoAgent class with proper tau2 inheritance.
 
     Creates the class at import time so isinstance() checks and
     super().__init__() work correctly.  Falls back to a plain class
@@ -246,10 +246,10 @@ def _build_agent_class() -> type:
     except ImportError:
         base_classes = (object,)
 
-    class _HarnessXAgent(*base_classes):
-        """tau2 HalfDuplexAgent that runs each turn through Harness.run().
+    class _LayerEvoAgent(*base_classes):
+        """tau2 HalfDuplexAgent that runs each turn through AgentRuntime.run().
 
-        Tool calls are handled by tau2 (via interrupt_on); the Harness
+        Tool calls are handled by tau2 (via interrupt_on); the AgentRuntime
         manages context assembly, memory, tracing, and the run-loop itself.
         """
 
@@ -262,7 +262,7 @@ def _build_agent_class() -> type:
             api_key: str = "EMPTY",
             logs_dir: str = "runs",
             policy_hints: bool = False,
-            harness_config: str = "harness_config.yaml",
+            runtime_config: str = "runtime_config.yaml",
             extended_thinking: bool = False,
             thinking_budget_tokens: int = 8000,
             request_timeout: float | None = None,
@@ -279,19 +279,19 @@ def _build_agent_class() -> type:
             # The stubs are never executed: interrupt_on fires first.
             _registry = _build_tau2_tool_registry(tools)
 
-            # Build Harness pipeline from YAML config
+            # Build AgentRuntime pipeline from YAML config
             import yaml as _yaml
             from pathlib import Path as _Path
-            from harnessx.core.builder import build_from_config
-            from harnessx.core.harness import Harness
-            from harnessx.core.model_config import ModelConfig
-            from harnessx.tracing.journal import HarnessJournal
-            from .harness import make_tau2_provider
+            from layerevo.core.builder import build_from_config
+            from layerevo.core.runtime import AgentRuntime
+            from layerevo.core.model_config import ModelConfig
+            from layerevo.tracing.journal import RunJournal
+            from .runtime import make_tau2_provider
 
-            _raw = _yaml.safe_load((_Path(__file__).parent / harness_config).read_text())
+            _raw = _yaml.safe_load((_Path(__file__).parent / runtime_config).read_text())
             _config = build_from_config(_raw).copy(
                 tool_registry=_registry,
-                tracer=HarnessJournal(base_dir=logs_dir, export_jsonl=True),
+                tracer=RunJournal(base_dir=logs_dir, export_jsonl=True),
             )
             if policy_hints:
                 from .policy_hint import PolicyHintProcessor as _PHProc
@@ -302,7 +302,7 @@ def _build_agent_class() -> type:
                     _config = _config.copy()
                     _config._rt_procs = list(getattr(_config, "_rt_procs", []))
                     _config._rt_procs.append(_PHProc())
-            self._config: HarnessConfig = _config
+            self._config: RuntimeConfig = _config
             _provider = make_tau2_provider(
                 model=model,
                 api_base=api_base,
@@ -312,7 +312,7 @@ def _build_agent_class() -> type:
                 timeout=request_timeout,
             )
             _model_config = ModelConfig(main=_provider)
-            self._harness = Harness(_model_config, self._config)
+            self._runtime = AgentRuntime(_model_config, self._config)
 
             # Collect tool names for interrupt_on
             self._tool_names: list[str] = [s.name for s in _registry.get_schemas()]
@@ -324,11 +324,11 @@ def _build_agent_class() -> type:
             """Build initial conversation state.
 
             Creates the OH State and pre-loads the system prompt so that the
-            first ``Harness.run()`` call sees a properly primed context.
+            first ``AgentRuntime.run()`` call sees a properly primed context.
             """
             from tau2.data_model.message import SystemMessage
-            from harnessx.core.state import State
-            from harnessx.core.events import Message, make_run_id
+            from layerevo.core.state import State
+            from layerevo.core.events import Message, make_run_id
 
             # Match the official tau2 LLMAgent system prompt format exactly
             # (see tau2/agent/llm_agent.py: AGENT_INSTRUCTION + SYSTEM_PROMPT)
@@ -366,10 +366,10 @@ def _build_agent_class() -> type:
             message: Any,
             state: AgentState,
         ) -> tuple[Any, AgentState]:
-            """Generate the next response via Harness.run() + interrupt_on.
+            """Generate the next response via AgentRuntime.run() + interrupt_on.
 
             The incoming tau2 message (user turn or tool results) is appended
-            to the OH State, then ``Harness.run()`` executes one logical step:
+            to the OH State, then ``AgentRuntime.run()`` executes one logical step:
 
             * **Tool call** → run_loop hits interrupt_on, exits early.  We
               extract the AssistantMessage from the OH State and return it to
@@ -385,7 +385,7 @@ def _build_agent_class() -> type:
                 MultiToolMessage,
                 ToolCall as Tau2ToolCall,
             )
-            from harnessx.core.harness import BaseTask
+            from layerevo.core.runtime import BaseTask
 
             # ── 1. Mirror tau2 state (for compat) ────────────────────────────
             if isinstance(message, MultiToolMessage):
@@ -407,11 +407,11 @@ def _build_agent_class() -> type:
                 interrupt_on=self._tool_names,
             )
 
-            # ── 4. Run the Harness (full run_loop with processors + tracer) ───
-            result = _run_async(self._harness.run(task, _resume_state=state.oh_state))
+            # ── 4. Run the AgentRuntime (full run_loop with processors + tracer) ───
+            result = _run_async(self._runtime.run(task, _resume_state=state.oh_state))
             state.oh_state = result.resume_state
 
-            # ── 5. Convert Harness result → tau2 AssistantMessage ─────────────
+            # ── 5. Convert AgentRuntime result → tau2 AssistantMessage ─────────────
             if result.is_interrupted:
                 # Model made a tool call(s).  The AssistantMessage with ALL
                 # tool_calls was already added to oh_state by run_loop.
@@ -438,22 +438,22 @@ def _build_agent_class() -> type:
             state.messages.append(assistant_msg)
             return assistant_msg, state
 
-    _HarnessXAgent.__name__ = "HarnessXAgent"
-    _HarnessXAgent.__qualname__ = "HarnessXAgent"
-    return _HarnessXAgent
+    _LayerEvoAgent.__name__ = "LayerEvoAgent"
+    _LayerEvoAgent.__qualname__ = "LayerEvoAgent"
+    return _LayerEvoAgent
 
 
-HarnessXAgent = _build_agent_class()
+LayerEvoAgent = _build_agent_class()
 
 
 # ─── Factory function for tau2 registry ──────────────────────────────────────
 
 
-def create_harnessx_agent(
+def create_layerevo_agent(
     tools: list,
     domain_policy: str,
     **kwargs: Any,
-) -> HarnessXAgent:
+) -> LayerEvoAgent:
     """Factory function compatible with tau2 registry.register_agent_factory().
 
     Kwargs passed by tau2's build_agent:
@@ -463,14 +463,14 @@ def create_harnessx_agent(
         solo_mode (bool): unused
     """
     llm_args = kwargs.get("llm_args") or {}
-    return HarnessXAgent(
+    return LayerEvoAgent(
         tools=tools,
         domain_policy=domain_policy,
         model=kwargs.get("llm", "gpt-4.1"),
         api_base=llm_args.get("api_base"),
         api_key=llm_args.get("api_key", "EMPTY"),
         policy_hints=llm_args.get("policy_hints", False),
-        harness_config=llm_args.get("harness_config", "harness_config.yaml"),
+        runtime_config=llm_args.get("runtime_config", "runtime_config.yaml"),
         extended_thinking=llm_args.get("extended_thinking", False),
         thinking_budget_tokens=llm_args.get("thinking_budget_tokens", 8000),
         request_timeout=llm_args.get("request_timeout"),

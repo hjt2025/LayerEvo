@@ -612,7 +612,7 @@ class DingTalkChannel(BaseChannel):
     def resolve_stream_reply(self, chat_id: str, text: str) -> None:
         """Fallback: resolve reply_future with actual text so reply_text() sends it.
 
-        Called by dispatcher when harness.run() is done but reply_future
+        Called by dispatcher when runtime.run() is done but reply_future
         is still pending (e.g. sessionWebhook failed or produced no tokens).
         DingTalk's process() will then call reply_text(text, incoming_message).
         """

@@ -12,8 +12,8 @@
 
 1. 在 Telegram 中搜索 `@BotFather` 并开启对话
 2. 发送 `/newbot`
-3. 输入 Bot 的**显示名称**（如 `HarnessX Assistant`）
-4. 输入 Bot 的**用户名**（必须以 `bot` 结尾，如 `harnessx_bot`）
+3. 输入 Bot 的**显示名称**（如 `LayerEvo Assistant`）
+4. 输入 Bot 的**用户名**（必须以 `bot` 结尾，如 `layerevo_bot`）
 5. BotFather 返回 **Bot Token**，格式为：
    ```
    123456789:ABC-DEF1234ghIkl-zyx57W2v1u123ew11
@@ -148,7 +148,7 @@ Gateway 使用 **Long Polling** 模式接收消息，无需公网 IP 或 Webhook
 
 1. 确认 `bot_token` 正确（包含完整的 `:` 之后的部分）
 2. 群组消息：检查 Bot 隐私模式，ENABLED 状态下只接收 /命令 和 @提及
-3. 查看日志：`hx-gateway logs -n 100 | grep telegram`
+3. 查看日志：`layerevo-gateway logs -n 100 | grep telegram`
 
 ### 消息发送失败（429 Too Many Requests）
 

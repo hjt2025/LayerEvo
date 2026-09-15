@@ -16,14 +16,14 @@ from __future__ import annotations
 from dataclasses import replace as _dc_replace
 from pathlib import Path
 
-from harnessx import MultiHookProcessor
+from layerevo import MultiHookProcessor
 
 
 class SystemAppendProcessor(MultiHookProcessor):
     """Append a markdown guidance file to the existing system message.
 
     Operates on on_task_start so task_system_prompt is set once and frozen,
-    matching HarnessX's dual-track invariants.
+    matching LayerEvo's dual-track invariants.
 
     Args:
         append_path: Absolute path to the .md file whose text is appended.

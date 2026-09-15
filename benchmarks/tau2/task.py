@@ -1,4 +1,4 @@
-"""Tau2Task and Tau2Evaluator — wraps tau2-bench as an HarnessX task."""
+"""Tau2Task and Tau2Evaluator — wraps tau2-bench as an LayerEvo task."""
 
 from __future__ import annotations
 
@@ -6,11 +6,11 @@ import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from harnessx.core.harness import BaseTask
-from harnessx.core.events import EvalResult
+from layerevo.core.runtime import BaseTask
+from layerevo.core.events import EvalResult
 
 if TYPE_CHECKING:
-    from harnessx.core.state import State
+    from layerevo.core.state import State
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ DOMAINS = ("airline", "retail", "telecom", "banking_knowledge", "mock")
 
 @dataclass
 class Tau2Task(BaseTask):
-    """Wraps a tau2-bench task for HarnessX.
+    """Wraps a tau2-bench task for LayerEvo.
 
     The actual simulation is driven by tau2's orchestrator (user simulator,
     tool execution, evaluation).  This task holds configuration; the
@@ -152,10 +152,10 @@ class Tau2Evaluator:
             from tau2.runner.helpers import get_tasks
             from tau2.data_model.simulation import TextRunConfig
             from tau2.evaluator.evaluator import EvaluationType
-            from .agent import create_harnessx_agent
+            from .agent import create_layerevo_agent
 
             # Register our agent factory (idempotent)
-            _register_agent_once(registry, create_harnessx_agent)
+            _register_agent_once(registry, create_layerevo_agent)
 
             # Load the tau2 task if not cached
             tau2_task = task._tau2_task
@@ -183,7 +183,7 @@ class Tau2Evaluator:
 
             config = TextRunConfig(
                 domain=task.domain,
-                agent="harnessx",
+                agent="layerevo",
                 user="user_simulator",
                 llm_agent=task.agent_model,
                 llm_args_agent=llm_args_agent,
@@ -244,12 +244,12 @@ _AGENT_REGISTERED = False
 
 
 def _register_agent_once(registry: Any, factory: Any) -> None:
-    """Register the harnessx agent factory in tau2's registry, once."""
+    """Register the layerevo agent factory in tau2's registry, once."""
     global _AGENT_REGISTERED
     if _AGENT_REGISTERED:
         return
     try:
-        registry.register_agent_factory(factory, "harnessx")
+        registry.register_agent_factory(factory, "layerevo")
         _AGENT_REGISTERED = True
     except (ValueError, KeyError):
         # Already registered

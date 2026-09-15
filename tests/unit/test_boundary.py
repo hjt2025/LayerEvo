@@ -9,7 +9,7 @@ import unittest.mock as mock
 
 import pytest
 
-from harnessx.core.events import (
+from layerevo.core.events import (
     Message,
     SegmentBoundaryEvent,
     StepStartEvent,
@@ -17,8 +17,8 @@ from harnessx.core.events import (
     compute_windows,
     make_run_id,
 )
-from harnessx.core.processor import ContractViolationError, ProcessorChain
-from harnessx.core.runloop import _enforce_boundary_invariant
+from layerevo.core.processor import ContractViolationError, ProcessorChain
+from layerevo.core.runloop import _enforce_boundary_invariant
 
 RUN_ID = "test-run"
 
@@ -96,7 +96,7 @@ class TestComputeWindows:
         assert active_w == (u2,)
 
     def test_tool_messages_in_history(self):
-        from harnessx.core.events import ToolCall
+        from layerevo.core.events import ToolCall
 
         tc = ToolCall(id="tc1", name="bash", input={})
         asst = Message(role="assistant", content="", tool_calls=(tc,))
@@ -178,7 +178,7 @@ class TestAutoHistoryBoundary:
 class TestStepStartLastMsgViolation:
     @pytest.fixture(autouse=True)
     def strict(self, monkeypatch):
-        monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+        monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
 
     @pytest.mark.asyncio
     async def test_only_last_msg_change_raises(self):
@@ -308,7 +308,7 @@ class TestInvariant7SpuriousBoundary:
 
     def test_spurious_boundary_raises_in_strict_mode(self, monkeypatch):
         """hash equal + processor boundary → ContractViolationError in strict mode."""
-        monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+        monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
         msgs = (_s("sys"), _u("t1"), _a("r1"), _u("current"))
         h = self._hash(msgs)
         with pytest.raises(ContractViolationError, match="spurious"):
@@ -316,12 +316,12 @@ class TestInvariant7SpuriousBoundary:
 
     def test_spurious_boundary_warns_in_warn_mode(self, monkeypatch):
         """hash equal + processor boundary → warning logged in warn mode (no raise)."""
-        monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "warn")
+        monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "warn")
         msgs = (_s("sys"), _u("t1"), _a("r1"), _u("current"))
         h = self._hash(msgs)
         import logging
 
-        with mock.patch.object(logging.getLogger("harnessx.contract"), "warning") as warn:
+        with mock.patch.object(logging.getLogger("layerevo.contract"), "warning") as warn:
             _enforce_boundary_invariant([self._fake_boundary()], h, h, step_id=5)
         warn.assert_called_once()
         assert "spurious" in warn.call_args.args[0].lower() or any(
@@ -330,7 +330,7 @@ class TestInvariant7SpuriousBoundary:
 
     def test_legitimate_boundary_no_violation(self, monkeypatch):
         """hash changed + processor boundary → no error (legitimate boundary)."""
-        monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+        monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
         before_msgs = (_s("sys"), _u("old1"), _a("old2"), _u("old3"), _a("old4"), _u("cur"))
         after_msgs = (_s("sys"), _u("cur"))  # compacted
         h_before = self._hash(before_msgs)
@@ -340,14 +340,14 @@ class TestInvariant7SpuriousBoundary:
 
     def test_no_boundary_no_violation(self, monkeypatch):
         """No processor boundary at all → _enforce_boundary_invariant is a no-op."""
-        monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+        monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
         msgs = (_u("t1"), _a("r1"), _u("current"))
         h = self._hash(msgs)
         _enforce_boundary_invariant([], h, h, step_id=0)  # must not raise
 
     def test_hash_change_without_boundary_no_violation(self, monkeypatch):
         """hash changed but no processor boundary (auto-boundary path) → no error."""
-        monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+        monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
         before = (_u("t1"), _a("r1"), _u("cur"))
         after = (_u("cur"),)
         h_b = self._hash(before)

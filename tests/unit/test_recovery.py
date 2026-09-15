@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from harnessx.tracing.journal import HarnessJournal
-from harnessx.core.events import BeforeModelEvent, Message
+from layerevo.tracing.journal import RunJournal
+from layerevo.core.events import BeforeModelEvent, Message
 
 
 # ── Shared helpers ─────────────────────────────────────────────────────────────
@@ -37,8 +37,8 @@ def _make_snapshot(run_id: str = "run-abc", step: int = 2) -> dict:
     }
 
 
-def _make_journal(tmp_path: Path, session_id: str) -> HarnessJournal:
-    return HarnessJournal(
+def _make_journal(tmp_path: Path, session_id: str) -> RunJournal:
+    return RunJournal(
         base_dir=str(tmp_path / "sessions"),
         export_jsonl=True,
         silent=True,
@@ -66,7 +66,7 @@ def _write_session_fixtures(
         "run_ids": [run_id],
         "latest_run_id": run_id,
         "latest_state_path": f"sessions/{session_id}/{run_id}_state.json",
-        "latest_config_path": "harness_config.yaml",
+        "latest_config_path": "runtime_config.yaml",
         "updated_at": "2026-04-20T00:00:00.000Z",
     }
     (tmp_path / "sessions" / f"{session_id}.json").write_text(json.dumps(index), encoding="utf-8")
@@ -113,7 +113,7 @@ class TestRawDeltaRebuild:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
         assert len(raw) == 1
         assert len(eff) == 1
         assert raw[0].content == "original"
@@ -140,7 +140,7 @@ class TestRawDeltaRebuild:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
         assert raw[0].content == "raw answer"
         assert eff[0].content == "processed answer"
 
@@ -159,7 +159,7 @@ class TestRawDeltaRebuild:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=2)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=2)
         assert len(raw) == 2
         assert len(eff) == 2
         assert raw[0].content == eff[0].content == "question"
@@ -199,7 +199,7 @@ class TestRawDeltaRebuild:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
         assert len(raw) == 2
         assert len(eff) == 2
         # History message: raw == eff (no delta applied)
@@ -230,7 +230,7 @@ class TestRawDeltaRebuild:
             ],
         )
         # up_to_step=1 excludes step=1
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
         assert len(raw) == 1
         assert raw[0].role == "user"
 
@@ -251,7 +251,7 @@ class TestValidateRebuiltTracks:
         raw = [self._msg("user")]
         eff = [self._msg("user"), self._msg("assistant")]
         with pytest.raises(ValueError, match="len"):
-            HarnessJournal._validate_rebuilt_tracks(
+            RunJournal._validate_rebuilt_tracks(
                 session_id="s",
                 run_id="r",
                 raw_messages=raw,
@@ -264,7 +264,7 @@ class TestValidateRebuiltTracks:
         raw = [self._msg("user", "q")]
         eff = [self._msg("assistant", "q")]
         with pytest.raises(ValueError):
-            HarnessJournal._validate_rebuilt_tracks(
+            RunJournal._validate_rebuilt_tracks(
                 session_id="s",
                 run_id="r",
                 raw_messages=raw,
@@ -277,7 +277,7 @@ class TestValidateRebuiltTracks:
         raw = [self._msg("tool", "result", tcid="tc-1")]
         eff = [self._msg("tool", "result", tcid="tc-2")]
         with pytest.raises(ValueError, match="tool_call_id"):
-            HarnessJournal._validate_rebuilt_tracks(
+            RunJournal._validate_rebuilt_tracks(
                 session_id="s",
                 run_id="r",
                 raw_messages=raw,
@@ -289,7 +289,7 @@ class TestValidateRebuiltTracks:
         """Matching tracks → no exception."""
         raw = [self._msg("user", "raw content"), self._msg("assistant", "raw reply")]
         eff = [self._msg("user", "eff content"), self._msg("assistant", "eff reply")]
-        HarnessJournal._validate_rebuilt_tracks(
+        RunJournal._validate_rebuilt_tracks(
             session_id="s",
             run_id="r",
             raw_messages=raw,
@@ -301,7 +301,7 @@ class TestValidateRebuiltTracks:
         """strict=False: mismatched tracks pass without raising."""
         raw = [self._msg("user")]
         eff = [self._msg("assistant"), self._msg("user")]
-        HarnessJournal._validate_rebuilt_tracks(
+        RunJournal._validate_rebuilt_tracks(
             session_id="s",
             run_id="r",
             raw_messages=raw,
@@ -311,7 +311,7 @@ class TestValidateRebuiltTracks:
 
     def test_empty_tracks_valid(self):
         """Empty tracks pass validation (wake() with no history)."""
-        HarnessJournal._validate_rebuilt_tracks(
+        RunJournal._validate_rebuilt_tracks(
             session_id="s",
             run_id="r",
             raw_messages=[],
@@ -371,7 +371,7 @@ class TestCrossSegmentRecovery:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=6)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=6)
         # Base = 2 messages from context_snapshot_raw + 1 new raw_user = 3 total
         assert len(raw) == 3
         assert len(eff) == 3
@@ -404,7 +404,7 @@ class TestCrossSegmentRecovery:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=4)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=4)
         assert raw[0].content == "verbatim turn"
         assert eff[0].content == "summarized turn"
         # Both tracks get the next assistant message
@@ -445,7 +445,7 @@ class TestCrossSegmentRecovery:
         ]
         _write_session_fixtures(tmp_path, session_id, run_id, snap, records)
 
-        state = HarnessJournal.wake(session_id, str(tmp_path))
+        state = RunJournal.wake(session_id, str(tmp_path))
         assert len(state.messages) == 4
         assert len(state.raw_messages) == 4
         assert state.messages[0].content == "prior turn"
@@ -485,7 +485,7 @@ class TestSyntheticUserDualTrack:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
         assert len(raw) == 1
         assert len(eff) == 1
         assert raw[0].role == "user"
@@ -518,7 +518,7 @@ class TestSyntheticUserDualTrack:
                 },
             ],
         )
-        raw, eff = HarnessJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
+        raw, eff = RunJournal._rebuild_message_tracks_from_jsonl(path, up_to_step=1)
         assert raw[0].content == "synthetic injection"
         assert eff[0].content == "enhanced injection"
 
@@ -547,7 +547,7 @@ class TestSyntheticUserDualTrack:
         _write_session_fixtures(tmp_path, session_id, run_id, snap, records)
 
         # wake() must not raise ValueError from _validate_rebuilt_tracks
-        state = HarnessJournal.wake(session_id, str(tmp_path))
+        state = RunJournal.wake(session_id, str(tmp_path))
         assert len(state.messages) == len(state.raw_messages)
         assert all(r.role == e.role for r, e in zip(state.raw_messages, state.messages))
 
@@ -577,7 +577,7 @@ class TestSyntheticUserDualTrack:
         ]
         _write_session_fixtures(tmp_path, session_id, run_id, snap, records)
 
-        state = HarnessJournal.wake(session_id, str(tmp_path))
+        state = RunJournal.wake(session_id, str(tmp_path))
         assert len(state.raw_messages) == 3
         assert len(state.messages) == 3
 

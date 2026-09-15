@@ -4,8 +4,8 @@ import dataclasses
 from datetime import datetime
 from typing import AsyncIterator
 
-from harnessx.core.events import BeforeModelEvent
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.core.events import BeforeModelEvent
+from layerevo.core.processor import MultiHookProcessor
 
 from ..base_channel import ConversationType
 

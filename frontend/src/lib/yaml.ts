@@ -1,23 +1,23 @@
 /**
- * Minimal YAML serializer/parser for HarnessConfig and ModelConfig.
+ * Minimal YAML serializer/parser for RuntimeConfig and ModelConfig.
  *
  * No external dependency — we only support the specific shapes we need.
  */
-import type { HarnessConfig, ModelDef, ModelSlot, ModelCapability } from '../api/types'
+import type { RuntimeConfig, ModelDef, ModelSlot, ModelCapability } from '../api/types'
 
 export interface ModelConfig {
   model_registry: ModelDef[]
   model_slots:    ModelSlot[]
 }
 
-const HARNESS_HEADER = [
-  '# HarnessX Harness Config',
+const RUNTIME_HEADER = [
+  '# LayerEvo AgentRuntime Config',
   '# Python usage:',
-  '#   from harnessx import HarnessConfig',
-  '#   from harnessx.core.model_config import ModelConfig',
-  '#   harness = HarnessConfig.from_yaml(open("this-file").read())',
+  '#   from layerevo import RuntimeConfig',
+  '#   from layerevo.core.model_config import ModelConfig',
+  '#   runtime = RuntimeConfig.from_yaml(open("this-file").read())',
   '#   model   = ModelConfig.from_yaml_file("model_config.yaml")',
-  '#   agent   = model.agentic(harness)',
+  '#   agent   = model.agentic(runtime)',
   '',
 ].join('\n')
 
@@ -83,17 +83,17 @@ function serializeYaml(v: unknown, indent: number): string {
   return quoteStr(String(v)) + '\n'
 }
 
-// ── HarnessConfig YAML export ─────────────────────────────────────────────────
+// ── RuntimeConfig YAML export ─────────────────────────────────────────────────
 
-export function harnessConfigToYaml(cfg: HarnessConfig): string {
+export function runtimeConfigToYaml(cfg: RuntimeConfig): string {
   const procYaml = serializeYaml(cfg.processors, 1)
   const plugYaml = cfg.plugins == null ? 'null\n' : serializeYaml(cfg.plugins, 1)
   const mcpYaml = serializeYaml(cfg.mcp_config ?? { source: 'agent_home' }, 1)
   const spawnLine = `spawn_subagents: ${cfg.spawn_subagents !== false ? 'true' : 'false'}\n`
-  return `${HARNESS_HEADER}processors:${procYaml}plugins: ${plugYaml}mcp_config:${mcpYaml}${spawnLine}`
+  return `${RUNTIME_HEADER}processors:${procYaml}plugins: ${plugYaml}mcp_config:${mcpYaml}${spawnLine}`
 }
 
-// ── HarnessConfig YAML import — indent-based block parser ────────────────────
+// ── RuntimeConfig YAML import — indent-based block parser ────────────────────
 
 function getDepth(line: string): number {
   return line.length - line.trimStart().length
@@ -195,7 +195,7 @@ function _hasChild(line: string, baseDepth: number): boolean {
   return false
 }
 
-export function yamlToHarnessConfig(text: string): Partial<HarnessConfig> {
+export function yamlToRuntimeConfig(text: string): Partial<RuntimeConfig> {
   // Extract top-level sections
   const processorsLines: string[] = []
   const pluginsLines: string[] = []
@@ -258,7 +258,7 @@ export function yamlToHarnessConfig(text: string): Partial<HarnessConfig> {
     }
   }
 
-  let mcp_config: HarnessConfig['mcp_config'] = { source: 'agent_home' }
+  let mcp_config: RuntimeConfig['mcp_config'] = { source: 'agent_home' }
   if (mcpConfigLines.length > 0) {
     const parsed = parseBlock(mcpConfigLines, getDepth(mcpConfigLines[0]))
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -291,7 +291,7 @@ export function yamlToHarnessConfig(text: string): Partial<HarnessConfig> {
 //   models:
 //     - id: claude-sonnet-4-6
 //       provider: anthropic
-//       _target_: harnessx.providers.anthropic_provider.AnthropicProvider
+//       _target_: layerevo.providers.anthropic_provider.AnthropicProvider
 //       model: claude-sonnet-4-6
 //       api_key: sk-ant-...
 //       _display_name: Claude Sonnet 4.6
@@ -310,14 +310,14 @@ export function yamlToHarnessConfig(text: string): Partial<HarnessConfig> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const MODEL_HEADER_V2 = [
-  '# HarnessX Model Config v0.1',
+  '# LayerEvo Model Config v0.1',
   '# Python: ModelConfig.from_yaml_file(path)',
   '',
 ].join('\n')
 
-const ANTHROPIC_TARGET = 'harnessx.providers.anthropic_provider.AnthropicProvider'
-const OPENAI_TARGET    = 'harnessx.providers.openai_provider.OpenAIProvider'
-const LITELLM_TARGET   = 'harnessx.providers.litellm_provider.LiteLLMProvider'
+const ANTHROPIC_TARGET = 'layerevo.providers.anthropic_provider.AnthropicProvider'
+const OPENAI_TARGET    = 'layerevo.providers.openai_provider.OpenAIProvider'
+const LITELLM_TARGET   = 'layerevo.providers.litellm_provider.LiteLLMProvider'
 
 function yamlStr(s: string): string {
   if (!s) return '""'

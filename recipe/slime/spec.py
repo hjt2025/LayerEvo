@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from harnessx.rl.config import RLConfigSpec
+from layerevo.rl.config import RLConfigSpec
 
 
 @dataclass

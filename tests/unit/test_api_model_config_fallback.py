@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 from __future__ import annotations
 
-from harnessx.api.routes import run as run_route
+from layerevo.api.routes import run as run_route
 
 
 class TestApiModelConfigFallback:
@@ -25,7 +25,7 @@ class TestApiModelConfigFallback:
         # Valid minimal v1 payload using a built-in placeholder provider.
         provider_config = {
             "main": {
-                "_target_": "harnessx.providers.unconfigured.UnConfiguredProvider",
+                "_target_": "layerevo.providers.unconfigured.UnConfiguredProvider",
                 "slot": "main",
             }
         }
@@ -48,7 +48,7 @@ class TestApiModelConfigFallback:
         sentinel = object()
         monkeypatch.setattr(run_route, "_load_default_model_config", lambda: sentinel)
 
-        from harnessx.core import model_config as model_config_mod
+        from layerevo.core import model_config as model_config_mod
 
         def _raise(_cfg):
             raise ValueError("ModelConfig requires a 'main' provider.")

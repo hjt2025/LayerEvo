@@ -11,7 +11,7 @@
 ## 第一步：创建自建应用
 
 1. 打开 [飞书开放平台](https://open.feishu.cn/app) → **创建企业自建应用**
-2. 填写应用名称（如 `HarnessX Bot`）、描述，上传图标
+2. 填写应用名称（如 `LayerEvo Bot`）、描述，上传图标
 3. 记录 **App ID** 和 **App Secret**（首页 → 凭证与基础信息）
 
 ---
@@ -117,7 +117,7 @@ channels:
 **方法**：向机器人发送任意消息，在 Gateway 日志中查找：
 
 ```
-hx-gateway logs -n 50 | grep chat_id
+layerevo-gateway logs -n 50 | grep chat_id
 ```
 
 或通过飞书 API 查询：
@@ -170,7 +170,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 1. 确认应用已发布并安装到企业/团队
 2. 检查事件订阅是否已开启 `im.message.receive_v1`
 3. 群组消息确认 `require_mention: true` 时已 @机器人
-4. 查看日志：`hx-gateway logs -n 100 | grep feishu`
+4. 查看日志：`layerevo-gateway logs -n 100 | grep feishu`
 
 ### WebSocket 连接频繁断开
 

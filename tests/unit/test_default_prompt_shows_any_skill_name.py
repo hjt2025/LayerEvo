@@ -3,8 +3,8 @@
 """Regression test: DefaultSystemPromptBuilder no longer hides meta-* skills.
 
 Historical behavior filtered out any skill whose name started with "meta-"
-because the old meta_harness used that prefix to mark skills meant only for
-the plan agent. The new meta_harness treats skills uniformly — no more
+because the old evolver used that prefix to mark skills meant only for
+the plan agent. The new evolver treats skills uniformly — no more
 prefix-based hiding. This test pins that behavior.
 """
 
@@ -13,10 +13,10 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from harnessx.processors.context.strategies.system_prompt.default import (
+from layerevo.processors.context.strategies.system_prompt.default import (
     DefaultSystemPromptBuilder,
 )
-from harnessx.workspace.workspace import Workspace
+from layerevo.workspace.workspace import Workspace
 
 
 def _make_skill(root: Path, name: str, description: str = "Test skill") -> None:

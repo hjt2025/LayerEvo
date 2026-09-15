@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate HarnessX SWE-bench results using the official SWE-bench harness.
+"""Evaluate LayerEvo SWE-bench results using the official SWE-bench runtime.
 
 Usage:
     python -m benchmarks.swebench.evaluate benchmarks/swebench/results/improved_v2/results.json
@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 def convert_to_predictions(results_path: str, output_path: str) -> list[str]:
-    """Convert HarnessX results JSON to SWE-bench predictions format.
+    """Convert LayerEvo results JSON to SWE-bench predictions format.
 
     SWE-bench expects a JSONL file with: instance_id, model_name_or_path, model_patch
     Returns list of instance_ids that have patches.
@@ -27,7 +27,7 @@ def convert_to_predictions(results_path: str, output_path: str) -> list[str]:
                 continue
             pred = {
                 "instance_id": r["instance_id"],
-                "model_name_or_path": "harnessx",
+                "model_name_or_path": "layerevo",
                 "model_patch": r["patch"],
             }
             f.write(json.dumps(pred) + "\n")
@@ -42,12 +42,12 @@ def run_evaluation(
     instance_ids: list[str],
     max_workers: int = 2,
     timeout: int = 300,
-    run_id: str = "harnessx",
+    run_id: str = "layerevo",
     report_dir: str = ".",
     dataset_name: str = "princeton-nlp/SWE-bench_Verified",
 ) -> dict:
-    """Run the SWE-bench evaluation harness."""
-    from swebench.harness.run_evaluation import main as swebench_eval
+    """Run the SWE-bench evaluation runtime."""
+    from swebench.runtime.run_evaluation import main as swebench_eval
 
     swebench_eval(
         dataset_name=dataset_name,
@@ -96,10 +96,10 @@ def summarize_reports(report_dir: str, run_id: str) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate SWE-bench results")
-    parser.add_argument("results", help="Path to HarnessX results JSON")
+    parser.add_argument("results", help="Path to LayerEvo results JSON")
     parser.add_argument("--max-workers", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--run-id", default="harnessx")
+    parser.add_argument("--run-id", default="layerevo")
     parser.add_argument("--report-dir", default=None)
     parser.add_argument("--dataset", default="princeton-nlp/SWE-bench_Verified")
     args = parser.parse_args()

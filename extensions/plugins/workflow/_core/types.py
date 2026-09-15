@@ -100,7 +100,7 @@ class WorkflowParam:
 class WorkflowDef:
     """A stored workflow procedure loaded from a YAML file.
 
-    Corresponds to the YAML schema written by the extractor sub-harness::
+    Corresponds to the YAML schema written by the extractor sub-runtime::
 
         name: deploy-app
         description: Deploy a Python app to Kubernetes

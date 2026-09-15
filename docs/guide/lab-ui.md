@@ -1,10 +1,10 @@
-# Harness Lab UI
+# LayerEvo Lab UI
 
-Harness Lab is the web interface for HarnessX.
+LayerEvo Lab is the web interface for LayerEvo.
 
 ```bash
-hx lab                # opens http://localhost:7861
-hx lab --port 8080
+layerevo lab                # opens http://localhost:7861
+layerevo lab --port 8080
 ```
 
 ---
@@ -25,13 +25,13 @@ hx lab --port 8080
 
 ## Builder page
 
-Builder is a single harness workspace: configure one harness config, then run chat tasks.
+Builder is a single runtime workspace: configure one runtime config, then run chat tasks.
 
 ### Sidebar
 
-- **Presets**: built-in harness templates (Research, Coding, Minimal, ...)
+- **Presets**: built-in runtime templates (Research, Coding, Minimal, ...)
 - **Custom**: user-saved configs (browser local storage)
-- **New blank harness**: start from an empty config
+- **New blank runtime**: start from an empty config
 - **Import from YAML**: paste or drag a `.yaml` config
 
 ### Config panel
@@ -97,7 +97,7 @@ Manage plugin directories and plugin imports. See [Plugin System](../feats/plugi
 ## Launch flow
 
 ```
-Configure model + harness config
+Configure model + runtime config
        ↓
 Click Launch
        ↓

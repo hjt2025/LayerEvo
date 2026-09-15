@@ -3,9 +3,9 @@ requires = ["setuptools>=45", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "harnessx"
+name = "layerevo"
 version = "0.1.0"
-description = "A composable, research-oriented Agent Harness for LLM agents"
+description = "A composable, research-oriented Agent AgentRuntime for LLM agents"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
@@ -13,7 +13,7 @@ authors = [
     {name = "zhao9797", email = "zhaok7878@gmail.com"},
     {name = "tenghl", email = "tenghl@users.noreply.github.com"},
 ]
-keywords = ["agent", "harness", "llm", "rl", "trajectory", "context-engine"]
+keywords = ["agent", "runtime", "llm", "rl", "trajectory", "context-engine"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
@@ -61,26 +61,25 @@ dependencies = [
 ]
 
 [project.scripts]
-hx = "harnessx.cli:main"
-harnessx = "harnessx.cli:main"
+layerevo = "layerevo.cli:main"
 
 [project.urls]
-Homepage = "https://raw.githack.com/Darwin-Agent/HarnessX/gh-pages/index.html"
-Repository = "https://github.com/Darwin-Agent/HarnessX"
-Issues = "https://github.com/Darwin-Agent/HarnessX/issues"
-Changelog = "https://github.com/Darwin-Agent/HarnessX/blob/main/CHANGELOG.md"
+Homepage = "https://raw.githack.com/Darwin-Agent/LayerEvo/gh-pages/index.html"
+Repository = "https://github.com/Darwin-Agent/LayerEvo"
+Issues = "https://github.com/Darwin-Agent/LayerEvo/issues"
+Changelog = "https://github.com/Darwin-Agent/LayerEvo/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "anyio>=4.0", "cachetools>=5.3"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["harnessx*"]
+include = ["layerevo*"]
 
 [tool.setuptools.package-data]
 # extensions/skills/ is in the repo root (not shipped as pip package data).
 # docs/ at the project root is for developer documentation only (not shipped).
-"harnessx" = [
+"layerevo" = [
     "workspace/default_prompts/**/*.md",
 ]
 

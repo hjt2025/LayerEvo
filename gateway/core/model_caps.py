@@ -51,12 +51,12 @@ _CAPS_CACHE_TTL = 30.0  # seconds
 def _model_config_paths() -> list[Path]:
     candidates: list[Path] = []
     try:
-        from harnessx.home import agent_home
+        from layerevo.home import agent_home
 
         candidates.append(agent_home() / "model_config.yaml")
     except Exception:
         pass
-    candidates.append(Path.home() / ".harnessx" / "model_config.yaml")
+    candidates.append(Path.home() / ".layerevo" / "model_config.yaml")
     return candidates
 
 

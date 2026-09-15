@@ -1,6 +1,6 @@
 # TB2 Evolver
 
-An automated meta-harness framework for evolving [Terminal Bench 2 (TB2)](https://github.com/laude-institute/terminal-bench-2) agent configurations.
+An automated meta-runtime framework for evolving [Terminal Bench 2 (TB2)](https://github.com/laude-institute/terminal-bench-2) agent configurations.
 A meta-agent (Claude Opus 4.6) operates in a closed loop: it reads agent trajectories, diagnoses failure root causes, proposes config improvements, and validates them by re-running the benchmark — repeating for N rounds.
 
 **Task-agent model**: Qwen3.5-27B served via SGLang (OpenAI-compatible endpoint).
@@ -67,7 +67,7 @@ recipe/tb2_evolver/
             │   ├── templates/tb2_system.j2
             │   └── processors/*.py
             └── _meta_scratch/
-                └── harness_evolve_state.json
+                └── runtime_evolve_state.json
 ```
 
 ---
@@ -76,20 +76,20 @@ recipe/tb2_evolver/
 
 ### Table 1 — Evolution Effectiveness (full 89-task set)
 
-> Compares the Qwen3.5-27B self-reported score, our HarnessX baseline, and the best evolved config.
+> Compares the Qwen3.5-27B self-reported score, our LayerEvo baseline, and the best evolved config.
 > The baseline and evolved config use Qwen3.5-27B as the task-agent.
 
 | Config | Score | Tasks passed |
 |--------|:-----:|:------------:|
 | [Qwen3.5-27B](https://modelscope.cn/models/Qwen/Qwen3.5-27B) | 41.6% | — |
-| HarnessX default config (our baseline) | 38.2% | 34 / 89 |
+| LayerEvo default config (our baseline) | 38.2% | 34 / 89 |
 | **Evolved R4 config** | **47.2%** | **42 / 89** |
 
-The HarnessX default config scores slightly below the Qwen3.5-27B self-reported number, which is expected
+The LayerEvo default config scores slightly below the Qwen3.5-27B self-reported number, which is expected
 given differences in infrastructure and prompt format. The evolved R4 config surpasses
 both by +9 pp over our baseline and +5.6 pp over the self-reported score.
 
-> **Note**: Both the HarnessX baseline and Evolved R4 scores are based on a single evaluation
+> **Note**: Both the LayerEvo baseline and Evolved R4 scores are based on a single evaluation
 > run (k=1) over the full 89-task set. Single-run variance on 89 tasks is approximately ±4–5 tasks
 > (1 σ), so the reported scores are statistically comparable in direction, but exact numbers may not
 > fully reproduce due to this inherent variance.
@@ -229,13 +229,13 @@ source ~/.bashrc   # or ~/.zshrc
 
 # Clone the repo and create a Python 3.12 virtualenv
 git clone <repo-url>
-cd HarnessX
+cd LayerEvo
 
 uv python install 3.12
 uv venv --python 3.12 .venv
 source .venv/bin/activate
 
-# Install harnessx (editable) + benchmark dependencies
+# Install layerevo (editable) + benchmark dependencies
 uv pip install -e .
 uv pip install harbor==0.2.0
 
@@ -271,11 +271,11 @@ CONCURRENT=8               # parallel tasks per eval round
 
 ### Step 3 — Run Full-Set Baseline (89 tasks)
 
-Evaluate the **default** HarnessX config (no custom prompt, no processors) on all tasks.
+Evaluate the **default** LayerEvo config (no custom prompt, no processors) on all tasks.
 This is the performance floor against which evolved configs are measured.
 
 ```bash
-cd HarnessX
+cd LayerEvo
 set -a && source recipe/tb2_evolver/.env && set +a
 
 bash benchmarks/terminal_bench_2/scripts/eval_local_docker.sh \
@@ -340,7 +340,7 @@ Intermediate artifacts: `runs/<run_tag>/_meta_v2/R{n}/` (templates, processors, 
 
 ### Step 7 — Evaluate the Best Config on All 89 Tasks
 
-Identify the best round from `learnings.md` or `_meta_v2/_meta_scratch/harness_evolve_state.json`,
+Identify the best round from `learnings.md` or `_meta_v2/_meta_scratch/runtime_evolve_state.json`,
 then run the full evaluation:
 
 ```bash

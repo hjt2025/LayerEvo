@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from harnessx.plugins.convert import convert_claude_plugin
-from harnessx.plugins.discovery import discover_plugins
+from layerevo.plugins.convert import convert_claude_plugin
+from layerevo.plugins.discovery import discover_plugins
 
 
 # ── convert_claude_plugin ─────────────────────────────────────────────────────
@@ -149,7 +149,7 @@ class TestDiscoverPlugins:
 
     def test_workspace_plugins_discovered(self, tmp_path):
         ws = tmp_path / "workspace"
-        plugins_dir = ws / ".harnessx" / "plugins"
+        plugins_dir = ws / ".layerevo" / "plugins"
         self._write_plugin(plugins_dir, "ws-plugin")
 
         plugins = discover_plugins(workspace_root=ws)

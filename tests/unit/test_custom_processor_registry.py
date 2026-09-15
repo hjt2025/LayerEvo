@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from harnessx.api.custom_processors import direct_targets as reg
-from harnessx.api.routes import schema as schema_route
-from harnessx.core.harness import HarnessConfig
+from layerevo.api.custom_processors import direct_targets as reg
+from layerevo.api.routes import schema as schema_route
+from layerevo.core.runtime import RuntimeConfig
 
 
 def _patch_registry_paths(monkeypatch, base: Path) -> None:
@@ -17,7 +17,7 @@ def _patch_registry_paths(monkeypatch, base: Path) -> None:
 class TestCustomProcessorRegistry:
     def test_scan_text_detects_multihook_class(self) -> None:
         content = (
-            "from harnessx.core.processor import MultiHookProcessor\n\nclass DemoProc(MultiHookProcessor):\n    pass\n"
+            "from layerevo.core.processor import MultiHookProcessor\n\nclass DemoProc(MultiHookProcessor):\n    pass\n"
         )
         out = reg.scan_text_for_processors("demo.py", content)
         assert len(out) == 1
@@ -29,7 +29,7 @@ class TestCustomProcessorRegistry:
         src = tmp_path / "demo_proc.py"
         src.write_text(
             (
-                "from harnessx.core.processor import MultiHookProcessor\n"
+                "from layerevo.core.processor import MultiHookProcessor\n"
                 "class DemoImportedProc(MultiHookProcessor):\n"
                 "    def __init__(self, level:int=1):\n"
                 "        self.level = level\n"
@@ -58,7 +58,7 @@ class TestCustomProcessorRegistry:
         src = tmp_path / "demo_schema_proc.py"
         src.write_text(
             (
-                "from harnessx.core.processor import MultiHookProcessor\n"
+                "from layerevo.core.processor import MultiHookProcessor\n"
                 "class DemoSchemaProc(MultiHookProcessor):\n"
                 "    pass\n"
             ),
@@ -70,11 +70,11 @@ class TestCustomProcessorRegistry:
         dims = data["dimensions"]
         assert any(d.get("key") == "custom_processors" for d in dims)
 
-    def test_harness_config_supports_file_target_without_init_py(self, tmp_path: Path) -> None:
+    def test_runtime_config_supports_file_target_without_init_py(self, tmp_path: Path) -> None:
         src = tmp_path / "my_proc.py"
         src.write_text(
             (
-                "from harnessx.core.processor import MultiHookProcessor\n"
+                "from layerevo.core.processor import MultiHookProcessor\n"
                 "class DemoFileProc(MultiHookProcessor):\n"
                 "    def __init__(self, x:int=7):\n"
                 "        self.x = x\n"
@@ -83,8 +83,8 @@ class TestCustomProcessorRegistry:
         )
 
         target = reg.make_file_target(src, "DemoFileProc")
-        cfg = HarnessConfig(processors=[{"_target_": target, "x": 11}])
-        from harnessx.core.harness import _instantiate_runtime
+        cfg = RuntimeConfig(processors=[{"_target_": target, "x": 11}])
+        from layerevo.core.runtime import _instantiate_runtime
 
         rt_procs = _instantiate_runtime(cfg).processors
         procs = rt_procs.get("*", [])

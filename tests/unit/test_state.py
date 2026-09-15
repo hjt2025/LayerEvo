@@ -1,7 +1,7 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
-from harnessx.core.events import Message
-from harnessx.core.state import State
+from layerevo.core.events import Message
+from layerevo.core.state import State
 
 
 class TestState:

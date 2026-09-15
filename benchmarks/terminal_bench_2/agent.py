@@ -31,8 +31,8 @@ def _parse_extra_headers(raw: str | dict | None) -> dict | None:
     return headers or None
 
 
-class HarnessXAgent(BaseAgent):
-    """Terminal Bench 2.0 agent that runs the HarnessX RunLoop."""
+class LayerEvoAgent(BaseAgent):
+    """Terminal Bench 2.0 agent that runs the LayerEvo RunLoop."""
 
     def __init__(
         self,
@@ -44,7 +44,7 @@ class HarnessXAgent(BaseAgent):
         max_steps: int = MAX_STEPS,
         request_timeout_sec: int = REQUEST_TIMEOUT_SEC,
         max_tokens: int | None = None,
-        harness_config_yaml: str | None = None,
+        runtime_config_yaml: str | None = None,
         **kwargs,
     ):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
@@ -54,23 +54,23 @@ class HarnessXAgent(BaseAgent):
         self._max_steps = int(max_steps)
         self._request_timeout_sec = int(request_timeout_sec)
         self._max_tokens = int(max_tokens) if max_tokens is not None else None
-        # Optional path to an evolved HarnessConfig YAML.  When set, the
+        # Optional path to an evolved RuntimeConfig YAML.  When set, the
         # processor pipeline is loaded from this file; runtime slots are
         # injected at run time via .copy().
-        # Pass via: --ak harness_config_yaml=/path/to/config.yaml
-        # Or set env var TB2_HARNESS_CONFIG before launching eval.
-        raw_cfg = harness_config_yaml or os.environ.get("TB2_HARNESS_CONFIG")
-        self._harness_config_yaml = raw_cfg.strip() if isinstance(raw_cfg, str) and raw_cfg.strip() else None
+        # Pass via: --ak runtime_config_yaml=/path/to/config.yaml
+        # Or set env var TB2_RUNTIME_CONFIG before launching eval.
+        raw_cfg = runtime_config_yaml or os.environ.get("TB2_RUNTIME_CONFIG")
+        self._runtime_config_yaml = raw_cfg.strip() if isinstance(raw_cfg, str) and raw_cfg.strip() else None
 
     @staticmethod
     def name() -> str:
-        return "harnessx"
+        return "layerevo"
 
     def version(self) -> str | None:
         return "1.0.0"
 
     async def setup(self, environment: BaseEnvironment) -> None:  # noqa: ARG002
-        pass  # No setup required for HarnessX
+        pass  # No setup required for LayerEvo
 
     async def run(
         self,
@@ -78,12 +78,12 @@ class HarnessXAgent(BaseAgent):
         environment: BaseEnvironment,
         context: AgentContext,
     ) -> None:
-        from harnessx import BaseTask
-        from harnessx.core.harness import HarnessConfig
-        from harnessx.core.model_config import ModelConfig
-        from harnessx.tracing.journal import HarnessJournal
+        from layerevo import BaseTask
+        from layerevo.core.runtime import RuntimeConfig
+        from layerevo.core.model_config import ModelConfig
+        from layerevo.tracing.journal import RunJournal
         from .harbor_sandbox import HarborSandboxProvider
-        from .harness import make_tb2_harness_config
+        from .runtime import make_tb2_runtime_config
 
         # ── Build provider ────────────────────────────────────────────────────
         model = self.model_name or "openai/gpt-4o-mini"
@@ -93,7 +93,7 @@ class HarnessXAgent(BaseAgent):
             or model.startswith("claude-")
             or (self._api_base and "anthropic" in self._api_base)
         ):
-            from harnessx.providers.anthropic_provider import AnthropicProvider
+            from layerevo.providers.anthropic_provider import AnthropicProvider
 
             anthropic_model = model[len("anthropic/") :]
             provider_kwargs: dict = {"timeout": float(self._request_timeout_sec)}
@@ -110,7 +110,7 @@ class HarnessXAgent(BaseAgent):
                 provider_kwargs["default_headers"] = self._extra_headers
             provider = AnthropicProvider(model=anthropic_model, **provider_kwargs)
         else:
-            from harnessx.providers.openai_provider import OpenAIProvider
+            from layerevo.providers.openai_provider import OpenAIProvider
 
             provider_kwargs = {}
             if self._max_tokens is not None:
@@ -135,29 +135,29 @@ class HarnessXAgent(BaseAgent):
                 pass
         task_timeout = task_timeout or 3600
 
-        # ── Load harness config ───────────────────────────────────────────────
+        # ── Load runtime config ───────────────────────────────────────────────
         # Load the processor pipeline from an evolved YAML when available,
         # otherwise build the default config.  Either way, inject the
         # runtime-only slots (sandbox_provider, tracer) via .copy() — these
         # are never serialised into the config YAML.
-        if self._harness_config_yaml:
-            base_config = HarnessConfig.from_yaml_file(self._harness_config_yaml)
+        if self._runtime_config_yaml:
+            base_config = RuntimeConfig.from_yaml_file(self._runtime_config_yaml)
         else:
-            base_config = make_tb2_harness_config(timeout_seconds=task_timeout)
+            base_config = make_tb2_runtime_config(timeout_seconds=task_timeout)
 
-        harness_config = base_config.copy(
+        runtime_config = base_config.copy(
             sandbox_provider=HarborSandboxProvider(
                 environment,
                 workspace_path=WORKSPACE_PATH,
                 output_limit=OUTPUT_LIMIT,
             ),
-            tracer=HarnessJournal(
+            tracer=RunJournal(
                 base_dir=str(self.logs_dir / "oh_runs"),
                 export_jsonl=True,
             ),
         )
 
-        harness = ModelConfig(main=provider).agentic(harness_config)
+        runtime = ModelConfig(main=provider).agentic(runtime_config)
         task = BaseTask(
             description=instruction,
             max_steps=self._max_steps,
@@ -168,9 +168,9 @@ class HarnessXAgent(BaseAgent):
         # Harbor enforces the wall-clock timeout (task.toml agent.timeout_sec)
         # externally; no internal asyncio.wait_for needed.
         try:
-            result = await harness.run(task)
+            result = await runtime.run(task)
             context.n_input_tokens = result.total_tokens
-            context.n_output_tokens = 0  # HarnessX tracks combined tokens
+            context.n_output_tokens = 0  # LayerEvo tracks combined tokens
 
         except Exception:
             traceback.print_exc()

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from harnessx.workspace.workspace import Workspace, WorkspaceEscapeError
+from layerevo.workspace.workspace import Workspace, WorkspaceEscapeError
 
 
 # ── home field ────────────────────────────────────────────────────────────────

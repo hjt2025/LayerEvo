@@ -6,13 +6,13 @@ import asyncio
 import pytest
 from pathlib import Path
 
-from harnessx.sandbox.base import (
+from layerevo.sandbox.base import (
     Mount,
     _sandbox_ctx,
     get_current_sandbox,
 )
-from harnessx.sandbox.local import LocalSandbox, LocalSandboxProvider
-from harnessx.workspace.workspace import (
+from layerevo.sandbox.local import LocalSandbox, LocalSandboxProvider
+from layerevo.workspace.workspace import (
     Workspace,
     WorkspaceEscapeError,
     WorkspaceWriteError,
@@ -221,7 +221,7 @@ class TestSandbox:
     @pytest.mark.asyncio
     async def test_bash_tool_uses_sandbox_cwd(self, tmp_path):
         """bash_tool uses sandbox.workspace_path as cwd when ContextVar is set."""
-        from harnessx.tools.builtin.bash import bash_tool
+        from layerevo.tools.builtin.bash import bash_tool
 
         sandbox = LocalSandbox(root=tmp_path)
         token = _sandbox_ctx.set(sandbox)
@@ -234,8 +234,8 @@ class TestSandbox:
     @pytest.mark.asyncio
     async def test_read_write_tools_route_through_sandbox(self, tmp_path):
         """read_tool and write_tool route through sandbox when ContextVar is set."""
-        from harnessx.tools.builtin.read import read_tool
-        from harnessx.tools.builtin.write import write_tool
+        from layerevo.tools.builtin.read import read_tool
+        from layerevo.tools.builtin.write import write_tool
 
         sandbox = LocalSandbox(root=tmp_path, mode="isolated")
         token = _sandbox_ctx.set(sandbox)
@@ -252,8 +252,8 @@ class TestSandbox:
     @pytest.mark.asyncio
     async def test_tools_fallback_without_sandbox(self, tmp_path):
         """Without a sandbox in ContextVar, tools fall back to direct os calls."""
-        from harnessx.tools.builtin.read import read_tool
-        from harnessx.tools.builtin.write import write_tool
+        from layerevo.tools.builtin.read import read_tool
+        from layerevo.tools.builtin.write import write_tool
 
         target = tmp_path / "fallback.txt"
         # No ContextVar set — write_tool uses os.path.abspath (absolute path required)
@@ -264,7 +264,7 @@ class TestSandbox:
     @pytest.mark.asyncio
     async def test_sandbox_ctx_controls_tool_cwd(self, tmp_path):
         """Swapping the ContextVar sandbox immediately changes where bash runs."""
-        from harnessx.tools.builtin.bash import bash_tool
+        from layerevo.tools.builtin.bash import bash_tool
 
         root_a = tmp_path / "a"
         root_b = tmp_path / "b"
@@ -286,13 +286,13 @@ class TestSandbox:
             _sandbox_ctx.reset(token)
 
     # ---------------------------------------------------------------------------
-    # HarnessConfig defaults to LocalSandboxProvider
+    # RuntimeConfig defaults to LocalSandboxProvider
     # ---------------------------------------------------------------------------
 
-    def test_harness_config_default_sandbox_provider(self):
-        from harnessx.core.harness import HarnessConfig, _instantiate_runtime
+    def test_runtime_config_default_sandbox_provider(self):
+        from layerevo.core.runtime import RuntimeConfig, _instantiate_runtime
 
-        config = HarnessConfig()
+        config = RuntimeConfig()
         rt = _instantiate_runtime(config)
         assert isinstance(rt.sandbox_provider, LocalSandboxProvider)
 
@@ -330,7 +330,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_docker_sandbox_exec_returns_stdout(self):
-        from harnessx.sandbox.docker import DockerSandbox
+        from layerevo.sandbox.docker import DockerSandbox
 
         container = _make_fake_container(stdout=b"hello\n")
         sb = DockerSandbox(container)
@@ -339,7 +339,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_docker_sandbox_exec_includes_stderr(self):
-        from harnessx.sandbox.docker import DockerSandbox
+        from layerevo.sandbox.docker import DockerSandbox
 
         container = _make_fake_container(stdout=b"", stderr=b"err msg\n")
         sb = DockerSandbox(container)
@@ -348,7 +348,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_docker_sandbox_workspace_path(self):
-        from harnessx.sandbox.docker import DockerSandbox
+        from layerevo.sandbox.docker import DockerSandbox
 
         container = _make_fake_container()
         sb = DockerSandbox(container)
@@ -357,7 +357,7 @@ class TestSandbox:
     @pytest.mark.asyncio
     async def test_docker_sandbox_write_then_read(self, tmp_path):
         """write_file uses base64 + exec; read_file uses cat via exec."""
-        from harnessx.sandbox.docker import DockerSandbox
+        from layerevo.sandbox.docker import DockerSandbox
         from unittest.mock import MagicMock
 
         calls: list[str] = []
@@ -392,15 +392,15 @@ class TestSandbox:
             return real_import(name, *args, **kwargs)
 
         monkeypatch.setattr(builtins, "__import__", mock_import)
-        with pytest.raises(ImportError, match="pip install harnessx"):
-            from harnessx.sandbox.docker import DockerSandboxProvider
+        with pytest.raises(ImportError, match="pip install layerevo"):
+            from layerevo.sandbox.docker import DockerSandboxProvider
 
             DockerSandboxProvider()
 
     @pytest.mark.asyncio
     async def test_docker_provider_release_stops_ephemeral_container(self):
         """release() stops containers not in the warm pool."""
-        from harnessx.sandbox.docker import DockerSandbox, DockerSandboxProvider
+        from layerevo.sandbox.docker import DockerSandbox, DockerSandboxProvider
         from unittest.mock import MagicMock
 
         provider = DockerSandboxProvider.__new__(DockerSandboxProvider)
@@ -417,7 +417,7 @@ class TestSandbox:
     @pytest.mark.asyncio
     async def test_docker_provider_release_keeps_warm_pool_container(self):
         """release() does NOT stop containers in the warm pool."""
-        from harnessx.sandbox.docker import DockerSandbox, DockerSandboxProvider
+        from layerevo.sandbox.docker import DockerSandbox, DockerSandboxProvider
         from unittest.mock import MagicMock
 
         provider = DockerSandboxProvider.__new__(DockerSandboxProvider)
@@ -433,10 +433,10 @@ class TestSandbox:
 
     def test_docker_provider_build_volumes_with_workspace(self, tmp_path):
         """_build_volumes maps workspace.root → /workspace."""
-        from harnessx.sandbox.docker import DockerSandboxProvider, _CONTAINER_WORKSPACE
+        from layerevo.sandbox.docker import DockerSandboxProvider, _CONTAINER_WORKSPACE
         from unittest.mock import patch
 
-        with patch("harnessx.sandbox.docker.DockerSandboxProvider.__init__", return_value=None):
+        with patch("layerevo.sandbox.docker.DockerSandboxProvider.__init__", return_value=None):
             provider = DockerSandboxProvider.__new__(DockerSandboxProvider)
 
         agent_dir = tmp_path / "agent"
@@ -450,14 +450,14 @@ class TestSandbox:
 
     def test_docker_provider_build_volumes_with_extra_mounts(self, tmp_path):
         """extra_mounts are added as read-only volumes."""
-        from harnessx.sandbox.docker import DockerSandboxProvider
+        from layerevo.sandbox.docker import DockerSandboxProvider
         from unittest.mock import patch
 
         skills = tmp_path / "skills"
         skills.mkdir()
         (tmp_path / "agent").mkdir(exist_ok=True)
 
-        with patch("harnessx.sandbox.docker.DockerSandboxProvider.__init__", return_value=None):
+        with patch("layerevo.sandbox.docker.DockerSandboxProvider.__init__", return_value=None):
             provider = DockerSandboxProvider.__new__(DockerSandboxProvider)
 
         ws = Workspace(
@@ -475,7 +475,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_e2b_sandbox_exec_returns_stdout(self):
-        from harnessx.sandbox.e2b import E2BSandbox
+        from layerevo.sandbox.e2b import E2BSandbox
 
         sbx = _make_fake_e2b_sbx(stdout="hello world")
         sb = E2BSandbox(sbx)
@@ -484,7 +484,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_e2b_sandbox_exec_includes_stderr(self):
-        from harnessx.sandbox.e2b import E2BSandbox
+        from layerevo.sandbox.e2b import E2BSandbox
 
         sbx = _make_fake_e2b_sbx(stdout="", stderr="error!")
         sb = E2BSandbox(sbx)
@@ -493,7 +493,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_e2b_sandbox_workspace_path(self):
-        from harnessx.sandbox.e2b import E2BSandbox
+        from layerevo.sandbox.e2b import E2BSandbox
 
         sbx = _make_fake_e2b_sbx()
         sb = E2BSandbox(sbx)
@@ -501,7 +501,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_e2b_sandbox_read_file(self):
-        from harnessx.sandbox.e2b import E2BSandbox
+        from layerevo.sandbox.e2b import E2BSandbox
 
         sbx = _make_fake_e2b_sbx()
         sbx.files.read.return_value = "hello from e2b"
@@ -512,7 +512,7 @@ class TestSandbox:
 
     @pytest.mark.asyncio
     async def test_e2b_sandbox_write_file(self):
-        from harnessx.sandbox.e2b import E2BSandbox
+        from layerevo.sandbox.e2b import E2BSandbox
 
         sbx = _make_fake_e2b_sbx()
         sb = E2BSandbox(sbx)
@@ -532,15 +532,15 @@ class TestSandbox:
             return real_import(name, *args, **kwargs)
 
         monkeypatch.setattr(builtins, "__import__", mock_import)
-        with pytest.raises(ImportError, match="pip install harnessx"):
-            from harnessx.sandbox.e2b import E2BSandboxProvider
+        with pytest.raises(ImportError, match="pip install layerevo"):
+            from layerevo.sandbox.e2b import E2BSandboxProvider
 
             E2BSandboxProvider()
 
     @pytest.mark.asyncio
     async def test_e2b_provider_release_kills_sandbox(self):
         """release() calls sbx.kill() when warm_pool=False."""
-        from harnessx.sandbox.e2b import E2BSandbox, E2BSandboxProvider
+        from layerevo.sandbox.e2b import E2BSandbox, E2BSandboxProvider
 
         provider = E2BSandboxProvider.__new__(E2BSandboxProvider)
         provider.warm_pool = False
@@ -556,25 +556,25 @@ class TestSandbox:
     # ---------------------------------------------------------------------------
 
     def test_sandbox_module_lazy_docker_import(self):
-        """harnessx.sandbox.DockerSandboxProvider is importable via __getattr__."""
-        from harnessx import sandbox
+        """layerevo.sandbox.DockerSandboxProvider is importable via __getattr__."""
+        from layerevo import sandbox
 
         cls = sandbox.DockerSandboxProvider
-        from harnessx.sandbox.docker import DockerSandboxProvider
+        from layerevo.sandbox.docker import DockerSandboxProvider
 
         assert cls is DockerSandboxProvider
 
     def test_sandbox_module_lazy_e2b_import(self):
-        """harnessx.sandbox.E2BSandboxProvider is importable via __getattr__."""
-        from harnessx import sandbox
+        """layerevo.sandbox.E2BSandboxProvider is importable via __getattr__."""
+        from layerevo import sandbox
 
         cls = sandbox.E2BSandboxProvider
-        from harnessx.sandbox.e2b import E2BSandboxProvider
+        from layerevo.sandbox.e2b import E2BSandboxProvider
 
         assert cls is E2BSandboxProvider
 
     def test_sandbox_module_unknown_attr_raises(self):
-        from harnessx import sandbox
+        from layerevo import sandbox
 
         with pytest.raises(AttributeError):
             _ = sandbox.NonExistentProvider

@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 from argparse import Namespace
 
-from harnessx.cli import _build_agent, _build_harness, _load_default
-from harnessx.plugins.dimensions.mcp_runtime import McpRuntimePlugin
-from harnessx.processors.tools.skill_loader import ProgressiveSkillLoader
-from harnessx.tools.spawn_subagent import SPAWN_TOOL_NAME
+from layerevo.cli import _build_agent, _build_runtime, _load_default
+from layerevo.plugins.dimensions.mcp_runtime import McpRuntimePlugin
+from layerevo.processors.tools.skill_loader import ProgressiveSkillLoader
+from layerevo.tools.spawn_subagent import SPAWN_TOOL_NAME
 
 
 def _groups_set(config) -> set[str]:
-    from harnessx.core.harness import _instantiate_runtime
+    from layerevo.core.runtime import _instantiate_runtime
 
     groups: set[str] = set()
     for procs in _instantiate_runtime(config).processors.values():
@@ -47,11 +47,11 @@ class TestCliDefaultModes:
         groups = _groups_set(cfg)
         assert "self_verify" in groups
 
-    def test_cli_default_build_harness_includes_spawn_tool(self) -> None:
-        from harnessx.core.harness import _build_tool_registry_from_config
-        from harnessx.core.config_schema import ToolRegistryConfig
+    def test_cli_default_build_runtime_includes_spawn_tool(self) -> None:
+        from layerevo.core.runtime import _build_tool_registry_from_config
+        from layerevo.core.config_schema import ToolRegistryConfig
 
-        cfg = _build_harness(_build_args())
+        cfg = _build_runtime(_build_args())
         assert cfg.tool_registry is not None
         if isinstance(cfg.tool_registry, ToolRegistryConfig):
             rt = _build_tool_registry_from_config(cfg.tool_registry)
@@ -59,13 +59,13 @@ class TestCliDefaultModes:
         else:
             assert SPAWN_TOOL_NAME in cfg.tool_registry.list_names()
 
-    def test_cli_default_build_agent_returns_harness_with_spawn_tool(self) -> None:
-        harness = _build_agent(_build_args())
-        assert SPAWN_TOOL_NAME in harness._rt.tool_registry.list_names()
+    def test_cli_default_build_agent_returns_runtime_with_spawn_tool(self) -> None:
+        runtime = _build_agent(_build_args())
+        assert SPAWN_TOOL_NAME in runtime._rt.tool_registry.list_names()
 
     def test_cli_default_build_config_resolves_enabled_mcp_servers(self, tmp_path, monkeypatch) -> None:
-        home = tmp_path / "hx-home"
-        monkeypatch.setenv("HARNESSX_HOME", str(home))
+        home = tmp_path / "le-home"
+        monkeypatch.setenv("LAYEREVO_HOME", str(home))
         home.mkdir(parents=True, exist_ok=True)
         (home / "mcp_servers.json").write_text(
             json.dumps(
@@ -89,7 +89,7 @@ class TestCliDefaultModes:
             encoding="utf-8",
         )
 
-        cfg = _build_harness(_build_args())
+        cfg = _build_runtime(_build_args())
         groups = _groups_set(cfg)
         assert "_mcp_runtime" in groups
         runtimes = [p for p in cfg.plugins if isinstance(p, McpRuntimePlugin)]
@@ -99,8 +99,8 @@ class TestCliDefaultModes:
         assert "disabled" not in names
 
     def test_cli_default_build_config_applies_persisted_enabled_tools(self, tmp_path, monkeypatch) -> None:
-        home = tmp_path / "hx-home"
-        monkeypatch.setenv("HARNESSX_HOME", str(home))
+        home = tmp_path / "le-home"
+        monkeypatch.setenv("LAYEREVO_HOME", str(home))
         home.mkdir(parents=True, exist_ok=True)
         (home / "mcp_servers.json").write_text("[]", encoding="utf-8")
         (home / "slot_config.json").write_text(
@@ -115,15 +115,15 @@ class TestCliDefaultModes:
             encoding="utf-8",
         )
 
-        harness = _build_agent(_build_args())
-        names = set(harness._rt.tool_registry.list_names())
+        runtime = _build_agent(_build_args())
+        names = set(runtime._rt.tool_registry.list_names())
         assert "Read" in names
         assert "Bash" not in names
         assert SPAWN_TOOL_NAME in names
 
     def test_cli_default_build_config_applies_persisted_enabled_skills(self, tmp_path, monkeypatch) -> None:
-        home = tmp_path / "hx-home"
-        monkeypatch.setenv("HARNESSX_HOME", str(home))
+        home = tmp_path / "le-home"
+        monkeypatch.setenv("LAYEREVO_HOME", str(home))
         home.mkdir(parents=True, exist_ok=True)
         (home / "mcp_servers.json").write_text("[]", encoding="utf-8")
         (home / "slot_config.json").write_text(
@@ -138,10 +138,10 @@ class TestCliDefaultModes:
             encoding="utf-8",
         )
 
-        cfg = _build_harness(_build_args())
+        cfg = _build_runtime(_build_args())
 
-        from harnessx.plugins.dimensions.skill_runtime import SkillRuntimePlugin
-        from harnessx.core.harness import _instantiate_runtime
+        from layerevo.plugins.dimensions.skill_runtime import SkillRuntimePlugin
+        from layerevo.core.runtime import _instantiate_runtime
 
         loaders = [
             p
@@ -156,9 +156,9 @@ class TestCliDefaultModes:
         assert skill_plugins
         assert all(p._enabled_skills == ["pptx"] for p in skill_plugins)
 
-    def test_cli_default_prefers_agent_harness_config(self, tmp_path, monkeypatch) -> None:
-        home = tmp_path / "hx-home"
-        monkeypatch.setenv("HARNESSX_HOME", str(home))
+    def test_cli_default_prefers_agent_runtime_config(self, tmp_path, monkeypatch) -> None:
+        home = tmp_path / "le-home"
+        monkeypatch.setenv("LAYEREVO_HOME", str(home))
         home.mkdir(parents=True, exist_ok=True)
         (home / "mcp_servers.json").write_text("[]", encoding="utf-8")
         (home / "slot_config.json").write_text(
@@ -173,23 +173,23 @@ class TestCliDefaultModes:
             encoding="utf-8",
         )
 
-        ws = home / "workspaces" / "hxagent"
+        ws = home / "workspaces" / "leagent"
         ws.mkdir(parents=True, exist_ok=True)
-        (ws / "harness_config.yaml").write_text("processors: []\n", encoding="utf-8")
+        (ws / "runtime_config.yaml").write_text("processors: []\n", encoding="utf-8")
 
-        cfg = _build_harness(_build_args())
+        cfg = _build_runtime(_build_args())
         groups = _groups_set(cfg)
         assert "_mcp_runtime" in groups
         assert "_skill_runtime" in groups
         assert "_skill_sysprompt" in groups
 
     def test_cli_default_creates_empty_mcp_servers_file(self, tmp_path, monkeypatch) -> None:
-        home = tmp_path / "hx-home"
-        monkeypatch.setenv("HARNESSX_HOME", str(home))
+        home = tmp_path / "le-home"
+        monkeypatch.setenv("LAYEREVO_HOME", str(home))
         home.mkdir(parents=True, exist_ok=True)
 
         # Do not pre-create mcp_servers.json
-        cfg = _build_harness(_build_args())
+        cfg = _build_runtime(_build_args())
         assert cfg is not None
 
         mcp_file = home / "mcp_servers.json"

@@ -9,21 +9,21 @@ from unittest.mock import MagicMock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from harnessx import BaseTask, HarnessConfig, ModelConfig
-from harnessx.core.state import State
-from harnessx.processors.context.system_prompt import SystemPromptProcessor
-from harnessx.processors.context.strategies.system_prompt.default import (
+from layerevo import BaseTask, RuntimeConfig, ModelConfig
+from layerevo.core.state import State
+from layerevo.processors.context.system_prompt import SystemPromptProcessor
+from layerevo.processors.context.strategies.system_prompt.default import (
     DefaultSystemPromptBuilder,
 )
-from harnessx.tools.base import Tool
-from harnessx.tools.inmemory import InMemoryToolRegistry
-from harnessx.tools.spawn_subagent import (
+from layerevo.tools.base import Tool
+from layerevo.tools.inmemory import InMemoryToolRegistry
+from layerevo.tools.spawn_subagent import (
     SPAWN_TOOL_NAME,
     _default_child_config,
     _spawn_ctx,
     spawn_subagent_tool,
 )
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo.tracing.null_tracer import NullTracer
 
 from fixtures.mock_provider import MockProvider
 from fixtures.mock_tools import add_tool, echo_tool, fail_tool, make_registry
@@ -54,10 +54,10 @@ def _make_overrides(
     return {"model": model, "system_prompt": system_prompt, "tools": tools or []}
 
 
-def _parent_config(**kwargs) -> HarnessConfig:
+def _parent_config(**kwargs) -> RuntimeConfig:
     defaults = dict(tool_registry=InMemoryToolRegistry(), tracer=NullTracer())
     defaults.update(kwargs)
-    return HarnessConfig(**defaults)
+    return RuntimeConfig(**defaults)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -159,12 +159,12 @@ class TestSpawnConfigInheritance:
     # ── 1.5.4 & 1.5.5 & 1.5.6 Tracer nesting ───────────────────────────────────
 
     def test_child_tracer_nested_with_parent_run_id(self, tmp_path):
-        from harnessx.core.config_schema import TracerConfig
+        from layerevo.core.config_schema import TracerConfig
 
         base = str(tmp_path / "sessions")
-        from harnessx.tracing.journal import HarnessJournal
+        from layerevo.tracing.journal import RunJournal
 
-        tracer = HarnessJournal(base_dir=base, export_jsonl=False, silent=True)
+        tracer = RunJournal(base_dir=base, export_jsonl=False, silent=True)
         parent = _parent_config(tracer=tracer)
 
         child = _default_child_config(
@@ -176,19 +176,19 @@ class TestSpawnConfigInheritance:
             parent_run_id="run-abc",
         )
         expected = os.path.join(base, "run-abc", "subagents")
-        # HarnessJournal is auto-converted to TracerConfig by __post_init__
+        # RunJournal is auto-converted to TracerConfig by __post_init__
         assert isinstance(child.tracer, TracerConfig)
-        assert child.tracer._target_ == "harnessx.tracing.journal.HarnessJournal"
+        assert child.tracer._target_ == "layerevo.tracing.journal.RunJournal"
         assert child.tracer.base_dir == expected
-        assert child.tracer is not tracer  # TracerConfig != HarnessJournal — always different
+        assert child.tracer is not tracer  # TracerConfig != RunJournal — always different
 
     def test_child_tracer_sibling_without_parent_run_id(self, tmp_path):
-        from harnessx.core.config_schema import TracerConfig
+        from layerevo.core.config_schema import TracerConfig
 
         base = str(tmp_path / "sessions")
-        from harnessx.tracing.journal import HarnessJournal
+        from layerevo.tracing.journal import RunJournal
 
-        tracer = HarnessJournal(base_dir=base, export_jsonl=False, silent=True)
+        tracer = RunJournal(base_dir=base, export_jsonl=False, silent=True)
         parent = _parent_config(tracer=tracer)
 
         child = _default_child_config(
@@ -199,13 +199,13 @@ class TestSpawnConfigInheritance:
             runtime_tracer=tracer,
             parent_run_id="",
         )
-        # HarnessJournal is auto-converted to TracerConfig by __post_init__
+        # RunJournal is auto-converted to TracerConfig by __post_init__
         assert isinstance(child.tracer, TracerConfig)
-        assert child.tracer._target_ == "harnessx.tracing.journal.HarnessJournal"
+        assert child.tracer._target_ == "layerevo.tracing.journal.RunJournal"
         assert child.tracer.base_dir == base
 
     def test_child_tracer_custom_passthrough(self):
-        """Non-HarnessJournal tracer is passed through as-is."""
+        """Non-RunJournal tracer is passed through as-is."""
         custom_tracer = MagicMock()
         parent = _parent_config(tracer=custom_tracer)
 
@@ -322,13 +322,13 @@ class TestSpawnConfigInheritance:
             {"tool_calls": [{"id": "c1", "name": "capture_ctx", "input": {}}]},
             "Done.",
         ]
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=registry,
             tracer=NullTracer(),
             processors=[],
         )
-        harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
-        result = await harness.run(BaseTask(description="test", max_steps=5))
+        runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+        result = await runtime.run(BaseTask(description="test", max_steps=5))
 
         assert result.exit_reason == "done"
         # _spawn_ctx should have been set with these keys during tool execution
@@ -345,7 +345,7 @@ class TestSpawnConfigInheritance:
 
     @pytest.mark.asyncio
     async def test_spawn_ctx_reset_after_tool_execution(self):
-        """After harness run completes, _spawn_ctx should be reset to default."""
+        """After runtime run completes, _spawn_ctx should be reset to default."""
         capture_tool, _ = _make_capture_tool()
         registry = make_registry(capture_tool)
 
@@ -353,13 +353,13 @@ class TestSpawnConfigInheritance:
             {"tool_calls": [{"id": "c1", "name": "capture_ctx", "input": {}}]},
             "Done.",
         ]
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=registry,
             tracer=NullTracer(),
             processors=[],
         )
-        harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
-        await harness.run(BaseTask(description="test", max_steps=5))
+        runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+        await runtime.run(BaseTask(description="test", max_steps=5))
 
         # After run, ctx should be back to default empty dict
         assert _spawn_ctx.get() == {}
@@ -374,13 +374,13 @@ class TestSpawnConfigInheritance:
             {"tool_calls": [{"id": "c1", "name": "fail_tool", "input": {"message": "boom"}}]},
             "Done despite error.",
         ]
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=registry,
             tracer=NullTracer(),
             processors=[],
         )
-        harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
-        result = await harness.run(BaseTask(description="test", max_steps=5))
+        runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+        result = await runtime.run(BaseTask(description="test", max_steps=5))
 
         assert result.exit_reason == "done"
         # _spawn_ctx must still be reset after failed tool
@@ -396,19 +396,19 @@ class TestSpawnConfigInheritance:
             {"tool_calls": [{"id": "c1", "name": "capture_ctx", "input": {}}]},
             "Done.",
         ]
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=registry,
             tracer=NullTracer(),
             processors=[],
         )
-        harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+        runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
 
         # Create a state with spawn_depth=5 to simulate a deeply nested agent
-        from harnessx.core.events import make_run_id
+        from layerevo.core.events import make_run_id
 
         resume_state = State(run_id=make_run_id(), spawn_depth=5)
 
-        result = await harness.run(
+        result = await runtime.run(
             BaseTask(description="test", max_steps=5),
             _resume_state=resume_state,
         )
@@ -426,12 +426,12 @@ class TestSpawnConfigInheritance:
             {"tool_calls": [{"id": "c1", "name": "capture_ctx", "input": {}}]},
             "Done.",
         ]
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=registry,
             tracer=NullTracer(),
             processors=[],
         )
-        harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
-        result = await harness.run(BaseTask(description="test", max_steps=5))
+        runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+        result = await runtime.run(BaseTask(description="test", max_steps=5))
 
         assert captured["run_id"] == result.run_id

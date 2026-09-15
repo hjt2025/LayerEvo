@@ -1,8 +1,8 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
 import pytest
-from harnessx.tools.inmemory import InMemoryToolRegistry
-from harnessx.tools.base import ToolConflictError
+from layerevo.tools.inmemory import InMemoryToolRegistry
+from layerevo.tools.base import ToolConflictError
 
 import sys
 import os
@@ -88,7 +88,7 @@ class TestTools:
         assert "echo" in registry.list_names()
 
     def test_tool_conflict_error_importable_from_top_level(self):
-        """ToolConflictError is exported from the top-level harnessx package."""
-        from harnessx import ToolConflictError as TCE
+        """ToolConflictError is exported from the top-level layerevo package."""
+        from layerevo import ToolConflictError as TCE
 
         assert TCE is ToolConflictError

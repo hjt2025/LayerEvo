@@ -56,8 +56,8 @@ from benchmarks.locomo.ingester import (
     LightMemorySessionCompressor,
     LightMemoryLLMCompressor,
 )
-from benchmarks.locomo.harness import make_locomo_harness, LightMemoryBackend, _LOCOMO_SYSTEM
-from harnessx.processors.memory.strategies.policy import EvalReadOnlyPolicy
+from benchmarks.locomo.runtime import make_locomo_runtime, LightMemoryBackend, _LOCOMO_SYSTEM
+from layerevo.processors.memory.strategies.policy import EvalReadOnlyPolicy
 
 
 COMPRESSOR_MAP = {
@@ -68,7 +68,7 @@ COMPRESSOR_MAP = {
 
 
 def _make_memory():
-    from harnessx.processors.memory.strategies.custom import InMemoryMemory
+    from layerevo.processors.memory.strategies.custom import InMemoryMemory
 
     return InMemoryMemory(max_messages=5000)
 
@@ -176,8 +176,8 @@ async def evaluate_sample(
 
     if is_light_memory:
         from datetime import datetime as _dt
-        from harnessx.plugins.dimensions.light_memory._core.backend import ensure_memory_repo
-        from harnessx.plugins.dimensions.light_memory._core.types import PluginConfig
+        from layerevo.plugins.dimensions.light_memory._core.backend import ensure_memory_repo
+        from layerevo.plugins.dimensions.light_memory._core.types import PluginConfig
 
         memory_root = os.path.join(persist_dir, f"lm_{sample_id}")
         cfg = PluginConfig(
@@ -226,7 +226,7 @@ async def evaluate_sample(
                 if organization_enabled and call_llm is not None:
                     from datetime import timezone as _tz
 
-                    from harnessx.plugins.dimensions.light_memory._core.lifecycle import (
+                    from layerevo.plugins.dimensions.light_memory._core.lifecycle import (
                         perform_organization,
                     )
 
@@ -250,7 +250,7 @@ async def evaluate_sample(
         memory = _make_memory()
         await ingester.ingest(tasks[0].sessions, memory)
 
-    # For light-memory + LLM: bypass Harness, use v7f single-message format
+    # For light-memory + LLM: bypass AgentRuntime, use v7f single-message format
     qa_caller = None
     if is_light_memory and call_llm is not None:
         qa_caller = _make_qa_caller(model)
@@ -259,7 +259,7 @@ async def evaluate_sample(
     for task in tasks:
         if qa_caller is not None:
             try:
-                from harnessx.plugins.dimensions.light_memory._core.lifecycle import (
+                from layerevo.plugins.dimensions.light_memory._core.lifecycle import (
                     read_recalled_memories_with_llm,
                 )
 
@@ -274,7 +274,7 @@ async def evaluate_sample(
                 prediction = f"ERROR: {exc}"
         else:
             policy = EvalReadOnlyPolicy()
-            harness, _ = make_locomo_harness(
+            runtime, _ = make_locomo_runtime(
                 model=model,
                 memory=memory,
                 memory_policy=policy,
@@ -282,7 +282,7 @@ async def evaluate_sample(
                 thinking_budget_tokens=thinking_budget_tokens,
             )
             try:
-                result = await harness.run(task)
+                result = await runtime.run(task)
                 prediction = result.task_end.final_output or ""
             except Exception as exc:  # noqa: BLE001
                 prediction = f"ERROR: {exc}"

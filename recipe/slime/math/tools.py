@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 
-from harnessx.tools.code_execution import make_code_execution_tool
-from harnessx.tools.inmemory import InMemoryToolRegistry
+from layerevo.tools.code_execution import make_code_execution_tool
+from layerevo.tools.inmemory import InMemoryToolRegistry
 
 # ---------------------------------------------------------------------------
 # Math task configuration

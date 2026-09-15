@@ -10,9 +10,9 @@ import warnings
 import anyio
 import pytest
 
-import harnessx  # noqa: F401  — applies the anyio patch on import
-from harnessx._anyio_patch import _PATCHED_FLAG
-from harnessx.plugins.dimensions.mcp_runtime.plugin import (
+import layerevo  # noqa: F401  — applies the anyio patch on import
+from layerevo._anyio_patch import _PATCHED_FLAG
+from layerevo.plugins.dimensions.mcp_runtime.plugin import (
     McpRuntimePlugin,
     _LifecycleSupervisor,
 )

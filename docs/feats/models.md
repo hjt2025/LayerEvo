@@ -1,11 +1,11 @@
 # Model Configuration
 
-HarnessX separates model configuration from harness behavior configuration.
+LayerEvo separates model configuration from runtime behavior configuration.
 
 - `ModelConfig`: model registry + role slots + fallback strategy
-- `HarnessConfig`: tools / processors / workspace / tracing
+- `RuntimeConfig`: tools / processors / workspace / tracing
 
-They are combined at runtime with `model.agentic(harness_config)`.
+They are combined at runtime with `model.agentic(runtime_config)`.
 
 ---
 
@@ -54,11 +54,11 @@ schema_version: 2
 models:
   - id: claude-sonnet-4-6
     provider: anthropic
-    _target_: harnessx.providers.anthropic_provider.AnthropicProvider
+    _target_: layerevo.providers.anthropic_provider.AnthropicProvider
     model: claude-sonnet-4-6
   - id: gpt-4o-mini
     provider: openai
-    _target_: harnessx.providers.litellm_provider.LiteLLMProvider
+    _target_: layerevo.providers.litellm_provider.LiteLLMProvider
     model: openai/gpt-4o-mini
 
 roles:
@@ -76,9 +76,9 @@ roles:
 
 ## CLI and runtime behavior
 
-Model config resolution priority for `hx`:
+Model config resolution priority for `layerevo`:
 
-1. `~/.harnessx/model_config.yaml`
+1. `~/.layerevo/model_config.yaml`
 2. environment variables
 
 Environment variables commonly used:

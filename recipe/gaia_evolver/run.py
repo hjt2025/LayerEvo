@@ -29,12 +29,12 @@ if _env_path.exists():
 
 from typing import Any
 
-from harnessx.core.harness import HarnessResult
-from harnessx.core.model_config import ModelConfig
-from harnessx.meta_harness import MetaAgent
+from layerevo.core.runtime import RunResult
+from layerevo.core.model_config import ModelConfig
+from layerevo.evolver import MetaAgent
 
 from benchmarks.gaia.evaluator import GAIAPipelineEvaluator
-from benchmarks.gaia.harness import make_gaia_builder_gpt5
+from benchmarks.gaia.runtime import make_gaia_builder_gpt5
 from benchmarks.gaia.task import GAIATask, load_gaia_tasks, load_gaia_tasks_from_json
 
 from .defaults import (
@@ -77,7 +77,7 @@ _RECIPE_DIR = Path(__file__).resolve().parent
 RUNS_DIR = _RECIPE_DIR / "runs"
 # Benchmark-specific meta-agent skills. Mounted into the meta-agent's system
 # prompt via ``extra_skills_dirs`` so the generic persona (under
-# ``harnessx/meta_harness/workspace/``) stays benchmark-agnostic. If this
+# ``layerevo/evolver/workspace/``) stays benchmark-agnostic. If this
 # directory does not exist the meta-agent simply sees no GAIA playbook,
 # which is the desired fallback.
 _GAIA_SKILLS_DIR = _RECIPE_DIR / "skills"
@@ -110,8 +110,8 @@ def _make_provider(
     endpoint (local vLLM / SGLang / etc.). The ``X-Model-Provider-Id`` header is dropped in that case — it's
     vendor-specific and will be rejected or ignored by other backends.
     """
-    from harnessx.providers.anthropic_provider import AnthropicProvider
-    from harnessx.providers.litellm_provider import LiteLLMProvider
+    from layerevo.providers.anthropic_provider import AnthropicProvider
+    from layerevo.providers.litellm_provider import LiteLLMProvider
 
     if model.startswith("anthropic/"):
         model_name = model[len("anthropic/") :]
@@ -134,16 +134,16 @@ def _make_provider(
 
 
 async def _run_task(
-    harness: Any,
+    runtime: Any,
     task: GAIATask,
     label: str,
     *,
     pipeline_eval: "GAIAPipelineEvaluator",
-    harness_config: Any | None = None,
+    runtime_config: Any | None = None,
 ) -> dict:
     """Run a single task + externally evaluate the answer.
 
-    The harness no longer contains an EvaluationProcessor. We call
+    The runtime no longer contains an EvaluationProcessor. We call
     ``pipeline_eval.evaluate_answer`` after the run completes. The
     result flows into two places:
 
@@ -162,7 +162,7 @@ async def _run_task(
     sees pass/fail signals, so it evolves on correctness, not on a
     known target string.
 
-    ``harness_config`` is the HarnessConfig (typed Any to avoid a core
+    ``runtime_config`` is the RuntimeConfig (typed Any to avoid a core
     import) threaded through so the caller can dump processor / tool
     info into the trajectory markdown and read `tool_registry` for the
     `unused_tools` signal.
@@ -172,7 +172,7 @@ async def _run_task(
     logger.info("[%s] Running %s (Level %d)...", label, task_id, task.level)
 
     try:
-        result = await harness.run(task, session_id=f"{label}-{task_id}")
+        result = await runtime.run(task, session_id=f"{label}-{task_id}")
         elapsed = time.time() - t0
 
         # External evaluation — does NOT feed back into trajectory/stats.
@@ -412,7 +412,7 @@ def print_multiround_comparison(rounds: list[list[dict]]) -> None:
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="GAIA Evolver: multi-round meta-harness")
+    parser = argparse.ArgumentParser(description="GAIA Evolver: multi-round meta-runtime")
     parser.add_argument("--max-tasks", type=int, default=MAX_TASKS)
     parser.add_argument("--max-cost", type=float, default=MAX_COST_USD)
     parser.add_argument("--num-rounds", type=int, default=NUM_ROUNDS)
@@ -638,8 +638,8 @@ async def main() -> None:
     # it via _instantiate_proc, and the meta-agent can see/modify it in config.yaml.
     if not args.no_judge:
         import dataclasses as _dcs
-        from harnessx.core.harness import _serialize_processor
-        from harnessx.processors.evaluation.llm_judge import LLMJudgeProcessor
+        from layerevo.core.runtime import _serialize_processor
+        from layerevo.processors.evaluation.llm_judge import LLMJudgeProcessor
 
         _initial_judge = LLMJudgeProcessor(judge_model=args.meta_model)
         _judge_dict = _serialize_processor(_initial_judge)
@@ -678,7 +678,7 @@ async def main() -> None:
     all_rounds: list[list[dict]] = []
     round_summaries: list[dict] = []
 
-    from harnessx.tracing.journal import HarnessJournal as _HJ
+    from layerevo.tracing.journal import RunJournal as _HJ
 
     for round_idx in range(args.num_rounds):
         is_last = round_idx == args.num_rounds - 1
@@ -697,10 +697,10 @@ async def main() -> None:
         round_journal = _HJ(base_dir=str(sessions_dir), export_jsonl=True)
         round_config = current_config.copy(tracer=round_journal)
 
-        # judge_proc is no longer a round-level handle: each per-task harness
+        # judge_proc is no longer a round-level handle: each per-task runtime
         # instantiates its own LLMJudgeProcessor from the YAML dict, with its
         # own _verdict_sink. Verdict retrieval happens inside _run_one after
-        # the harness has run, by scanning harness._rt.processors directly.
+        # the runtime has run, by scanning runtime._rt.processors directly.
 
         # Dump the config actually executed this round — baseline or evolved —
         # for reproducibility and for evolve() to Read on the next iteration.
@@ -713,10 +713,10 @@ async def main() -> None:
         logger.info("=" * 60)
 
         # ── Run all tasks (up to args.concurrency in parallel) ─────────────
-        # Trajectories are independent: each gets its own harness instance,
+        # Trajectories are independent: each gets its own runtime instance,
         # own session_id, and writes to its own per-task file. judge_proc is
         # shared but keyed by run_id. The semaphore bounds concurrent
-        # harness.run() calls to stay within LLM provider rate limits; cheap
+        # runtime.run() calls to stay within LLM provider rate limits; cheap
         # post-processing (judge lookup, trajectory write) runs outside it.
         sem = asyncio.Semaphore(max(1, args.concurrency))
 
@@ -728,13 +728,13 @@ async def main() -> None:
 
             async with sem:
                 task = _dc_replace(task, max_cost_usd=args.max_cost)
-                harness = model_config.agentic(round_config)
+                runtime = model_config.agentic(round_config)
                 record = await _run_task(
-                    harness,
+                    runtime,
                     task,
                     f"R{round_idx}",
                     pipeline_eval=pipeline_eval,
-                    harness_config=round_config,
+                    runtime_config=round_config,
                 )
 
             raw = record.get("_result")
@@ -742,15 +742,15 @@ async def main() -> None:
             record["trajectory_file"] = f"R{round_idx}/trajectories/{tid}.md"
 
             # Collect judge verdict: find the LLMJudgeProcessor that ran
-            # inside this harness instance and pull its verdict for this run_id.
+            # inside this runtime instance and pull its verdict for this run_id.
             judge_entry: dict = {}
             if not args.no_judge:
-                from harnessx.processors.evaluation.llm_judge import (
+                from layerevo.processors.evaluation.llm_judge import (
                     LLMJudgeProcessor as _LJP,
                 )
 
                 run_id = getattr(raw, "run_id", "") or "" if raw is not None else ""
-                for _proc in harness._rt.processors.get("*", []):
+                for _proc in runtime._rt.processors.get("*", []):
                     if isinstance(_proc, _LJP):
                         judge_entry = _proc.get_verdict(run_id) or {}
                         break
@@ -767,7 +767,7 @@ async def main() -> None:
                 record["tool_error_counts"] = error_counts
                 _, err_count = _compute_tool_stats(raw)
                 record["error_count"] = err_count
-                traj_text = _build_trajectory_text(task, raw, harness_config=round_config)
+                traj_text = _build_trajectory_text(task, raw, runtime_config=round_config)
                 _write_task_trajectory(traj_dir, task, traj_text, record=record)
             return record
 
@@ -826,7 +826,7 @@ async def main() -> None:
         # baseline — no meta-agent ran before it — so nothing to fill.
         if round_idx >= 1:
             try:
-                from harnessx.meta_harness import journal as _journal
+                from layerevo.evolver import journal as _journal
 
                 entries = _journal.read_entries(LEARNINGS_PATH)
                 entry = next((e for e in entries if e.round == round_idx), None)
@@ -920,7 +920,7 @@ async def main() -> None:
         # Replay gate needs to resolve task_id strings (read from trajectory
         # frontmatter) back to the concrete GAIATask objects we loaded at
         # startup. Index them once per round and expose via a tiny async
-        # closure; meta_harness stays benchmark-agnostic and the recipe
+        # closure; evolver stays benchmark-agnostic and the recipe
         # owns the dataset shape.
         _task_index = {t.task_id: t for t in tasks if t.task_id}
 
@@ -944,7 +944,7 @@ async def main() -> None:
                 replay_model=model_config,
                 replay_max_cost_usd=min(0.5, args.max_cost),
             )
-            from harnessx.core.harness import HarnessConfig as _HC
+            from layerevo.core.runtime import RuntimeConfig as _HC
 
             candidate_cfg = _HC.from_yaml_file(new_yaml).canonicalize()
             # Byte-identical output = the meta-agent's explicit no-op idiom
@@ -1001,7 +1001,7 @@ async def main() -> None:
 
 
 def _compute_tool_counts(result: Any) -> tuple[dict[str, int], dict[str, int]]:
-    """Per-tool call counts and error counts for one HarnessResult.
+    """Per-tool call counts and error counts for one RunResult.
 
     Returns (tool_call_counts, tool_error_counts). Both keyed by tool name.
     Inlined from the deleted recipe/gaia_evolver/signals.py to preserve
@@ -1258,7 +1258,7 @@ def _score_and_gate(
 
 
 def _compute_tool_stats(result) -> tuple[dict, int]:
-    """Return ({tool_name: call_count}, total_error_count) from a HarnessResult."""
+    """Return ({tool_name: call_count}, total_error_count) from a RunResult."""
     traj = getattr(result, "trajectory", None)
     counts: dict[str, int] = {}
     errors = 0
@@ -1290,15 +1290,15 @@ def _pick_pivotal_tool(result) -> str:
 
 def _build_trajectory_text(
     task: GAIATask,
-    result: HarnessResult,
-    harness_config: Any | None = None,
+    result: RunResult,
+    runtime_config: Any | None = None,
 ) -> str:
-    """Build detailed human-readable trajectory from HarnessResult.
+    """Build detailed human-readable trajectory from RunResult.
 
-    Layout (same as the original MetaHarness._dump_trajectory):
+    Layout (same as the original MetaRuntime._dump_trajectory):
       1. Task description
       2. Result (pass/fail, exit reason, final output)
-      3. Harness Config (processors, tools)
+      3. AgentRuntime Config (processors, tools)
       4. Diagnostics (budget usage, error rates, top tools)
       5. Execution Steps (tool calls + results per step)
     """
@@ -1336,15 +1336,15 @@ def _build_trajectory_text(
         final_out = getattr(task_end, "final_output", "") or ""
         lines.append(f"- final_output: {final_out}")
 
-    # ── Section 3: Harness Config ───────────────────────────────────────
-    if harness_config is not None:
-        lines.append("\n## Harness Config\n")
-        # ``HarnessConfig.processors`` is a flat ``list[dict]`` (pre- or
+    # ── Section 3: AgentRuntime Config ───────────────────────────────────────
+    if runtime_config is not None:
+        lines.append("\n## AgentRuntime Config\n")
+        # ``RuntimeConfig.processors`` is a flat ``list[dict]`` (pre- or
         # post-canonicalize — the processor instances live in
         # ``_rt_procs`` after canonicalize). Walk both to render cleanly
         # in either lifecycle.
         proc_parts: list[str] = []
-        for entry in getattr(harness_config, "processors", None) or []:
+        for entry in getattr(runtime_config, "processors", None) or []:
             if isinstance(entry, dict):
                 target = entry.get("_target_", "") or ""
                 label = target.rsplit("::", 1)[-1] if "::" in target else target.rsplit(".", 1)[-1]
@@ -1355,7 +1355,7 @@ def _build_trajectory_text(
                 order = getattr(entry, "_order", "?")
                 label = group or type(entry).__name__
                 proc_parts.append(f"{label}({order})")
-        for p in getattr(harness_config, "_rt_procs", None) or []:
+        for p in getattr(runtime_config, "_rt_procs", None) or []:
             group = getattr(p, "_singleton_group", "")
             order = getattr(p, "_order", "?")
             label = group or type(p).__name__
@@ -1364,7 +1364,7 @@ def _build_trajectory_text(
                 proc_parts.append(tag)
         if proc_parts:
             lines.append(f"Processors: {', '.join(proc_parts)}")
-        registry = getattr(harness_config, "tool_registry", None)
+        registry = getattr(runtime_config, "tool_registry", None)
         if registry and hasattr(registry, "list_names"):
             try:
                 tool_names = list(registry.list_names())

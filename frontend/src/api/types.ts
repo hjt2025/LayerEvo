@@ -61,40 +61,40 @@ export interface DimensionDragPayload {
   processors:     Record<string, unknown>[]
 }
 
-// ── HarnessConfig (processor-list format) ────────────────────────────────────
+// ── RuntimeConfig (processor-list format) ────────────────────────────────────
 
-export interface HarnessMcpConfig {
+export interface RuntimeMcpConfig {
   source: 'agent_home' | 'file' | 'inline' | 'disabled'
   path?: string | null
 }
 
-export interface HarnessConfig {
+export interface RuntimeConfig {
   processors:      Record<string, unknown>[]
   plugins:         unknown[] | null
-  mcp_config?:     HarnessMcpConfig
+  mcp_config?:     RuntimeMcpConfig
   spawn_subagents?: boolean
 }
 
-export interface HarnessWorkspaceConfig {
+export interface RuntimeWorkspaceConfig {
   agent_id: string
   project:  string
 }
 
-export const DEFAULT_HARNESS_CONFIG: HarnessConfig = {
+export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
   processors:      [],
   plugins:         null,
   mcp_config:      { source: 'agent_home' },
   spawn_subagents: true,
 }
 
-// ── Example harnesses (from GET /api/examples) ──────────────────────────────
+// ── Example runtimes (from GET /api/examples) ──────────────────────────────
 
 export interface ExampleDescriptor {
   key:           string
   label:         string
   description:   string
-  harness_config: HarnessConfig
-  workspace?:    HarnessWorkspaceConfig | null
+  runtime_config: RuntimeConfig
+  workspace?:    RuntimeWorkspaceConfig | null
 }
 
 // ── Providers (from GET /api/providers) ─────────────────────────────────────
@@ -169,13 +169,13 @@ export interface SkillInfo {
   description: string
 }
 
-// ── Custom harness (user-defined, stored in localStorage) ────────────────────
+// ── Custom runtime (user-defined, stored in localStorage) ────────────────────
 
-export interface CustomHarness {
+export interface CustomRuntime {
   id:             string
   name:           string
-  harness_config: HarnessConfig
-  workspace?:     HarnessWorkspaceConfig
+  runtime_config: RuntimeConfig
+  workspace?:     RuntimeWorkspaceConfig
 }
 
 // ── Model capability tags ────────────────────────────────────────────────────
@@ -312,7 +312,7 @@ export interface ChatMessage {
 // ── Run request / response ───────────────────────────────────────────────────
 
 export interface RunRequest {
-  harness_config:   HarnessConfig
+  runtime_config:   RuntimeConfig
   task:             string | TaskBlock[]
   provider_config:  Record<string, unknown>  // full ModelConfig dict (_target_ format)
   success_criteria?: string
@@ -343,12 +343,12 @@ export interface HomeInfo {
   configs_path:     string
 }
 
-export interface AgentHarnessConfigResponse {
+export interface AgentRuntimeConfigResponse {
   agent_id:       string
   project:        string
   path:           string
   exists:         boolean
-  harness_config: HarnessConfig
+  runtime_config: RuntimeConfig
   used_default:   boolean
   persisted_default: boolean
 }

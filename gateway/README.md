@@ -1,6 +1,6 @@
-# HarnessX IM Gateway
+# LayerEvo IM Gateway
 
-Connect HarnessX agents to instant messaging platforms. One bot per channel, all managed from a single web console.
+Connect LayerEvo agents to instant messaging platforms. One bot per channel, all managed from a single web console.
 
 **Supported platforms:** Feishu · Telegram · Slack · Discord · DingTalk
 
@@ -9,10 +9,10 @@ Connect HarnessX agents to instant messaging platforms. One bot per channel, all
 ## How it works
 
 ```
-IM Platform  ──webhook/WS──▶  Gateway  ──▶  Harness.run()  ──▶  reply
+IM Platform  ──webhook/WS──▶  Gateway  ──▶  AgentRuntime.run()  ──▶  reply
 ```
 
-The gateway runs a FastAPI server that receives messages from IM platforms, routes them to a HarnessX agent, and streams replies back. A built-in React console lets you configure channels, view sessions, and chat directly in the browser.
+The gateway runs a FastAPI server that receives messages from IM platforms, routes them to a LayerEvo agent, and streams replies back. A built-in React console lets you configure channels, view sessions, and chat directly in the browser.
 
 ---
 
@@ -20,21 +20,21 @@ The gateway runs a FastAPI server that receives messages from IM platforms, rout
 
 ### 1. Install
 
-**Recommended — use the HarnessX one-click installer** (installs harnessx + gateway + console in one go):
+**Recommended — use the LayerEvo one-click installer** (installs layerevo + gateway + console in one go):
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/Darwin-Agent/HarnessX/main/scripts/install.sh | bash
+curl -sSf https://raw.githubusercontent.com/Darwin-Agent/LayerEvo/main/scripts/install.sh | bash
 ```
 
 The installer will ask whether to install the IM Gateway and which channel extras you need.
 For a fully non-interactive install:
 
 ```bash
-curl -sSf https://raw.githubusercontent.com/Darwin-Agent/HarnessX/main/scripts/install.sh | bash -s -- --all
+curl -sSf https://raw.githubusercontent.com/Darwin-Agent/LayerEvo/main/scripts/install.sh | bash -s -- --all
 ```
 
 <details>
-<summary>Manual install (existing HarnessX environment)</summary>
+<summary>Manual install (existing LayerEvo environment)</summary>
 
 ```bash
 # From the repo root — install only the platforms you need
@@ -47,7 +47,7 @@ pip install -e "gateway/[dingtalk]"
 pip install -e "gateway/[all]"
 ```
 
-Requires Python ≥ 3.11 and a HarnessX install (`pip install -e .` from repo root).
+Requires Python ≥ 3.11 and a LayerEvo install (`pip install -e .` from repo root).
 
 **Build the console (one-time, requires Node.js ≥ 18):**
 
@@ -67,7 +67,7 @@ The built assets are served automatically by the gateway at `/console/`.
 
 ### 2. Configure
 
-Create `~/.harnessx/gateway.yaml`:
+Create `~/.layerevo/gateway.yaml`:
 
 ```yaml
 gateway:
@@ -95,7 +95,7 @@ See [Channel Configuration](#channel-configuration) below for all options.
 
 ### 3. Set up a model
 
-Create `~/.harnessx/model_config.yaml` (same format as the CLI):
+Create `~/.layerevo/model_config.yaml` (same format as the CLI):
 
 ```yaml
 main:
@@ -112,16 +112,16 @@ export ANTHROPIC_API_KEY=sk-ant-...
 ### 4. Start
 
 ```bash
-hx-gateway start
+layerevo-gateway start
 ```
 
 Open the console at **http://localhost:8080/console/**
 
 ```
-hx-gateway status      # check if running
-hx-gateway logs        # tail logs
-hx-gateway stop        # graceful shutdown
-hx-gateway restart     # restart after config changes
+layerevo-gateway status      # check if running
+layerevo-gateway logs        # tail logs
+layerevo-gateway stop        # graceful shutdown
+layerevo-gateway restart     # restart after config changes
 ```
 
 ---
@@ -139,7 +139,7 @@ The web console is available at `/console/` when the gateway is running. From th
 
 ```bash
 # Terminal 1: run the gateway backend
-hx-gateway _serve --log-level DEBUG
+layerevo-gateway _serve --log-level DEBUG
 
 # Terminal 2: run the console dev server
 cd gateway/console
@@ -227,7 +227,7 @@ dingtalk:
 Each channel gets an isolated workspace under:
 
 ```
-~/.harnessx/im-workspaces/{agent_id}/{channel_name}/
+~/.layerevo/im-workspaces/{agent_id}/{channel_name}/
 ```
 
 Prompt templates (for example `AGENTS.md`, `SOUL.md`, `PROFILE.md`) are copied into each workspace on first start and can be customized per channel. The console's **Workspace** tab provides a file browser.
@@ -238,7 +238,7 @@ Prompt templates (for example `AGENTS.md`, `SOUL.md`, `PROFILE.md`) are copied i
 
 ```
 gateway/
-├── main.py              CLI entry point (hx-gateway start/stop/logs/status)
+├── main.py              CLI entry point (layerevo-gateway start/stop/logs/status)
 ├── server.py            FastAPI app + all REST endpoints
 ├── channels/
 │   ├── telegram/        python-telegram-bot integration
@@ -248,7 +248,7 @@ gateway/
 │   └── dingtalk/        dingtalk-stream integration
 ├── core/
 │   ├── base_channel.py  BaseChannel ABC — implement this to add a new platform
-│   ├── dispatch.py      ChannelDispatcher — routes events to Harness.run()
+│   ├── dispatch.py      ChannelDispatcher — routes events to AgentRuntime.run()
 │   ├── auth.py          PairingAuth — optional pairing-code authorization
 │   └── processors/      IMSystemProcessor, IMUserContextProcessor
 └── console/             React + Vite frontend (TypeScript)

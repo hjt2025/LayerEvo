@@ -1,6 +1,6 @@
 ---
 name: tau2-playbook
-description: τ²-bench-specific benchmark guidance (Sierra Research; retail / airline / telecom). Multi-turn dialogue eval with multiplicative reward (DB × action × NL-assertion) and pass^k reliability metric. Catalogues tau2 failure modes and techniques from public writeups, mapped to HarnessX's four levers (config / control / action / instruction). Use when forming a hypothesis or scanning for which intervention fits a pattern seen in tau2 trajectories.
+description: τ²-bench-specific benchmark guidance (Sierra Research; retail / airline / telecom). Multi-turn dialogue eval with multiplicative reward (DB × action × NL-assertion) and pass^k reliability metric. Catalogues tau2 failure modes and techniques from public writeups, mapped to LayerEvo's four levers (config / control / action / instruction). Use when forming a hypothesis or scanning for which intervention fits a pattern seen in tau2 trajectories.
 ---
 
 # τ²-bench: Benchmark-specific Guidance
@@ -13,11 +13,11 @@ description: τ²-bench-specific benchmark guidance (Sierra Research; retail / a
   three-component evaluator scores the run. Evolves out of τ-bench
   (ICLR'25, retail+airline) → τ²-bench (adds telecom as dual-control
   Dec-POMDP) → τ³-bench (Oct'25, adds banking+voice). Repo:
-  [github.com/sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench). HarnessX targets τ².
+  [github.com/sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench). LayerEvo targets τ².
 
 - **Domains used by this evolver**:
 
-  | Domain    | Tasks (HarnessX split) | Agent tools        | Grading                     |
+  | Domain    | Tasks (LayerEvo split) | Agent tools        | Grading                     |
   | --------- | ---------------------- | ------------------ | --------------------------- |
   | `retail`  | 114                    | 7 W + 6 R          | DB-state equality (strict)  |
   | `airline` | 50                     | 6 W + 6 R          | DB-state equality (strict)  |
@@ -46,7 +46,7 @@ description: τ²-bench-specific benchmark guidance (Sierra Research; retail / a
   | GPT-5-mini           | 71.1    | 73.7   | 68.8    |
   | Claude Haiku 4.5     | 54.7    | 69.1   | 54.0    |
 
-  HarnessX's own runs are in `benchmarks/tau2/README.md`.
+  LayerEvo's own runs are in `benchmarks/tau2/README.md`.
 
 ## Task Structure
 
@@ -112,13 +112,13 @@ evidence for which component let you down.
 
 ## Known Techniques That Improve tau2 Scores
 
-**Already wired in `harness_config.yaml`:**
+**Already wired in `runtime_config.yaml`:**
 
 | Technique | Layer | Knob / file | Approx. lift |
 | --- | --- | --- | --- |
 | **Phase-aware tool gating** — restrict action tools in first N turns | Configuration | `PhaseAwareToolFilter.read_only_steps` (default 2); bump to 3 for policy-heavy domains | moderate (closes failure mode A) |
 | **Loop-detection** — catch repeated identical tool calls | Configuration | `LoopDetectionProcessor`; tune threshold | moderate on confirmation-heavy tasks |
-| **Hardened baseline toolkit** — `ParseRetryProcessor`, `ToolCallCorrectionLayer`, `ToolFailureGuard`, `TokenBudgetProcessor` | Configuration | all in `harness_config.yaml` | small each, meaningful in aggregate |
+| **Hardened baseline toolkit** — `ParseRetryProcessor`, `ToolCallCorrectionLayer`, `ToolFailureGuard`, `TokenBudgetProcessor` | Configuration | all in `runtime_config.yaml` | small each, meaningful in aggregate |
 | **SystemAppendProcessor** — append domain guidance without replacing tau2's policy prompt (see pattern below) | Instruction | `recipe/tau2_evolver/system_append_processor.py` + `guidance_<domain>.md` | moderate-large on policy-sensitive tasks |
 | **PolicyHintProcessor** — condition-triggered positive directives for telecom `mobile_data_issue` | Instruction | `benchmarks/tau2/policy_hint.py` (off by default) | large on the mobile-data subset |
 | **Extended Thinking + budget** — Anthropic reasoning on Sonnet/Opus | Configuration | `--extended-thinking --thinking-budget-tokens 62976` | substantial; a Sierra-highlighted axis |
@@ -248,7 +248,7 @@ Record in `_meta_scratch/NEEDS_FROM_HUMAN.md`; do NOT build an
 agent-layer candidate:
 
 - **`reward=0.0` with all `action_checks.action_match=True` and `db_match=True`** → NL-assertion judge failed or timed out.
-- **`exit_reason=error` with no traceback** → simulation harness swallowed an exception.
+- **`exit_reason=error` with no traceback** → simulation runtime swallowed an exception.
 - **`tool_error_counts` dominated by one tool across *most* tasks** → that tool is broken upstream, not miscalled.
 - **`cost_usd=0.0` on a non-zero-message run** → cost-accounting hook lost data; run valid but budget signals unusable.
 - **All three domains drop on the same commit** → upstream tau2 regression (`~/tau2-bench` git log); uniform *rises* may be the upstream audit, not your intervention.
@@ -265,11 +265,11 @@ agent-layer candidate:
 
 ## Pointers
 
-- `benchmarks/tau2/README.md` — architecture, env vars, install, HarnessX scores.
+- `benchmarks/tau2/README.md` — architecture, env vars, install, LayerEvo scores.
 - `benchmarks/tau2/tool_filter.py` — `PhaseAwareToolFilter`.
 - `benchmarks/tau2/stop_guard.py` — premature-STOP regex + false-positive analysis.
 - `benchmarks/tau2/policy_hint.py` — telecom condition detectors + affirmative-hint templates.
-- `benchmarks/tau2/harness_config.yaml` — hardened default pipeline.
+- `benchmarks/tau2/runtime_config.yaml` — hardened default pipeline.
 - `recipe/tau2_evolver/system_append_processor.py` — instruction-layer injection.
 - `recipe/tau2_evolver/guidance_retail.md` — reference domain-guidance file.
 - `recipe/tau2_evolver/defaults.py` — `NUM_TRIALS`, split, model tiers, evolve-loop constants.

@@ -9,14 +9,14 @@ import { useUIStore } from '../../store/ui'
 import { useDocsStore } from '../../store/docs'
 import { useT } from '../../i18n'
 import { api } from '../../api/client'
-import { DEFAULT_HARNESS_CONFIG } from '../../api/types'
-import { resolveBuilderHarnessName, workspaceFromHarnessName } from '../../lib/labWorkspace'
+import { DEFAULT_RUNTIME_CONFIG } from '../../api/types'
+import { resolveBuilderRuntimeName, workspaceFromRuntimeName } from '../../lib/labWorkspace'
 import type { ModelCapability } from '../../api/types'
 
 export function TopBar() {
   const {
     setDimensions, setExamples, replaceCurrentConfig,
-    selectedCustomId, selectedExampleKey, customHarnesses, examples, savedWorkspaceConfig,
+    selectedCustomId, selectedExampleKey, customRuntimees, examples, savedWorkspaceConfig,
   } = useLabStore()
   const columns = useRunsStore((s) => s.columns)
   const {
@@ -51,18 +51,18 @@ export function TopBar() {
     }).catch(console.error)
   }, [setDimensions, setExamples, setVendors, setToolInfos, setSkillInfos, setMcpServers, setAgentId, setCurrentProject])
 
-  // Keep the "CLI Agent" config synced with the agent-shared harness_config.yaml.
+  // Keep the "CLI Agent" config synced with the agent-shared runtime_config.yaml.
   useEffect(() => {
     if (selectedCustomId !== null || selectedExampleKey !== null) return
     let cancelled = false
-    api.getAgentHarnessConfig(
+    api.getAgentRuntimeConfig(
       agentId,
       currentProject,
-      agentId === 'hxagent',
+      agentId === 'leagent',
     )
       .then((res) => {
         if (!cancelled) {
-          replaceCurrentConfig(res.harness_config, {
+          replaceCurrentConfig(res.runtime_config, {
             agent_id: agentId,
             project: currentProject,
           })
@@ -70,15 +70,15 @@ export function TopBar() {
         if (!cancelled && res.used_default) {
           setInitNotice(
             res.persisted_default
-              ? `Initialized agent ${res.agent_id} with CLI default harness config`
-              : `Using CLI default harness config for agent ${res.agent_id}`,
+              ? `Initialized agent ${res.agent_id} with CLI default runtime config`
+              : `Using CLI default runtime config for agent ${res.agent_id}`,
           )
         }
       })
       .catch((err) => {
         console.error(err)
         if (!cancelled) {
-          replaceCurrentConfig({ ...DEFAULT_HARNESS_CONFIG }, {
+          replaceCurrentConfig({ ...DEFAULT_RUNTIME_CONFIG }, {
             agent_id: agentId,
             project: currentProject,
           })
@@ -93,7 +93,7 @@ export function TopBar() {
     return () => window.clearTimeout(timer)
   }, [initNotice])
 
-  // Auto-sync ~/.harnessx/model_config.yaml on every page load.
+  // Auto-sync ~/.layerevo/model_config.yaml on every page load.
   useEffect(() => {
     api.modelConfig().then((cfg) => {
       if (!cfg || cfg.registry.length === 0) return
@@ -122,13 +122,13 @@ export function TopBar() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const currentHarnessName = resolveBuilderHarnessName({
+  const currentRuntimeName = resolveBuilderRuntimeName({
     selectedCustomId,
     selectedExampleKey,
-    customHarnesses,
+    customRuntimees,
     examples,
   })
-  const derivedWs = workspaceFromHarnessName(currentHarnessName)
+  const derivedWs = workspaceFromRuntimeName(currentRuntimeName)
   const preferStoreWorkspace = selectedCustomId !== null || selectedExampleKey !== null || columns.length <= 1
   const activeAgentId = preferStoreWorkspace
     ? savedWorkspaceConfig.agent_id
@@ -164,7 +164,7 @@ export function TopBar() {
           style={{ color: 'var(--accent)', filter: 'drop-shadow(0 0 5px var(--accent-ring))' }}
         />
         <span className="font-semibold" style={{ fontSize: '15px', color: 'var(--text-1)', letterSpacing: '-0.02em' }}>
-          Harness Lab
+          LayerEvo Lab
         </span>
       </div>
 

@@ -58,7 +58,7 @@ def get_cron_manager() -> "CronManager":
 
 
 def _get_config_path() -> Path:
-    return _config_path or (Path.home() / ".harnessx" / "gateway.yaml")
+    return _config_path or (Path.home() / ".layerevo" / "gateway.yaml")
 
 
 def _load_raw_config() -> dict:
@@ -337,17 +337,17 @@ async def restart_channel(name: str) -> dict:
     ch = cls(config=ch_cfg, dispatcher=dispatcher)
     ch.name = name
 
-    # Rebuild per-channel harness so the fresh instance uses the correct workspace/sessions dir
-    from .main import _build_harness, _load_model_config
+    # Rebuild per-channel runtime so the fresh instance uses the correct workspace/sessions dir
+    from .main import _build_runtime, _load_model_config
 
     gw_cfg = raw.get("gateway", {})
     gw_agent_id = gw_cfg.get("agent_id", "gateway")
     default_cfg = raw.get("default", {})
     try:
-        harness = _build_harness(ch_cfg, default_cfg, _load_model_config(), agent_id=gw_agent_id, channel_name=name)
-        dispatcher._channel_harnesses[name] = harness
+        runtime = _build_runtime(ch_cfg, default_cfg, _load_model_config(), agent_id=gw_agent_id, channel_name=name)
+        dispatcher._channel_runtimees[name] = runtime
     except Exception as e:
-        logger.warning("Failed to rebuild harness for '%s': %s", name, e)
+        logger.warning("Failed to rebuild runtime for '%s': %s", name, e)
 
     await dispatcher.start_channel(ch)
     logger.info("Restarted channel: %s", name)
@@ -553,11 +553,11 @@ def _read_first_query(session_dir: Path, run_ids: list[str]) -> str:
 async def list_gateway_sessions(channel: str | None = None) -> list[dict]:
     """List IM sessions from the gateway workspace directory."""
     try:
-        from harnessx.home import agent_home
+        from layerevo.home import agent_home
 
         home = agent_home()
     except Exception:
-        home = Path.home() / ".harnessx"
+        home = Path.home() / ".layerevo"
 
     gw_cfg = _load_raw_config().get("gateway", {})
     gw_agent_id = gw_cfg.get("agent_id", "gateway")
@@ -804,14 +804,14 @@ class ConsoleRunRequest(BaseModel):
 
 @gateway_router.post("/gateway/console/run")
 async def console_run(body: ConsoleRunRequest) -> dict:
-    """Start a harness run for the console chat (project=web_ui).
+    """Start a runtime run for the console chat (project=web_ui).
 
     Registers the run in the shared SSE store so GET /api/run/{id}/stream works.
     Returns { run_id, session_id }.
     """
-    from harnessx.api.routes.run import _runs, _run_tasks
-    from harnessx.api.sse_tracer import SSETracer, _sse
-    from harnessx import BaseTask
+    from layerevo.api.routes.run import _runs, _run_tasks
+    from layerevo.api.sse_tracer import SSETracer, _sse
+    from layerevo import BaseTask
 
     # Resolve task: prefer 'task' field, fall back to legacy 'message'
     task_content = body.task if body.task is not None else body.message
@@ -830,13 +830,13 @@ async def console_run(body: ConsoleRunRequest) -> dict:
 
     async def _run() -> None:
         try:
-            from .main import _build_harness, _load_model_config
+            from .main import _build_runtime, _load_model_config
 
-            base = _build_harness({}, {}, _load_model_config(), agent_id=gw_agent_id, channel_name="web_ui")
+            base = _build_runtime({}, {}, _load_model_config(), agent_id=gw_agent_id, channel_name="web_ui")
 
             # Instantiate the journal from TracerConfig so SSETracer can delegate to it
-            from harnessx.core.config_schema import TracerConfig as _TC
-            from harnessx.tracing.journal import HarnessJournal as _HJ
+            from layerevo.core.config_schema import TracerConfig as _TC
+            from layerevo.tracing.journal import RunJournal as _HJ
 
             _inner_tracer = None
             if isinstance(base.config.tracer, _TC):
@@ -851,8 +851,8 @@ async def console_run(body: ConsoleRunRequest) -> dict:
                 _inner_tracer = base.config.tracer
 
             sse_tracer = SSETracer(queue=queue, inner=_inner_tracer, api_run_id=run_id)
-            harness_config = base.config.copy(tracer=sse_tracer)
-            harness = base.model_config.agentic(harness_config)
+            runtime_config = base.config.copy(tracer=sse_tracer)
+            runtime = base.model_config.agentic(runtime_config)
 
             description = task_content.strip() if isinstance(task_content, str) else task_content
 
@@ -911,7 +911,7 @@ async def console_run(body: ConsoleRunRequest) -> dict:
                 if content:
                     sse_tracer.emit_stream_delta(run_id, content, kind=kind)
 
-            result = await harness.run(task, session_id=session_id, stream_callback=stream_cb)
+            result = await runtime.run(task, session_id=session_id, stream_callback=stream_cb)
             passed = result.eval_result.passed if result.eval_result else None
             await queue.put(
                 _sse(
@@ -992,7 +992,7 @@ class _LazyStaticFiles:
 
 def _build_app():
     """Build the gateway FastAPI app: Lab API routes + IM gateway routes + console."""
-    from harnessx.api.app import create_app as create_lab_app
+    from layerevo.api.app import create_app as create_lab_app
 
     app = create_lab_app(serve_static=False)
 

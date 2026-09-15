@@ -1,6 +1,6 @@
 # Light-Memory  *(self-developed)*
 
-> **Memory dimension (3)** · `harnessx/plugins/dimensions/light_memory/`
+> **Memory dimension (3)** · `layerevo/plugins/dimensions/light_memory/`
 
 Light-Memory is an **original memory system** built entirely within this repository.
 It is designed for personal-assistant scenarios where a single agent accumulates and recalls knowledge over long periods, without requiring any external vector database.
@@ -45,10 +45,10 @@ Agent reads / writes / updates memory files using its built-in tools (Read, Writ
 ## Usage
 
 ```python
-from harnessx.plugins.dimensions.light_memory import LightMemoryPlugin
+from layerevo.plugins.dimensions.light_memory import LightMemoryPlugin
 
 plugin = LightMemoryPlugin(
-    memory_root="~/.harnessx/memory",
+    memory_root="~/.layerevo/memory",
     half_life_days=30,      # how fast memories fade
     top_k=15,               # max candidates injected per turn
     auto_recall=True,       # inject recall candidates at task start
@@ -56,5 +56,5 @@ plugin = LightMemoryPlugin(
     auto_commit=True,       # git-commit each memory write
 )
 
-builder = HarnessBuilder().plugin(plugin)
+builder = RuntimeBuilder().plugin(plugin)
 ```

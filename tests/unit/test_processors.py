@@ -1,7 +1,7 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
 import pytest
-from harnessx.core.events import (
+from layerevo.core.events import (
     BeforeModelEvent,
     StepStartEvent,
     Message,
@@ -9,8 +9,8 @@ from harnessx.core.events import (
     ToolCallEvent,
     ToolResultEvent,
 )
-from harnessx.core.runloop import BudgetExceededError, LoopDetectedError
-from harnessx.processors import (
+from layerevo.core.runloop import BudgetExceededError, LoopDetectedError
+from layerevo.processors import (
     CostGuardProcessor,
     LoopDetectionProcessor,
     RepeatedFileEditDetector,
@@ -18,7 +18,7 @@ from harnessx.processors import (
     TokenBudgetProcessor,
     CheckpointProcessor,
 )
-from harnessx.core.processor import pipe
+from layerevo.core.processor import pipe
 
 
 async def _tool_pair(processor, tool_name: str, tool_input: dict, *, run_id="r1", step_id=0, call_id="c1"):

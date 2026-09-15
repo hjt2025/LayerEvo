@@ -8,11 +8,11 @@ call ``flow_exec`` to replay the procedure directly (saving reasoning tokens).
 Quick start::
 
     from extensions.plugins.workflow import WorkflowPlugin
-    from harnessx.core.builder import HarnessBuilder
-    from harnessx.bundles.control import make_context, reliability
+    from layerevo.core.builder import RuntimeBuilder
+    from layerevo.bundles.control import make_context, reliability
 
     config = (
-        HarnessBuilder()
+        RuntimeBuilder()
         | make_context()
         | reliability
     ).plugin(WorkflowPlugin(

@@ -1,3 +1,3 @@
-[submodule "recipe/verl_harnessX/verl"]
-	path = recipe/verl_harnessX/verl
+[submodule "recipe/verl_layerevo/verl"]
+	path = recipe/verl_layerevo/verl
 	url = https://github.com/Darwin-Agent/verl.git

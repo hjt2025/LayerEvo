@@ -1,19 +1,19 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
 import pytest
-from harnessx.processors.evaluation.strategies.evaluators.prm import (
+from layerevo.processors.evaluation.strategies.evaluators.prm import (
     TerminalPRM,
     DiscountedPRM,
     ToolSuccessPRM,
     ProcessRewardModel,
 )
-from harnessx.core.trajectory import (
+from layerevo.core.trajectory import (
     StatefulTrajectory,
     TrajectoryStep,
     FullStateSnapshot,
     StateDelta,
 )
-from harnessx.core.events import ToolResultEvent
+from layerevo.core.events import ToolResultEvent
 
 
 def _make_snapshot(step_id: int) -> FullStateSnapshot:

@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 """
-tau2-bench + HarnessX test script
+tau2-bench + LayerEvo test script
 
 Usage:
-    # Run inside tau2-bench's venv (after installing harnessx):
-    #   cd ~/tau2-bench && uv run python /path/to/harnessx/benchmarks/tau2/test_tau2.py
+    # Run inside tau2-bench's venv (after installing layerevo):
+    #   cd ~/tau2-bench && uv run python /path/to/layerevo/benchmarks/tau2/test_tau2.py
     #
-    # Or directly (if tau2 and harnessx are both in the current Python environment):
+    # Or directly (if tau2 and layerevo are both in the current Python environment):
     #   python benchmarks/tau2/test_tau2.py
 
     # Customization:
@@ -81,27 +81,27 @@ def test_imports() -> bool:
         from tau2.data_model.simulation import TextRunConfig  # noqa: F401
         from tau2.evaluator.evaluator import EvaluationType  # noqa: F401
 
-        from harnessx.core.events import (  # noqa: F401
+        from layerevo.core.events import (  # noqa: F401
             Message,
             ToolSchema,
             EvalResult,
             ModelResponseEvent,
         )
-        from harnessx.providers.anthropic_provider import AnthropicProvider  # noqa: F401
+        from layerevo.providers.anthropic_provider import AnthropicProvider  # noqa: F401
 
         from benchmarks.tau2 import (  # noqa: F401
-            HarnessXAgent,
+            LayerEvoAgent,
             Tau2Task,
             Tau2Evaluator,
-            create_harnessx_agent,
-            make_tau2_harness,
+            create_layerevo_agent,
+            make_tau2_runtime,
         )
-        from harnessx.core.builder import HarnessBuilder  # noqa: F401
-        from harnessx.core.harness import HarnessConfig  # noqa: F401
-        from harnessx.processors.context.system_prompt import SystemPromptProcessor  # noqa: F401
-        from harnessx.processors.control.token_budget import TokenBudgetProcessor  # noqa: F401
+        from layerevo.core.builder import RuntimeBuilder  # noqa: F401
+        from layerevo.core.runtime import RuntimeConfig  # noqa: F401
+        from layerevo.processors.context.system_prompt import SystemPromptProcessor  # noqa: F401
+        from layerevo.processors.control.token_budget import TokenBudgetProcessor  # noqa: F401
 
-        step_pass("tau2 + harnessx + recipe full-stack import (including HarnessBuilder)")
+        step_pass("tau2 + layerevo + recipe full-stack import (including RuntimeBuilder)")
         return True
     except Exception as e:
         step_fail("import", str(e))
@@ -121,7 +121,7 @@ def test_message_conversion() -> bool:
             MultiToolMessage,
             ToolCall,
         )
-        from harnessx.core.events import ToolCall as OHToolCall
+        from layerevo.core.events import ToolCall as OHToolCall
 
         # tau2 -> OH: basic types
         oh = _tau2_messages_to_oh(
@@ -164,9 +164,9 @@ def test_message_conversion() -> bool:
         assert none_oh[0].content == ""
 
         # OH state → tau2 AssistantMessage (new arch: extract last assistant message from oh_state.messages)
-        from harnessx.core.events import Message
-        from harnessx.core.state import State
-        from harnessx.core.events import make_run_id
+        from layerevo.core.events import Message
+        from layerevo.core.state import State
+        from layerevo.core.events import make_run_id
         from tau2.data_model.message import ToolCall as Tau2TC
 
         oh_state = State(run_id=make_run_id())
@@ -227,22 +227,22 @@ def test_agent_registration() -> bool:
         from tau2.runner.build import build_environment, build_agent
         from tau2.runner.helpers import get_tasks
         from tau2.agent.base_agent import HalfDuplexAgent
-        from benchmarks.tau2.agent import create_harnessx_agent, HarnessXAgent
+        from benchmarks.tau2.agent import create_layerevo_agent, LayerEvoAgent
 
-        registry.register_agent_factory(create_harnessx_agent, "harnessx")
+        registry.register_agent_factory(create_layerevo_agent, "layerevo")
 
         env = build_environment("mock")
         tasks = get_tasks("mock", num_tasks=1)
         agent = build_agent(
-            "harnessx",
+            "layerevo",
             env,
             llm="test-model",
             llm_args={},
             task=tasks[0],
         )
 
-        assert isinstance(agent, HarnessXAgent), "not HarnessXAgent"
-        assert issubclass(HarnessXAgent, HalfDuplexAgent), "not subclass"
+        assert isinstance(agent, LayerEvoAgent), "not LayerEvoAgent"
+        assert issubclass(LayerEvoAgent, HalfDuplexAgent), "not subclass"
 
         state = agent.get_init_state()
         assert len(state.system_messages) == 1
@@ -255,25 +255,25 @@ def test_agent_registration() -> bool:
         return False
 
 
-def test_harness_pipeline() -> bool:
-    """Step 5: HarnessBuilder + Harness.run() pipeline"""
-    info("=== Step 5: Harness pipeline test ===")
+def test_runtime_pipeline() -> bool:
+    """Step 5: RuntimeBuilder + AgentRuntime.run() pipeline"""
+    info("=== Step 5: AgentRuntime pipeline test ===")
     try:
-        from benchmarks.tau2.harness import make_tau2_harness, make_tau2_provider
-        from harnessx.core.harness import HarnessConfig, Harness
-        from harnessx.processors.context.system_prompt import SystemPromptProcessor
-        from harnessx.processors.control.token_budget import TokenBudgetProcessor
-        from harnessx.providers.anthropic_provider import AnthropicProvider
-        from harnessx.tracing.journal import HarnessJournal
+        from benchmarks.tau2.runtime import make_tau2_runtime, make_tau2_provider
+        from layerevo.core.runtime import RuntimeConfig, AgentRuntime
+        from layerevo.processors.context.system_prompt import SystemPromptProcessor
+        from layerevo.processors.control.token_budget import TokenBudgetProcessor
+        from layerevo.providers.anthropic_provider import AnthropicProvider
+        from layerevo.tracing.journal import RunJournal
 
-        # Build HarnessConfig via HarnessBuilder
-        config = make_tau2_harness(
+        # Build RuntimeConfig via RuntimeBuilder
+        config = make_tau2_runtime(
             model="test-model",
             api_base="http://localhost:1234",
         )
 
         # Verify provider via make_tau2_provider
-        from harnessx.providers.litellm_provider import LiteLLMProvider
+        from layerevo.providers.litellm_provider import LiteLLMProvider
 
         provider = make_tau2_provider(model="test-model", api_base="http://localhost:1234")
         assert isinstance(provider, (AnthropicProvider, LiteLLMProvider)), (
@@ -281,8 +281,8 @@ def test_harness_pipeline() -> bool:
         )
 
         # Verify config structure (no model_provider — moved to ModelConfig)
-        assert isinstance(config, HarnessConfig), "not HarnessConfig"
-        assert isinstance(config.tracer, HarnessJournal), "tracer is not HarnessJournal"
+        assert isinstance(config, RuntimeConfig), "not RuntimeConfig"
+        assert isinstance(config.tracer, RunJournal), "tracer is not RunJournal"
         assert config.processors, "no processors registered"
 
         # Verify SystemPromptProcessor + TokenBudgetProcessor are in the pipeline
@@ -292,32 +292,32 @@ def test_harness_pipeline() -> bool:
         )
         assert any(isinstance(p, TokenBudgetProcessor) for p in all_procs), "TokenBudgetProcessor not found in pipeline"
 
-        # Verify agent holds a Harness instance (not just raw provider)
+        # Verify agent holds a AgentRuntime instance (not just raw provider)
         from tau2.runner.build import build_environment, build_agent
         from tau2.runner.helpers import get_tasks
-        from benchmarks.tau2.agent import create_harnessx_agent, HarnessXAgent
+        from benchmarks.tau2.agent import create_layerevo_agent, LayerEvoAgent
         from tau2.registry import registry
 
         try:
-            registry.register_agent_factory(create_harnessx_agent, "harnessx")
+            registry.register_agent_factory(create_layerevo_agent, "layerevo")
         except (ValueError, KeyError):
             pass
 
         env = build_environment("mock")
         tasks = get_tasks("mock", num_tasks=1)
         agent = build_agent(
-            "harnessx",
+            "layerevo",
             env,
             llm="test-model",
             llm_args={"api_base": "http://localhost:1234"},
             task=tasks[0],
         )
 
-        assert isinstance(agent, HarnessXAgent), "not HarnessXAgent"
-        assert hasattr(agent, "_harness"), "agent has no _harness"
-        assert isinstance(agent._harness, Harness), "agent._harness is not Harness"
-        assert hasattr(agent, "_config"), "agent has no _config (HarnessConfig)"
-        assert isinstance(agent._config, HarnessConfig), "agent._config is not HarnessConfig"
+        assert isinstance(agent, LayerEvoAgent), "not LayerEvoAgent"
+        assert hasattr(agent, "_runtime"), "agent has no _runtime"
+        assert isinstance(agent._runtime, AgentRuntime), "agent._runtime is not AgentRuntime"
+        assert hasattr(agent, "_config"), "agent has no _config (RuntimeConfig)"
+        assert isinstance(agent._config, RuntimeConfig), "agent._config is not RuntimeConfig"
         assert agent._tool_names, "agent._tool_names is empty (interrupt_on needs tool names)"
 
         # Verify interrupt_on would be populated correctly
@@ -328,10 +328,10 @@ def test_harness_pipeline() -> bool:
         assert sys_msgs, "no system message in OH State"
         assert "policy" in sys_msgs[0].content.lower(), "system message missing policy"
 
-        step_pass("HarnessBuilder + Harness.run() + interrupt_on + AgentState.oh_state")
+        step_pass("RuntimeBuilder + AgentRuntime.run() + interrupt_on + AgentState.oh_state")
         return True
     except Exception as e:
-        step_fail("Harness pipeline", str(e))
+        step_fail("AgentRuntime pipeline", str(e))
         return False
 
 
@@ -418,7 +418,7 @@ def test_simulation(
     judge_model: str = "",
     report_path: str = "",
     policy_hints: bool = False,
-    harness_config: str = "harness_config.yaml",
+    runtime_config: str = "runtime_config.yaml",
     task_ids: list[str] | None = None,
     num_trials: int = 1,
     extended_thinking: bool = False,
@@ -432,7 +432,7 @@ def test_simulation(
     info(f"=== Step 7: end-to-end simulation ({domain} x {num_tasks}) ===")
     try:
         from tau2.registry import registry
-        from benchmarks.tau2.agent import create_harnessx_agent
+        from benchmarks.tau2.agent import create_layerevo_agent
         from tau2.data_model.simulation import TextRunConfig
         from tau2.runner.batch import run_single_task, run_tasks
         from tau2.runner.helpers import get_tasks
@@ -440,7 +440,7 @@ def test_simulation(
 
         # ensure registration (idempotent)
         try:
-            registry.register_agent_factory(create_harnessx_agent, "harnessx")
+            registry.register_agent_factory(create_layerevo_agent, "layerevo")
         except (ValueError, KeyError):
             pass
 
@@ -451,10 +451,10 @@ def test_simulation(
             from benchmarks.tau2.stop_guard import StopGuardUserSimulator
 
             try:
-                registry.register_user(StopGuardUserSimulator, "harnessx_stop_guard")
+                registry.register_user(StopGuardUserSimulator, "layerevo_stop_guard")
             except (ValueError, KeyError):
                 pass
-            user_simulator_name = "harnessx_stop_guard"
+            user_simulator_name = "layerevo_stop_guard"
 
         # Point the NL assertions judge at the agent's gpt-4.1 endpoint;
         # otherwise tau2 defaults to gpt-4.1-2025-04-14 (requires an OpenAI key).
@@ -473,8 +473,8 @@ def test_simulation(
         user_llm_args: dict = {"api_base": api_base}
         if policy_hints:
             agent_llm_args["policy_hints"] = True
-        if harness_config != "harness_config.yaml":
-            agent_llm_args["harness_config"] = harness_config
+        if runtime_config != "runtime_config.yaml":
+            agent_llm_args["runtime_config"] = runtime_config
         if extended_thinking:
             agent_llm_args["extended_thinking"] = True
             agent_llm_args["thinking_budget_tokens"] = thinking_budget_tokens
@@ -487,7 +487,7 @@ def test_simulation(
             tasks = get_tasks(domain, num_tasks=num_tasks)
         config = TextRunConfig(
             domain=domain,
-            agent="harnessx",
+            agent="layerevo",
             user=user_simulator_name,
             llm_agent=agent_model,
             llm_args_agent=agent_llm_args,
@@ -736,9 +736,9 @@ def main() -> None:
         help="LLM model for NL assertions judge (defaults to --user-model)",
     )
     parser.add_argument(
-        "--harness-config",
-        default=os.environ.get("TAU2_HARNESS_CONFIG", "harness_config.yaml"),
-        help="YAML pipeline config filename inside benchmarks/tau2/ (default: harness_config.yaml)",
+        "--runtime-config",
+        default=os.environ.get("TAU2_RUNTIME_CONFIG", "runtime_config.yaml"),
+        help="YAML pipeline config filename inside benchmarks/tau2/ (default: runtime_config.yaml)",
     )
     parser.add_argument("--skip-llm", action="store_true", help="skip LLM-related tests (Steps 6-7)")
     parser.add_argument(
@@ -798,7 +798,7 @@ def main() -> None:
         "--logs-dir",
         default=os.environ.get("TAU2_LOGS_DIR", "runs"),
         metavar="DIR",
-        help="directory for HarnessJournal JSONL trajectory logs (default: runs, env: TAU2_LOGS_DIR)",
+        help="directory for RunJournal JSONL trajectory logs (default: runs, env: TAU2_LOGS_DIR)",
     )
     args = parser.parse_args()
 
@@ -849,7 +849,7 @@ def main() -> None:
     test_message_conversion()
     test_task_loading()
     test_agent_registration()
-    test_harness_pipeline()
+    test_runtime_pipeline()
 
     # Steps 6-7: require LLM
     if args.skip_llm:
@@ -869,7 +869,7 @@ def main() -> None:
                 judge_model=args.judge_model,
                 report_path=args.report,
                 policy_hints=args.policy_hints,
-                harness_config=args.harness_config,
+                runtime_config=args.runtime_config,
                 task_ids=args.task_ids or None,
                 num_trials=args.num_trials,
                 extended_thinking=args.extended_thinking,

@@ -7,8 +7,8 @@ import asyncio
 import pytest
 
 from fastapi import HTTPException
-from harnessx.api.models import RunRequest
-from harnessx.api.routes import run as run_route
+from layerevo.api.models import RunRequest
+from layerevo.api.routes import run as run_route
 
 
 async def _run_case(monkeypatch) -> None:

@@ -8,14 +8,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from harnessx.core.events import (
+from layerevo.core.events import (
     EvalResult,
     ModelResponseEvent,
     ToolCall,
     ToolResultEvent,
     Usage,
 )
-from harnessx.core.trajectory import (
+from layerevo.core.trajectory import (
     FullStateSnapshot,
     StatefulTrajectory,
     StateDelta,
@@ -197,9 +197,9 @@ class TestFullLevel:
         md = traj.to_markdown(level="full")
         assert "-> Bash: ERROR: boom" in md
 
-    def test_full_without_config_omits_harness_config(self):
+    def test_full_without_config_omits_runtime_config(self):
         md = _traj(_make_step(1)).to_markdown(level="full")
-        assert "## Harness Config" not in md
+        assert "## AgentRuntime Config" not in md
 
     def test_full_with_config_lists_processors_and_tools(self):
         class _FakeRegistry:
@@ -215,12 +215,12 @@ class TestFullLevel:
             tool_registry=_FakeRegistry(),
         )
         md = _traj(_make_step(1)).to_markdown(level="full", config=config)
-        assert "## Harness Config" in md
+        assert "## AgentRuntime Config" in md
         assert "mygroup(50)" in md
         assert "Tools: [Bash, Read]" in md
 
     def test_full_with_list_form_processors(self):
-        # HarnessConfig.processors is list[dict] after __post_init__; each dict
+        # RuntimeConfig.processors is list[dict] after __post_init__; each dict
         # carries a _target_ (fully-qualified class path) and optional _order.
         config = SimpleNamespace(
             processors=[
@@ -230,19 +230,19 @@ class TestFullLevel:
             tool_registry=None,
         )
         md = _traj(_make_step(1)).to_markdown(level="full", config=config)
-        assert "## Harness Config" in md
+        assert "## AgentRuntime Config" in md
         assert "MyProcessor(10)" in md
         assert "OtherProcessor(?)" in md
 
-    def test_full_with_real_harness_config_does_not_crash(self):
-        # Regression: HarnessConfig.processors is list[dict], not dict; the old
+    def test_full_with_real_runtime_config_does_not_crash(self):
+        # Regression: RuntimeConfig.processors is list[dict], not dict; the old
         # implementation called .items() on it and raised AttributeError.
-        from harnessx.core.builder import HarnessBuilder
-        from harnessx.bundles import context
+        from layerevo.core.builder import RuntimeBuilder
+        from layerevo.bundles import context
 
-        cfg = (HarnessBuilder() | context).build()
+        cfg = (RuntimeBuilder() | context).build()
         md = _traj(_make_step(1)).to_markdown(level="full", config=cfg)
-        assert "## Harness Config" in md
+        assert "## AgentRuntime Config" in md
         # System prompt processor is the first entry of the context bundle.
         assert "SystemPromptProcessor" in md
 

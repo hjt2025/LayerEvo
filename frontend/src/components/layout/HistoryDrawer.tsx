@@ -4,7 +4,7 @@ import { useSessionsStore } from '../../store/sessions'
 import { useRunsStore } from '../../store/runs'
 import { useLabStore } from '../../store/lab'
 import { api } from '../../api/client'
-import { resolveBuilderHarnessName, workspaceFromHarnessName } from '../../lib/labWorkspace'
+import { resolveBuilderRuntimeName, workspaceFromRuntimeName } from '../../lib/labWorkspace'
 import type { SessionMeta } from '../../api/types'
 
 interface Props {
@@ -172,7 +172,7 @@ function SessionCard({
 
 export function HistoryDrawer({ isOpen, onClose }: Props) {
   const {
-    selectedCustomId, selectedExampleKey, customHarnesses, examples,
+    selectedCustomId, selectedExampleKey, customRuntimees, examples,
     startChat, savedWorkspaceConfig,
   } = useLabStore()
   const {
@@ -183,13 +183,13 @@ export function HistoryDrawer({ isOpen, onClose }: Props) {
   } = useSessionsStore()
   const { columns, loadHistorySession } = useRunsStore()
 
-  const currentHarnessName = resolveBuilderHarnessName({
+  const currentRuntimeName = resolveBuilderRuntimeName({
     selectedCustomId,
     selectedExampleKey,
-    customHarnesses,
+    customRuntimees,
     examples,
   })
-  const derivedWs = workspaceFromHarnessName(currentHarnessName)
+  const derivedWs = workspaceFromRuntimeName(currentRuntimeName)
   const preferStoreWorkspace = selectedCustomId !== null || selectedExampleKey !== null || columns.length <= 1
   const activeAgentId = preferStoreWorkspace
     ? savedWorkspaceConfig.agent_id

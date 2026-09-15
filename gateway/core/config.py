@@ -7,7 +7,7 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
-_BASE_DIR = Path.home() / ".harnessx"
+_BASE_DIR = Path.home() / ".layerevo"
 _DEFAULT_CONFIG_PATH = _BASE_DIR / "gateway.yaml"
 _MEDIA_CACHE_DIR = _BASE_DIR / "media_cache"
 _DEDUP_DIR = _BASE_DIR / "dedup"
@@ -32,13 +32,13 @@ def get_media_cache_dir() -> Path:
 
 
 def get_dedup_dir() -> Path:
-    """Return path to dedup state directory (~/.harnessx/dedup/)."""
+    """Return path to dedup state directory (~/.layerevo/dedup/)."""
     _DEDUP_DIR.mkdir(parents=True, exist_ok=True)
     return _DEDUP_DIR
 
 
 def get_store_dir() -> Path:
-    """Return path to persistent key-value store directory (~/.harnessx/store/)."""
+    """Return path to persistent key-value store directory (~/.layerevo/store/)."""
     _STORE_DIR.mkdir(parents=True, exist_ok=True)
     return _STORE_DIR
 

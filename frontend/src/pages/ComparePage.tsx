@@ -22,24 +22,24 @@ const STATUS_BADGE: Record<string, { labelKey: string; variant: 'gray' | 'blue' 
 
 export function ComparePage() {
   const t = useT()
-  const { successCriteria, customHarnesses } = useLabStore()
+  const { successCriteria, customRuntimees } = useLabStore()
   const { columns, addColumn, removeColumn, startRun, resetSession } = useRunsStore()
   const { toSlotConfig, toModelConfigPayload, validateLaunch } = useSlotsStore()
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen)
 
-  const noCustomHarness = customHarnesses.length === 0
+  const noCustomRuntime = customRuntimees.length === 0
 
   useEffect(() => {
-    if (noCustomHarness) return
+    if (noCustomRuntime) return
     const current = useRunsStore.getState().columns
-    const needed = Math.max(0, Math.min(2, customHarnesses.length) - current.length)
+    const needed = Math.max(0, Math.min(2, customRuntimees.length) - current.length)
     for (let i = 0; i < needed; i++) {
-      const ch = customHarnesses[current.length + i] ?? customHarnesses[0]
+      const ch = customRuntimees[current.length + i] ?? customRuntimees[0]
       if (!ch) break
-      addColumn(ch.harness_config, ch.name, ch.workspace)
+      addColumn(ch.runtime_config, ch.name, ch.workspace)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customHarnesses, noCustomHarness, addColumn])
+  }, [customRuntimees, noCustomRuntime, addColumn])
 
   const anyRunning = columns.some((c) => c.status === 'running')
   const hasAnySession = columns.some((c) =>
@@ -63,8 +63,8 @@ export function ComparePage() {
     columns.forEach((col) => {
       if (col.status !== 'running') {
         startRun(col.id, task, successCriteria, providerConfig, slotConfig, {
-          harnessConfig: col.harnessConfig,
-          harnessName: col.harnessName,
+          runtimeConfig: col.runtimeConfig,
+          runtimeName: col.runtimeName,
           agentId: col.workspaceAgentId,
           project: col.workspaceProject,
         })
@@ -73,10 +73,10 @@ export function ComparePage() {
   }, [columns, successCriteria, startRun, toSlotConfig, toModelConfigPayload, validateLaunch])
 
   function handleAddColumn() {
-    if (columns.length >= MAX_COLUMNS || noCustomHarness) return
-    const ch = customHarnesses[columns.length % customHarnesses.length]
+    if (columns.length >= MAX_COLUMNS || noCustomRuntime) return
+    const ch = customRuntimees[columns.length % customRuntimees.length]
     if (!ch) return
-    addColumn(ch.harness_config, ch.name, ch.workspace)
+    addColumn(ch.runtime_config, ch.name, ch.workspace)
   }
 
   const handleResetAllSessions = useCallback(() => {
@@ -96,7 +96,7 @@ export function ComparePage() {
         {columns.length < MAX_COLUMNS && (
           <button
             onClick={handleAddColumn}
-            disabled={noCustomHarness}
+            disabled={noCustomRuntime}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg transition-all duration-150 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ fontSize: '13px', color: 'var(--text-2)' }}
             onMouseEnter={(e) => {
@@ -108,7 +108,7 @@ export function ComparePage() {
               e.currentTarget.style.color = 'var(--text-2)'
               e.currentTarget.style.background = 'transparent'
             }}
-            title={noCustomHarness ? t('compare.no_custom_harness') : undefined}
+            title={noCustomRuntime ? t('compare.no_custom_runtime') : undefined}
           >
             <Plus size={13} />
             {t('compare.add_column')}
@@ -207,7 +207,7 @@ export function ComparePage() {
           <CompareColumn
             key={col.id}
             run={col}
-            customHarnesses={customHarnesses}
+            customRuntimees={customRuntimees}
             onRemove={() => removeColumn(col.id)}
           />
         ))}
@@ -217,15 +217,15 @@ export function ComparePage() {
             className="flex items-center justify-center text-sm col-span-full text-center px-6"
             style={{ color: 'var(--text-4)' }}
           >
-            {noCustomHarness ? t('compare.no_custom_harness_hint') : t('compare.empty')}
+            {noCustomRuntime ? t('compare.no_custom_runtime_hint') : t('compare.empty')}
           </div>
         )}
       </div>
 
       <ChatInput
         onSend={handleSend}
-        disabled={anyRunning || columns.length === 0 || noCustomHarness}
-        placeholder={noCustomHarness ? t('compare.no_custom_harness') : t('chat.compare_placeholder')}
+        disabled={anyRunning || columns.length === 0 || noCustomRuntime}
+        placeholder={noCustomRuntime ? t('compare.no_custom_runtime') : t('chat.compare_placeholder')}
       />
     </div>
   )

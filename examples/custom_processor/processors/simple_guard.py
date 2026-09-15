@@ -5,8 +5,8 @@ from __future__ import annotations
 import dataclasses
 from typing import Iterable
 
-from harnessx.core.events import Message, StepStartEvent
-from harnessx.core.processor import MultiHookProcessor
+from layerevo.core.events import Message, StepStartEvent
+from layerevo.core.processor import MultiHookProcessor
 
 
 class SimpleGuardProcessor(MultiHookProcessor):
@@ -33,7 +33,7 @@ class SimpleGuardProcessor(MultiHookProcessor):
             yield event
             return
 
-        # In minimal harnesses, step_start may not have an assembled
+        # In minimal runtimes, step_start may not have an assembled
         # `messages` context yet (only `raw_messages` is populated).
         source_messages = event.messages or event.raw_messages
         last_user = ""

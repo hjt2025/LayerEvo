@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from harnessx.meta_harness import journal
+from layerevo.evolver import journal
 
 
 def _make_entry(tmp_path: Path, round_idx: int, predicted: list[str]) -> Path:

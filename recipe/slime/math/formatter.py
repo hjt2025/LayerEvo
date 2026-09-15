@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from harnessx.core.events import Message, ToolSchema
+    from layerevo.core.events import Message, ToolSchema
 
 try:
     from jinja2 import Template as _JinjaTemplate
@@ -61,7 +61,7 @@ _RETOOL_COMPILED_TEMPLATE = _JinjaTemplate(RETOOL_TOOL_TEMPLATE) if _JINJA_AVAIL
 
 
 # ---------------------------------------------------------------------------
-# Core conversion: HarnessX Messages → retool token IDs
+# Core conversion: LayerEvo Messages → retool token IDs
 # ---------------------------------------------------------------------------
 
 

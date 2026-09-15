@@ -3,7 +3,7 @@
 """TB2-specific round helpers used by this recipe's evolve loop.
 
 This module is the recipe-local adapter between ``MetaAgent.evolve``
-and the TB2 eval harness. The recipe owns its own round loop
+and the TB2 eval runtime. The recipe owns its own round loop
 (``run.py``), so these helpers live as a plain class + module-level
 functions rather than a shared abstraction.
 
@@ -70,7 +70,7 @@ def read_per_task_results(trajectories_dir: Path) -> dict[str, bool]:
 def _parse_agent_jsonl(trial_dir: Path) -> tuple[int, dict[str, int]]:
     """Return (step_count, tool_call_counts) from agent oh_runs JSONL.
 
-    Supports HarnessX trace format: ``raw_assistant`` events with
+    Supports LayerEvo trace format: ``raw_assistant`` events with
     ``message.tool_calls[].name``.
     """
     steps = 0
@@ -93,7 +93,7 @@ def _parse_agent_jsonl(trial_dir: Path) -> tuple[int, dict[str, int]]:
                         obj = json.loads(line)
                     except Exception:
                         continue
-                    # HarnessX format: raw_assistant with tool_calls
+                    # LayerEvo format: raw_assistant with tool_calls
                     if obj.get("type") == "raw_assistant":
                         msg = obj.get("message") or {}
                         for tc in msg.get("tool_calls") or []:
@@ -338,7 +338,7 @@ class TB2RoundAdapter:
             cmd.extend(["-t", t])
 
         env = os.environ.copy()
-        env["TB2_HARNESS_CONFIG"] = str(current_config)
+        env["TB2_RUNTIME_CONFIG"] = str(current_config)
 
         await asyncio.wait_for(
             asyncio.to_thread(

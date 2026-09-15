@@ -1,30 +1,30 @@
-# HarnessX Agent Container
+# LayerEvo Agent Container
 
 Base Docker image providing the isolated execution environment for agent tools.
 
 ## Build
 
 ```bash
-docker build -t harnessx/agent:latest container/
+docker build -t layerevo/agent:latest container/
 ```
 
 ## Usage
 
 ```python
-from harnessx.sandbox.docker import DockerSandboxProvider
-from harnessx import Harness, HarnessConfig, BaseTask
+from layerevo.sandbox.docker import DockerSandboxProvider
+from layerevo import AgentRuntime, RuntimeConfig, BaseTask
 
-config = HarnessConfig(
+config = RuntimeConfig(
     sandbox_provider=DockerSandboxProvider(
-        image="harnessx/agent:latest",
+        image="layerevo/agent:latest",
         network="none",      # fully isolated (default)
         mem_limit="2g",
         cpu_count=2,
     ),
     ...
 )
-harness = Harness(config=config)
-result = await harness.run(BaseTask(description="..."))
+runtime = AgentRuntime(config=config)
+result = await runtime.run(BaseTask(description="..."))
 ```
 
 ## Warm pool (personal assistant)
@@ -32,8 +32,8 @@ result = await harness.run(BaseTask(description="..."))
 Pass `sandbox_hint_id` to reuse a running container across turns:
 
 ```python
-config = HarnessConfig(
-    sandbox_provider=DockerSandboxProvider(image="harnessx/agent:latest"),
+config = RuntimeConfig(
+    sandbox_provider=DockerSandboxProvider(image="layerevo/agent:latest"),
     sandbox_hint_id="user-alice",   # same container reused every turn
     ...
 )

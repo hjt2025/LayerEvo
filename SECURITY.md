@@ -20,7 +20,7 @@ This ensures the issue can be investigated and patched before public disclosure.
 
 - A clear description of the vulnerability and its potential impact
 - Steps to reproduce or a minimal proof-of-concept
-- Affected versions or components (e.g. `harnessx/sandbox/docker.py`)
+- Affected versions or components (e.g. `layerevo/sandbox/docker.py`)
 - Any suggested mitigations, if available
 
 ### Response timeline
@@ -38,7 +38,7 @@ we will notify you and discuss a mutually agreed extended timeline.
 
 The following are **in scope** for this policy:
 
-- Remote code execution via the harness API or tool interface
+- Remote code execution via the runtime API or tool interface
 - Sandbox escape (Docker, E2B, local sandbox)
 - Credential or secret leakage through logs, trajectories, or the Lab UI
 - Authentication bypass in the Lab API

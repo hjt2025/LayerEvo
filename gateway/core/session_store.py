@@ -8,13 +8,13 @@ from threading import Lock
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_PATH = Path.home() / ".harnessx" / "gateway_state.json"
+_DEFAULT_PATH = Path.home() / ".layerevo" / "gateway_state.json"
 
 
 class SessionStore:
     """
     Lightweight KV persistence for gateway routing state.
-    Distinct from HarnessJournal: Journal stores agent trajectories;
+    Distinct from RunJournal: Journal stores agent trajectories;
     Store stores gateway-level routing state (epochs, allowlists).
 
     Format: JSON, atomic write via temp-file rename.

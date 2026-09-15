@@ -81,7 +81,7 @@ def make_test_workspace(test_name: str, mode: str = "shared"):
 
     Path layout: <HXE2E_TEST_HOME>/workspaces/<test_name>/default/
     """
-    from harnessx.workspace.workspace import Workspace
+    from layerevo.workspace.workspace import Workspace
 
     return Workspace(
         agent_id=test_name,
@@ -109,10 +109,10 @@ def load_provider():
 
     raw_headers = _get(cfg, "EXTRA_HEADERS")
     env_headers = _parse_extra_headers(raw_headers) if raw_headers else {}
-    timeout_raw = _get(cfg, "HARNESSX_REQUEST_TIMEOUT")
+    timeout_raw = _get(cfg, "LAYEREVO_REQUEST_TIMEOUT")
 
     if anthropic_key or anthropic_model:
-        from harnessx.providers.anthropic_provider import AnthropicProvider
+        from layerevo.providers.anthropic_provider import AnthropicProvider
 
         model = anthropic_model or "claude-sonnet-4-6"
         kw: dict = {}
@@ -128,7 +128,7 @@ def load_provider():
         return AnthropicProvider(model, **kw)
 
     if openai_key or openai_model:
-        from harnessx.providers.litellm_provider import LiteLLMProvider
+        from layerevo.providers.litellm_provider import LiteLLMProvider
 
         model = openai_model or "gpt-4o"
         kw = {}
@@ -144,7 +144,7 @@ def load_provider():
         return LiteLLMProvider(model, **kw)
 
     if litellm_key or litellm_model:
-        from harnessx.providers.litellm_provider import LiteLLMProvider
+        from layerevo.providers.litellm_provider import LiteLLMProvider
 
         model = litellm_model or "claude-sonnet-4-6"
         kw = {}
@@ -160,6 +160,6 @@ def load_provider():
         return LiteLLMProvider(model, **kw)
 
     # Fallback — no provider env vars set
-    from harnessx.providers.anthropic_provider import AnthropicProvider
+    from layerevo.providers.anthropic_provider import AnthropicProvider
 
     return AnthropicProvider("claude-sonnet-4-6")

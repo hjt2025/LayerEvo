@@ -1,1 +1,1 @@
-"""Custom processor examples for HarnessX."""
+"""Custom processor examples for LayerEvo."""

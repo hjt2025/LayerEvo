@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from harnessx import BaseTask
-from harnessx.core.builder import HarnessBuilder
-from harnessx.core.events import ModelResponseEvent, Usage
-from harnessx.core.model_config import ModelConfig
-from harnessx.tools.inmemory import InMemoryToolRegistry
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo import BaseTask
+from layerevo.core.builder import RuntimeBuilder
+from layerevo.core.events import ModelResponseEvent, Usage
+from layerevo.core.model_config import ModelConfig
+from layerevo.tools.inmemory import InMemoryToolRegistry
+from layerevo.tracing.null_tracer import NullTracer
 
 
 class _EmptyThenAnswerProvider:
@@ -38,10 +38,10 @@ class _EmptyThenAnswerProvider:
 
 @pytest.mark.asyncio
 async def test_first_step_empty_end_turn_retries_once_and_sets_diagnostics():
-    cfg = HarnessBuilder().slot(tool_registry=InMemoryToolRegistry(), tracer=NullTracer()).build()
-    harness = ModelConfig(main=_EmptyThenAnswerProvider()).agentic(cfg)
+    cfg = RuntimeBuilder().slot(tool_registry=InMemoryToolRegistry(), tracer=NullTracer()).build()
+    runtime = ModelConfig(main=_EmptyThenAnswerProvider()).agentic(cfg)
 
-    result = await harness.run(BaseTask(description="smoke", max_steps=2))
+    result = await runtime.run(BaseTask(description="smoke", max_steps=2))
 
     assert result.total_steps == 2
     assert (result.final_output or "").strip() == "Non-empty answer"

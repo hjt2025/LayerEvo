@@ -2,8 +2,8 @@ import { useState, useRef } from 'react'
 import { X, Plus, ChevronDown, Upload, Copy, Terminal, AlertTriangle } from 'lucide-react'
 import { useLabStore } from '../../store/lab'
 import { api } from '../../api/client'
-import { yamlToHarnessConfig } from '../../lib/yaml'
-import { DEFAULT_HARNESS_CONFIG } from '../../api/types'
+import { yamlToRuntimeConfig } from '../../lib/yaml'
+import { DEFAULT_RUNTIME_CONFIG } from '../../api/types'
 import { defaultCustomWorkspace } from '../../lib/labWorkspace'
 import { useT } from '../../i18n'
 
@@ -45,13 +45,13 @@ export function Sidebar() {
     examples,
     selectedCustomId,
     selectedExampleKey,
-    customHarnesses,
-    harnessConfig,
+    customRuntimees,
+    runtimeConfig,
     isDirty,
-    saveCurrentHarness,
+    saveCurrentRuntime,
     discardCurrentEdits,
     selectCustom, selectExample, createAndSelectCustom, switchToDefault,
-    addCustomHarness, removeCustomHarness, duplicateCustomHarness,
+    addCustomRuntime, removeCustomRuntime, duplicateCustomRuntime,
     brokenIds,
   } = useLabStore()
 
@@ -62,17 +62,17 @@ export function Sidebar() {
   function confirmLeaveIfDirty(): boolean {
     if (!isDirty) return true
     const saveFirst = window.confirm(
-      'Current harness has unsaved changes. Click OK to save before switching.',
+      'Current runtime has unsaved changes. Click OK to save before switching.',
     )
     if (saveFirst) {
-      saveCurrentHarness()
+      saveCurrentRuntime()
       const s = useLabStore.getState()
-      void api.saveAgentHarnessConfig(
-        s.savedHarnessConfig,
+      void api.saveAgentRuntimeConfig(
+        s.savedRuntimeConfig,
         s.savedWorkspaceConfig.agent_id,
         s.savedWorkspaceConfig.project,
       ).catch((err) => {
-        console.error('Failed to persist agent-shared harness_config.yaml', err)
+        console.error('Failed to persist agent-shared runtime_config.yaml', err)
       })
       return true
     }
@@ -89,9 +89,9 @@ export function Sidebar() {
     if (!trimmed) return
     if (addingMode === 'blank') {
       if (!confirmLeaveIfDirty()) return
-      createAndSelectCustom(trimmed, { ...DEFAULT_HARNESS_CONFIG }, defaultCustomWorkspace())
+      createAndSelectCustom(trimmed, { ...DEFAULT_RUNTIME_CONFIG }, defaultCustomWorkspace())
     } else {
-      addCustomHarness(trimmed, harnessConfig, defaultCustomWorkspace())
+      addCustomRuntime(trimmed, runtimeConfig, defaultCustomWorkspace())
     }
     setNewName('')
     setAddingMode('none')
@@ -107,10 +107,10 @@ export function Sidebar() {
     if (!file) return
     file.text().then((text) => {
       try {
-        const partial = yamlToHarnessConfig(text)
-        const cfg = { ...DEFAULT_HARNESS_CONFIG, ...partial }
+        const partial = yamlToRuntimeConfig(text)
+        const cfg = { ...DEFAULT_RUNTIME_CONFIG, ...partial }
         const name = file.name.replace(/\.ya?ml$/i, '')
-        addCustomHarness(name || 'Imported', cfg, defaultCustomWorkspace())
+        addCustomRuntime(name || 'Imported', cfg, defaultCustomWorkspace())
       } catch {
         alert(t('sidebar.import_yaml_parse_error'))
       }
@@ -187,7 +187,7 @@ export function Sidebar() {
                 <button
                   onClick={() => {
                     if (!confirmLeaveIfDirty()) return
-                    selectExample(ex.key, { ...ex.harness_config }, ex.workspace ?? undefined)
+                    selectExample(ex.key, { ...ex.runtime_config }, ex.workspace ?? undefined)
                   }}
                   className="w-full text-left"
                 >
@@ -213,7 +213,7 @@ export function Sidebar() {
                     if (!confirmLeaveIfDirty()) return
                     createAndSelectCustom(
                       ex.label,
-                      { ...ex.harness_config },
+                      { ...ex.runtime_config },
                       defaultCustomWorkspace(),
                     )
                   }}
@@ -242,10 +242,10 @@ export function Sidebar() {
           </div>
         </Collapsible>
 
-        {/* ── Custom harnesses ── */}
+        {/* ── Custom runtimes ── */}
         <Collapsible title={t('sidebar.custom')} defaultOpen={true}>
           <div className="space-y-0.5">
-            {customHarnesses.map((ch) => {
+            {customRuntimees.map((ch) => {
               const active = selectedCustomId === ch.id
               const broken = brokenIds.includes(ch.id)
               return (
@@ -258,7 +258,7 @@ export function Sidebar() {
                   }}
                   onClick={() => {
                     if (!confirmLeaveIfDirty()) return
-                    selectCustom(ch.id, ch.harness_config, ch.workspace)
+                    selectCustom(ch.id, ch.runtime_config, ch.workspace)
                   }}
                 >
                   {/* Broken processor warning icon */}
@@ -279,7 +279,7 @@ export function Sidebar() {
                   </span>
                   {/* Duplicate button */}
                   <button
-                    onClick={(e) => { e.stopPropagation(); duplicateCustomHarness(ch.id) }}
+                    onClick={(e) => { e.stopPropagation(); duplicateCustomRuntime(ch.id) }}
                     className="opacity-0 group-hover/item:opacity-100 transition-opacity shrink-0"
                     style={{ color: 'var(--text-3)' }}
                     title={t('sidebar.duplicate')}
@@ -290,7 +290,7 @@ export function Sidebar() {
                   </button>
                   {/* Delete button */}
                   <button
-                    onClick={(e) => { e.stopPropagation(); removeCustomHarness(ch.id) }}
+                    onClick={(e) => { e.stopPropagation(); removeCustomRuntime(ch.id) }}
                     className="opacity-0 group-hover/item:opacity-100 transition-opacity shrink-0"
                     style={{ color: 'var(--text-3)' }}
                     title={t('sidebar.delete')}
@@ -318,7 +318,7 @@ export function Sidebar() {
                       if (e.key === 'Enter') handleAddCustom()
                       if (e.key === 'Escape') cancelAdding()
                     }}
-                    placeholder={t('sidebar.harness_name_placeholder')}
+                    placeholder={t('sidebar.runtime_name_placeholder')}
                     className="flex-1 rounded-lg px-2.5 py-1.5 min-w-0"
                     style={{ fontSize: '13px' }}
                   />

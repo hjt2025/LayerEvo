@@ -44,7 +44,7 @@ function genModelId(): string {
 
 // ── Well-known slot names that carry usage hints ───────────────────────────────
 export const SLOT_HINTS: Record<string, string> = {
-  main:    'Primary model for all harness steps.',
+  main:    'Primary model for all runtime steps.',
   compact: 'Lighter model for compaction & summarisation. Defaults to main if not set.',
   judge:   'Used by evaluation, self-verify, and scoring processors.',
 }
@@ -226,8 +226,8 @@ export const useSlotsStore = create<SlotsState>()(
         })),
 
       // ── AGENT_HOME context ────────────────────────────────────────────────────
-      agentId:          'hxagent',
-      currentProject:   'hxproject',
+      agentId:          'leagent',
+      currentProject:   'leproject',
       setAgentId:         (agentId)         => set({ agentId }),
       setCurrentProject:  (currentProject)  => set({ currentProject }),
 
@@ -286,10 +286,10 @@ export const useSlotsStore = create<SlotsState>()(
 
       toModelConfigPayload: () => {
         const { modelRegistry, modelSlots } = get()
-        const ANTHROPIC_TARGET = 'harnessx.providers.anthropic_provider.AnthropicProvider'
-        const OPENAI_TARGET    = 'harnessx.providers.openai_provider.OpenAIProvider'
-        const LITELLM_TARGET   = 'harnessx.providers.litellm_provider.LiteLLMProvider'
-        const GROUP_TARGET     = 'harnessx.providers.group.ProviderGroup'
+        const ANTHROPIC_TARGET = 'layerevo.providers.anthropic_provider.AnthropicProvider'
+        const OPENAI_TARGET    = 'layerevo.providers.openai_provider.OpenAIProvider'
+        const LITELLM_TARGET   = 'layerevo.providers.litellm_provider.LiteLLMProvider'
+        const GROUP_TARGET     = 'layerevo.providers.group.ProviderGroup'
         const targetForVendor = (vendor: string): string => {
           if (vendor === 'anthropic') return ANTHROPIC_TARGET
           if (vendor === 'openai') return OPENAI_TARGET
@@ -448,7 +448,7 @@ export const useSlotsStore = create<SlotsState>()(
       },
     }),
     {
-      name: 'harness-slots',
+      name: 'runtime-slots',
       partialize: (s) => ({
         modelRegistry:  s.modelRegistry,
         modelSlots:     s.modelSlots,

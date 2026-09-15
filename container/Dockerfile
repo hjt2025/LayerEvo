@@ -1,18 +1,18 @@
-# HarnessX agent base image
-# Build: docker build -t harnessx/agent:latest container/
-# Push:  docker push harnessx/agent:latest
+# LayerEvo agent base image
+# Build: docker build -t layerevo/agent:latest container/
+# Push:  docker push layerevo/agent:latest
 #
 # Provides the runtime environment for agent tool execution:
 #   bash, git, python3, pip, ripgrep, node, curl, jq, file utilities
 #   playwright + chromium (CDP remote debugging on port 9222)
 #
 # Usage with DockerSandboxProvider:
-#   from harnessx.sandbox.docker import DockerSandboxProvider
-#   sandbox_provider=DockerSandboxProvider(image="harnessx/agent:latest")
+#   from layerevo.sandbox.docker import DockerSandboxProvider
+#   sandbox_provider=DockerSandboxProvider(image="layerevo/agent:latest")
 #
 # Usage with browser support (CDP):
 #   sandbox_provider=DockerSandboxProvider(
-#       image="harnessx/agent:latest",
+#       image="layerevo/agent:latest",
 #       enable_browser=True,   # starts chromium --remote-debugging-port=9222
 #   )
 

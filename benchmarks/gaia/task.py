@@ -1,4 +1,4 @@
-"""GAIATask — wraps a GAIA benchmark instance as an HarnessX task.
+"""GAIATask — wraps a GAIA benchmark instance as an LayerEvo task.
 
 GAIA (General AI Assistants) tests multi-step reasoning + web retrieval.
 Each question has a single unambiguous final answer.
@@ -24,7 +24,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Any
 
-from harnessx.core.harness import BaseTask
+from layerevo.core.runtime import BaseTask
 
 from .defaults import GPT5_STEPS_PER_LEVEL
 

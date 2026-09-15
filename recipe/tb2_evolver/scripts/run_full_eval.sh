@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the full TB2 task set (tasks_all_tb2.json) with a given harness config.
+# Run the full TB2 task set (tasks_all_tb2.json) with a given runtime config.
 #
 # Usage:
 #   bash recipe/tb2_evolver/scripts/run_full_eval.sh --config <path/to/config.yaml>
@@ -7,7 +7,7 @@
 #   bash recipe/tb2_evolver/scripts/run_full_eval.sh --config ... --job-name my-run --resume
 #
 # Required:
-#   --config <path>   Path to evolved HarnessConfig YAML.
+#   --config <path>   Path to evolved RuntimeConfig YAML.
 #
 # Optional:
 #   --tasks  <path>   Task list JSON (default: tasks_all_tb2.json next to this script).
@@ -35,7 +35,7 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 # ── Parse script-level args ───────────────────────────────────────────────────
-HARNESS_CONFIG=""
+RUNTIME_CONFIG=""
 TASKS_JSON="$DEFAULT_TASKS_JSON"
 PASSTHROUGH=()
 HAS_N=false
@@ -45,7 +45,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --config)
       [[ $# -ge 2 ]] || { echo "ERROR: --config requires a path" >&2; exit 1; }
-      HARNESS_CONFIG="$2"
+      RUNTIME_CONFIG="$2"
       shift 2
       ;;
     --tasks)
@@ -71,21 +71,21 @@ while [[ $# -gt 0 ]]; do
 done
 
 # ── Validate ──────────────────────────────────────────────────────────────────
-if [[ -z "$HARNESS_CONFIG" ]]; then
+if [[ -z "$RUNTIME_CONFIG" ]]; then
   echo "ERROR: --config <path/to/config.yaml> is required" >&2
   echo "  Example: --config recipe/tb2_evolver/runs/evolve_to18k20260429-232938/R4/config.yaml" >&2
   exit 1
 fi
 
-HARNESS_CONFIG="$(realpath "$HARNESS_CONFIG")"
-[[ -f "$HARNESS_CONFIG" ]] || { echo "ERROR: config not found: $HARNESS_CONFIG" >&2; exit 1; }
+RUNTIME_CONFIG="$(realpath "$RUNTIME_CONFIG")"
+[[ -f "$RUNTIME_CONFIG" ]] || { echo "ERROR: config not found: $RUNTIME_CONFIG" >&2; exit 1; }
 [[ -f "$TASKS_JSON" ]]     || { echo "ERROR: tasks file not found: $TASKS_JSON" >&2; exit 1; }
 [[ -f "$EVAL_SCRIPT" ]]    || { echo "ERROR: eval script not found: $EVAL_SCRIPT" >&2; exit 1; }
 
 # ── Default job-name: derived from config path (run_id + round) ───────────────
 if ! $HAS_JOB; then
-  _round="$(basename "$(dirname "$HARNESS_CONFIG")")"
-  _run="$(basename "$(dirname "$(dirname "$HARNESS_CONFIG")")")"
+  _round="$(basename "$(dirname "$RUNTIME_CONFIG")")"
+  _run="$(basename "$(dirname "$(dirname "$RUNTIME_CONFIG")")")"
   PASSTHROUGH+=(--job-name "${_run}-${_round,,}-full")
 fi
 
@@ -96,7 +96,7 @@ _ntasks="$(python3 -c "import json; print(len(json.load(open('$TASKS_JSON'))))" 
 echo "========================================"
 echo "  TB2 full eval"
 echo "========================================"
-echo "  Config   : $HARNESS_CONFIG"
+echo "  Config   : $RUNTIME_CONFIG"
 echo "  Tasks    : $TASKS_JSON  ($_ntasks tasks)"
 echo "  Model    : ${TB2_MODEL:-<not set>}"
 echo "  API base : ${TB2_API_BASE:-<not set>}"
@@ -106,6 +106,6 @@ echo ""
 
 # ── Launch ────────────────────────────────────────────────────────────────────
 exec bash "$EVAL_SCRIPT" \
-  --harness-config "$HARNESS_CONFIG" \
+  --runtime-config "$RUNTIME_CONFIG" \
   --tasks "$TASKS_JSON" \
   "${PASSTHROUGH[@]}"

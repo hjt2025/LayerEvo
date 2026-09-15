@@ -1,6 +1,6 @@
-# HarnessX Gateway
+# LayerEvo Gateway
 
-HarnessX Gateway is a multi-platform IM message gateway that routes messages from IM platforms such as Feishu, DingTalk, Telegram, Slack, and Discord to the HarnessX Agent, and streams the Agent's responses back to each platform in real time.
+LayerEvo Gateway is a multi-platform IM message gateway that routes messages from IM platforms such as Feishu, DingTalk, Telegram, Slack, and Discord to the LayerEvo Agent, and streams the Agent's responses back to each platform in real time.
 
 ---
 
@@ -8,7 +8,7 @@ HarnessX Gateway is a multi-platform IM message gateway that routes messages fro
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                          hx-gateway process                          │
+│                          layerevo-gateway process                          │
 │                                                                     │
 │  ┌────────────┐   MessageEvent    ┌─────────────────────────────┐   │
 │  │  Channel   │ ──────────────→  │     ChannelDispatcher        │   │
@@ -21,7 +21,7 @@ HarnessX Gateway is a multi-platform IM message gateway that routes messages fro
 │  │  Server    │                  │  │  (session per conv)  │    │   │
 │  └────────────┘                  │  └──────────────────────┘    │   │
 │       │                          │  ┌──────────────────────┐    │   │
-│       │ REST API                 │  │  Harness.run()       │    │   │
+│       │ REST API                 │  │  AgentRuntime.run()       │    │   │
 │       │ /gateway/*               │  │  (per session)       │    │   │
 │       │ /console/                │  └──────────────────────┘    │   │
 │                                  └─────────────────────────────┘   │
@@ -36,7 +36,7 @@ HarnessX Gateway is a multi-platform IM message gateway that routes messages fro
 | Component | File | Responsibility |
 |-----------|------|----------------|
 | `BaseChannel` | `gateway/core/base_channel.py` | Connection management, reconnection, deduplication, debounce, rate limiting |
-| `ChannelDispatcher` | `gateway/core/dispatch.py` | Message priority queue, session management, Harness scheduling |
+| `ChannelDispatcher` | `gateway/core/dispatch.py` | Message priority queue, session management, AgentRuntime scheduling |
 | `SessionStore` | `gateway/core/session_store.py` | Conversation state persistence, idle timeout GC |
 | `CronManager` | `gateway/core/cron.py` | 5-field cron / `every:` scheduled jobs |
 | `IMProgressProcessor` | `gateway/core/im_stream.py` | Streaming progress injection (tool-call progress cards) |
@@ -49,7 +49,7 @@ HarnessX Gateway is a multi-platform IM message gateway that routes messages fro
 2. Channel._listen()       — Receive platform push, call _enqueue(event)
 3. _enqueue()              — Dedup check → 50ms debounce merge → dispatcher.enqueue()
 4. Dispatcher              — PriorityQueue(cmd=0, msg=1) → serial consumption per session
-5. harness.run(task)       — Invoke HarnessX Agent, stream tokens into asyncio.Queue
+5. runtime.run(task)       — Invoke LayerEvo Agent, stream tokens into asyncio.Queue
 6. channel.send_stream()   — Consume token queue, update/edit IM message in real time
 ```
 
@@ -59,14 +59,14 @@ HarnessX Gateway is a multi-platform IM message gateway that routes messages fro
 - **Priority queue**: `/cancel`, `/reset`, and other commands have priority 0; regular messages have priority 1, ensuring commands take effect immediately.
 - **Streaming edits**: Platforms that support message editing (Feishu, Telegram, Slack, Discord) achieve a typewriter effect via periodic edits; platforms that do not support editing (DingTalk) send new messages instead.
 - **Token Bucket rate limiting**: `OutboundRateLimiter` prevents exceeding platform API rate limits, with built-in jitter to prevent thundering-herd cascades.
-- **Persistent deduplication**: `~/.harnessx/dedup/{channel}.json` prevents duplicate message processing across restarts (TTL 10 minutes).
+- **Persistent deduplication**: `~/.layerevo/dedup/{channel}.json` prevents duplicate message processing across restarts (TTL 10 minutes).
 
 ---
 
 ## Installation
 
 ```bash
-pip install harnessx[gateway]
+pip install layerevo[gateway]
 # Or install platform-specific dependencies manually:
 pip install lark-oapi           # Feishu
 pip install dingtalk-stream     # DingTalk
@@ -81,20 +81,20 @@ pip install "discord.py>=2.0"   # Discord
 
 ```bash
 # 1. Create a config file (see next section)
-mkdir -p ~/.harnessx
-vi ~/.harnessx/gateway.yaml
+mkdir -p ~/.layerevo
+vi ~/.layerevo/gateway.yaml
 
 # 2. Start (background daemon)
-hx-gateway start
+layerevo-gateway start
 
 # 3. Check status
-hx-gateway status
+layerevo-gateway status
 
 # 4. View logs
-hx-gateway logs -f
+layerevo-gateway logs -f
 
 # 5. Stop
-hx-gateway stop
+layerevo-gateway stop
 ```
 
 After starting, open **`http://localhost:8080/console/`** to access the web management console.
@@ -104,7 +104,7 @@ After starting, open **`http://localhost:8080/console/`** to access the web mana
 ## gateway.yaml Configuration Reference
 
 ```yaml
-# ~/.harnessx/gateway.yaml
+# ~/.layerevo/gateway.yaml
 
 # ── Gateway server settings ────────────────────────────────────────────────
 gateway:
@@ -170,12 +170,12 @@ heartbeat:
 Gateway uses the same model configuration priority as the CLI:
 
 1. `{agent_home}/model_config.yaml`
-2. `~/.harnessx/model_config.yaml`
-3. Environment variable `HARNESSX_MODEL`
+2. `~/.layerevo/model_config.yaml`
+3. Environment variable `LAYEREVO_MODEL`
 4. Default `gpt-4o`
 
 ```yaml
-# ~/.harnessx/model_config.yaml
+# ~/.layerevo/model_config.yaml
 main:
   provider: litellm
   model: claude-sonnet-4-6
@@ -253,7 +253,7 @@ Once started, Gateway exposes the following API at `http://localhost:8080`:
 
 ## Scheduled Jobs (Cron)
 
-Scheduled jobs are stored in `~/.harnessx/im-workspaces/{agent_id}/cron_jobs.json` and can be managed via API or config file.
+Scheduled jobs are stored in `~/.layerevo/im-workspaces/{agent_id}/cron_jobs.json` and can be managed via API or config file.
 
 ### Creating a Scheduled Job
 
@@ -325,15 +325,15 @@ Users on all platforms can send the following commands:
 
 | Path | Contents |
 |------|----------|
-| `~/.harnessx/gateway.yaml` | Main config file |
-| `~/.harnessx/dedup/` | Message deduplication state (per channel, JSON) |
-| `~/.harnessx/store/` | Persistent storage (webhook cache, receive_id, etc.) |
-| `~/.harnessx/media_cache/` | Media file cache (images, audio, etc.) |
-| `~/.harnessx/im-workspaces/{agent_id}/` | Agent workspace root |
-| `~/.harnessx/im-workspaces/{agent_id}/{channel}/sessions/` | Session traces (JSONL) |
-| `~/.harnessx/im-workspaces/{agent_id}/cron_jobs.json` | Scheduled job persistence |
-| `/tmp/hx-gateway/gateway.pid` | Daemon PID |
-| `/tmp/hx-gateway/gateway.log` | Daemon log |
+| `~/.layerevo/gateway.yaml` | Main config file |
+| `~/.layerevo/dedup/` | Message deduplication state (per channel, JSON) |
+| `~/.layerevo/store/` | Persistent storage (webhook cache, receive_id, etc.) |
+| `~/.layerevo/media_cache/` | Media file cache (images, audio, etc.) |
+| `~/.layerevo/im-workspaces/{agent_id}/` | Agent workspace root |
+| `~/.layerevo/im-workspaces/{agent_id}/{channel}/sessions/` | Session traces (JSONL) |
+| `~/.layerevo/im-workspaces/{agent_id}/cron_jobs.json` | Scheduled job persistence |
+| `/tmp/layerevo-gateway/gateway.pid` | Daemon PID |
+| `/tmp/layerevo-gateway/gateway.log` | Daemon log |
 
 ---
 

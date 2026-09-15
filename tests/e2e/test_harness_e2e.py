@@ -11,16 +11,16 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from harnessx import (
+from layerevo import (
     BaseTask,
-    HarnessResult,
+    RunResult,
     ModelConfig,
     Workspace,
     FullStateSnapshot,
     StatefulTrajectory,
 )
-from harnessx.providers.litellm_provider import LiteLLMProvider
-from harnessx.tracing.journal import HarnessJournal
+from layerevo.providers.litellm_provider import LiteLLMProvider
+from layerevo.tracing.journal import RunJournal
 
 try:
     from ._utils import load_provider
@@ -34,22 +34,22 @@ def _e2e_workspace() -> Workspace:
         from ._utils import get_test_home
     except ImportError:
         from _utils import get_test_home  # when run as a script directly
-    return Workspace(agent_id="harness_e2e", home=get_test_home(), mode="shared")
+    return Workspace(agent_id="runtime_e2e", home=get_test_home(), mode="shared")
 
 
 def _cli_config(provider: LiteLLMProvider):
     """Full CLI-equivalent config: personal assistant profile with workspace + provider."""
     import yaml as _yaml
-    from harnessx.core.harness import HarnessConfig as _HC
+    from layerevo.core.runtime import RuntimeConfig as _HC
 
     _examples = PROJECT_ROOT / "examples"
-    raw = _yaml.safe_load((_examples / "assistant" / "harness_config.yaml").read_text()) or {}
+    raw = _yaml.safe_load((_examples / "assistant" / "runtime_config.yaml").read_text()) or {}
     config = _HC(
         processors=raw.get("processors") or [],
         plugins=raw.get("plugins") or [],
     ).copy(
         workspace=_e2e_workspace(),
-        tracer=HarnessJournal(silent=True),
+        tracer=RunJournal(silent=True),
     )
     return ModelConfig(main=provider, summarize=provider).agentic(config)
 
@@ -63,7 +63,7 @@ class E2EResult:
         self.passed = False
         self.errors: list[str] = []
         self.trajectory: StatefulTrajectory | None = None
-        self.harness_result: HarnessResult | None = None
+        self.run_result: RunResult | None = None
         self.checks: list[tuple[str, bool, str]] = []  # (check_name, passed, detail)
 
     def check(self, name: str, condition: bool, detail: str = "") -> None:
@@ -200,7 +200,7 @@ async def run_deep_research(provider: LiteLLMProvider) -> E2EResult:
 
     try:
         ws = _e2e_workspace()
-        harness = _cli_config(provider)
+        runtime = _cli_config(provider)
 
         task = BaseTask(
             description=(
@@ -217,31 +217,31 @@ async def run_deep_research(provider: LiteLLMProvider) -> E2EResult:
             max_cost_usd=1.0,
         )
 
-        harness_result = await harness.run(task)
-        result.harness_result = harness_result
-        result.trajectory = harness_result.trajectory
+        run_result = await runtime.run(task)
+        result.run_result = run_result
+        result.trajectory = run_result.trajectory
 
         result.check(
-            "harness_returns_result",
-            isinstance(harness_result, HarnessResult),
-            f"type={type(harness_result).__name__}",
+            "runtime_returns_result",
+            isinstance(run_result, RunResult),
+            f"type={type(run_result).__name__}",
         )
         result.check(
             "task_completed",
-            harness_result.task_end.exit_reason in ("done", "budget_exceeded"),
-            f"exit_reason={harness_result.task_end.exit_reason}",
+            run_result.task_end.exit_reason in ("done", "budget_exceeded"),
+            f"exit_reason={run_result.task_end.exit_reason}",
         )
         result.check(
             "final_output_comprehensive",
-            len(harness_result.task_end.final_output) > 100,
-            f"output_length={len(harness_result.task_end.final_output)}",
+            len(run_result.task_end.final_output) > 100,
+            f"output_length={len(run_result.task_end.final_output)}",
         )
 
-        validate_trajectory(result, harness_result.trajectory, min_steps=1)
+        validate_trajectory(result, run_result.trajectory, min_steps=1)
         validate_workspace(result, ws)
 
-        if harness_result.trajectory.steps:
-            records = harness_result.trajectory.to_training_records()
+        if run_result.trajectory.steps:
+            records = run_result.trajectory.to_training_records()
             result.check(
                 "training_records_have_full_context",
                 any(len(r.get("messages", [])) > 1 for r in records),
@@ -268,7 +268,7 @@ async def run_daily_conversation(provider: LiteLLMProvider) -> E2EResult:
 
     try:
         ws = _e2e_workspace()
-        harness = _cli_config(provider)
+        runtime = _cli_config(provider)
 
         task = BaseTask(
             description=(
@@ -282,32 +282,32 @@ async def run_daily_conversation(provider: LiteLLMProvider) -> E2EResult:
             max_cost_usd=1.0,
         )
 
-        harness_result = await harness.run(task)
-        result.harness_result = harness_result
-        result.trajectory = harness_result.trajectory
+        run_result = await runtime.run(task)
+        result.run_result = run_result
+        result.trajectory = run_result.trajectory
 
         result.check(
-            "harness_returns_result",
-            isinstance(harness_result, HarnessResult),
-            f"type={type(harness_result).__name__}",
+            "runtime_returns_result",
+            isinstance(run_result, RunResult),
+            f"type={type(run_result).__name__}",
         )
         result.check(
             "conversation_completed",
-            harness_result.task_end.exit_reason in ("done", "budget_exceeded"),
-            f"exit_reason={harness_result.task_end.exit_reason}",
+            run_result.task_end.exit_reason in ("done", "budget_exceeded"),
+            f"exit_reason={run_result.task_end.exit_reason}",
         )
         result.check(
             "response_nonempty",
-            len(harness_result.task_end.final_output) > 50,
-            f"output_length={len(harness_result.task_end.final_output)}",
+            len(run_result.task_end.final_output) > 50,
+            f"output_length={len(run_result.task_end.final_output)}",
         )
 
-        validate_trajectory(result, harness_result.trajectory, min_steps=1)
+        validate_trajectory(result, run_result.trajectory, min_steps=1)
         validate_workspace(result, ws)
 
         # Verify snapshot immutability (FullStateSnapshot is frozen=True dataclass)
-        if harness_result.trajectory.steps:
-            snap = harness_result.trajectory.steps[0].state_snapshot
+        if run_result.trajectory.steps:
+            snap = run_result.trajectory.steps[0].state_snapshot
             try:
                 snap.cumulative_tokens = 999999  # type: ignore
                 result.check(
@@ -324,9 +324,9 @@ async def run_daily_conversation(provider: LiteLLMProvider) -> E2EResult:
 
         result.check(
             "step_count_matches",
-            harness_result.task_end.total_steps == len(harness_result.trajectory.steps),
-            f"task_end.total_steps={harness_result.task_end.total_steps}, "
-            f"trajectory.steps={len(harness_result.trajectory.steps)}",
+            run_result.task_end.total_steps == len(run_result.trajectory.steps),
+            f"task_end.total_steps={run_result.task_end.total_steps}, "
+            f"trajectory.steps={len(run_result.trajectory.steps)}",
         )
 
     except Exception as e:
@@ -379,7 +379,7 @@ def print_trajectory_detail(name: str, trajectory: StatefulTrajectory | None) ->
 
 
 async def main() -> tuple[int, int]:
-    print("HarnessX End-to-End Test Suite")
+    print("LayerEvo End-to-End Test Suite")
     print("=" * 60)
 
     provider = load_provider()

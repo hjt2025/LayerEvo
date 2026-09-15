@@ -5,8 +5,8 @@ import pytest
 from gateway.core.base_channel import ConversationContext, ConversationType, MessageEvent
 from gateway.core.dispatch import _im_event_var
 from gateway.core.processors.im_user_context import IMUserContextProcessor
-from harnessx.core.events import BeforeModelEvent, Message
-from harnessx.core.processor import ProcessorChain
+from layerevo.core.events import BeforeModelEvent, Message
+from layerevo.core.processor import ProcessorChain
 
 
 def _mk_event() -> MessageEvent:
@@ -23,7 +23,7 @@ def _mk_event() -> MessageEvent:
 
 @pytest.mark.asyncio
 async def test_im_user_context_noop_when_tail_is_not_user(monkeypatch):
-    monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+    monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
     token = _im_event_var.set(_mk_event())
     try:
         event = BeforeModelEvent(
@@ -45,7 +45,7 @@ async def test_im_user_context_noop_when_tail_is_not_user(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_im_user_context_mutates_tail_user_only(monkeypatch):
-    monkeypatch.setenv("HARNESSX_CONTRACT_MODE", "strict")
+    monkeypatch.setenv("LAYEREVO_CONTRACT_MODE", "strict")
     token = _im_event_var.set(_mk_event())
     try:
         event = BeforeModelEvent(

@@ -11,14 +11,14 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def clean_env(tmp_path, monkeypatch):
-    """Provide a clean HARNESSX_HOME pointing to a temp dir for every test."""
-    monkeypatch.setenv("HARNESSX_HOME", str(tmp_path / "oh"))
+    """Provide a clean LAYEREVO_HOME pointing to a temp dir for every test."""
+    monkeypatch.setenv("LAYEREVO_HOME", str(tmp_path / "oh"))
     # Clear agent / project overrides so defaults are used
-    monkeypatch.delenv("HARNESSX_AGENT", raising=False)
-    monkeypatch.delenv("HARNESSX_PROJECT", raising=False)
+    monkeypatch.delenv("LAYEREVO_AGENT", raising=False)
+    monkeypatch.delenv("LAYEREVO_PROJECT", raising=False)
     # Force reimport so module-level cache is fresh
     import importlib
-    import harnessx.home as home_mod
+    import layerevo.home as home_mod
 
     importlib.reload(home_mod)
     yield home_mod
@@ -35,9 +35,9 @@ class TestHome:
 
     def test_agent_home_env_override(self, monkeypatch, tmp_path):
         custom = tmp_path / "custom_home"
-        monkeypatch.setenv("HARNESSX_HOME", str(custom))
+        monkeypatch.setenv("LAYEREVO_HOME", str(custom))
         import importlib
-        import harnessx.home as m
+        import layerevo.home as m
 
         importlib.reload(m)
         assert m.agent_home() == custom
@@ -46,14 +46,14 @@ class TestHome:
     # ── default_agent_id / default_project ───────────────────────────────────────
 
     def test_default_agent_id_default(self, clean_env):
-        assert clean_env.default_agent_id() == "hxagent"
+        assert clean_env.default_agent_id() == "leagent"
 
     def test_default_agent_id_env(self, monkeypatch, clean_env):
-        monkeypatch.setenv("HARNESSX_AGENT", "my-agent")
+        monkeypatch.setenv("LAYEREVO_AGENT", "my-agent")
         assert clean_env.default_agent_id() == "my-agent"
 
     def test_default_project_default(self, clean_env):
-        # Without HARNESSX_PROJECT, default_project() returns a CWD-derived name.
+        # Without LAYEREVO_PROJECT, default_project() returns a CWD-derived name.
         result = clean_env.default_project()
         assert result  # non-empty
         assert result != "default"  # no longer the old static default
@@ -61,7 +61,7 @@ class TestHome:
         clean_env._validate_name(result, "project")  # raises ValueError if invalid
 
     def test_default_project_env(self, monkeypatch, clean_env):
-        monkeypatch.setenv("HARNESSX_PROJECT", "proj-x")
+        monkeypatch.setenv("LAYEREVO_PROJECT", "proj-x")
         assert clean_env.default_project() == "proj-x"
 
     # ── plugins_dir / skills_dir ─────────────────────────────────────────────────
@@ -81,8 +81,8 @@ class TestHome:
     def test_agent_workspace_root_default(self, clean_env, tmp_path):
         ws = clean_env.agent_workspace_root()
         assert ws.exists()
-        # Default agent is "hxagent"; project is CWD-derived
-        expected_agent = clean_env.default_agent_id()  # "hxagent"
+        # Default agent is "leagent"; project is CWD-derived
+        expected_agent = clean_env.default_agent_id()  # "leagent"
         expected_project = clean_env.default_project()  # CWD-derived
         assert ws == tmp_path / "oh" / "workspaces" / expected_agent / expected_project
 
@@ -103,7 +103,7 @@ class TestHome:
     def test_agent_memory_dir_default(self, clean_env, tmp_path):
         mem = clean_env.agent_memory_dir()
         assert mem.exists()
-        expected_agent = clean_env.default_agent_id()  # "hxagent"
+        expected_agent = clean_env.default_agent_id()  # "leagent"
         assert mem == tmp_path / "oh" / "workspaces" / expected_agent / "memory"
 
     def test_agent_memory_dir_agent(self, clean_env, tmp_path):
@@ -111,17 +111,17 @@ class TestHome:
         assert mem.exists()
         assert mem == tmp_path / "oh" / "workspaces" / "pa" / "memory"
 
-    # ── agent_harness_config_path ────────────────────────────────────────────────
+    # ── agent_runtime_config_path ────────────────────────────────────────────────
 
-    def test_agent_harness_config_path_default(self, clean_env, tmp_path):
-        p = clean_env.agent_harness_config_path()
-        expected_agent = clean_env.default_agent_id()  # "hxagent"
-        assert p == tmp_path / "oh" / "workspaces" / expected_agent / "harness_config.yaml"
+    def test_agent_runtime_config_path_default(self, clean_env, tmp_path):
+        p = clean_env.agent_runtime_config_path()
+        expected_agent = clean_env.default_agent_id()  # "leagent"
+        assert p == tmp_path / "oh" / "workspaces" / expected_agent / "runtime_config.yaml"
         assert p.parent.exists()
 
-    def test_agent_harness_config_path_custom(self, clean_env, tmp_path):
-        p = clean_env.agent_harness_config_path("alice")
-        assert p == tmp_path / "oh" / "workspaces" / "alice" / "harness_config.yaml"
+    def test_agent_runtime_config_path_custom(self, clean_env, tmp_path):
+        p = clean_env.agent_runtime_config_path("alice")
+        assert p == tmp_path / "oh" / "workspaces" / "alice" / "runtime_config.yaml"
         assert p.parent.exists()
 
     # ── agent_config_path ─────────────────────────────────────────────────────────

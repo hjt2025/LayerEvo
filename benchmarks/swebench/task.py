@@ -1,4 +1,4 @@
-"""SWEBenchTask — wraps a SWE-bench instance as an HarnessX task."""
+"""SWEBenchTask — wraps a SWE-bench instance as an LayerEvo task."""
 
 from __future__ import annotations
 
@@ -6,11 +6,11 @@ import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from harnessx.core.harness import BaseTask
-from harnessx.core.events import EvalResult
+from layerevo.core.runtime import BaseTask
+from layerevo.core.events import EvalResult
 
 if TYPE_CHECKING:
-    from harnessx.core.state import State
+    from layerevo.core.state import State
 
 logger = logging.getLogger(__name__)
 
@@ -18,14 +18,14 @@ logger = logging.getLogger(__name__)
 @dataclass
 class SWEBenchTask(BaseTask):
     """
-    Wraps a SWE-bench instance as an HarnessX task.
+    Wraps a SWE-bench instance as an LayerEvo task.
 
     Requires: docker daemon running + pip install swebench
 
     The agent receives the issue description as task.description.
     Use DockerWorkspace to isolate file system changes per instance.
 
-    Evaluator: SWEBenchEvaluator runs swebench's official harness to grade the patch.
+    Evaluator: SWEBenchEvaluator runs swebench's official runtime to grade the patch.
     """
 
     instance_id: str = ""
@@ -42,7 +42,7 @@ class SWEBenchTask(BaseTask):
     def _load_instance(self) -> None:
         """Load instance problem statement from swebench dataset."""
         try:
-            from swebench.harness.utils import load_swebench_dataset  # type: ignore
+            from swebench.runtime.utils import load_swebench_dataset  # type: ignore
 
             dataset = load_swebench_dataset("princeton-nlp/SWE-bench_Lite", split="test")
             for item in dataset:
@@ -64,12 +64,12 @@ class SWEBenchTask(BaseTask):
 
 class SWEBenchEvaluator:
     """
-    Evaluator using SWE-bench's official grading harness.
+    Evaluator using SWE-bench's official grading runtime.
 
     Extracts the agent's git diff from state and runs the SWE-bench grader.
     reward=1.0 if all test cases pass, else 0.0.
 
-    Note: requires Docker and the SWE-bench test harness to be set up.
+    Note: requires Docker and the SWE-bench test runtime to be set up.
     """
 
     def __init__(self, task: SWEBenchTask) -> None:
@@ -78,7 +78,7 @@ class SWEBenchEvaluator:
     async def evaluate(self, task: BaseTask, state: "State") -> EvalResult:
         assert isinstance(task, SWEBenchTask)
         try:
-            from swebench.harness.run_evaluation import run_instance  # type: ignore  # noqa: F401
+            from swebench.runtime.run_evaluation import run_instance  # type: ignore  # noqa: F401
 
             patch = self._extract_patch(state)
             if not patch:
@@ -141,7 +141,7 @@ async def _run_swebench_instance(instance_id: str, patch: str, instance_data: di
         proc = await asyncio.create_subprocess_exec(
             sys.executable,
             "-m",
-            "swebench.harness.run_evaluation",
+            "swebench.runtime.run_evaluation",
             "--instance_id",
             instance_id,
             "--patch_file",

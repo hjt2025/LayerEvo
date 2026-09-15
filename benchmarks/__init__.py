@@ -1,6 +1,6 @@
 # benchmarks/
 #
-# External benchmark adapters — connect HarnessX to evaluation datasets.
+# External benchmark adapters — connect LayerEvo to evaluation datasets.
 # Each sub-directory is a self-contained adapter for one benchmark suite.
 #
 #   gaia/            — GAIA (General AI Assistants benchmark)

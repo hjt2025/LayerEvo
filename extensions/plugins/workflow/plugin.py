@@ -10,9 +10,9 @@ import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, AsyncIterator
 
-from harnessx.core.processor import MultiHookProcessor
-from harnessx.plugins.base import HarnessPlugin
-from harnessx.processors._sp_utils import sp_append
+from layerevo.core.processor import MultiHookProcessor
+from layerevo.plugins.base import RuntimePlugin
+from layerevo.processors._sp_utils import sp_append
 
 from ._core.compression import compress_session, count_tool_calls
 from ._core.engine import WorkflowEngine
@@ -20,7 +20,7 @@ from ._core.state import WorkflowPluginState
 from ._core.tool import build_workflow_tools
 
 if TYPE_CHECKING:
-    from harnessx.core.events import TaskStartEvent
+    from layerevo.core.events import TaskStartEvent
 
 _logger = logging.getLogger(__name__)
 
@@ -32,11 +32,11 @@ def _resolve_workflow_dir(explicit: str | None) -> str:
     if explicit:
         return explicit
     try:
-        from harnessx.home import agent_home
+        from layerevo.home import agent_home
 
         return str(agent_home() / "workflows")
     except Exception:
-        return os.path.expanduser("~/.harnessx/workflows")
+        return os.path.expanduser("~/.layerevo/workflows")
 
 
 # ── WorkflowRecallProcessor ────────────────────────────────────────────────────
@@ -157,7 +157,7 @@ class WorkflowInternalizationProcessor(MultiHookProcessor):
     2. Count tool calls in that range — if < complexity_threshold, skip
     3. If prev_start already in internalized_idxs, skip
     4. If judge_model set: call lightweight judge to confirm completion
-    5. Fire-and-forget sub-harness: compress session → extractor
+    5. Fire-and-forget sub-runtime: compress session → extractor
     6. Mark prev_start as internalized
     """
 
@@ -239,7 +239,7 @@ class WorkflowInternalizationProcessor(MultiHookProcessor):
             # Step 2: compress session
             compressed = compress_session(segment)
 
-            # Step 3: run extractor sub-harness
+            # Step 3: run extractor sub-runtime
             from ._core.extractor import spawn_extractor
 
             done_future: asyncio.Future[bool] = asyncio.get_event_loop().create_future()
@@ -308,7 +308,7 @@ class WorkflowGuidanceProcessor(MultiHookProcessor):
 # ── WorkflowPlugin ─────────────────────────────────────────────────────────────
 
 
-class WorkflowPlugin(HarnessPlugin):
+class WorkflowPlugin(RuntimePlugin):
     """Procedural memory plugin: learns and replays complex task workflows.
 
     At the end of a complex multi-turn task, the plugin internalises the
@@ -321,11 +321,11 @@ class WorkflowPlugin(HarnessPlugin):
                               lightweight model (e.g. haiku) for low cost.
                               If None, judgment step is skipped (all complex
                               tasks are internalized without completion check).
-        extractor_model:      Model for the sub-harness that writes YAMLs.
+        extractor_model:      Model for the sub-runtime that writes YAMLs.
                               Defaults to the system ANTHROPIC_DEFAULT_MODEL env
                               var, then falls back to a warning + no extraction.
         workflow_dir:         Directory where YAML workflows are stored.
-                              Defaults to ~/.harnessx/workflows/.
+                              Defaults to ~/.layerevo/workflows/.
         complexity_threshold: Minimum number of tool calls in a task segment
                               before internalization is triggered (default 10).
         guidance:             Whether to inject workflow tool usage guidance into

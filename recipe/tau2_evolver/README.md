@@ -1,6 +1,6 @@
 # tau2-evolver
 
-Automated multi-round optimization of a HarnessX agent's `HarnessConfig` against the
+Automated multi-round optimization of a LayerEvo agent's `RuntimeConfig` against the
 tau2-bench evaluation suite. A **meta-agent** (Claude Opus + extended thinking) reads
 failure trajectories from the previous round, authors new processors or guidance
 templates, and re-evaluates — all without modifying model weights.
@@ -14,7 +14,7 @@ Round N  ──  meta-agent reads R(N-1) trajectories        ──►  new conf
          ──  gating: reject if avg_reward drops > tolerance
 ```
 
-The meta-agent's intervention is always a HarnessX artifact — a `MultiHookProcessor`
+The meta-agent's intervention is always a LayerEvo artifact — a `MultiHookProcessor`
 injected via `before_model` hooks, a Jinja guidance template, or a configuration
 change. The agent model and its weights are never modified.
 
@@ -69,7 +69,7 @@ recipe/tau2_evolver/
 ## Single multi-round run (`run.sh`)
 
 Edit `run.sh` to set the models, task IDs, round count, and optional
-`--from-report` bootstrap, then run from the HarnessX repo root:
+`--from-report` bootstrap, then run from the LayerEvo repo root:
 
 ```bash
 ./recipe/tau2_evolver/run.sh
@@ -81,7 +81,7 @@ Or call `run.py` directly for full control:
 uv run --project ~/tau2-bench \
     python -m recipe.tau2_evolver.run \
     --domain retail \
-    --base-config benchmarks/tau2/harness_config_base.yaml \
+    --base-config benchmarks/tau2/runtime_config_base.yaml \
     --num-rounds 5 \
     --run-tag my_experiment
 ```
@@ -106,7 +106,7 @@ R1 onward runs real simulations with the evolved config.
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--domain` | `retail` | tau2 domain (`retail`, `airline`, `telecom`) |
-| `--base-config` | `benchmarks/tau2/harness_config.yaml` | Starting `HarnessConfig` |
+| `--base-config` | `benchmarks/tau2/runtime_config.yaml` | Starting `RuntimeConfig` |
 | `--num-rounds` | `3` | Total rounds including R0 |
 | `--run-tag` | `<domain>_<timestamp>` | Output directory name under `runs/` |
 | `--clean` | off | Wipe `runs/<run-tag>/` before starting |
@@ -161,7 +161,7 @@ is needed to establish the baseline for each iteration.
 ### Usage
 
 ```bash
-# defaults: retail domain, harness_config_base.yaml baseline, max 10 iterations
+# defaults: retail domain, runtime_config_base.yaml baseline, max 10 iterations
 ./recipe/tau2_evolver/badcase_iter.sh
 
 # custom prefix and iteration cap
@@ -177,7 +177,7 @@ is needed to establish the baseline for each iteration.
 |------|---------|-------------|
 | `--run-prefix` | `badcase_iter` | Prefix for per-iteration `run-tag`s; metadata written to `runs/<prefix>_meta/` |
 | `--max-iter` | `10` | Hard upper bound on iterations |
-| `--base-config` | `benchmarks/tau2/harness_config_base.yaml` | Baseline config for iter 1 |
+| `--base-config` | `benchmarks/tau2/runtime_config_base.yaml` | Baseline config for iter 1 |
 | `--domain` | `retail` | tau2 domain |
 | any other flag | — | Forwarded to every `run.py` call |
 
@@ -227,7 +227,7 @@ The meta-agent writes its artifacts under `runs/<run_tag>/R{N}/evolve/`:
 
 | Artifact | Description |
 |----------|-------------|
-| `config.yaml` | The evolved `HarnessConfig` (always required) |
+| `config.yaml` | The evolved `RuntimeConfig` (always required) |
 | `processors/<name>.py` | New `MultiHookProcessor` — e.g. `before_model` hook that injects a policy reminder when a task pattern is detected |
 | `templates/<name>.j2` | Jinja guidance template extending the system prompt |
 

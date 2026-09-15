@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import warnings
 
-from harnessx.tools.builtin import browser
+from layerevo.tools.builtin import browser
 
 
 class TestBrowserAtexit:

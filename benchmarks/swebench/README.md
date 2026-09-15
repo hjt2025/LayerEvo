@@ -1,6 +1,6 @@
 # recipe/swebench — SWE-Bench
 
-Run SWE-Bench software engineering tasks through HarnessX. The agent is given a GitHub
+Run SWE-Bench software engineering tasks through LayerEvo. The agent is given a GitHub
 issue and must produce a git patch that fixes it.
 
 ## Prerequisites
@@ -14,7 +14,7 @@ docker info   # verify Docker is running
 ## Install
 
 ```bash
-pip install 'harnessx'
+pip install 'layerevo'
 # pulls in: swebench
 ```
 
@@ -22,11 +22,11 @@ pip install 'harnessx'
 
 ```python
 from recipe.swebench import SWEBenchTask, SWEBenchEvaluator
-from harnessx import Harness
-from harnessx.profiles import BenchRunnerPreset
-from harnessx.providers.litellm_provider import LiteLLMProvider
-from harnessx.tools.builtin import build_filesystem_tools
-from harnessx.workspace.workspace import Workspace
+from layerevo import AgentRuntime
+from layerevo.profiles import BenchRunnerPreset
+from layerevo.providers.litellm_provider import LiteLLMProvider
+from layerevo.tools.builtin import build_filesystem_tools
+from layerevo.workspace.workspace import Workspace
 from pathlib import Path
 
 # Each task is one SWE-Bench instance (a GitHub issue + test suite)
@@ -41,7 +41,7 @@ config = BenchRunnerPreset.copy(
     workspace=ws,
     tool_registry=build_filesystem_tools(ws),
 )
-result = await Harness(config=config).run(task)
+result = await AgentRuntime(config=config).run(task)
 print(result.eval_result.passed)   # True if patch resolves the issue
 ```
 
@@ -61,8 +61,8 @@ from datasets import load_dataset
 ds = load_dataset("princeton-nlp/SWE-bench_Verified", split="test")
 tasks = [SWEBenchTask(instance_id=row["instance_id"]) for row in ds.select(range(10))]
 
-harness = Harness(config=config)
-results = await asyncio.gather(*[harness.run(t) for t in tasks])
+runtime = AgentRuntime(config=config)
+results = await asyncio.gather(*[runtime.run(t) for t in tasks])
 passed = sum(r.eval_result.passed for r in results)
 print(f"{passed}/{len(tasks)} resolved")
 ```

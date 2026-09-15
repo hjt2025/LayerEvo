@@ -1,0 +1,34 @@
+# LayerEvo AgentRuntime Config — Deep Research
+# Long-horizon research agent with LLM judge evaluation and cost guardrail.
+# Reliability guards are disabled to allow sustained exploration.
+# Pairs with a judge provider for automatic result evaluation.
+#
+# Load via CLI:
+#   layerevo -d examples/research/runtime_config.yaml "your task"
+# Or explore in LayerEvo Lab: select this example from the examples panel.
+
+label: Deep Research
+description: Long-horizon research with LLM judge evaluation and $5 cost guard. Reliability guards disabled for sustained exploration.
+
+processors:
+  - _target_: layerevo.processors.context.system_prompt.SystemPromptProcessor
+  - _target_: layerevo.processors.context.env_context_injector.EnvironmentContextInjector
+  - _target_: layerevo.processors.memory.memory_extraction.MemoryExtractionProcessor
+    memory:
+      _target_: layerevo.processors.memory.strategies.sliding_window.SlidingWindowMemory
+      n: 50
+    threshold: 120000
+  - _target_: layerevo.processors.memory.memory_retrieval.MemoryRetrievalProcessor
+    memory:
+      _target_: layerevo.processors.memory.strategies.sliding_window.SlidingWindowMemory
+      n: 50
+    top_k: 10
+  - _target_: layerevo.processors.control.cost_guard.CostGuardProcessor
+    max_usd: 5.0
+  - _target_: layerevo.processors.control.compaction.CompactionProcessor
+    token_threshold: 120000
+  - _target_: layerevo.processors.control.token_budget.TokenBudgetProcessor
+  - _target_: layerevo.processors.evaluation.evaluation.EvaluationProcessor
+    evaluator:
+      _target_: layerevo.processors.evaluation.strategies.evaluators.llm_judge.LLMJudgeEvaluator
+  - _target_: layerevo.processors.observability.otel_proc.OTelProcessor

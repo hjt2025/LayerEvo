@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/install.sh — HarnessX one-click installer
+# scripts/install.sh — LayerEvo one-click installer
 #
 # Usage:
 #   bash scripts/install.sh          # interactive mode
@@ -14,8 +14,8 @@ set -euo pipefail
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-REPO_URL="${HARNESSX_REPO_URL:-https://github.com/Darwin-Agent/HarnessX.git}"
-INSTALL_DIR="${HARNESSX_INSTALL_DIR:-$HOME/.local/share/harnessx}"
+REPO_URL="${LAYEREVO_REPO_URL:-https://github.com/Darwin-Agent/LayerEvo.git}"
+INSTALL_DIR="${LAYEREVO_INSTALL_DIR:-$HOME/.local/share/layerevo}"
 BIN_DIR="$HOME/.local/bin"
 PYTHON_VERSION="3.12"
 NODE_MIN_VERSION=18
@@ -208,7 +208,7 @@ install_node() {
 }
 
 handle_node() {
-    header "§4  Node.js >= $NODE_MIN_VERSION (build Harness Lab frontend)"
+    header "§4  Node.js >= $NODE_MIN_VERSION (build LayerEvo Lab frontend)"
 
     if check_node; then
         success "Node.js v$(_node_version) satisfied"
@@ -237,7 +237,7 @@ handle_node() {
     else
         warn "Skipping Node.js frontend build step"
         if has_frontend_dist; then
-            info "Prebuilt frontend dist detected from bundle; hx lab UI can still run."
+            info "Prebuilt frontend dist detected from bundle; layerevo lab UI can still run."
         else
             info "To enable the UI later, install Node.js and run: bash $INSTALL_DIR/scripts/build-frontend.sh"
         fi
@@ -259,7 +259,7 @@ install_package() {
     info "uv pip install -e '.' ..."
     uv pip install --python .venv/bin/python -e "."
 
-    success "harnessx installed"
+    success "layerevo installed"
 }
 
 # ── §5.5  Gateway (optional) ──────────────────────────────────────────────────
@@ -304,7 +304,7 @@ install_gateway() {
     fi
 
     GATEWAY_INSTALLED=true
-    success "harnessx-gateway installed"
+    success "layerevo-gateway installed"
 }
 
 # ── §6  Frontend build ────────────────────────────────────────────────────────
@@ -314,7 +314,7 @@ build_frontend() {
         if has_frontend_dist; then
             success "Using prebuilt frontend dist -> frontend/dist/"
         else
-            warn "Frontend dist not available; hx lab will expose API only until frontend is built"
+            warn "Frontend dist not available; layerevo lab will expose API only until frontend is built"
         fi
         if $GATEWAY_INSTALLED && has_gateway_dist; then
             success "Using prebuilt gateway console dist -> gateway/console/dist/"
@@ -324,7 +324,7 @@ build_frontend() {
         return
     fi
 
-    header "§6  Build Harness Lab frontend"
+    header "§6  Build LayerEvo Lab frontend"
     cd "$INSTALL_DIR/frontend"
     info "npm ci ..."
     npm ci --silent
@@ -355,48 +355,48 @@ setup_env() {
     header "§7  Environment"
     mkdir -p "$BIN_DIR"
 
-    # Symlink both entry points: hx (primary) and harnessx (compat)
-    ln -sf "$INSTALL_DIR/.venv/bin/hx"        "$BIN_DIR/hx"
-    ln -sf "$INSTALL_DIR/.venv/bin/harnessx"  "$BIN_DIR/harnessx"
-    success "hx / harnessx -> $BIN_DIR"
+    # Symlink both entry points: layerevo (primary) and layerevo (compat)
+    ln -sf "$INSTALL_DIR/.venv/bin/layerevo"        "$BIN_DIR/layerevo"
+    ln -sf "$INSTALL_DIR/.venv/bin/layerevo"  "$BIN_DIR/layerevo"
+    success "layerevo / layerevo -> $BIN_DIR"
 
     # Gateway entry points (only if gateway was installed)
     if $GATEWAY_INSTALLED; then
-        ln -sf "$INSTALL_DIR/.venv/bin/hx-gateway"        "$BIN_DIR/hx-gateway"
-        ln -sf "$INSTALL_DIR/.venv/bin/harnessx-gateway"  "$BIN_DIR/harnessx-gateway"
-        success "hx-gateway / harnessx-gateway -> $BIN_DIR"
+        ln -sf "$INSTALL_DIR/.venv/bin/layerevo-gateway"        "$BIN_DIR/layerevo-gateway"
+        ln -sf "$INSTALL_DIR/.venv/bin/layerevo-gateway"  "$BIN_DIR/layerevo-gateway"
+        success "layerevo-gateway / layerevo-gateway -> $BIN_DIR"
     fi
 
     local rc_file need_source=false
     rc_file="$(_rc_file)"
 
-    local ws_dir="$HOME/.harnessx/workspace"
+    local ws_dir="$HOME/.layerevo/workspace"
 
     # PATH
     if ! echo "$PATH" | grep -q "$BIN_DIR"; then
         {
             echo ""
-            echo "# HarnessX"
+            echo "# LayerEvo"
             echo "export PATH=\"$BIN_DIR:\$PATH\""
         } >> "$rc_file"
         need_source=true
         success "PATH written to $rc_file"
     fi
-    # Apply to the current process so subsequent steps (e.g. hx invocations) work
+    # Apply to the current process so subsequent steps (e.g. layerevo invocations) work
     export PATH="$BIN_DIR:$PATH"
 
-    # Pin workspace to ~/.harnessx/workspace.
-    # Without this, the CLI defaults to cwd/.harnessx/workspace,
+    # Pin workspace to ~/.layerevo/workspace.
+    # Without this, the CLI defaults to cwd/.layerevo/workspace,
     # scattering sessions across directories.
-    if ! grep -q "HARNESSX_WORKSPACE" "$rc_file" 2>/dev/null; then
-        echo "export HARNESSX_WORKSPACE=\"$ws_dir\"" >> "$rc_file"
+    if ! grep -q "LAYEREVO_WORKSPACE" "$rc_file" 2>/dev/null; then
+        echo "export LAYEREVO_WORKSPACE=\"$ws_dir\"" >> "$rc_file"
         need_source=true
-        success "HARNESSX_WORKSPACE=$ws_dir written to $rc_file"
+        success "LAYEREVO_WORKSPACE=$ws_dir written to $rc_file"
     fi
-    export HARNESSX_WORKSPACE="$ws_dir"
+    export LAYEREVO_WORKSPACE="$ws_dir"
 
     if $need_source; then
-        warn "Open a new terminal or run the following to use hx right now:"
+        warn "Open a new terminal or run the following to use layerevo right now:"
         warn "  source $rc_file"
     fi
 }
@@ -413,7 +413,7 @@ guide_apikey() {
     echo "  Add to your shell profile for permanent use:"
     echo '    export ANTHROPIC_API_KEY="sk-ant-..."'
     echo "  Or set it inline at runtime:"
-    echo '    ANTHROPIC_API_KEY=sk-ant-... hx "your task"'
+    echo '    ANTHROPIC_API_KEY=sk-ant-... layerevo "your task"'
 }
 
 # ── §9  Summary ───────────────────────────────────────────────────────────────
@@ -421,25 +421,25 @@ guide_apikey() {
 print_summary() {
     local rc_file ws_dir
     rc_file="$(_rc_file)"
-    ws_dir="$HOME/.harnessx/workspace"
+    ws_dir="$HOME/.layerevo/workspace"
 
     echo
     echo -e "${BOLD}══════════════════════════════════${NC}"
-    echo -e "${GREEN}  HarnessX installed!${NC}"
+    echo -e "${GREEN}  LayerEvo installed!${NC}"
     echo -e "${BOLD}══════════════════════════════════${NC}"
     echo
     echo "  Quick start:"
-    echo "    hx \"write fizzbuzz\"            # one-shot task"
-    echo "    hx                             # interactive chat"
-    echo "    hx -p deep_research            # deep research mode"
+    echo "    layerevo \"write fizzbuzz\"            # one-shot task"
+    echo "    layerevo                             # interactive chat"
+    echo "    layerevo -p deep_research            # deep research mode"
     if has_frontend_dist; then
-        echo "    hx lab                         # launch Harness Lab UI"
+        echo "    layerevo lab                         # launch LayerEvo Lab UI"
     else
-        echo "    hx lab                         # requires Node.js >= 18 first"
+        echo "    layerevo lab                         # requires Node.js >= 18 first"
         echo "                                      # bash $INSTALL_DIR/scripts/build-frontend.sh"
     fi
     if $GATEWAY_INSTALLED; then
-        echo "    hx-gateway                     # start IM Gateway service"
+        echo "    layerevo-gateway                     # start IM Gateway service"
     fi
     echo
     echo "  Install dir: $INSTALL_DIR"
@@ -452,14 +452,14 @@ print_summary() {
     echo
     echo "  Full uninstall (remove binaries + code + workspace data):"
     if $GATEWAY_INSTALLED; then
-        echo "    rm -f \"$BIN_DIR/hx\" \"$BIN_DIR/harnessx\" \"$BIN_DIR/hx-gateway\" \"$BIN_DIR/harnessx-gateway\""
+        echo "    rm -f \"$BIN_DIR/layerevo\" \"$BIN_DIR/layerevo\" \"$BIN_DIR/layerevo-gateway\" \"$BIN_DIR/layerevo-gateway\""
     else
-        echo "    rm -f \"$BIN_DIR/hx\" \"$BIN_DIR/harnessx\""
+        echo "    rm -f \"$BIN_DIR/layerevo\" \"$BIN_DIR/layerevo\""
     fi
-    echo "    rm -rf \"$INSTALL_DIR\" \"$HOME/.harnessx\""
+    echo "    rm -rf \"$INSTALL_DIR\" \"$HOME/.layerevo\""
     echo "    # Then edit $rc_file and remove:"
-    echo "    #   1) the '# HarnessX' block (PATH export)"
-    echo "    #   2) the HARNESSX_WORKSPACE export line"
+    echo "    #   1) the '# LayerEvo' block (PATH export)"
+    echo "    #   2) the LAYEREVO_WORKSPACE export line"
     echo
 }
 
@@ -477,7 +477,7 @@ print_banner() {
 \_| |_/\_| |_/\_| \_|\_| \_/\____/ \____/ \____/ \/   \/
 LOGO
     printf "${NC}\n"
-    echo -e "  ${DIM}Agent Harness for LLM Agents${NC}"
+    echo -e "  ${DIM}Agent AgentRuntime for LLM Agents${NC}"
     echo
     echo    "────────────────────────────────────────────────────────────────────────────"
     echo

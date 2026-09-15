@@ -1,7 +1,7 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
 import pytest
-from harnessx.core.events import (
+from layerevo.core.events import (
     BeforeModelEvent,
     Event,
     ModelResponseEvent,
@@ -9,7 +9,7 @@ from harnessx.core.events import (
     StepEndEvent,
     TaskEndEvent,
 )
-from harnessx.core.processor import (
+from layerevo.core.processor import (
     MultiHookProcessor,
     ProcessorChain,
     on,

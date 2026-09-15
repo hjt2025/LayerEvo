@@ -43,16 +43,16 @@ def _cli_env() -> dict:
         "LITELLM_API_BASE",
         # Common
         "EXTRA_HEADERS",
-        "HARNESSX_MODEL",
+        "LAYEREVO_MODEL",
     ):
         if key not in env and key in cfg:
             env[key] = cfg[key]
 
     # 30s per-request timeout for e2e tests — fail fast on stalled API calls
-    env.setdefault("HARNESSX_REQUEST_TIMEOUT", "30")
+    env.setdefault("LAYEREVO_REQUEST_TIMEOUT", "30")
 
-    # Redirect agent_home to HXE2E_TEST_HOME (not the real ~/.harnessx/)
-    env.setdefault("HARNESSX_HOME", str(get_test_home()))
+    # Redirect agent_home to HXE2E_TEST_HOME (not the real ~/.layerevo/)
+    env.setdefault("LAYEREVO_HOME", str(get_test_home()))
 
     return env
 
@@ -64,7 +64,7 @@ def _cli_cmd(extra_args: list[str] | None = None) -> list[str]:
     not as CLI flags — the CLI has no -m/--model or -H flag; it reads
     ANTHROPIC_DEFAULT_MAIN_MODEL / OPENAI_DEFAULT_MAIN_MODEL / etc. from the env.
     """
-    cmd = [sys.executable, "-m", "harnessx.cli"]
+    cmd = [sys.executable, "-m", "layerevo.cli"]
     if extra_args:
         cmd += extra_args
     return cmd
@@ -111,7 +111,7 @@ def _assert_time_in_output(stdout: str) -> str | None:
 
 def test_cli_run_system_time():
     """
-    harnessx -p "<task>"  — non-interactive mode, model must call Bash `date`.
+    layerevo -p "<task>"  — non-interactive mode, model must call Bash `date`.
 
     Expects:
     - exit code 0
@@ -141,7 +141,7 @@ def test_cli_run_system_time():
 
 def test_cli_chat_system_time():
     """
-    harnessx  (interactive mode, piping a single message via stdin)
+    layerevo  (interactive mode, piping a single message via stdin)
 
     Expects:
     - exit code 0
@@ -179,7 +179,7 @@ if __name__ == "__main__":
         ("CLI chat — system time (chat mode)", test_cli_chat_system_time),
     ]
 
-    print("HarnessX CLI E2E Tests")
+    print("LayerEvo CLI E2E Tests")
     print("=" * 60)
 
     for name, fn in tests:

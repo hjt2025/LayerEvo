@@ -41,7 +41,7 @@ export default function App() {
       .then((cfg) => {
         const aid = (cfg.gateway?.agent_id as string | undefined)?.trim()
         if (aid) setAgentId(aid)
-        else if (!useAgentId || useAgentId === 'hxagent') setAgentId('gateway')
+        else if (!useAgentId || useAgentId === 'leagent') setAgentId('gateway')
       })
       .catch(console.error)
   }, [setVendors, setToolInfos, setSkillInfos, setAgentId, setCurrentProject])

@@ -1,7 +1,7 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
-from harnessx.core.events import Message
-from harnessx.processors.memory.strategies.extractors import (
+from layerevo.core.events import Message
+from layerevo.processors.memory.strategies.extractors import (
     ContentExtractor,
     TextContentExtractor,
     extract_blocks_by_type,

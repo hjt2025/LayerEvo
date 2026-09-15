@@ -1,6 +1,6 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
-from harnessx.tools.builtin import build_gaia_tools
+from layerevo.tools.builtin import build_gaia_tools
 
 
 def test_build_gaia_tools_contains_full_fs_toolset():

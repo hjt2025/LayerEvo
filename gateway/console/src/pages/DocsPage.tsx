@@ -108,7 +108,7 @@ function DocIndex({ tree, onNavigate }: { tree: DocTree; onNavigate: (path: stri
             Gateway Docs
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--text-3)', marginTop: '2px' }}>
-            HarnessX IM Gateway
+            LayerEvo IM Gateway
           </p>
         </div>
       </div>

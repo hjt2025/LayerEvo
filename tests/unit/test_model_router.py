@@ -6,22 +6,22 @@ from types import SimpleNamespace
 
 import pytest
 
-from harnessx.core.events import (
+from layerevo.core.events import (
     ModelResponseEvent,
     ProcessorTriggerEvent,
     TaskEndEvent,
     TaskStartEvent,
     Usage,
 )
-from harnessx.core.harness import BaseTask, HarnessConfig
-from harnessx.core.model_config import ModelConfig
-from harnessx.core.processor import MultiHookProcessor, pipe_all
-from harnessx.core.state import State
-from harnessx.processors.multi_model.model_router import ModelRouterProcessor
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo.core.runtime import BaseTask, RuntimeConfig
+from layerevo.core.model_config import ModelConfig
+from layerevo.core.processor import MultiHookProcessor, pipe_all
+from layerevo.core.state import State
+from layerevo.processors.multi_model.model_router import ModelRouterProcessor
+from layerevo.tracing.null_tracer import NullTracer
 
 
-class _FakeSubHarness:
+class _FakeSubRuntime:
     def __init__(self, output: str = "", exc: Exception | None = None) -> None:
         self.output = output
         self.exc = exc
@@ -207,8 +207,8 @@ class TestModelRouter:
     async def test_model_router_routes_simple_high_confidence_to_small(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.95,"reason":"easy"}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.95,"reason":"easy"}')
+        proc._bind_sub_runtimees({"small": sub})
 
         _events = await pipe_all(_task_start_event(state, "translate this sentence"), [proc])
 
@@ -224,8 +224,8 @@ class TestModelRouter:
     async def test_model_router_low_confidence_falls_back_to_complex_key(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor(confidence_threshold=0.7, complex_key="main")
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.3,"reason":"uncertain"}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.3,"reason":"uncertain"}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "maybe hard maybe easy"), [proc])
 
@@ -236,10 +236,10 @@ class TestModelRouter:
         assert slot.content["source"] == "router_low_confidence"
 
     @pytest.mark.asyncio
-    async def test_model_router_missing_router_harness_falls_back_to_complex_key(self):
+    async def test_model_router_missing_router_runtime_falls_back_to_complex_key(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor(router_key="small", complex_key="main")
-        proc._bind_sub_harnesses({})
+        proc._bind_sub_runtimees({})
 
         _events = await pipe_all(_task_start_event(state, "any query"), [proc])
 
@@ -257,8 +257,8 @@ class TestModelRouter:
             {"selected_key": "small", "source": "preset"},
         )
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"complex","confidence":0.99}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"complex","confidence":0.99}')
+        proc._bind_sub_runtimees({"small": sub})
 
         _events = await pipe_all(_task_start_event(state, "new query"), [proc])
 
@@ -272,8 +272,8 @@ class TestModelRouter:
     async def test_model_router_clears_route_slot_on_task_end(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.95,"reason":"easy"}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.95,"reason":"easy"}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "simple query"), [proc])
         assert state.get_slot("model.route") is not None
@@ -282,18 +282,18 @@ class TestModelRouter:
         assert state.get_slot("model.route") is None
 
     @pytest.mark.asyncio
-    async def test_harness_uses_model_route_slot_to_pick_small_provider(self):
+    async def test_runtime_uses_model_route_slot_to_pick_small_provider(self):
         main = _FakeProvider(model="main-model", reply="from-main")
         small = _FakeProvider(model="small-model", reply="from-small")
 
         model = ModelConfig(main=main, small=small)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[_RouteSlotProcessor("small")],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="route me", max_steps=1))
+        result = await runtime.run(BaseTask(description="route me", max_steps=1))
 
         assert result.final_output == "from-small"
         assert small.calls == 1
@@ -302,18 +302,18 @@ class TestModelRouter:
         assert result.resume_state.get_slot("model.route") is None
 
     @pytest.mark.asyncio
-    async def test_harness_route_slot_unknown_key_falls_back_to_main_provider(self):
+    async def test_runtime_route_slot_unknown_key_falls_back_to_main_provider(self):
         main = _FakeProvider(model="main-model", reply="from-main")
         small = _FakeProvider(model="small-model", reply="from-small")
 
         model = ModelConfig(main=main, small=small)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[_RouteSlotProcessor("unknown-role")],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="route me", max_steps=1))
+        result = await runtime.run(BaseTask(description="route me", max_steps=1))
 
         assert result.final_output == "from-main"
         assert main.calls == 1
@@ -322,18 +322,18 @@ class TestModelRouter:
         assert result.resume_state.get_slot("model.route") is None
 
     @pytest.mark.asyncio
-    async def test_harness_respects_model_router_custom_slot_key(self):
+    async def test_runtime_respects_model_router_custom_slot_key(self):
         main = _FakeProvider(model="main-model", reply="from-main")
         small = _RouterAndAnswerProvider(model="small-model")
 
         model = ModelConfig(main=main, small=small)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[ModelRouterProcessor(slot_key="model.route.custom")],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="route me", max_steps=1))
+        result = await runtime.run(BaseTask(description="route me", max_steps=1))
 
         assert result.final_output == "answer-small-model"
         assert small.calls >= 2  # router sub-run + main run step
@@ -353,8 +353,8 @@ class TestModelRouter:
     async def test_model_router_error_falls_back_to_complex_key(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness(exc=RuntimeError("boom"))
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime(exc=RuntimeError("boom"))
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "any query"), [proc])
 
@@ -368,8 +368,8 @@ class TestModelRouter:
     async def test_model_router_parse_error_falls_back_to_complex_key(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness("gibberish without any keywords here")
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime("gibberish without any keywords here")
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "any query"), [proc])
 
@@ -382,8 +382,8 @@ class TestModelRouter:
     async def test_model_router_confidence_at_threshold_routes_normally(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor(confidence_threshold=0.7)
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.7,"reason":"borderline"}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.7,"reason":"borderline"}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "a query"), [proc])
 
@@ -397,8 +397,8 @@ class TestModelRouter:
     async def test_model_router_complex_high_confidence_routes_to_main(self):
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"complex","confidence":0.95,"reason":"hard task"}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"complex","confidence":0.95,"reason":"hard task"}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "analyze this architecture"), [proc])
 
@@ -416,8 +416,8 @@ class TestModelRouter:
             simple_key="fast",
             complex_key="powerful",
         )
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.9}')
-        proc._bind_sub_harnesses({"fast": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.9}')
+        proc._bind_sub_runtimees({"fast": sub})
 
         await pipe_all(_task_start_event(state, "easy task"), [proc])
 
@@ -429,7 +429,7 @@ class TestModelRouter:
     @pytest.mark.asyncio
     async def test_model_router_no_state_yields_event_only(self):
         proc = ModelRouterProcessor()
-        proc._bind_sub_harnesses({"small": _FakeSubHarness()})
+        proc._bind_sub_runtimees({"small": _FakeSubRuntime()})
 
         event = TaskStartEvent(
             run_id="r1",
@@ -445,22 +445,22 @@ class TestModelRouter:
         assert len(triggers) == 0
 
     # ---------------------------------------------------------------------------
-    # C. Integration test — real ModelRouterProcessor inside Harness
+    # C. Integration test — real ModelRouterProcessor inside AgentRuntime
     # ---------------------------------------------------------------------------
 
     @pytest.mark.asyncio
-    async def test_harness_full_model_router_processor_routes_simple_to_small(self):
+    async def test_runtime_full_model_router_processor_routes_simple_to_small(self):
         main = _FakeProvider(model="main-model", reply="from-main")
         small = _RouterAndAnswerProvider(model="small-model")
 
         model = ModelConfig(main=main, small=small)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[ModelRouterProcessor()],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="say hello", max_steps=1))
+        result = await runtime.run(BaseTask(description="say hello", max_steps=1))
 
         assert result.final_output == "answer-small-model"
         assert small.calls >= 2  # classifier sub-run + main answer step
@@ -479,8 +479,8 @@ class TestModelRouter:
         """Confidence > 1.0 from classifier should be clamped to 1.0."""
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":1.5}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":1.5}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "test"), [proc])
 
@@ -493,8 +493,8 @@ class TestModelRouter:
         """Negative confidence from classifier should be clamped to 0.0."""
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":-0.5}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":-0.5}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "test"), [proc])
 
@@ -507,10 +507,10 @@ class TestModelRouter:
 
     @pytest.mark.asyncio
     async def test_model_router_none_final_output_yields_parse_error(self):
-        """Sub-harness returning final_output=None triggers router_parse_error."""
+        """Sub-runtime returning final_output=None triggers router_parse_error."""
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness(output="")  # empty string simulates None-ish output
+        sub = _FakeSubRuntime(output="")  # empty string simulates None-ish output
         # Patch to return None explicitly
         original_run = sub.run
 
@@ -520,7 +520,7 @@ class TestModelRouter:
             return result
 
         sub.run = _run_none
-        proc._bind_sub_harnesses({"small": sub})
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "query"), [proc])
 
@@ -534,8 +534,8 @@ class TestModelRouter:
         """Empty / whitespace-only task_description should not crash the router."""
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.9}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.9}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "   "), [proc])
 
@@ -550,8 +550,8 @@ class TestModelRouter:
         state = State(run_id="r1")
         proc = ModelRouterProcessor()
         long_output = "x" * 500
-        sub = _FakeSubHarness(long_output)
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime(long_output)
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state, "query"), [proc])
 
@@ -566,7 +566,7 @@ class TestModelRouter:
     async def test_model_router_task_end_unregistered_run_id_is_noop(self):
         """on_task_end with a run_id that was never started should not error."""
         proc = ModelRouterProcessor()
-        proc._bind_sub_harnesses({"small": _FakeSubHarness()})
+        proc._bind_sub_runtimees({"small": _FakeSubRuntime()})
 
         events = await pipe_all(
             TaskEndEvent(run_id="never-started", step_id=0, final_output="ok"),
@@ -581,8 +581,8 @@ class TestModelRouter:
         """on_task_end for run_id B should not affect run_id A's slot."""
         state_a = State(run_id="a")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.9}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.9}')
+        proc._bind_sub_runtimees({"small": sub})
 
         # Start task A
         await pipe_all(_task_start_event(state_a, "query a"), [proc])
@@ -600,8 +600,8 @@ class TestModelRouter:
         state1 = State(run_id="dup")
         state2 = State(run_id="dup")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.9}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.9}')
+        proc._bind_sub_runtimees({"small": sub})
 
         await pipe_all(_task_start_event(state1, "first"), [proc])
         await pipe_all(_task_start_event(state2, "second"), [proc])
@@ -622,8 +622,8 @@ class TestModelRouter:
         state1 = State(run_id="c1")
         state2 = State(run_id="c2")
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.9}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.9}')
+        proc._bind_sub_runtimees({"small": sub})
 
         # Run both task_starts concurrently
         await asyncio.gather(
@@ -650,8 +650,8 @@ class TestModelRouter:
         import weakref
 
         proc = ModelRouterProcessor()
-        sub = _FakeSubHarness('{"complexity":"simple","confidence":0.9}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"simple","confidence":0.9}')
+        proc._bind_sub_runtimees({"small": sub})
 
         state = State(run_id="gc-test")
         await pipe_all(_task_start_event(state, "query"), [proc])
@@ -669,10 +669,10 @@ class TestModelRouter:
         )
         assert len(events) == 1
 
-    # ---- D3. Harness _select_model_provider edge cases ----
+    # ---- D3. AgentRuntime _select_model_provider edge cases ----
 
     @pytest.mark.asyncio
-    async def test_harness_route_slot_non_dict_content_falls_back_to_main(self):
+    async def test_runtime_route_slot_non_dict_content_falls_back_to_main(self):
         """slot.content that is not a dict should be ignored, falling back to main."""
         main = _FakeProvider(model="main-model", reply="from-main")
         small = _FakeProvider(model="small-model", reply="from-small")
@@ -687,18 +687,18 @@ class TestModelRouter:
                 yield event
 
         model = ModelConfig(main=main, small=small)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[_BadSlotProcessor()],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="test", max_steps=1))
+        result = await runtime.run(BaseTask(description="test", max_steps=1))
         assert result.final_output == "from-main"
         assert main.calls == 1
 
     @pytest.mark.asyncio
-    async def test_harness_route_slot_empty_selected_key_falls_back_to_main(self):
+    async def test_runtime_route_slot_empty_selected_key_falls_back_to_main(self):
         """selected_key='' should be treated as missing, falling back to main."""
         main = _FakeProvider(model="main-model", reply="from-main")
         small = _FakeProvider(model="small-model", reply="from-small")
@@ -717,18 +717,18 @@ class TestModelRouter:
                 yield event
 
         model = ModelConfig(main=main, small=small)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[_EmptyKeyProcessor()],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="test", max_steps=1))
+        result = await runtime.run(BaseTask(description="test", max_steps=1))
         assert result.final_output == "from-main"
         assert main.calls == 1
 
     @pytest.mark.asyncio
-    async def test_harness_cleanup_skips_slot_with_wrong_slot_type(self):
+    async def test_runtime_cleanup_skips_slot_with_wrong_slot_type(self):
         """Post-run cleanup should NOT delete a slot if slot_type != 'model_route'."""
         main = _FakeProvider(model="main-model", reply="from-main")
 
@@ -743,13 +743,13 @@ class TestModelRouter:
                 yield event
 
         model = ModelConfig(main=main)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[_ForeignSlotProcessor()],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="test", max_steps=1))
+        result = await runtime.run(BaseTask(description="test", max_steps=1))
 
         # The slot should survive cleanup because slot_type != "model_route"
         slot = result.resume_state.get_slot("model.route")
@@ -758,7 +758,7 @@ class TestModelRouter:
         assert slot.content["data"] == "keep-me"
 
     @pytest.mark.asyncio
-    async def test_harness_multiple_route_slot_keys_second_valid(self):
+    async def test_runtime_multiple_route_slot_keys_second_valid(self):
         """When first route slot is invalid and second is valid, second one wins."""
         main = _FakeProvider(model="main-model", reply="from-main")
         small = _FakeProvider(model="small-model", reply="from-small")
@@ -792,13 +792,13 @@ class TestModelRouter:
                 yield event
 
         model = ModelConfig(main=main, small=small)
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tracer=NullTracer(),
             processors=[_FirstBadSlotRouter(), _SecondGoodSlotRouter()],
         )
-        harness = model.agentic(config)
+        runtime = model.agentic(config)
 
-        result = await harness.run(BaseTask(description="test", max_steps=1))
+        result = await runtime.run(BaseTask(description="test", max_steps=1))
 
         # Second valid slot should be picked — small provider answers
         assert result.final_output == "from-small"
@@ -809,18 +809,18 @@ class TestModelRouter:
     # E. Coverage gap tests — CLI short name, API file write, long input
     # ===========================================================================
 
-    def test_harness_config_target_registers_model_router(self):
-        """A full `_target_` router spec in HarnessConfig produces ModelRouterProcessor."""
-        config = HarnessConfig(
+    def test_runtime_config_target_registers_model_router(self):
+        """A full `_target_` router spec in RuntimeConfig produces ModelRouterProcessor."""
+        config = RuntimeConfig(
             processors=[
                 {
-                    "_target_": "harnessx.processors.multi_model.model_router.ModelRouterProcessor",
+                    "_target_": "layerevo.processors.multi_model.model_router.ModelRouterProcessor",
                     "confidence_threshold": 0.8,
                 }
             ]
         )
 
-        from harnessx.core.harness import _instantiate_runtime
+        from layerevo.core.runtime import _instantiate_runtime
 
         all_procs = [p for procs in _instantiate_runtime(config).processors.values() for p in procs]
         routers = [p for p in all_procs if isinstance(p, ModelRouterProcessor)]
@@ -830,7 +830,7 @@ class TestModelRouter:
     @pytest.mark.asyncio
     async def test_put_model_config_writes_file(self, tmp_path, monkeypatch):
         """PUT /api/model-config should write model_config.yaml to disk."""
-        from harnessx.api.routes.model_config import (
+        from layerevo.api.routes.model_config import (
             ModelConfigResponse,
             ModelDefItem,
             ModelSlotItem,
@@ -838,7 +838,7 @@ class TestModelRouter:
         )
 
         # Redirect agent_home() to tmp_path — patched at source since it's imported locally
-        monkeypatch.setattr("harnessx.home.agent_home", lambda: tmp_path)
+        monkeypatch.setattr("layerevo.home.agent_home", lambda: tmp_path)
 
         req = ModelConfigResponse(
             registry=[
@@ -876,8 +876,8 @@ class TestModelRouter:
         """A very long task description should not crash the router."""
         state = State(run_id="r1")
         proc = ModelRouterProcessor(router_token_budget=512)
-        sub = _FakeSubHarness('{"complexity":"complex","confidence":0.85}')
-        proc._bind_sub_harnesses({"small": sub})
+        sub = _FakeSubRuntime('{"complexity":"complex","confidence":0.85}')
+        proc._bind_sub_runtimees({"small": sub})
 
         long_desc = "Analyze this: " + "word " * 2000  # ~2000 words ≈ ~2700 tokens
         await pipe_all(_task_start_event(state, long_desc), [proc])
@@ -886,6 +886,6 @@ class TestModelRouter:
         assert slot is not None
         assert slot.content["selected_key"] == "main"
         assert slot.content["source"] == "router_llm"
-        # The prompt was forwarded to the sub-harness with token_budget set
+        # The prompt was forwarded to the sub-runtime with token_budget set
         assert sub.calls
         assert sub.calls[0][0].token_budget == 512

@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a reproducible bug in HarnessX
+description: Report a reproducible bug in LayerEvo
 labels: ["bug", "needs-triage"]
 
 body:
@@ -23,8 +23,8 @@ body:
       label: Steps to Reproduce
       description: Minimal steps to reproduce the issue.
       placeholder: |
-        1. Configure harness with ...
-        2. Run `hx run ...`
+        1. Configure runtime with ...
+        2. Run `layerevo run ...`
         3. See error ...
     validations:
       required: true
@@ -48,7 +48,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: HarnessX Version
+      label: LayerEvo Version
       placeholder: "e.g. 0.1.0 or commit SHA"
     validations:
       required: true
@@ -68,4 +68,4 @@ body:
     id: context
     attributes:
       label: Additional Context
-      description: Any other relevant info — harness config, provider used, sandbox type, etc.
+      description: Any other relevant info — runtime config, provider used, sandbox type, etc.

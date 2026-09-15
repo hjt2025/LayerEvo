@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from harnessx.core.events import TaskStartEvent
-from harnessx.core.processor import pipe
-from harnessx.processors.context.env_context_injector import EnvironmentContextInjector
+from layerevo.core.events import TaskStartEvent
+from layerevo.core.processor import pipe
+from layerevo.processors.context.env_context_injector import EnvironmentContextInjector
 
 
 class TestEnvContextInjector:

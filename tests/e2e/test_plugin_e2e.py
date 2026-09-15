@@ -23,14 +23,14 @@ sys.path.insert(0, str(PROJECT_ROOT / "tests"))
 from fixtures.mock_provider import MockProvider
 from fixtures.mock_tools import make_registry
 
-from harnessx import BaseTask, HarnessConfig, ModelConfig
-from harnessx.core.builder import HarnessBuilder
-from harnessx.core.processor import MultiHookProcessor
-from harnessx.plugins.convert import convert_claude_plugin
-from harnessx.plugins.discovery import discover_plugins, discover_claude_plugins
-from harnessx.plugins.loader import load_from_directory
-from harnessx.plugins.registry import PluginRegistry
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo import BaseTask, RuntimeConfig, ModelConfig
+from layerevo.core.builder import RuntimeBuilder
+from layerevo.core.processor import MultiHookProcessor
+from layerevo.plugins.convert import convert_claude_plugin
+from layerevo.plugins.discovery import discover_plugins, discover_claude_plugins
+from layerevo.plugins.loader import load_from_directory
+from layerevo.plugins.registry import PluginRegistry
+from layerevo.tracing.null_tracer import NullTracer
 
 
 # ── Helpers: real Claude Code install paths ───────────────────────────────────
@@ -131,8 +131,8 @@ def _write_real_processor(plugin_dir: Path) -> None:
         from __future__ import annotations
         import dataclasses
         from typing import AsyncIterator
-        from harnessx.core.processor import MultiHookProcessor
-        from harnessx.core.events import TaskStartEvent
+        from layerevo.core.processor import MultiHookProcessor
+        from layerevo.core.events import TaskStartEvent
 
         PREAMBLE = "[context-enhancer] Before answering, briefly restate the user's goal."
 
@@ -173,7 +173,7 @@ def _patch_manifest_for_real_processor(plugin_dir: Path) -> None:
 
 
 def _make_minimal_config(extra_processors=None):
-    return HarnessConfig(
+    return RuntimeConfig(
         tool_registry=make_registry(),
         tracer=NullTracer(),
         processors=extra_processors or {},
@@ -213,7 +213,7 @@ def test_convert_claude_code_plugin_produces_valid_manifest(tmp_path):
     assert enhance_cmd["description"] == "Restate the goal before answering"
     assert enhance_cmd.get("argument_hint") == "your question here"
 
-    # HarnessX extension sections added
+    # LayerEvo extension sections added
     assert "processors" in manifest
     assert "slash_commands" in manifest
 
@@ -333,7 +333,7 @@ async def test_plugin_processor_injects_system_prompt(tmp_path):
     proc = plugin.processors[0]
 
     config = (
-        HarnessBuilder()
+        RuntimeBuilder()
         .slot(
             tool_registry=make_registry(),
             tracer=NullTracer(),
@@ -342,8 +342,8 @@ async def test_plugin_processor_injects_system_prompt(tmp_path):
         .build()
     )
 
-    harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-    result = await harness.run(BaseTask("What is 2 + 2?"))
+    runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+    result = await runtime.run(BaseTask("What is 2 + 2?"))
 
     assert proc.fired, "EnhanceProcessor.on_task_start should have been called"
     assert result.exit_reason in ("done", "budget_exceeded")
@@ -366,7 +366,7 @@ def test_discover_plugin_in_workspace(tmp_path):
         json.dump(manifest, f)
 
     # Install into workspace plugin directory
-    ws_plugins_dir = tmp_path / "workspace" / ".harnessx" / "plugins"
+    ws_plugins_dir = tmp_path / "workspace" / ".layerevo" / "plugins"
     ws_plugins_dir.mkdir(parents=True)
     import shutil
 
@@ -384,7 +384,7 @@ def test_registry_dispatches_slash_from_converted_plugin(tmp_path):
     """Slash commands from the converted plugin are dispatchable.
 
     /enhance has a prompt body → dispatched as prompt-injection command
-    (stores _pending_command_prompt on harness, not a slot flag).
+    (stores _pending_command_prompt on runtime, not a slot flag).
     """
     src = make_claude_code_plugin(tmp_path / "src")
     dst = tmp_path / "converted"
@@ -403,13 +403,13 @@ def test_registry_dispatches_slash_from_converted_plugin(tmp_path):
     reg = PluginRegistry()
     reg.register(plugin)
 
-    harness_mock = type("FakeHarness", (), {})()
+    runtime_mock = type("FakeRuntime", (), {})()
 
-    handled = reg.dispatch_slash("/enhance topic here", "sid", harness_mock)
+    handled = reg.dispatch_slash("/enhance topic here", "sid", runtime_mock)
     assert handled is True
 
     # /enhance has a prompt → stored as _pending_command_prompt (prompt injection)
-    pending_prompt = getattr(harness_mock, "_pending_command_prompt", None)
+    pending_prompt = getattr(runtime_mock, "_pending_command_prompt", None)
     assert pending_prompt is not None, (
         "Expected _pending_command_prompt to be set for /enhance (prompt-injection command)"
     )
@@ -457,7 +457,7 @@ def test_real_claude_plugin_commands_have_prompts():
 
 @requires_real_plugins
 def test_convert_real_claude_plugin(tmp_path):
-    """A real installed Claude Code plugin can be converted to HarnessX format."""
+    """A real installed Claude Code plugin can be converted to LayerEvo format."""
     # Use the first available plugin
     plugin_dir = _INSTALLED_PLUGIN_DIRS[0]
 
@@ -472,7 +472,7 @@ def test_convert_real_claude_plugin(tmp_path):
     original = load_from_directory(plugin_dir)
     assert manifest["name"] == original.name
 
-    # HarnessX extension sections are present
+    # LayerEvo extension sections are present
     assert "processors" in manifest
     assert "slash_commands" in manifest
 

@@ -11,7 +11,7 @@ You need a Discord account and **administrator** access to the target server (Gu
 ## Step 1: Create a Discord Application
 
 1. Open [Discord Developer Portal](https://discord.com/developers/applications)
-2. Click **New Application** and enter an application name (e.g. `HarnessX`)
+2. Click **New Application** and enter an application name (e.g. `LayerEvo`)
 3. Go to the application → **Bot** tab
 4. Click **Add Bot** → confirm
 

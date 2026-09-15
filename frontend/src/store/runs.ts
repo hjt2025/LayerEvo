@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type {
-  HarnessConfig,
-  HarnessWorkspaceConfig,
+  RuntimeConfig,
+  RuntimeWorkspaceConfig,
   ChatMessage,
   MessageBlock,
   RunEvent,
@@ -16,7 +16,7 @@ import type {
   ProcessorTrigger,
 } from '../api/types'
 import { api } from '../api/client'
-import { workspaceFromHarnessName } from '../lib/labWorkspace'
+import { workspaceFromRuntimeName } from '../lib/labWorkspace'
 
 export type RunStatus = 'idle' | 'running' | 'done' | 'error'
 const USER_INTERRUPTED_MESSAGE = 'user actively interrupted execution'
@@ -54,8 +54,8 @@ export interface RunInstance {
   id:              string               // client-side column id (not run_id)
   run_id:          string | null
   session_id:      string | null        // multi-turn session continuity
-  harnessConfig:   HarnessConfig
-  harnessName:     string
+  runtimeConfig:   RuntimeConfig
+  runtimeName:     string
   workspaceAgentId: string
   workspaceProject: string
   status:          RunStatus
@@ -69,23 +69,23 @@ export interface RunInstance {
   historySessionId: string | null      // the session_id being previewed
 }
 
-function cloneHarnessConfig(cfg: HarnessConfig): HarnessConfig {
+function cloneRuntimeConfig(cfg: RuntimeConfig): RuntimeConfig {
   if (typeof structuredClone === 'function') return structuredClone(cfg)
-  return JSON.parse(JSON.stringify(cfg)) as HarnessConfig
+  return JSON.parse(JSON.stringify(cfg)) as RuntimeConfig
 }
 
 function makeRun(
   id: string,
-  harnessConfig: HarnessConfig,
-  harnessName = 'harness',
-  workspace?: HarnessWorkspaceConfig,
+  runtimeConfig: RuntimeConfig,
+  runtimeName = 'runtime',
+  workspace?: RuntimeWorkspaceConfig,
 ): RunInstance {
-  const ws = workspaceFromHarnessName(harnessName)
+  const ws = workspaceFromRuntimeName(runtimeName)
   const workspaceAgentId = (workspace?.agent_id || '').trim() || ws.agentId
   const workspaceProject = (workspace?.project || '').trim() || ws.project
   return {
-    id, run_id: null, session_id: null, harnessConfig: cloneHarnessConfig(harnessConfig),
-    harnessName,
+    id, run_id: null, session_id: null, runtimeConfig: cloneRuntimeConfig(runtimeConfig),
+    runtimeName,
     workspaceAgentId,
     workspaceProject,
     status: 'idle', messages: [], steps: [],
@@ -98,7 +98,7 @@ function makeRun(
 interface RunsState {
   // Compare mode: list of column instances (1–4)
   columns:      RunInstance[]
-  addColumn:    (harnessConfig: HarnessConfig, harnessName?: string, workspace?: HarnessWorkspaceConfig) => void
+  addColumn:    (runtimeConfig: RuntimeConfig, runtimeName?: string, workspace?: RuntimeWorkspaceConfig) => void
   removeColumn: (id: string) => void
   updateColumn: (id: string, patch: Partial<RunInstance>) => void
   resetColumn:  (id: string) => void
@@ -112,8 +112,8 @@ interface RunsState {
     providerConfig: Record<string, unknown>,
     slotConfig?: SlotConfig,
     options?: {
-      harnessConfig?: HarnessConfig
-      harnessName?: string
+      runtimeConfig?: RuntimeConfig
+      runtimeName?: string
       agentId?: string
       project?: string
     },
@@ -136,9 +136,9 @@ let _nextId = 1
 export const useRunsStore = create<RunsState>((set, get) => ({
   columns: [],
 
-  addColumn: (harnessConfig, harnessName, workspace) => {
+  addColumn: (runtimeConfig, runtimeName, workspace) => {
     const id = String(_nextId++)
-    set((s) => ({ columns: [...s.columns, makeRun(id, harnessConfig, harnessName ?? 'harness', workspace)] }))
+    set((s) => ({ columns: [...s.columns, makeRun(id, runtimeConfig, runtimeName ?? 'runtime', workspace)] }))
   },
 
   removeColumn: (id) =>
@@ -154,9 +154,9 @@ export const useRunsStore = create<RunsState>((set, get) => ({
       columns: s.columns.map((c) =>
         c.id === id
           ? {
-              ...makeRun(id, c.harnessConfig, c.harnessName),
-              harnessConfig: cloneHarnessConfig(c.harnessConfig),
-              harnessName: c.harnessName,
+              ...makeRun(id, c.runtimeConfig, c.runtimeName),
+              runtimeConfig: cloneRuntimeConfig(c.runtimeConfig),
+              runtimeName: c.runtimeName,
               workspaceAgentId: c.workspaceAgentId,
               workspaceProject: c.workspaceProject,
             }
@@ -183,9 +183,9 @@ export const useRunsStore = create<RunsState>((set, get) => ({
     const { updateColumn } = get()
     const col = get().columns.find((c) => c.id === columnId)
     if (!col) return
-    const effectiveHarnessConfig = cloneHarnessConfig(options?.harnessConfig ?? col.harnessConfig)
-    const effectiveHarnessName = (options?.harnessName ?? col.harnessName ?? 'harness').trim() || 'harness'
-    const ws = workspaceFromHarnessName(effectiveHarnessName)
+    const effectiveRuntimeConfig = cloneRuntimeConfig(options?.runtimeConfig ?? col.runtimeConfig)
+    const effectiveRuntimeName = (options?.runtimeName ?? col.runtimeName ?? 'runtime').trim() || 'runtime'
+    const ws = workspaceFromRuntimeName(effectiveRuntimeName)
     const effectiveAgentId = options?.agentId ?? col.workspaceAgentId ?? ws.agentId
     const effectiveProject = options?.project ?? col.workspaceProject ?? ws.project
 
@@ -208,8 +208,8 @@ export const useRunsStore = create<RunsState>((set, get) => ({
     const assistMsg: ChatMessage = { role: 'assistant', content: '', blocks: [], streaming: true }
     updateColumn(columnId, {
       status:   'running',
-      harnessConfig: effectiveHarnessConfig,
-      harnessName: effectiveHarnessName,
+      runtimeConfig: effectiveRuntimeConfig,
+      runtimeName: effectiveRuntimeName,
       workspaceAgentId: effectiveAgentId,
       workspaceProject: effectiveProject,
       messages: [...col.messages, userMsg, assistMsg],
@@ -223,7 +223,7 @@ export const useRunsStore = create<RunsState>((set, get) => ({
     let newSessionId: string
     try {
       const res = await api.startRun({
-        harness_config:   effectiveHarnessConfig,
+        runtime_config:   effectiveRuntimeConfig,
         task,
         provider_config:  providerConfig,
         success_criteria: successCriteria,

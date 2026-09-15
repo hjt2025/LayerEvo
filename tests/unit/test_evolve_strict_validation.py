@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: MIT
 """Plumbing tests for strict-mode validators.
 
-Validators live under ``harnessx.meta_harness.validators`` — this test
+Validators live under ``layerevo.evolver.validators`` — this test
 suite checks the same strict-mode behaviour as before but imports the
 new module paths. ``StrictValidationError`` is still re-exported from
-``harnessx.meta_harness.evolve`` for backward compatibility.
+``layerevo.evolver.evolve`` for backward compatibility.
 
 These tests assert:
 - strict=False keeps the legacy "write artifact, return" behaviour
@@ -20,16 +20,16 @@ from pathlib import Path
 
 import pytest
 
-from harnessx.core.builder import HarnessBuilder
-from harnessx.core.processor import MultiHookProcessor
-from harnessx.meta_harness.validate_workflow import (
+from layerevo.core.builder import RuntimeBuilder
+from layerevo.core.processor import MultiHookProcessor
+from layerevo.evolver.validate_workflow import (
     StrictValidationError,
     run_literals_check,
     run_processor_dry_fire,
     run_tool_dry_fire,
 )
-from harnessx.tools.base import tool
-from harnessx.tools.inmemory import InMemoryToolRegistry
+from layerevo.tools.base import tool
+from layerevo.tools.inmemory import InMemoryToolRegistry
 
 
 class _BrokenProcessor(MultiHookProcessor):
@@ -46,11 +46,11 @@ class _BrokenProcessor(MultiHookProcessor):
 
 
 def _cfg_with_broken_processor():
-    cfg = HarnessBuilder().slot(tool_registry=InMemoryToolRegistry()).build().canonicalize()
+    cfg = RuntimeBuilder().slot(tool_registry=InMemoryToolRegistry()).build().canonicalize()
     # Inject the broken processor directly into _rt_procs (the runtime
-    # processor list) since HarnessBuilder serializes instances to _target_
+    # processor list) since RuntimeBuilder serializes instances to _target_
     # dicts that can't be resolved for test-local classes.
-    # Override __module__ so dry_fire doesn't skip it (it skips "harnessx.*"
+    # Override __module__ so dry_fire doesn't skip it (it skips "layerevo.*"
     # and "__main__" as known-safe).
     _BrokenProcessor.__module__ = "authored.custom_processor"
     cfg._rt_procs = [_BrokenProcessor()]
@@ -87,7 +87,7 @@ async def _broken_tool(query: str) -> str:
 def _cfg_with_broken_tool():
     reg = InMemoryToolRegistry()
     reg.register(_broken_tool)
-    return HarnessBuilder().slot(tool_registry=reg).build().canonicalize()
+    return RuntimeBuilder().slot(tool_registry=reg).build().canonicalize()
 
 
 def test_tool_dryfire_default_writes_artifact_and_returns(tmp_path: Path) -> None:
@@ -109,7 +109,7 @@ def test_tool_dryfire_strict_raises_on_likely_bug(tmp_path: Path) -> None:
 def test_strict_is_noop_when_no_findings(tmp_path: Path) -> None:
     """Clean configs do not raise under strict=True — the gate only fires
     on blocking findings, not on absence of custom code."""
-    cfg = HarnessBuilder().slot(tool_registry=InMemoryToolRegistry()).build().canonicalize()
+    cfg = RuntimeBuilder().slot(tool_registry=InMemoryToolRegistry()).build().canonicalize()
     asyncio.run(run_processor_dry_fire(cfg, tmp_path, strict=True))
     asyncio.run(run_tool_dry_fire(cfg, tmp_path, strict=True))
 
@@ -176,7 +176,7 @@ def test_task_specific_literals_accepts_extra_patterns(tmp_path: Path) -> None:
     """Benchmark-specific id shapes can be injected via extra_patterns.
 
     Replaces the old test that hardcoded a ``gaia-<id>`` pattern inside
-    meta_harness — that pattern was a benchmark leak. Benchmarks now
+    evolver — that pattern was a benchmark leak. Benchmarks now
     pass their own patterns through the ``extra_patterns`` arg; here we
     simulate that with a fake ``bench-`` prefix.
     """

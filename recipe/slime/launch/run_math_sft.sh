@@ -4,7 +4,7 @@
 # Mirrors retool_qwen3_4b_sft.sh exactly.
 # Changes from retool:
 #   - HF checkpoint: resolved dynamically from ${DATA_ROOT}/hf_cache
-#   - ref-load / save: under ${DATA_ROOT}/harnessx_slime/ckpt/
+#   - ref-load / save: under ${DATA_ROOT}/layerevo_slime/ckpt/
 #   - prompt-data: ${HX_ROOT}/data/slime/retool/ReTool-SFT.parquet
 #   - PYTHONPATH: includes ${HX_ROOT}
 #
@@ -32,7 +32,7 @@ DATA_ROOT="${DATA_ROOT:?DATA_ROOT env var is required}"
 export HF_HOME="${DATA_ROOT}/hf_cache"
 export HF_HUB_ENABLE_HF_TRANSFER=1
 export HF_ENDPOINT="https://hf-mirror.com"
-CKPT_ROOT="${DATA_ROOT}/harnessx_slime/ckpt"
+CKPT_ROOT="${DATA_ROOT}/layerevo_slime/ckpt"
 
 # NVLink detection (identical to retool)
 NVLINK_COUNT=$(nvidia-smi topo -m 2>/dev/null | grep -o 'NV[0-9][0-9]*' | wc -l)
@@ -100,7 +100,7 @@ OPTIMIZER_ARGS=(
 
 WANDB_ARGS=(
     --use-wandb
-    --wandb-project  slime-retool-harnessx
+    --wandb-project  slime-retool-layerevo
     --wandb-group    qwen3-4B-sft
     --wandb-key      "${WANDB_KEY}"
 )

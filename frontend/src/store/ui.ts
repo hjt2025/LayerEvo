@@ -37,7 +37,7 @@ export const useUIStore = create<UIState>()(
       setThinkingPostStream: (thinkingPostStream) => set({ thinkingPostStream }),
     }),
     {
-      name: 'harness-ui',
+      name: 'runtime-ui',
       partialize: (s) => ({
         theme: s.theme,
         lang: s.lang,

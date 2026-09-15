@@ -129,7 +129,7 @@ channels:
 
 钉钉 Stream 模式下，每次用户发消息都会携带一个 `session_webhook` URL（有效期约 1 小时）。
 
-Gateway 会将此 URL 持久化到 `~/.harnessx/store/dingtalk_webhooks.json`，即使进程重启，也可通过已记录的 webhook URL 向用户发消息（适用于 Cron 定时推送）。
+Gateway 会将此 URL 持久化到 `~/.layerevo/store/dingtalk_webhooks.json`，即使进程重启，也可通过已记录的 webhook URL 向用户发消息（适用于 Cron 定时推送）。
 
 当 webhook 过期时，自动回退到 DingTalk Open API 发送（需要 `client_id` 和 `client_secret` 配置正确）。
 
@@ -160,7 +160,7 @@ dingtalk:
 
 - 确认 `client_id` 和 `client_secret` 正确
 - 确认企业已安装该应用
-- 查看日志：`hx-gateway logs -n 100 | grep dingtalk`
+- 查看日志：`layerevo-gateway logs -n 100 | grep dingtalk`
 
 ### 机器人无法发消息到群组
 

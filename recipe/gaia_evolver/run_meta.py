@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GAIA Meta-Harness: per-domain evolution with configurable agent + meta-agent.
+"""GAIA Meta-AgentRuntime: per-domain evolution with configurable agent + meta-agent.
 
 Splits GAIA tasks by domain category into non-overlapping groups and evolves
 each domain independently. Supports gating, early stop, and learnings
@@ -38,13 +38,13 @@ if _env_path.exists():
             k, v = line.split("=", 1)
             os.environ.setdefault(k.strip(), v.strip())
 
-from harnessx.core.harness import HarnessConfig
-from harnessx.core.model_config import ModelConfig
-from harnessx.meta_harness import MetaAgent
-from harnessx.tracing.journal import HarnessJournal
+from layerevo.core.runtime import RuntimeConfig
+from layerevo.core.model_config import ModelConfig
+from layerevo.evolver import MetaAgent
+from layerevo.tracing.journal import RunJournal
 
 from benchmarks.gaia.evaluator import GAIAPipelineEvaluator
-from benchmarks.gaia.harness import make_gaia_builder_gpt5
+from benchmarks.gaia.runtime import make_gaia_builder_gpt5
 from benchmarks.gaia.task import GAIATask
 
 logging.basicConfig(
@@ -97,8 +97,8 @@ def _make_provider(
     thinking_budget_tokens=10_000,
     max_tokens=8192,
 ):
-    from harnessx.providers.anthropic_provider import AnthropicProvider
-    from harnessx.providers.openai_provider import OpenAIProvider
+    from layerevo.providers.anthropic_provider import AnthropicProvider
+    from layerevo.providers.openai_provider import OpenAIProvider
 
     if model.startswith("anthropic/"):
         model_name = model[len("anthropic/") :]
@@ -178,12 +178,12 @@ def _load_classified_tasks(path: str, attachments_dir: str | None = None) -> dic
 # ─── Task runner (adapted from run.py) ────────────────────────────────────────
 
 
-async def _run_task(harness, task, label, *, pipeline_eval, harness_config=None):
+async def _run_task(runtime, task, label, *, pipeline_eval, runtime_config=None):
     t0 = time.time()
     task_id = task.task_id or "?"
     logger.info("[%s] Running %s (Level %d)...", label, task_id, task.level)
     try:
-        result = await harness.run(task, session_id=f"{label}-{task_id}")
+        result = await runtime.run(task, session_id=f"{label}-{task_id}")
         elapsed = time.time() - t0
         eval_result = await pipeline_eval.evaluate_answer(result.final_output or "", task.final_answer or "")
         passed = bool(eval_result.passed)
@@ -328,7 +328,7 @@ def _write_task_trajectory(traj_dir, task, text, record=None):
     (traj_dir / f"{tid}.md").write_text(text, encoding="utf-8")
 
 
-def _build_trajectory_text(task, result, harness_config=None):
+def _build_trajectory_text(task, result, runtime_config=None):
     import hashlib as _hashlib
 
     task_id = getattr(task, "task_id", "") or _hashlib.sha256(str(task.description)[:100].encode()).hexdigest()[:12]
@@ -441,7 +441,7 @@ async def run_evolve_loop(
     model_config: ModelConfig,
     meta_model: ModelConfig,
     judge_provider,
-    original_base: HarnessConfig,
+    original_base: RuntimeConfig,
     scope_dir: Path,
     num_rounds: int,
     max_cost: float,
@@ -490,7 +490,7 @@ async def run_evolve_loop(
         traj_dir.mkdir(parents=True, exist_ok=True)
         sessions_dir = round_dir / "sessions"
 
-        round_journal = HarnessJournal(base_dir=str(sessions_dir), export_jsonl=True)
+        round_journal = RunJournal(base_dir=str(sessions_dir), export_jsonl=True)
         round_config = current_config.copy(tracer=round_journal)
 
         round_config_path = round_dir / "config.yaml"
@@ -518,13 +518,13 @@ async def run_evolve_loop(
 
             async with sem:
                 task = _dc_replace(task, max_cost_usd=max_cost, max_steps=max_steps)
-                harness = model_config.agentic(round_config)
+                runtime = model_config.agentic(round_config)
                 record = await _run_task(
-                    harness,
+                    runtime,
                     task,
                     f"{scope_name}/R{round_idx}",
                     pipeline_eval=pipeline_eval,
-                    harness_config=round_config,
+                    runtime_config=round_config,
                 )
 
             raw = record.get("_result")
@@ -534,7 +534,7 @@ async def run_evolve_loop(
                 cc, ec = _compute_tool_counts(raw)
                 record["tool_call_counts"] = cc
                 record["tool_error_counts"] = ec
-                traj_text = _build_trajectory_text(task, raw, harness_config=round_config)
+                traj_text = _build_trajectory_text(task, raw, runtime_config=round_config)
                 _write_task_trajectory(traj_dir, task, traj_text, record=record)
             return record
 
@@ -632,7 +632,7 @@ async def run_evolve_loop(
                 replay_max_cost_usd=min(0.5, max_cost),
             )
 
-            candidate_cfg = HarnessConfig.from_yaml_file(new_yaml).canonicalize()
+            candidate_cfg = RuntimeConfig.from_yaml_file(new_yaml).canonicalize()
 
             if round_config_path.read_bytes() == Path(new_yaml).read_bytes():
                 next_evolve_status = "noop"
@@ -685,7 +685,7 @@ def _save_curves(scope_dir: Path, curves: list[dict]):
 
 def _backfill_journal(learnings_path, round_idx, evolve_status, gate_decision, all_rounds, scope_dir, scope_name):
     try:
-        from harnessx.meta_harness import journal as _journal
+        from layerevo.evolver import journal as _journal
 
         entries = _journal.read_entries(learnings_path)
         entry = next((e for e in entries if e.round == round_idx), None)
@@ -754,7 +754,7 @@ def _print_scope_summary(scope_name, curves, best_idx, early_stopped):
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="GAIA Meta-Harness: per-domain evolution")
+    parser = argparse.ArgumentParser(description="GAIA Meta-AgentRuntime: per-domain evolution")
     parser.add_argument(
         "--domain", type=str, default=None, help="Run a single domain (short name). None=all domains sequentially."
     )
@@ -821,8 +821,8 @@ async def main():
     original_base = make_gaia_builder_gpt5(max_cost_usd=args.max_cost).build()
 
     import dataclasses as _dcs
-    from harnessx.core.harness import _serialize_processor
-    from harnessx.processors.evaluation.llm_judge import LLMJudgeProcessor
+    from layerevo.core.runtime import _serialize_processor
+    from layerevo.processors.evaluation.llm_judge import LLMJudgeProcessor
 
     _initial_judge = LLMJudgeProcessor(judge_model=args.meta_model)
     _judge_dict = _serialize_processor(_initial_judge)

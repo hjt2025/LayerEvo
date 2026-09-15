@@ -20,8 +20,8 @@ import type {
   DocTree,
   DocContent,
   HomeInfo,
-  AgentHarnessConfigResponse,
-  HarnessConfig,
+  AgentRuntimeConfigResponse,
+  RuntimeConfig,
   ModelConfigResponse,
   ModelConfigSaveRequest,
   SessionListResponse,
@@ -236,27 +236,27 @@ export const api = {
     return get(`/home/agents/${encodeURIComponent(agentId)}/projects`)
   },
 
-  getAgentHarnessConfig(
+  getAgentRuntimeConfig(
     agentId?: string,
     project?: string,
     persistDefault?: boolean,
-  ): Promise<AgentHarnessConfigResponse> {
+  ): Promise<AgentRuntimeConfigResponse> {
     const p = new URLSearchParams()
     if (agentId) p.set('agent_id', agentId)
     if (project) p.set('project', project)
     if (persistDefault) p.set('persist_default', 'true')
-    return get(`/home/harness-config${p.toString() ? `?${p}` : ''}`)
+    return get(`/home/runtime-config${p.toString() ? `?${p}` : ''}`)
   },
 
-  saveAgentHarnessConfig(
-    harnessConfig: HarnessConfig,
+  saveAgentRuntimeConfig(
+    runtimeConfig: RuntimeConfig,
     agentId?: string,
     project?: string,
-  ): Promise<AgentHarnessConfigResponse> {
+  ): Promise<AgentRuntimeConfigResponse> {
     const p = new URLSearchParams()
     if (agentId) p.set('agent_id', agentId)
     if (project) p.set('project', project)
-    return put(`/home/harness-config${p.toString() ? `?${p}` : ''}`, harnessConfig)
+    return put(`/home/runtime-config${p.toString() ? `?${p}` : ''}`, runtimeConfig)
   },
 
   // ── Help / Docs ─────────────────────────────────────────────────────────────
@@ -302,8 +302,8 @@ export const api = {
     return del(`/sessions/${encodeURIComponent(sessionId)}?${p}`)
   },
 
-  /** Dry-run build: validate harness_config + slot config without starting a run. */
-  validate(harnessConfig: unknown, slotConfig: unknown): Promise<ValidateResponse> {
-    return post('/validate', { harness_config: harnessConfig, slot_config: slotConfig })
+  /** Dry-run build: validate runtime_config + slot config without starting a run. */
+  validate(runtimeConfig: unknown, slotConfig: unknown): Promise<ValidateResponse> {
+    return post('/validate', { runtime_config: runtimeConfig, slot_config: slotConfig })
   },
 }

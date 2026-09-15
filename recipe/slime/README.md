@@ -1,6 +1,6 @@
-# Slime + HarnessX Integration
+# Slime + LayerEvo Integration
 
-HarnessX + Slime RL training integration. Implements Slime's custom `generate()` / `reward_func()` interfaces using HarnessX's agent framework for multi-turn tool-augmented RL training.
+LayerEvo + Slime RL training integration. Implements Slime's custom `generate()` / `reward_func()` interfaces using LayerEvo's agent framework for multi-turn tool-augmented RL training.
 
 ## Architecture
 
@@ -11,13 +11,13 @@ Slime train_async.py
   |-- reward_func(args, sample)                   # custom reward hook
   |
   v
-recipe/slime/harness_rollout.py                   # adapter (zero task logic)
+recipe/slime/runtime_rollout.py                   # adapter (zero task logic)
   |
-  |-- registry.py: load_harness_config(sample)    # task_type -> SlimeConfigSpec
-  |-- harness.py:  make_slime_harness(spec, ...)  # -> HarnessConfig
+  |-- registry.py: load_runtime_config(sample)    # task_type -> SlimeConfigSpec
+  |-- runtime.py:  make_slime_runtime(spec, ...)  # -> RuntimeConfig
   |
   v
-HarnessX Harness.run()
+LayerEvo AgentRuntime.run()
   |-- SystemPromptProcessor     # set system prompt
   |-- TokenBudgetProcessor      # hard context-window safety guard
   |-- RLControlPlugin           # RL signal collection + episode metrics
@@ -30,9 +30,9 @@ SGLang /generate endpoint
 
 ### Key Design Decisions
 
-1. **Zero task logic in the adapter**: `harness_rollout.py` has no domain knowledge. All task-specific behavior (tools, evaluator, reward shaping, system prompt) is declared in `registry.py` via `SlimeConfigSpec`.
+1. **Zero task logic in the adapter**: `runtime_rollout.py` has no domain knowledge. All task-specific behavior (tools, evaluator, reward shaping, system prompt) is declared in `registry.py` via `SlimeConfigSpec`.
 
-2. **Registry pattern**: Adding a new task type requires only adding an entry to `HARNESS_CONFIGS` in `registry.py`. No changes to `harness_rollout.py` or HarnessX core.
+2. **Registry pattern**: Adding a new task type requires only adding an entry to `RUNTIME_CONFIGS` in `registry.py`. No changes to `runtime_rollout.py` or LayerEvo core.
 
 3. **Retool format compatibility**: The `formatter.py` module provides Jinja2-based tokenization that matches the SFT checkpoint's exact training format, avoiding BPE boundary mismatches during incremental tokenization.
 
@@ -41,9 +41,9 @@ SGLang /generate endpoint
 | Component | File | Role |
 |-----------|------|------|
 | Config spec | `spec.py` | `SlimeConfigSpec` dataclass extending `RLConfigSpec` |
-| Task registry | `registry.py` | `HARNESS_CONFIGS` dict + `load_harness_config()` |
-| Rollout adapter | `harness_rollout.py` | `generate()` + `reward_func()` for Slime |
-| Harness factory | `harness.py` | `make_slime_harness()` -> `HarnessConfig` |
+| Task registry | `registry.py` | `RUNTIME_CONFIGS` dict + `load_runtime_config()` |
+| Rollout adapter | `runtime_rollout.py` | `generate()` + `reward_func()` for Slime |
+| AgentRuntime factory | `runtime.py` | `make_slime_runtime()` -> `RuntimeConfig` |
 | RL format | `formats/slime_format.py` | `SlimeRLFormat` -> Slime GRPO episode record |
 | Preflight | `preflight.py` | Pre-training sanity checks |
 
@@ -66,9 +66,9 @@ Sample.prompt ──> MathTaskBuilder.build() ──> RLTask(description, label)
     SlimeConfigSpec (tools, evaluator, prm, system_prompt)
                 |                                   |
                 v                                   v
-    SGLangProvider(formatter, tokenizer)    HarnessConfig(processors)
+    SGLangProvider(formatter, tokenizer)    RuntimeConfig(processors)
                 |                                   |
-                +---------> Harness.run(task) <-----+
+                +---------> AgentRuntime.run(task) <-----+
                                 |
                     [multi-turn tool-calling loop]
                                 |
@@ -120,8 +120,8 @@ Sample.prompt ──> MathTaskBuilder.build() ──> RLTask(description, label)
 
 1. Create `recipe/slime/<task>/` with: `builder.py`, `evaluator.py`, `rewards.py`, `tools.py`
 2. Import the components in `registry.py`
-3. Add a `SlimeConfigSpec` entry to `HARNESS_CONFIGS`
-4. No changes to `harness_rollout.py` or HarnessX core needed
+3. Add a `SlimeConfigSpec` entry to `RUNTIME_CONFIGS`
+4. No changes to `runtime_rollout.py` or LayerEvo core needed
 
 ```python
 # registry.py
@@ -129,7 +129,7 @@ from recipe.slime.code.builder import CodeTaskBuilder
 from recipe.slime.code.evaluator import UnitTestEvaluator
 from recipe.slime.code.tools import bash_tool
 
-HARNESS_CONFIGS["code"] = SlimeConfigSpec(
+RUNTIME_CONFIGS["code"] = SlimeConfigSpec(
     task_builder  = CodeTaskBuilder(),
     tools         = [bash_tool],
     evaluator_cls = UnitTestEvaluator,
@@ -159,5 +159,5 @@ bash recipe/slime/launch/run_math_rl.sh
 Environment variables:
 - `WANDB_KEY`: Weights & Biases API key
 - `NUM_GPUS` / `ACTOR_GPUS` / `ROLLOUT_GPUS`: GPU allocation (default: 8/4/4)
-- `HARNESSX_SAMPLE_TIMEOUT`: Per-sample timeout in seconds (default: 360 for RL)
-- `HARNESSX_VALIDATE_TOKENS=1`: Enable token annotation consistency checks (dev only)
+- `LAYEREVO_SAMPLE_TIMEOUT`: Per-sample timeout in seconds (default: 360 for RL)
+- `LAYEREVO_VALIDATE_TOKENS=1`: Enable token annotation consistency checks (dev only)

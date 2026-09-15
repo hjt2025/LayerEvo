@@ -3,20 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>HarnessX: A Composable, Adaptive, and Evolvable Agent Harness Foundry</title>
+    <title>LayerEvo: A Composable, Adaptive, and Evolvable Agent AgentRuntime Foundry</title>
     <meta
       name="description"
-      content="HarnessX is a composable, adaptive, and evolvable agent harness foundry for improving AI agents through typed runtime composition, trace-driven harness evolution, and model-harness co-evolution."
+      content="LayerEvo is a composable, adaptive, and evolvable agent runtime foundry for improving AI agents through typed runtime composition, trace-driven runtime evolution, and model-runtime co-evolution."
     />
-    <meta property="og:title" content="HarnessX" />
+    <meta property="og:title" content="LayerEvo" />
     <meta
       property="og:description"
-      content="A composable, adaptive, and evolvable agent harness foundry."
+      content="A composable, adaptive, and evolvable agent runtime foundry."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://darwin-agent.github.io/HarnessX/" />
-    <meta property="og:image" content="https://darwin-agent.github.io/HarnessX/assets/paper/harnessx_architecture.png" />
-    <link rel="icon" href="assets/harnessx_logo.png" />
+    <meta property="og:url" content="https://darwin-agent.github.io/LayerEvo/" />
+    <meta property="og:image" content="https://darwin-agent.github.io/LayerEvo/assets/paper/layerevo_architecture.png" />
+    <link rel="icon" href="assets/layerevo_logo.png" />
     <style>
       :root {
         color-scheme: light;
@@ -626,34 +626,34 @@
   <body>
     <header class="site-header">
       <nav class="nav" aria-label="Primary">
-        <a class="brand" href="#top" aria-label="HarnessX home">
-          <img src="assets/harnessx_logo.png" alt="" />
-          <span>Harness<span>X</span></span>
+        <a class="brand" href="#top" aria-label="LayerEvo home">
+          <img src="assets/layerevo_logo.png" alt="" />
+          <span>AgentRuntime<span>X</span></span>
         </a>
         <div class="nav-links">
           <a href="#overview">Overview</a>
           <a href="#composition">Method</a>
           <a href="#results">Results</a>
           <a href="#paper">Paper</a>
-          <a href="https://github.com/Darwin-Agent/HarnessX">GitHub</a>
+          <a href="https://github.com/Darwin-Agent/LayerEvo">GitHub</a>
         </div>
       </nav>
     </header>
 
     <main id="top">
-      <section class="hero" aria-label="HarnessX">
+      <section class="hero" aria-label="LayerEvo">
         <div class="hero-inner">
           <p class="eyebrow">Technical Report</p>
-          <h1>Harness<span class="mark">X</span></h1>
-          <p class="subtitle">A Composable, Adaptive, and Evolvable Agent Harness Foundry</p>
+          <h1>AgentRuntime<span class="mark">X</span></h1>
+          <p class="subtitle">A Composable, Adaptive, and Evolvable Agent AgentRuntime Foundry</p>
           <p class="hero-copy">
-            HarnessX treats the runtime harness as a first-class interface between model and
-            environment. Typed processors compose behavior, AEGIS evolves harnesses from execution
-            traces, and model-harness co-evolution turns those trajectories into training signal.
+            LayerEvo treats the runtime runtime as a first-class interface between model and
+            environment. Typed processors compose behavior, AEGIS evolves runtimes from execution
+            traces, and model-runtime co-evolution turns those trajectories into training signal.
           </p>
           <div class="actions">
-            <a class="button primary" href="assets/paper/HarnessX_Tech_Report.pdf">Read Paper</a>
-            <a class="button" href="https://github.com/Darwin-Agent/HarnessX">GitHub</a>
+            <a class="button primary" href="assets/paper/LayerEvo_Tech_Report.pdf">Read Paper</a>
+            <a class="button" href="https://github.com/Darwin-Agent/LayerEvo">GitHub</a>
             <a class="button" href="#results">View Results</a>
           </div>
           <div class="hero-metrics" aria-label="Key results">
@@ -667,7 +667,7 @@
             </div>
             <div class="metric">
               <strong>+14.5%</strong>
-              <span>average absolute gain from harness evolution</span>
+              <span>average absolute gain from runtime evolution</span>
             </div>
             <div class="metric">
               <strong>+44.0%</strong>
@@ -682,10 +682,10 @@
           <div class="section-head">
             <div>
               <p class="section-kicker">Overview</p>
-              <h2>The harness, not only the model, determines agent performance.</h2>
+              <h2>The runtime, not only the model, determines agent performance.</h2>
             </div>
             <p class="lead">
-              HarnessX separates model selection from behavior. A harness is a typed, serializable,
+              LayerEvo separates model selection from behavior. A runtime is a typed, serializable,
               substitutable configuration that controls context, tools, memory, execution, reward,
               safety, observability, and the training bridge.
             </p>
@@ -708,25 +708,25 @@
             <article class="card accent-green">
               <h3>Evolve</h3>
               <p>
-                Reward-annotated trajectories feed model training, so improved harnesses produce
-                better data and better models improve later harness search.
+                Reward-annotated trajectories feed model training, so improved runtimes produce
+                better data and better models improve later runtime search.
               </p>
             </article>
           </div>
         </div>
       </section>
 
-      <section class="figure-band" aria-label="HarnessX architecture">
+      <section class="figure-band" aria-label="LayerEvo architecture">
         <div class="section-inner">
           <div class="figure-frame">
             <img
-              src="assets/paper/harnessx_architecture.png"
-              alt="HarnessX architecture showing compose, adapt, and evolve loops around the HarnessX core"
+              src="assets/paper/layerevo_architecture.png"
+              alt="LayerEvo architecture showing compose, adapt, and evolve loops around the LayerEvo core"
             />
           </div>
           <p class="caption">
-            HarnessX exposes the runtime interface as a composable substrate: reusable processors,
-            adaptive harness search, and training-ready trajectories share the same execution loop.
+            LayerEvo exposes the runtime interface as a composable substrate: reusable processors,
+            adaptive runtime search, and training-ready trajectories share the same execution loop.
           </p>
         </div>
       </section>
@@ -739,17 +739,17 @@
               <h2>A typed substrate for trace-driven improvement.</h2>
             </div>
             <p class="lead">
-              The report frames harness evolution as a symbolic-space analogue of reinforcement
-              learning: harness configurations are states, typed edits are actions, traces and
+              The report frames runtime evolution as a symbolic-space analogue of reinforcement
+              learning: runtime configurations are states, typed edits are actions, traces and
               verifier scores are feedback, and deterministic gates govern transitions.
             </p>
           </div>
           <div class="timeline">
             <article class="step">
-              <h3>Harness Composition</h3>
+              <h3>AgentRuntime Composition</h3>
               <p>
                 Eight lifecycle hooks and nine behavior dimensions make prompts, tools, control
-                policies, memory, observability, and training export explicit parts of the harness.
+                policies, memory, observability, and training export explicit parts of the runtime.
               </p>
             </article>
             <article class="step">
@@ -760,17 +760,17 @@
               </p>
             </article>
             <article class="step">
-              <h3>Model-Harness Co-Evolution</h3>
+              <h3>Model-AgentRuntime Co-Evolution</h3>
               <p>
-                Cross-harness GRPO trains the model on replay from multiple harness versions,
-                lifting performance beyond the harness-only scaffolding ceiling.
+                Cross-runtime GRPO trains the model on replay from multiple runtime versions,
+                lifting performance beyond the runtime-only scaffolding ceiling.
               </p>
             </article>
           </div>
           <div class="figure-frame" style="margin-top: 28px">
             <img
-              src="assets/paper/Harness_Evolution.png"
-              alt="AEGIS harness evolution loop with digester, planner, evolver, critic, and gate"
+              src="assets/paper/Runtime_Evolution.png"
+              alt="AEGIS runtime evolution loop with digester, planner, evolver, critic, and gate"
             />
           </div>
         </div>
@@ -781,11 +781,11 @@
           <div class="section-head">
             <div>
               <p class="section-kicker">Results</p>
-              <h2>Harness evolution improves 14 of 15 configurations.</h2>
+              <h2>AgentRuntime evolution improves 14 of 15 configurations.</h2>
             </div>
             <p class="lead">
               Across GAIA, ALFWorld, WebShop, &tau;<sup>3</sup>-Bench, and SWE-bench Verified,
-              HarnessX reports average gains of +14.5%, with the strongest gains on weaker task
+              LayerEvo reports average gains of +14.5%, with the strongest gains on weaker task
               agents where behavioral scaffolding matters most.
             </p>
           </div>
@@ -939,7 +939,7 @@
           <div class="figure-frame">
             <img
               src="assets/paper/coevolution_merged.png"
-              alt="Co-evolution compared with harness-only evolution on GAIA and WebShop"
+              alt="Co-evolution compared with runtime-only evolution on GAIA and WebShop"
             />
           </div>
           <div>
@@ -947,9 +947,9 @@
             <h2>Closing the loop between runtime search and model learning.</h2>
             <div class="quote-panel" style="margin-top: 20px">
               <p>
-                On GAIA and WebShop with Qwen3.5-9B, interleaving cross-harness GRPO with
-                harness evolution raises peak success by +4.3% and +5.0%, averaging +4.7%
-                beyond harness-only evolution.
+                On GAIA and WebShop with Qwen3.5-9B, interleaving cross-runtime GRPO with
+                runtime evolution raises peak success by +4.3% and +5.0%, averaging +4.7%
+                beyond runtime-only evolution.
               </p>
             </div>
           </div>
@@ -965,7 +965,7 @@
             </div>
             <p class="lead">
               The report documents reward hacking, catastrophic forgetting, and under-exploration
-              as concrete harness-evolution risks. AEGIS keeps shipped edits, rejection reasons,
+              as concrete runtime-evolution risks. AEGIS keeps shipped edits, rejection reasons,
               rollback targets, and trace evidence inspectable.
             </p>
           </div>
@@ -995,18 +995,18 @@
           <div class="section-head">
             <div>
               <p class="section-kicker">Paper</p>
-              <h2>HarnessX technical report.</h2>
+              <h2>LayerEvo technical report.</h2>
             </div>
             <p class="lead">
               Darwin Agent Team. Core contributors: Tingyang Chen, Shuo Lu, Kang Zhao,
               Weicheng Meng, Kun Shao, and Jian Luan.
             </p>
           </div>
-          <pre><code>@misc{harnessx2026,
-  title  = {HarnessX: A Composable, Adaptive, and Evolvable Agent Harness Foundry},
+          <pre><code>@misc{layerevo2026,
+  title  = {LayerEvo: A Composable, Adaptive, and Evolvable Agent AgentRuntime Foundry},
   author = {Darwin Agent Team},
   year   = {2026},
-  url    = {https://github.com/Darwin-Agent/HarnessX}
+  url    = {https://github.com/Darwin-Agent/LayerEvo}
 }</code></pre>
         </div>
       </section>
@@ -1014,8 +1014,8 @@
 
     <footer class="footer">
       <div class="footer-inner">
-        <span>HarnessX</span>
-        <a href="https://github.com/Darwin-Agent/HarnessX">github.com/Darwin-Agent/HarnessX</a>
+        <span>LayerEvo</span>
+        <a href="https://github.com/Darwin-Agent/LayerEvo">github.com/Darwin-Agent/LayerEvo</a>
       </div>
     </footer>
   </body>

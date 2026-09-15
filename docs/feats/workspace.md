@@ -7,16 +7,16 @@ Sandbox defines where those tools execute.
 
 ## Workspace root
 
-By default, HarnessX derives workspace from `HARNESSX_HOME`:
+By default, LayerEvo derives workspace from `LAYEREVO_HOME`:
 
 ```
-~/.harnessx/workspaces/{agent_id}/{project}/
+~/.layerevo/workspaces/{agent_id}/{project}/
 ```
 
 Common subdirectories used at runtime:
 
 - `sessions/`: session index + state checkpoints
-- `configs/`: resolved harness config snapshots
+- `configs/`: resolved runtime config snapshots
 
 ---
 
@@ -50,7 +50,7 @@ For remote mode, set:
 1. remote sandbox URL
 2. optional remote workspace directory
 
-HarnessX then forwards tool calls (read/write/bash/etc.) to that remote endpoint.
+LayerEvo then forwards tool calls (read/write/bash/etc.) to that remote endpoint.
 
 ---
 
@@ -68,7 +68,7 @@ Path traversal outside workspace root is blocked.
 
 ## Environment variables
 
-- `HARNESSX_HOME`: override agent home root (default `~/.harnessx`)
-- `HARNESSX_AGENT`: default agent id
-- `HARNESSX_PROJECT`: default project name
-- `HARNESSX_WORKSPACE`: legacy direct workspace override
+- `LAYEREVO_HOME`: override agent home root (default `~/.layerevo`)
+- `LAYEREVO_AGENT`: default agent id
+- `LAYEREVO_PROJECT`: default project name
+- `LAYEREVO_WORKSPACE`: legacy direct workspace override

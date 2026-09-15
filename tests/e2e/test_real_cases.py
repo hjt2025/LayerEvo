@@ -10,8 +10,8 @@ import pytest
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from harnessx import BaseTask, Workspace
-from harnessx.tracing.journal import HarnessJournal
+from layerevo import BaseTask, Workspace
+from layerevo.tracing.journal import RunJournal
 from ._utils import load_provider, get_test_home
 
 
@@ -23,19 +23,19 @@ def provider():
     return load_provider()
 
 
-# ── Harness factory ───────────────────────────────────────────────────────────
+# ── AgentRuntime factory ───────────────────────────────────────────────────────────
 
 
-def _make_harness(provider):
+def _make_runtime(provider):
     """Full CLI-equivalent config: personal assistant profile with workspace + provider."""
     import yaml as _yaml
-    from harnessx.core.harness import HarnessConfig as _HC
-    from harnessx.tools.builtin import build_default_tools
-    from harnessx.core.model_config import ModelConfig
+    from layerevo.core.runtime import RuntimeConfig as _HC
+    from layerevo.tools.builtin import build_default_tools
+    from layerevo.core.model_config import ModelConfig
 
     # Load the assistant example config
     _examples = PROJECT_ROOT / "examples"
-    raw = _yaml.safe_load((_examples / "assistant" / "harness_config.yaml").read_text()) or {}
+    raw = _yaml.safe_load((_examples / "assistant" / "runtime_config.yaml").read_text()) or {}
     base_config = _HC(
         processors=raw.get("processors") or [],
         plugins=raw.get("plugins") or [],
@@ -44,7 +44,7 @@ def _make_harness(provider):
     workspace = Workspace(agent_id="real_case_tests", home=get_test_home(), mode="shared")
     config = base_config.copy(
         workspace=workspace,
-        tracer=HarnessJournal(silent=True),
+        tracer=RunJournal(silent=True),
         tool_registry=build_default_tools(),
     )
     return ModelConfig(main=provider, summarize=provider).agentic(config)
@@ -60,15 +60,15 @@ def _tool_names(result) -> list[str]:
 def test_memory_adapters():
     """All memory adapters implement the BaseMemory protocol correctly."""
     import asyncio
-    from harnessx.processors.memory.strategies import (
+    from layerevo.processors.memory.strategies import (
         InMemoryMemory,
         SlidingWindowMemory,
     )
-    from harnessx.core.events import Message
+    from layerevo.core.events import Message
 
     msgs = [
-        Message(role="user", content="What is HarnessX?"),
-        Message(role="assistant", content="HarnessX is a composable agent harness."),
+        Message(role="user", content="What is LayerEvo?"),
+        Message(role="assistant", content="LayerEvo is a composable agent runtime."),
     ]
 
     async def _run():
@@ -77,7 +77,7 @@ def test_memory_adapters():
             ("SlidingWindowMemory", SlidingWindowMemory(n=50)),
         ]:
             await mem.add(msgs)
-            _retrieved = await mem.retrieve("HarnessX", k=5)
+            _retrieved = await mem.retrieve("LayerEvo", k=5)
             _compressed = await mem.compress(msgs, budget=100)
             await mem.persist()
             await mem.load("test-run-id")
@@ -86,14 +86,14 @@ def test_memory_adapters():
 
 
 def test_api_exports():
-    """All key public API symbols are exported from harnessx package."""
-    import harnessx as hx
+    """All key public API symbols are exported from layerevo package."""
+    import layerevo as layerevo
 
     required = [
-        "Harness",
+        "AgentRuntime",
         "BaseTask",
-        "HarnessConfig",
-        "HarnessResult",
+        "RuntimeConfig",
+        "RunResult",
         "EvaluationProcessor",
         "SummarizationMemory",
         "DefaultSystemPromptBuilder",
@@ -107,17 +107,17 @@ def test_api_exports():
         "TrajectoryStep",
         "Workspace",
     ]
-    missing = [a for a in required if not hasattr(hx, a)]
+    missing = [a for a in required if not hasattr(layerevo, a)]
     assert missing == [], f"Missing public symbols: {missing}"
 
 
 # ── Model-based tests ─────────────────────────────────────────────────────────
 
 
-async def _run(harness, task):
+async def _run(runtime, task):
     """Run a task, skipping on transient API errors (timeout, rate-limit, auth)."""
     try:
-        return await harness.run(task)
+        return await runtime.run(task)
     except Exception as exc:
         msg = str(exc)
         if any(
@@ -137,7 +137,7 @@ async def _run(harness, task):
 @pytest.mark.asyncio
 async def test_terminal_bench(provider, tmp_path: Path):
     """Agent solves a coding + bash task using only filesystem tools."""
-    harness = _make_harness(provider)
+    runtime = _make_runtime(provider)
     out_path = tmp_path / "fib_output.txt"
 
     fib_code = (
@@ -146,7 +146,7 @@ async def test_terminal_bench(provider, tmp_path: Path):
         f"open('{out_path}', 'w').write('\\\\n'.join(map(str, fibs[:10])))"
     )
     result = await _run(
-        harness,
+        runtime,
         BaseTask(
             description=(
                 f"Run this Python one-liner using Bash to generate fibonacci numbers:\n"
@@ -170,19 +170,19 @@ async def test_terminal_bench(provider, tmp_path: Path):
 @pytest.mark.asyncio
 async def test_docx_creation(provider, tmp_path: Path):
     """Agent creates a DOCX using python-docx via Bash."""
-    harness = _make_harness(provider)
+    runtime = _make_runtime(provider)
     out_path = tmp_path / "test_document.docx"
 
     result = await _run(
-        harness,
+        runtime,
         BaseTask(
             description=(
                 f"Use Bash to run this Python code:\n\n"
                 f"```python\n"
                 f"from docx import Document\n"
                 f"doc = Document()\n"
-                f"doc.add_heading('HarnessX Documentation', level=0)\n"
-                f"doc.add_paragraph('HarnessX is a composable agent harness for LLM research.')\n"
+                f"doc.add_heading('LayerEvo Documentation', level=0)\n"
+                f"doc.add_paragraph('LayerEvo is a composable agent runtime for LLM research.')\n"
                 f"doc.add_heading('Key Features', level=1)\n"
                 f"for feat in ['Context Engine', 'Stateful Trajectory', 'Workspace Isolation']:\n"
                 f"    doc.add_paragraph(feat, style='List Bullet')\n"
@@ -206,12 +206,12 @@ async def test_docx_creation(provider, tmp_path: Path):
 @pytest.mark.asyncio
 async def test_data_analysis(provider, tmp_path: Path):
     """Agent generates synthetic data, runs Python analysis, saves chart + summary."""
-    harness = _make_harness(provider)
+    runtime = _make_runtime(provider)
     summary_path = tmp_path / "survival_summary.txt"
     chart_path = tmp_path / "survival_chart.png"
 
     result = await _run(
-        harness,
+        runtime,
         BaseTask(
             description=(
                 "You are analyzing passenger survival data (like the Titanic dataset).\n"
@@ -243,12 +243,12 @@ async def test_data_analysis(provider, tmp_path: Path):
 @pytest.mark.asyncio
 async def test_pptx_creation(provider, tmp_path: Path):
     """Agent creates a 3-slide PPTX, generates HTML preview, Browser-verifies layout."""
-    harness = _make_harness(provider)
+    runtime = _make_runtime(provider)
     out_path = tmp_path / "test_presentation.pptx"
     preview_path = tmp_path / "pptx_preview.html"
 
     result = await _run(
-        harness,
+        runtime,
         BaseTask(
             description=(
                 f"Create a 3-slide PPTX presentation about AI agent technology trends "
@@ -277,11 +277,11 @@ async def test_pptx_creation(provider, tmp_path: Path):
 @pytest.mark.asyncio
 async def test_webpage_creation(provider, tmp_path: Path):
     """Agent creates HTML5 page, Browser-navigates + screenshots, self-verifies layout."""
-    harness = _make_harness(provider)
+    runtime = _make_runtime(provider)
     out_path = tmp_path / "agent_trends_2026.html"
 
     result = await _run(
-        harness,
+        runtime,
         BaseTask(
             description=(
                 f"Create a complete HTML5 webpage and save it to: {out_path}\n\n"
@@ -318,11 +318,11 @@ async def test_deep_research(provider, tmp_path: Path):
     - Agent produced technique keywords in output or a written file
     - Exit was clean (done or budget_exceeded)
     """
-    harness = _make_harness(provider)
+    runtime = _make_runtime(provider)
     report_path = tmp_path / "report.md"
 
     result = await _run(
-        harness,
+        runtime,
         BaseTask(
             description=(
                 f"Research and write a concise report to {report_path} answering: "

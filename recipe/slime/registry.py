@@ -13,7 +13,7 @@ from recipe.slime.math.formatter import (
     make_retool_formatter,
     make_retool_inter_turn_formatter,
 )
-from harnessx.rl.task import NullPRM, EnhancedToolSuccessPRM
+from layerevo.rl.task import NullPRM, EnhancedToolSuccessPRM
 
 if TYPE_CHECKING:
     from slime.utils.types import Sample
@@ -31,7 +31,7 @@ _MATH_SYSTEM_PROMPT = (
 # Task registry
 # ---------------------------------------------------------------------------
 
-HARNESS_CONFIGS: dict[str, SlimeConfigSpec] = {
+RUNTIME_CONFIGS: dict[str, SlimeConfigSpec] = {
     # Phase 1: Math RL — dapo-math-17k training + AIME evaluation
     # reward_shaping=False (default): pure terminal ±1, no PRM or format bonus
     # reward_shaping=True: RetoolCompatPRM + math_format_reward (retool-compat shaping)
@@ -86,11 +86,11 @@ HARNESS_CONFIGS: dict[str, SlimeConfigSpec] = {
 
 
 # ---------------------------------------------------------------------------
-# load_harness_config
+# load_runtime_config
 # ---------------------------------------------------------------------------
 
 
-def load_harness_config(sample: "Sample") -> SlimeConfigSpec:
+def load_runtime_config(sample: "Sample") -> SlimeConfigSpec:
     """Resolve the SlimeConfigSpec for a given Sample.
 
     Routing logic:
@@ -99,7 +99,7 @@ def load_harness_config(sample: "Sample") -> SlimeConfigSpec:
     """
     metadata = getattr(sample, "metadata", None) or {}
     task_type = metadata.get("task_type", "math")
-    spec = HARNESS_CONFIGS.get(task_type)
+    spec = RUNTIME_CONFIGS.get(task_type)
     if spec is None:
-        spec = HARNESS_CONFIGS["math"]
+        spec = RUNTIME_CONFIGS["math"]
     return spec

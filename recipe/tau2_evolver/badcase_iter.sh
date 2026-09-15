@@ -6,7 +6,7 @@
 #   iter k  — B_{k-1} only: R0 (load C_{k-1} report) + evolve → R1 (Ck eval) → Bk
 #   stop    — Bk is empty, or iterations exceed --max-iter
 #
-# Usage (run from the HarnessX repo root):
+# Usage (run from the LayerEvo repo root):
 #   ./recipe/tau2_evolver/badcase_iter.sh
 #   ./recipe/tau2_evolver/badcase_iter.sh --run-prefix my_exp --max-iter 5
 #
@@ -14,8 +14,8 @@
 #   --run-prefix  NAME    prefix for per-iteration run-tags; metadata written to
 #                         runs/<NAME>_meta/  (default: badcase_iter)
 #   --max-iter    N       hard upper bound on iterations (default: 10)
-#   --base-config PATH    baseline harness_config.yaml for iter 1
-#                         (default: benchmarks/tau2/harness_config_base.yaml)
+#   --base-config PATH    baseline runtime_config.yaml for iter 1
+#                         (default: benchmarks/tau2/runtime_config_base.yaml)
 #   --domain      NAME    tau2 domain (default: retail)
 #   any other flag        forwarded to every run.py call
 
@@ -29,7 +29,7 @@ export TAU2_DATA_DIR="${TAU2_DATA_DIR:-$HOME/tau2-bench/data}"
 # ── Defaults ──────────────────────────────────────────────────────────────────
 RUN_PREFIX="badcase_iter"
 MAX_ITER=10
-BASE_CONFIG="benchmarks/tau2/harness_config_base.yaml"
+BASE_CONFIG="benchmarks/tau2/runtime_config_base.yaml"
 DOMAIN="retail"
 
 # Extra flags forwarded to every run.py call (override on the command line).

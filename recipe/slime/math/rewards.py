@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from harnessx.rl.task import ProcessRewardModel
+from layerevo.rl.task import ProcessRewardModel
 
 if TYPE_CHECKING:
-    from harnessx.core.events import EvalResult
-    from harnessx.core.trajectory import StatefulTrajectory
+    from layerevo.core.events import EvalResult
+    from layerevo.core.trajectory import StatefulTrajectory
 
 
 # ---------------------------------------------------------------------------

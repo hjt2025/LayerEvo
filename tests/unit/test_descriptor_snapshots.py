@@ -4,8 +4,8 @@ import pathlib
 import yaml as _yaml
 import pytest
 
-from harnessx.bundles import coding, reliability, window_mgmt
-from harnessx.core.harness import HarnessConfig
+from layerevo.bundles import coding, reliability, window_mgmt
+from layerevo.core.runtime import RuntimeConfig
 
 ALL_KNOWN_GROUPS = {
     # Atomic context processors
@@ -48,8 +48,8 @@ _EXAMPLES = pathlib.Path(__file__).parent.parent.parent / "examples"
 
 
 def _load_example(name: str):
-    raw = _yaml.safe_load((_EXAMPLES / name / "harness_config.yaml").read_text()) or {}
-    return HarnessConfig(
+    raw = _yaml.safe_load((_EXAMPLES / name / "runtime_config.yaml").read_text()) or {}
+    return RuntimeConfig(
         processors=raw.get("processors") or [],
         plugins=raw.get("plugins") or [],
     )
@@ -66,7 +66,7 @@ CodingConfig = _load_example("coding")
 
 def _groups_set(config) -> set:
     """Return set of non-None singleton_groups present in the config."""
-    from harnessx.core.harness import _instantiate_runtime
+    from layerevo.core.runtime import _instantiate_runtime
 
     result = set()
     for procs in _instantiate_runtime(config).processors.values():
@@ -78,7 +78,7 @@ def _groups_set(config) -> set:
 
 
 def _type_names(config) -> set:
-    from harnessx.core.harness import _instantiate_runtime
+    from layerevo.core.runtime import _instantiate_runtime
 
     return {type(p).__name__ for procs in _instantiate_runtime(config).processors.values() for p in procs}
 
@@ -90,7 +90,7 @@ class TestDescriptorSnapshots:
     def test_minimal_has_no_processors(self):
         assert _type_names(MinimalConfig) == set()
 
-    # ── AssistantConfig (from examples/assistant/harness_config.yaml) ─────────────
+    # ── AssistantConfig (from examples/assistant/runtime_config.yaml) ─────────────
 
     def test_assistant_has_memory_and_observability(self):
         groups = _groups_set(AssistantConfig)
@@ -109,7 +109,7 @@ class TestDescriptorSnapshots:
         ):
             assert g in groups, f"Expected control group '{g}' in assistant config"
 
-    # ── ResearchConfig (from examples/research/harness_config.yaml) ───────────────
+    # ── ResearchConfig (from examples/research/runtime_config.yaml) ───────────────
 
     def test_research_has_evaluation(self):
         assert "evaluation" in _groups_set(ResearchConfig)
@@ -123,7 +123,7 @@ class TestDescriptorSnapshots:
         for g in ("loop_detection", "tool_call_correction", "parse_retry"):
             assert g not in groups, f"Unexpected control group '{g}' in research config"
 
-    # ── CodingConfig (from examples/coding/harness_config.yaml) ───────────────────
+    # ── CodingConfig (from examples/coding/runtime_config.yaml) ───────────────────
 
     def test_coding_has_skill_loading(self):
         assert "progressive_skill_loader" in _groups_set(CodingConfig)

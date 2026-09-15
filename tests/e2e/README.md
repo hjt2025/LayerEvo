@@ -1,4 +1,4 @@
-# HarnessX End-to-End Tests
+# LayerEvo End-to-End Tests
 
 E2E tests run the full agent loop against a real LLM. They are intentionally excluded from `pytest` default discovery (`tests/unit/`, `tests/integration/`) to avoid incurring API cost on every CI run.
 
@@ -38,10 +38,10 @@ rm -rf /tmp/hx_test_e2e   # or whatever HXE2E_TEST_HOME is set to
 
 ## Running
 
-### Full harness scenarios (trajectory validation)
+### Full runtime scenarios (trajectory validation)
 
 ```bash
-pytest tests/e2e/test_harness_e2e.py -v -s
+pytest tests/e2e/test_runtime_e2e.py -v -s
 ```
 
 Scenarios:
@@ -53,12 +53,12 @@ Scenarios:
 
 Each scenario validates trajectory completeness (step count, FullStateSnapshot, StateDelta, training records).
 
-Session and run files are written under `$HXE2E_TEST_HOME/workspaces/{agent_id}/default/` — one directory per test, where `agent_id` matches the test module name (e.g. `harness_e2e`, `real_case_tests`):
+Session and run files are written under `$HXE2E_TEST_HOME/workspaces/{agent_id}/default/` — one directory per test, where `agent_id` matches the test module name (e.g. `runtime_e2e`, `real_case_tests`):
 
 ```
 $HXE2E_TEST_HOME/
 └── workspaces/
-    ├── harness_e2e/default/sessions/
+    ├── runtime_e2e/default/sessions/
     ├── real_case_tests/default/sessions/
     └── {test_name}/default/sessions/
 ```
@@ -79,7 +79,7 @@ Tests:
 | `terminal_bench` | Fibonacci via Bash, file I/O verification |
 | `deep_research` | WebSearch + WebFetch, structured 3-technique LLM inference report |
 | `memory_adapters` | InMemoryMemory / SlidingWindowMemory protocol conformance (no LLM) |
-| `api_exports` | All public `harnessx.*` symbols present (no LLM) |
+| `api_exports` | All public `layerevo.*` symbols present (no LLM) |
 
 ### All e2e via pytest
 
@@ -104,6 +104,6 @@ Real env vars take priority over values in `tests/e2e/.env` within each group. Y
 
 ## Cost notes
 
-- `test_harness_e2e.py` cap: `max_cost_usd=1.0` per scenario, `token_budget=50_000`.
+- `test_runtime_e2e.py` cap: `max_cost_usd=1.0` per scenario, `token_budget=50_000`.
 - `test_real_cases.py`: each test has a 5-minute timeout enforced by `conftest.py`.
 - The two non-model tests (`memory_adapters`, `api_exports`) never call the API.

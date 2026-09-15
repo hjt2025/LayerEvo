@@ -1,0 +1,2 @@
+- name: layerevo_agent
+  _target_: verl_layerevo.agent_loop.LayerEvoAgentLoop

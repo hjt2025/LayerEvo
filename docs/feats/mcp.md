@@ -1,15 +1,15 @@
 # MCP Servers
 
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io) is an open standard for connecting AI models to external tools and data sources. HarnessX supports adding MCP servers that expose additional tools to the agent at runtime.
+[Model Context Protocol (MCP)](https://modelcontextprotocol.io) is an open standard for connecting AI models to external tools and data sources. LayerEvo supports adding MCP servers that expose additional tools to the agent at runtime.
 
 ---
 
 ## How it works
 
-An MCP server is a separate process (or HTTP service) that advertises a list of tools. When the harness starts a run, it connects to all enabled MCP servers and merges their tools into the agent's tool registry alongside the built-in tools.
+An MCP server is a separate process (or HTTP service) that advertises a list of tools. When the runtime starts a run, it connects to all enabled MCP servers and merges their tools into the agent's tool registry alongside the built-in tools.
 
 ```
-Agent → tool call "mcp_sqlite_query" → harness → MCP server (sqlite) → result → agent
+Agent → tool call "mcp_sqlite_query" → runtime → MCP server (sqlite) → result → agent
 ```
 
 ---
@@ -18,8 +18,8 @@ Agent → tool call "mcp_sqlite_query" → harness → MCP server (sqlite) → r
 
 | Transport | When to use |
 |---|---|
-| **stdio** | Local process. The harness spawns the command and communicates over stdin/stdout. |
-| **http** | Remote or separately-running server. The harness connects to a URL. |
+| **stdio** | Local process. The runtime spawns the command and communicates over stdin/stdout. |
+| **http** | Remote or separately-running server. The runtime connects to a URL. |
 
 ---
 
@@ -80,7 +80,7 @@ You can bundle MCP server configurations inside a plugin. They are automatically
 }
 ```
 
-Claude Code native format (`dict-of-dicts`) and HarnessX list format are both supported.
+Claude Code native format (`dict-of-dicts`) and LayerEvo list format are both supported.
 
 ---
 
@@ -90,7 +90,7 @@ MCP servers can be configured in two places:
 
 | Source | Scope |
 |---|---|
-| Settings → Tools → MCP Servers | Global, persisted in `~/.harnessx/mcp_servers.json` |
+| Settings → Tools → MCP Servers | Global, persisted in `~/.layerevo/mcp_servers.json` |
 | Plugin `mcpServers` field | Per-plugin, enabled/disabled with the plugin |
 
 Both are merged at run time. Plugin-defined servers cannot be edited from the Settings UI — edit the plugin's `plugin.json` instead.

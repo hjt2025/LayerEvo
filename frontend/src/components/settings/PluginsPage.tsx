@@ -394,7 +394,7 @@ export function PluginsPage() {
           </code>
           {' '}or{' '}
           <code style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11.5px', color: 'var(--text-2)' }}>
-            harnessx plugin install &lt;name&gt;
+            layerevo plugin install &lt;name&gt;
           </code>
         </p>
       </div>

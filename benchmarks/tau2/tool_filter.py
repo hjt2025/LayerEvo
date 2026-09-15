@@ -5,9 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from harnessx.core.events import ToolSchema
-    from harnessx.core.harness import BaseTask
-    from harnessx.core.state import State
+    from layerevo.core.events import ToolSchema
+    from layerevo.core.runtime import BaseTask
+    from layerevo.core.state import State
 
 # Tool name prefixes that indicate read-only / information-gathering operations.
 # tau2 action tools (refuel_data, enable_roaming, toggle_*, disconnect_*, set_*)

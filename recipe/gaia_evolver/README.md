@@ -1,13 +1,13 @@
 # GAIA Evolver
 
-A self-improving benchmark loop for HarnessX: run a target agent on GAIA tasks,
-let a meta-agent diagnose the trajectories, and produce a new `HarnessConfig`
+A self-improving benchmark loop for LayerEvo: run a target agent on GAIA tasks,
+let a meta-agent diagnose the trajectories, and produce a new `RuntimeConfig`
 for the next round.
 
-This recipe is the primary consumer of `harnessx.meta_harness.MetaAgent`. See
-[`harnessx/meta_harness/workspace/SOUL.md`](../../harnessx/meta_harness/workspace/SOUL.md)
+This recipe is the primary consumer of `layerevo.evolver.MetaAgent`. See
+[`layerevo/evolver/workspace/SOUL.md`](../../layerevo/evolver/workspace/SOUL.md)
 for the meta-agent's operating contract and
-[`docs/agents.md`](../../docs/agents.md) for the underlying harness API.
+[`docs/agents.md`](../../docs/agents.md) for the underlying runtime API.
 
 ---
 
@@ -30,10 +30,10 @@ R0 (baseline)                 R1                            R2 …
 
 Each round:
 
-1. Every task runs under the current `HarnessConfig`. Per-task `.md`
+1. Every task runs under the current `RuntimeConfig`. Per-task `.md`
    trajectories (with judge frontmatter) and a `sessions/` JSONL land under
    `runs/{tag}/R{N}/trajectories/`. Per-task behavioral assessment comes from
-   `harnessx.processors.evaluation.LLMJudgeProcessor`, injected by default
+   `layerevo.processors.evaluation.LLMJudgeProcessor`, injected by default
    (disable with `--no-judge`). Each trajectory carries a
    `judge_verdict` / `cause` / `missing` / `lesson` frontmatter block that
    the meta-agent uses as grep entry points when diagnosing failure patterns.
@@ -238,10 +238,10 @@ Largest absolute gain: Database 0% → 53.8% (+7 tasks).
 ```
 recipe/gaia_evolver/runs/{tag}/
 ├── R0/
-│   ├── config.yaml              # the HarnessConfig that ran R0
+│   ├── config.yaml              # the RuntimeConfig that ran R0
 │   ├── trajectories/
 │   │   └── {task_id}.md         # YAML frontmatter (with judge_verdict) + step log
-│   └── sessions/                # per-task HarnessJournal JSONL
+│   └── sessions/                # per-task RunJournal JSONL
 ├── R1/
 │   ├── config.yaml              # config produced by R0→R1 evolve()
 │   ├── trajectories/ …
@@ -251,7 +251,7 @@ recipe/gaia_evolver/runs/{tag}/
 │       ├── tools/*.py           # optional new @tool modules
 │       ├── processors/*.py      # optional new MultiHookProcessor classes
 │       ├── _meta_scratch/       # meta-agent notes, TASK.md brief
-│       └── meta_workspace/      # meta-agent HarnessJournal
+│       └── meta_workspace/      # meta-agent RunJournal
 ├── R2/ …
 ├── learnings.md                 # cross-round memo the meta-agent reads + appends
 └── comparison.json              # all rounds + per-round summaries
@@ -270,9 +270,9 @@ recipe/gaia_evolver/runs/{tag}/
 
 ## What the meta-agent actually does
 
-The meta-agent is an ordinary HarnessX agent whose identity, boundaries,
+The meta-agent is an ordinary LayerEvo agent whose identity, boundaries,
 and skills live under
-[`harnessx/meta_harness/workspace/`](../../harnessx/meta_harness/workspace/).
+[`layerevo/evolver/workspace/`](../../layerevo/evolver/workspace/).
 
 A `MetaAgent` instance is created once per run with persistent config
 (model, memo path, budgets, extra skills). Each non-final round calls
@@ -297,16 +297,16 @@ Its tools are the standard file + shell + web set plus one synchronous
 leaf worker (`spawn_reflect_worker`) for digesting large trajectory sets.
 
 The outer loop never inspects what the agent did — it only loads
-`output_dir/config.yaml` via `HarnessConfig.from_yaml_file(...).canonicalize()`
+`output_dir/config.yaml` via `RuntimeConfig.from_yaml_file(...).canonicalize()`
 and, if that succeeds, adopts it for the next round (subject to the
 best-so-far gate).
 
 ---
 
-## Relation to the rest of HarnessX
+## Relation to the rest of LayerEvo
 
-- `harnessx/meta_harness/` — module implementing `MetaAgent` and the
+- `layerevo/evolver/` — module implementing `MetaAgent` and the
   meta-agent's persona. Benchmark-agnostic; this recipe is one consumer.
 - `benchmarks/gaia/` — GAIA dataset loader + evaluator. Pure benchmark
-  glue; it does not know about meta-harness.
+  glue; it does not know about meta-runtime.
 - `recipe/gaia_evolver/` — orchestration that wires the two together.

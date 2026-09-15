@@ -1,6 +1,6 @@
 # TAU2-Bench
 
-Integration of [tau2-bench](https://github.com/sierra-research/tau2-bench) (Sierra Research) into HarnessX.
+Integration of [tau2-bench](https://github.com/sierra-research/tau2-bench) (Sierra Research) into LayerEvo.
 
 TAU2-Bench is a **multi-party simulation evaluation framework** for assessing AI agents in customer-service
 scenarios. Unlike simple QA benchmarks, it runs multi-turn dialogues between the agent and an LLM-driven
@@ -14,25 +14,25 @@ tau2 Orchestrator (drives the simulation)
 ├── Simulated user        (tau2 built-in, LLM-driven)
 ├── Environment + tools   (tau2 built-in, domain-specific)
 ├── Evaluator             (tau2 built-in: DB check, action check, communication check)
-└── Agent ← HarnessXAgent (adapter provided by this recipe)
-       └── Harness Pipeline (harness.py, built with HarnessBuilder)
+└── Agent ← LayerEvoAgent (adapter provided by this recipe)
+       └── AgentRuntime Pipeline (runtime.py, built with RuntimeBuilder)
               ├── ContextAssemblyProcessor (context assembly + memory management)
               │    ├── NullSystemPromptBuilder (tau2 manages its own system prompt)
               │    └── SlidingWindowMemory
               └── AnthropicProvider / LiteLLMProvider
 ```
 
-tau2 controls the full simulation loop. This adapter builds a complete Harness pipeline via
-**HarnessBuilder**, wiring `ContextAssemblyProcessor` (context assembly, memory, history truncation)
-and the model provider so every evaluation pass goes through HarnessX core infrastructure.
+tau2 controls the full simulation loop. This adapter builds a complete AgentRuntime pipeline via
+**RuntimeBuilder**, wiring `ContextAssemblyProcessor` (context assembly, memory, history truncation)
+and the model provider so every evaluation pass goes through LayerEvo core infrastructure.
 
 ## File structure
 
 ```
 benchmarks/tau2/
-├── __init__.py       # exports: HarnessXAgent, Tau2Task, Tau2Evaluator, make_tau2_harness
-├── harness.py        # HarnessBuilder config: provider + ContextAssemblyProcessor
-├── agent.py          # HalfDuplexAgent adapter — routes LLM calls through the Harness pipeline
+├── __init__.py       # exports: LayerEvoAgent, Tau2Task, Tau2Evaluator, make_tau2_runtime
+├── runtime.py        # RuntimeBuilder config: provider + ContextAssemblyProcessor
+├── agent.py          # HalfDuplexAgent adapter — routes LLM calls through the AgentRuntime pipeline
 ├── task.py           # Tau2Task(BaseTask) + Tau2Evaluator
 ├── stop_guard.py     # StopGuardUserSimulator — strips premature ###STOP### from confirmations
 ├── test_tau2.py      # evaluation runner (imports / conversion / loading / registry / pipeline / LLM / e2e)
@@ -61,10 +61,10 @@ cd ~/tau2-bench
 uv sync    # downloads Python 3.12 if needed and installs all dependencies
 ```
 
-### Step 3 — Install harnessx into the tau2 virtual environment
+### Step 3 — Install layerevo into the tau2 virtual environment
 
 ```bash
-uv pip install --python ~/tau2-bench/.venv/bin/python -e /path/to/HarnessX
+uv pip install --python ~/tau2-bench/.venv/bin/python -e /path/to/LayerEvo
 ```
 
 ### Step 4 — Set API credentials
@@ -87,8 +87,8 @@ export OPENAI_API_KEY=sk-...
 ## Running evaluations
 
 All commands must run inside the **tau2-bench virtual environment** because `tau2` is not on PyPI.
-Set `HARNESSXDIR` once, then use `uv run --project ~/tau2-bench` so the tau2-bench venv is used
-while `PYTHONPATH` makes the HarnessX package importable.
+Set `LAYEREVODIR` once, then use `uv run --project ~/tau2-bench` so the tau2-bench venv is used
+while `PYTHONPATH` makes the LayerEvo package importable.
 
 ### Environment variables
 
@@ -105,7 +105,7 @@ while `PYTHONPATH` makes the HarnessX package importable.
 
 ```bash
 uv run --project ~/tau2-bench \
-  python "$HARNESSXDIR/benchmarks/tau2/test_tau2.py" \
+  python "$LAYEREVODIR/benchmarks/tau2/test_tau2.py" \
   --domain retail \
   --agent-model anthropic/YOUR_PROVIDER/claude-sonnet-4-5 \
   --user-model  openai/azure_openai/gpt-5.2 \
@@ -114,14 +114,14 @@ uv run --project ~/tau2-bench \
   --extended-thinking --thinking-budget-tokens 62976 \
   --workers 4 \
   --stop-guard \
-  --report "$HARNESSXDIR/reports/retail_sonnet45_ET_stop_guard.json"
+  --report "$LAYEREVODIR/reports/retail_sonnet45_ET_stop_guard.json"
 ```
 
 ### airline (50 tasks)
 
 ```bash
 uv run --project ~/tau2-bench \
-  python "$HARNESSXDIR/benchmarks/tau2/test_tau2.py" \
+  python "$LAYEREVODIR/benchmarks/tau2/test_tau2.py" \
   --domain airline \
   --agent-model anthropic/YOUR_PROVIDER/claude-sonnet-4-5 \
   --user-model  openai/azure_openai/gpt-5.2 \
@@ -130,7 +130,7 @@ uv run --project ~/tau2-bench \
   --extended-thinking --thinking-budget-tokens 62976 \
   --workers 4 \
   --stop-guard \
-  --report "$HARNESSXDIR/reports/airline_sonnet45_ET_stop_guard.json"
+  --report "$LAYEREVODIR/reports/airline_sonnet45_ET_stop_guard.json"
 ```
 
 ### telecom (base split, ~114 tasks)
@@ -140,7 +140,7 @@ a reproducible evaluation subset.
 
 ```bash
 uv run --project ~/tau2-bench \
-  python "$HARNESSXDIR/benchmarks/tau2/test_tau2.py" \
+  python "$LAYEREVODIR/benchmarks/tau2/test_tau2.py" \
   --domain telecom \
   --agent-model anthropic/YOUR_PROVIDER/claude-sonnet-4-5 \
   --user-model  openai/azure_openai/gpt-5.2 \
@@ -149,24 +149,24 @@ uv run --project ~/tau2-bench \
   --extended-thinking --thinking-budget-tokens 62976 \
   --workers 4 \
   --task-ids $(python3 -c "import json,os; print(' '.join(json.load(open(os.path.expanduser('~/tau2-bench/data/tau2/domains/telecom/split_tasks.json')))['base']))") \
-  --report "$HARNESSXDIR/reports/telecom_sonnet45_ET.json"
+  --report "$LAYEREVODIR/reports/telecom_sonnet45_ET.json"
 ```
 
 ### Quick smoke test (no LLM required)
 
 ```bash
 uv run --project ~/tau2-bench \
-  python "$HARNESSXDIR/benchmarks/tau2/test_tau2.py" --skip-llm
+  python "$LAYEREVODIR/benchmarks/tau2/test_tau2.py" --skip-llm
 ```
 
 Expected:
 
 ```
-Step 1: PASS  tau2 + harnessx full import
+Step 1: PASS  tau2 + layerevo full import
 Step 2: PASS  bidirectional message conversion
 Step 3: PASS  task loading per domain
 Step 4: PASS  registry + build_agent + isinstance + state init
-Step 5: PASS  HarnessBuilder + ContextAssembly + agent integration
+Step 5: PASS  RuntimeBuilder + ContextAssembly + agent integration
 Step 6: SKIP  LLM API — --skip-llm
 Step 7: SKIP  end-to-end simulation — --skip-llm
 
@@ -175,8 +175,8 @@ Result: 5 passed, 0 failed, 2 skipped  (7 total)
 
 ## Iterative optimization with tau2-evolver
 
-HarnessX ships a **meta-harness evolver** that automatically improves the agent's
-`HarnessConfig` by analyzing failure trajectories and generating new processors and
+LayerEvo ships a **meta-runtime evolver** that automatically improves the agent's
+`RuntimeConfig` by analyzing failure trajectories and generating new processors and
 guidance templates — without touching model weights.
 
 ### Single-run evolution
@@ -210,10 +210,10 @@ Each iteration produces one evolved config. The final output is a chain of confi
 ## Benchmark results
 
 Evaluated with **Sonnet 4.5 + Extended Thinking** (thinking budget: 62976 tokens),
-simulated user: GPT-5.2. The *w/o HarnessX* column shows the published tau2 leaderboard
+simulated user: GPT-5.2. The *w/o LayerEvo* column shows the published tau2 leaderboard
 score for the same model ([source](https://taubench.com/#trajectory-visualizer?model=claude-sonnet-4-5_sierra_2026-02-26&domain=telecom)).
 
-| Configuration | Domain | Pass | Total | Pass rate | w/o HarnessX |
+| Configuration | Domain | Pass | Total | Pass rate | w/o LayerEvo |
 |---|---|---:|---:|---:|---:|
 | Sonnet 4.5 + ET | **telecom** | 98 | 114 | **86.0%** | 84.9% |
 | Sonnet 4.5 + ET | **airline** | 37 | 50 | **74.0%** | 72.0% |
@@ -256,16 +256,16 @@ from tau2.data_model.simulation import TextRunConfig
 from tau2.runner.batch import run_single_task
 from tau2.runner.helpers import get_tasks
 from tau2.evaluator.evaluator import EvaluationType
-from benchmarks.tau2.agent import create_harnessx_agent
+from benchmarks.tau2.agent import create_layerevo_agent
 import os
 
-registry.register_agent_factory(create_harnessx_agent, "harnessx")
+registry.register_agent_factory(create_layerevo_agent, "layerevo")
 
 tasks = get_tasks("airline", num_tasks=5)
 
 config = TextRunConfig(
     domain="airline",
-    agent="harnessx",
+    agent="layerevo",
     llm_agent="anthropic/claude-sonnet-4-5-20250929",
     llm_args_agent={"api_base": os.environ["ANTHROPIC_BASE_URL"]},
     llm_user="openai/gpt-5.2",
@@ -288,12 +288,12 @@ from tau2.runner.helpers import get_tasks
 from tau2.runner.simulation import run_simulation
 from tau2.orchestrator.orchestrator import Orchestrator
 from tau2.evaluator.evaluator import EvaluationType
-from benchmarks.tau2.agent import HarnessXAgent
+from benchmarks.tau2.agent import LayerEvoAgent
 
 env = build_environment("airline")
 task = get_tasks("airline", num_tasks=1)[0]
 
-agent = HarnessXAgent(
+agent = LayerEvoAgent(
     tools=env.get_tools(),
     domain_policy=env.get_policy(),
     model="anthropic/claude-sonnet-4-5-20250929",

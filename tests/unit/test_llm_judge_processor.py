@@ -1,13 +1,13 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
-"""Tests for harnessx.processors.evaluation.llm_judge.LLMJudgeProcessor."""
+"""Tests for layerevo.processors.evaluation.llm_judge.LLMJudgeProcessor."""
 
 from __future__ import annotations
 
 import pytest
 
-from harnessx.core.events import Message, ModelResponseEvent, TaskEndEvent
-from harnessx.processors.evaluation.llm_judge import (
+from layerevo.core.events import Message, ModelResponseEvent, TaskEndEvent
+from layerevo.processors.evaluation.llm_judge import (
     LLMJudgeProcessor,
     build_judge_prompt,
     default_answer_extractor,

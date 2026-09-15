@@ -166,7 +166,7 @@ export function WorkspacePage() {
   const derivedWorkspace = homeInfo
     ? (homeInfo.agents_tree.find((a) => a.id === agentId)?.project_paths[currentProject]
        ?? `${homeInfo.home}/workspaces/${agentId}/${currentProject}`)
-    : `~/.harnessx/workspaces/${agentId}/${currentProject}`
+    : `~/.layerevo/workspaces/${agentId}/${currentProject}`
 
   return (
     <div className="space-y-5">
@@ -185,7 +185,7 @@ export function WorkspacePage() {
           <div className="flex-1 min-w-0">
             <div style={fieldLabel}>AGENT_HOME</div>
             <span className="font-mono truncate block" style={{ fontSize: '12.5px', color: 'var(--text-1)' }}>
-              {homeLoading ? '…' : (homeInfo?.home ?? '~/.harnessx')}
+              {homeLoading ? '…' : (homeInfo?.home ?? '~/.layerevo')}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">

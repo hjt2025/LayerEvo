@@ -320,7 +320,7 @@ class BaseChannel(ABC):
 
     @abstractmethod
     async def send_typing(self, target: ReplyTarget) -> None:
-        """Send typing indicator. Called by dispatcher before harness.run()."""
+        """Send typing indicator. Called by dispatcher before runtime.run()."""
 
     @abstractmethod
     async def send(self, target: ReplyTarget, text: str, **kwargs) -> SendResult:
@@ -379,7 +379,7 @@ class BaseChannel(ABC):
     def resolve_stream_reply(self, chat_id: str, text: str) -> None:
         """Resolve a pending stream reply future with the final text.
 
-        Called by dispatcher after harness.run() completes, in case the
+        Called by dispatcher after runtime.run() completes, in case the
         channel's send_stream() didn't resolve the future (e.g. webhook failed).
         Default implementation is a no-op; DingTalk overrides this.
         """

@@ -1,4 +1,4 @@
-# Contributing to HarnessX
+# Contributing to LayerEvo
 
 Thank you for contributing! Please read the guidelines below before opening a Pull Request.
 
@@ -69,8 +69,8 @@ OPENAI_DEFAULT_MAIN_MODEL=openai/your-model
 Run:
 
 ```bash
-# Full harness scenarios (trajectory validation)
-pytest tests/e2e/test_harness_e2e.py -v -s
+# Full runtime scenarios (trajectory validation)
+pytest tests/e2e/test_runtime_e2e.py -v -s
 
 # Real-world task suite
 pytest tests/e2e/test_real_cases.py -v -s
@@ -85,10 +85,10 @@ See [`tests/e2e/README.md`](tests/e2e/README.md) for the full scenario list and 
 
 ## Code conventions
 
-- **No third-party benchmark dependencies in the core library**: all benchmark adapters go in `benchmarks/<name>/` or `recipe/<name>/`; `harnessx/` depends only on its declared dependencies
+- **No third-party benchmark dependencies in the core library**: all benchmark adapters go in `benchmarks/<name>/` or `recipe/<name>/`; `layerevo/` depends only on its declared dependencies
 - **New Processor**: subclass `MultiHookProcessor`, set `_singleton_group` and `_order`, override only the `on_*` hooks you need
-- **New Sandbox**: subclass `Sandbox` and `SandboxProvider` from `harnessx/sandbox/base.py`; only `exec()` and `workspace_path` are required — file operations have default implementations
-- **New recipe**: goes in `recipe/<name>/` with its own `README.md`; do not add dependencies to `harnessx/`
+- **New Sandbox**: subclass `Sandbox` and `SandboxProvider` from `layerevo/sandbox/base.py`; only `exec()` and `workspace_path` are required — file operations have default implementations
+- **New recipe**: goes in `recipe/<name>/` with its own `README.md`; do not add dependencies to `layerevo/`
 - **Do not** add comments, type annotations, or docstrings to code you did not change
 - **Do not** add abstractions or configuration options for hypothetical future requirements
 

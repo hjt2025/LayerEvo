@@ -1,6 +1,6 @@
 # Stateful Trajectory
 
-`StatefulTrajectory` is the primary structured output of `harness.run()`.
+`StatefulTrajectory` is the primary structured output of `runtime.run()`.
 It records step-by-step state, model actions, tool observations, and rewards.
 
 ---
@@ -8,14 +8,14 @@ It records step-by-step state, model actions, tool observations, and rewards.
 ## Runtime flow
 
 ```
-harness.run(task)
+runtime.run(task)
   -> run_loop()
      -> snapshot before step (z_t)
      -> model + tools execution
      -> state delta after step (Δz_t)
      -> TrajectoryStep appended
   -> TaskEndEvent
-  -> HarnessResult(trajectory=StatefulTrajectory)
+  -> RunResult(trajectory=StatefulTrajectory)
 ```
 
 ---
@@ -62,7 +62,7 @@ Default flow:
 Custom per-step reward with PRM:
 
 ```python
-from harnessx.processors.evaluation.strategies.evaluators.prm import DiscountedPRM
+from layerevo.processors.evaluation.strategies.evaluators.prm import DiscountedPRM
 
 prm = DiscountedPRM(gamma=0.9)
 step_rewards = await prm.score_steps(result.trajectory, task)
@@ -96,13 +96,13 @@ episode = result.trajectory.to_rl_records(fmt)
 
 ## Storage backends
 
-HarnessX provides trajectory stores:
+LayerEvo provides trajectory stores:
 
 - `JsonlTrajectoryStore`
 - `SQLiteTrajectoryStore`
 
 ```python
-from harnessx.data.trajectory_store import JsonlTrajectoryStore
+from layerevo.data.trajectory_store import JsonlTrajectoryStore
 
 store = JsonlTrajectoryStore(path="trajectories/")
 await store.save(result.trajectory)
@@ -120,5 +120,5 @@ Child trajectories are linked via `parent_run_id` and embedded in step exports, 
 ## Related docs
 
 - [Processors](processors.md)
-- [Harness Composition](harnesses.md)
+- [AgentRuntime Composition](runtimes.md)
 - [Training Data Recipe](../recipes/training_data.md)

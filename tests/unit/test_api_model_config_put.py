@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
-from harnessx.api.routes import model_config as mc_route
+from layerevo.api.routes import model_config as mc_route
 
 
 class TestApiModelConfigPut:
@@ -78,8 +78,8 @@ class TestApiModelConfigPut:
         assert non_anthropic["reasoning_summary"] is True
 
     def test_put_model_config_writes_v2_yaml(self, tmp_path, monkeypatch) -> None:
-        home = tmp_path / "hx-home"
-        monkeypatch.setenv("HARNESSX_HOME", str(home))
+        home = tmp_path / "le-home"
+        monkeypatch.setenv("LAYEREVO_HOME", str(home))
 
         req = mc_route.ModelConfigResponse(
             registry=[
@@ -160,17 +160,17 @@ class TestApiModelConfigPut:
 
         # IDs are now model_id values
         openai = models["gpt-4o"]
-        assert openai["_target_"] == "harnessx.providers.openai_provider.OpenAIProvider"
+        assert openai["_target_"] == "layerevo.providers.openai_provider.OpenAIProvider"
         assert openai["extra_headers"] == {"X-Trace": "1"}
         assert "default_headers" not in openai
 
         litellm = models["gemini/gemini-2.5-pro"]
-        assert litellm["_target_"] == "harnessx.providers.litellm_provider.LiteLLMProvider"
+        assert litellm["_target_"] == "layerevo.providers.litellm_provider.LiteLLMProvider"
         assert litellm["extra_headers"] == {"X-Router": "yes"}
         assert "default_headers" not in litellm
 
         anthropic = models["claude-sonnet-4-6"]
-        assert anthropic["_target_"] == "harnessx.providers.anthropic_provider.AnthropicProvider"
+        assert anthropic["_target_"] == "layerevo.providers.anthropic_provider.AnthropicProvider"
         assert anthropic["default_headers"] == {"anthropic-beta": "extended-thinking-2024-09-10"}
         assert "extra_headers" not in anthropic
 

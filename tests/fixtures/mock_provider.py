@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 from __future__ import annotations
 
-from harnessx.core.events import (
+from layerevo.core.events import (
     Message,
     ModelResponseEvent,
     ToolCall,

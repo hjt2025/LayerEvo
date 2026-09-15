@@ -7,13 +7,13 @@
 # Requirements: git, gzip, base64, tar
 #
 # Usage:
-#   bash scripts/bundle.sh              # outputs dist/harnessx-bundle.sh
+#   bash scripts/bundle.sh              # outputs dist/layerevo-bundle.sh
 #   bash scripts/bundle.sh --ref v1.2   # bundle a specific tag/branch/commit
-#   bash scripts/bundle.sh --out /tmp/harnessx-installer.sh
+#   bash scripts/bundle.sh --out /tmp/layerevo-installer.sh
 #
 # The generated bundle:
 #   - Extracts sources to INSTALL_DIR without cloning (no git needed at runtime)
-#   - Includes frontend/dist so `hx lab` can serve UI without building on target
+#   - Includes frontend/dist so `layerevo lab` can serve UI without building on target
 #   - Runs install.sh logic (uv, Python, optional Node.js/frontend rebuild, etc.)
 #   - Marks the install as a bundle install (.bundle-install) so update.sh
 #     can give a helpful message instead of failing
@@ -60,7 +60,7 @@ SHORT_REF="$(cd "$REPO_ROOT" && git rev-parse --short "$GIT_REF" 2>/dev/null || 
 
 if [[ -z "$OUT_FILE" ]]; then
     mkdir -p "$OUT_DIR"
-    OUT_FILE="$OUT_DIR/harnessx-bundle-${SHORT_REF}.sh"
+    OUT_FILE="$OUT_DIR/layerevo-bundle-${SHORT_REF}.sh"
 fi
 
 # ── Validate ──────────────────────────────────────────────────────────────────
@@ -91,7 +91,7 @@ PAYLOAD="$(cd "$REPO_ROOT" && git archive "$GIT_REF" | gzip | b64_encode)"
 PAYLOAD_KB=$(( ${#PAYLOAD} / 1024 ))
 success "Payload: ${PAYLOAD_KB} KB (base64-encoded gzip tar)"
 
-# Include frontend dist so bundle installs can run `hx lab` without Node.js.
+# Include frontend dist so bundle installs can run `layerevo lab` without Node.js.
 FRONTEND_PAYLOAD=""
 GATEWAY_CONSOLE_PAYLOAD=""
 
@@ -130,7 +130,7 @@ _embed_or_build_frontend() {
     fi
 }
 
-_embed_or_build_frontend "$REPO_ROOT/frontend" "Harness Lab frontend" FRONTEND_PAYLOAD
+_embed_or_build_frontend "$REPO_ROOT/frontend" "LayerEvo Lab frontend" FRONTEND_PAYLOAD
 
 if [[ -d "$REPO_ROOT/gateway/console" ]]; then
     _embed_or_build_frontend "$REPO_ROOT/gateway/console" "Gateway console" GATEWAY_CONSOLE_PAYLOAD
@@ -143,13 +143,13 @@ info "Writing bundle to $OUT_FILE ..."
 {
     # ── Header ────────────────────────────────────────────────────────────────
     printf '#!/usr/bin/env bash\n'
-    printf '# HarnessX self-extracting offline installer\n'
+    printf '# LayerEvo self-extracting offline installer\n'
     printf '# Generated: %s\n'   "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     printf '# Commit:    %s %s\n' "$COMMIT_HASH" "$COMMIT_MSG"
     printf '#\n'
     printf '# Usage:\n'
-    printf '#   bash harnessx-bundle.sh          # interactive\n'
-    printf '#   bash harnessx-bundle.sh --all    # non-interactive, install everything\n'
+    printf '#   bash layerevo-bundle.sh          # interactive\n'
+    printf '#   bash layerevo-bundle.sh --all    # non-interactive, install everything\n'
     printf '#\n'
     printf '# No git clone required on target machine.\n'
     printf '# uv (Python package manager) will be fetched from astral.sh if not present.\n'
@@ -197,13 +197,13 @@ elif [[ -d "$REPO_ROOT/gateway/console" ]]; then
 fi
 echo
 echo "  Distribute this single file.  Recipients run:"
-echo "    bash harnessx-bundle-${SHORT_REF}.sh"
-echo "    bash harnessx-bundle-${SHORT_REF}.sh --all   # non-interactive"
+echo "    bash layerevo-bundle-${SHORT_REF}.sh"
+echo "    bash layerevo-bundle-${SHORT_REF}.sh --all   # non-interactive"
 echo
 echo "  Full uninstall (on target machine, after install):"
-echo "    rm -f ~/.local/bin/hx ~/.local/bin/harnessx"
-echo "    rm -rf ~/.local/share/harnessx ~/.harnessx"
-echo "    # remove HarnessX PATH / HARNESSX_WORKSPACE lines from ~/.bashrc or ~/.zshrc"
+echo "    rm -f ~/.local/bin/layerevo ~/.local/bin/layerevo"
+echo "    rm -rf ~/.local/share/layerevo ~/.layerevo"
+echo "    # remove LayerEvo PATH / LAYEREVO_WORKSPACE lines from ~/.bashrc or ~/.zshrc"
 echo
 echo -e "  ${DIM}Note: uv is still downloaded at install time if not present.${NC}"
 echo -e "  ${DIM}For fully air-gapped installs, pre-install uv on the target machine.${NC}"

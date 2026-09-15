@@ -13,10 +13,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fixtures.mock_provider import MockProvider
 from fixtures.mock_tools import add_tool, echo_tool, fail_tool, make_registry
 
-from harnessx import BaseTask, HarnessConfig, ModelConfig
-from harnessx.tools.base import tool
-from harnessx.tools.spawn_subagent import spawn_subagent_tool
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo import BaseTask, RuntimeConfig, ModelConfig
+from layerevo.tools.base import tool
+from layerevo.tools.spawn_subagent import spawn_subagent_tool
+from layerevo.tracing.null_tracer import NullTracer
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -24,12 +24,12 @@ from harnessx.tracing.null_tracer import NullTracer
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-def make_spawn_harness(responses, tools, max_depth=3):
-    """Build a Harness with MockProvider + spawn_subagent + given tools."""
+def make_spawn_runtime(responses, tools, max_depth=3):
+    """Build a AgentRuntime with MockProvider + spawn_subagent + given tools."""
     registry = make_registry(*tools)
     registry.register(spawn_subagent_tool)
     mc = ModelConfig(main=MockProvider(responses=responses))
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=registry,
         tracer=NullTracer(),
         processors={},
@@ -64,8 +64,8 @@ async def test_child_uses_tool_sync():
         # [3] Parent step 1: final answer
         "child returned: echo said: hello-from-child",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     assert "hello-from-child" in result.final_output
@@ -106,8 +106,8 @@ async def test_child_uses_multiple_tools():
         # [4] Parent step 1: final answer
         "child said: result: sum is 7",
     ]
-    harness = make_spawn_harness(responses, [add_tool, echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [add_tool, echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     assert "sum is 7" in result.final_output
@@ -139,8 +139,8 @@ async def test_child_tool_restriction():
         # [3] Parent final
         "child: restricted-ok",
     ]
-    harness = make_spawn_harness(responses, [add_tool, echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [add_tool, echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     assert "restricted-ok" in result.final_output
@@ -172,8 +172,8 @@ async def test_child_tool_error_handling():
         # [3] Parent final
         "child error: This tool always fails",
     ]
-    harness = make_spawn_harness(responses, [fail_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [fail_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     # The spawn_subagent tool_result should contain child's error report
@@ -210,8 +210,8 @@ async def test_async_child_tool_result_injection():
         # [3] Child step 1: final answer
         "async-hello",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
 
@@ -265,8 +265,8 @@ async def test_concurrent_async_children_with_tools():
         {"tool_calls": [{"id": "cb1", "name": "echo", "input": {"message": "from-b"}}]},
         "from-b",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
 
@@ -320,8 +320,8 @@ async def test_grandchild_uses_tool():
         # [5] Parent final
         "parent got: child got: gc: from-grandchild",
     ]
-    harness = make_spawn_harness(responses, [echo_tool], max_depth=3)
-    result = await harness.run(BaseTask(description="test", max_steps=15))
+    runtime = make_spawn_runtime(responses, [echo_tool], max_depth=3)
+    result = await runtime.run(BaseTask(description="test", max_steps=15))
 
     assert result.exit_reason == "done"
     assert "from-grandchild" in result.final_output
@@ -357,8 +357,8 @@ async def test_child_system_prompt_override_with_tool():
         # [3] Parent final
         "child said: CALC: 42",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     assert "CALC: 42" in result.final_output
@@ -397,8 +397,8 @@ async def test_child_large_tool_output():
         # [3] Parent final
         "child: got large output",
     ]
-    harness = make_spawn_harness(responses, [large_tool_fn])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [large_tool_fn])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     # The spawn tool_result should contain the child's final output

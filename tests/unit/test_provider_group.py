@@ -7,20 +7,20 @@ from unittest.mock import patch
 
 import pytest
 
-from harnessx.providers.spec import (
+from layerevo.providers.spec import (
     ErrorClass,
     ModelEntry,
     ProviderEntry,
     classify_error,
 )
-from harnessx.providers.group import (
+from layerevo.providers.group import (
     AllProvidersExhaustedError,
     ProviderGroup,
     _ModelRuntime,
     _ProviderEntryRuntime,
 )
-from harnessx.core.events import ModelResponseEvent, Usage
-from harnessx.core.model_config import ModelConfig
+from layerevo.core.events import ModelResponseEvent, Usage
+from layerevo.core.model_config import ModelConfig
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ class TestProviderGroup:
         p2 = _fake_provider([_make_response("fallback")])
         p2.model = "fallback"
 
-        with patch("harnessx.providers.group.asyncio.sleep", new=fake_sleep):
+        with patch("layerevo.providers.group.asyncio.sleep", new=fake_sleep):
             group = ProviderGroup([p1, p2], max_retries=3)
             result = await group.complete([], [])
 
@@ -250,7 +250,7 @@ class TestProviderGroup:
         runtime = _ModelRuntime(p1, "p1", max_retries=0, max_cooldown=60.0)
 
         with patch("asyncio.sleep"):
-            from harnessx.providers.group import _FallbackSignal
+            from layerevo.providers.group import _FallbackSignal
 
             with pytest.raises(_FallbackSignal):
                 await runtime.try_complete([], [])
@@ -393,7 +393,7 @@ class TestProviderGroup:
 
     def test_default_model_ordered_first(self):
         """Default model should be tried first regardless of declaration order."""
-        from harnessx.providers.group import _build_entry_runtime
+        from layerevo.providers.group import _build_entry_runtime
 
         pe = ProviderEntry(
             type="anthropic",

@@ -6,10 +6,10 @@ import asyncio
 import shlex
 from typing import TYPE_CHECKING, Any
 
-from harnessx.sandbox.base import Sandbox, SandboxProvider
+from layerevo.sandbox.base import Sandbox, SandboxProvider
 
 if TYPE_CHECKING:
-    from harnessx.workspace.workspace import Workspace
+    from layerevo.workspace.workspace import Workspace
 
 _OUTPUT_LIMIT = 8000
 
@@ -122,7 +122,7 @@ class HarborSandboxProvider(SandboxProvider):
 
     Args:
         environment:    A Harbor ``BaseEnvironment`` instance passed in from
-                        ``HarnessXAgent.run()``.
+                        ``LayerEvoAgent.run()``.
         workspace_path: Container-side path used as the default cwd for all
                         tool calls.  Defaults to ``/workspace``; use ``/app``
                         for Terminal Bench 2.0 tasks.

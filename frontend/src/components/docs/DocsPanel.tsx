@@ -119,7 +119,7 @@ function DocIndex({
             Documentation
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--text-3)', marginTop: '2px' }}>
-            HarnessX Harness Lab
+            LayerEvo LayerEvo Lab
           </p>
         </div>
       </div>

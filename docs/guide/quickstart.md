@@ -3,18 +3,18 @@
 ## Install
 
 ```bash
-pip install harnessx
+pip install layerevo
 # Development install
 pip install -e ".[dev]"
 ```
 
-After installation, both `hx` and `harnessx` commands are available.
+After installation, both `layerevo` and `layerevo` commands are available.
 
 ## Configure model access
 
-HarnessX resolves model configuration in this order:
+LayerEvo resolves model configuration in this order:
 
-1. `~/.harnessx/model_config.yaml`
+1. `~/.layerevo/model_config.yaml`
 2. environment variables (`ANTHROPIC_*`, `OPENAI_*`, `LITELLM_*`)
 
 Common env setup:
@@ -36,30 +36,30 @@ export OPENAI_API_KEY=EMPTY
 Interactive mode (default):
 
 ```bash
-hx                                                    # start interactive session
-hx "Write a Python script that counts words"         # run one task, then stay interactive
-hx -v                                                 # verbose logs
-hx --resume <run_id>                                  # resume a previous session
+layerevo                                                    # start interactive session
+layerevo "Write a Python script that counts words"         # run one task, then stay interactive
+layerevo -v                                                 # verbose logs
+layerevo --resume <run_id>                                  # resume a previous session
 ```
 
 Non-interactive mode (print and exit):
 
 ```bash
-hx -p "Write a fizzbuzz"
+layerevo -p "Write a fizzbuzz"
 ```
 
-Harness Lab UI:
+LayerEvo Lab UI:
 
 ```bash
 cd frontend && npm install && npm run build && cd ..
-hx lab                                                # opens http://localhost:7861
-hx lab --port 8080
+layerevo lab                                                # opens http://localhost:7861
+layerevo lab --port 8080
 ```
 
 ## CLI flags reference
 
 ```
-hx [OPTIONS] [PROMPT]
+layerevo [OPTIONS] [PROMPT]
 
   -p, --print          Non-interactive: print response and exit
   --max-steps N        Max agent steps (default: 30)
@@ -72,40 +72,40 @@ hx [OPTIONS] [PROMPT]
 
 ```python
 import asyncio
-from harnessx import BaseTask, HarnessConfig
-from harnessx.core.model_config import ModelConfig
-from harnessx.providers.litellm_provider import LiteLLMProvider
+from layerevo import BaseTask, RuntimeConfig
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.litellm_provider import LiteLLMProvider
 
 async def main():
     model = ModelConfig(main=LiteLLMProvider("claude-sonnet-4-6"))
-    harness = model.agentic(HarnessConfig())
-    result = await harness.run(BaseTask(description="What is 2 + 2?"))
+    runtime = model.agentic(RuntimeConfig())
+    result = await runtime.run(BaseTask(description="What is 2 + 2?"))
     print(result.final_output)
 
 asyncio.run(main())
 ```
 
-## Use an example harness
+## Use an example runtime
 
 ```python
-from examples.coding.harness import build_coding
-from harnessx.core.model_config import ModelConfig
-from harnessx.providers.anthropic_provider import AnthropicProvider
+from examples.coding.runtime import build_coding
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.anthropic_provider import AnthropicProvider
 
 model = ModelConfig(main=AnthropicProvider("claude-sonnet-4-6"))
-harness = model.agentic(build_coding().build())
+runtime = model.agentic(build_coding().build())
 ```
 
 ## Custom tool + processor
 
 ```python
-from harnessx import MultiHookProcessor
-from harnessx.tools.base import tool
-from harnessx.tools.inmemory import InMemoryToolRegistry
-from harnessx.bundles import context, coding
-from harnessx.core.builder import HarnessBuilder
-from harnessx.core.model_config import ModelConfig
-from harnessx.providers.litellm_provider import LiteLLMProvider
+from layerevo import MultiHookProcessor
+from layerevo.tools.base import tool
+from layerevo.tools.inmemory import InMemoryToolRegistry
+from layerevo.bundles import context, coding
+from layerevo.core.builder import RuntimeBuilder
+from layerevo.core.model_config import ModelConfig
+from layerevo.providers.litellm_provider import LiteLLMProvider
 
 @tool(description="Query the internal knowledge base")
 async def kb_search(query: str) -> str:
@@ -121,15 +121,15 @@ class CostGuard(MultiHookProcessor):
         yield event
 
 config = (
-    HarnessBuilder()
+    RuntimeBuilder()
     .slot(tool_registry=registry)
     .add(CostGuard())
     | context | coding
 ).build()
 
-harness = ModelConfig(main=LiteLLMProvider("claude-sonnet-4-6")).agentic(config)
+runtime = ModelConfig(main=LiteLLMProvider("claude-sonnet-4-6")).agentic(config)
 ```
 
 Further reading:
-- [Composable Harness](composable_harness.md)
+- [Composable AgentRuntime](composable_runtime.md)
 - [Tools](tools.md)

@@ -13,10 +13,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fixtures.mock_provider import MockProvider
 from fixtures.mock_tools import add_tool, echo_tool, fail_tool, make_registry
 
-from harnessx import BaseTask, HarnessConfig, ModelConfig
-from harnessx.tools.base import Tool, tool
-from harnessx.tools.spawn_subagent import spawn_subagent_tool
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo import BaseTask, RuntimeConfig, ModelConfig
+from layerevo.tools.base import Tool, tool
+from layerevo.tools.spawn_subagent import spawn_subagent_tool
+from layerevo.tracing.null_tracer import NullTracer
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -24,11 +24,11 @@ from harnessx.tracing.null_tracer import NullTracer
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-def make_spawn_harness(responses, tools, max_depth=3):
+def make_spawn_runtime(responses, tools, max_depth=3):
     registry = make_registry(*tools)
     registry.register(spawn_subagent_tool)
     mc = ModelConfig(main=MockProvider(responses=responses))
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=registry,
         tracer=NullTracer(),
         processors={},
@@ -64,8 +64,8 @@ async def test_child_tool_returns_empty():
         "tool returned nothing",
         "child said: tool returned nothing",
     ]
-    harness = make_spawn_harness(responses, [empty_tool_fn])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [empty_tool_fn])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     spawn_obs = [
@@ -102,8 +102,8 @@ async def test_child_tool_returns_none():
         "got nothing",
         "child: got nothing",
     ]
-    harness = make_spawn_harness(responses, [none_tool_fn])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [none_tool_fn])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
 
@@ -132,8 +132,8 @@ async def test_child_calls_nonexistent_tool():
         "Error: tool not found",
         "child error: not found",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     # spawn should have returned child's error report
@@ -171,8 +171,8 @@ async def test_child_budget_exceeded_during_tools():
         "unreachable",
         "parent: child was budget limited",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     # The spawn_subagent tool_result should have whatever child produced
@@ -211,8 +211,8 @@ async def test_child_tool_raises_unexpected_exception():
         "Error: unexpected type",
         "child: type error",
     ]
-    harness = make_spawn_harness(responses, [type_error_tool_fn])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [type_error_tool_fn])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     spawn_obs = [
@@ -250,8 +250,8 @@ async def test_child_multiple_tool_calls_single_step():
         "add=30, echo=parallel",
         "child: add=30, echo=parallel",
     ]
-    harness = make_spawn_harness(responses, [add_tool, echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [add_tool, echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     assert "30" in result.final_output or "parallel" in result.final_output
@@ -291,8 +291,8 @@ async def test_spawn_at_exact_depth_boundary():
         # Parent final
         "child said: depth limit reached",
     ]
-    harness = make_spawn_harness(responses, [echo_tool], max_depth=2)
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool], max_depth=2)
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     spawn_obs = [
@@ -334,8 +334,8 @@ async def test_max_depth_one_child_cannot_spawn():
         "Cannot spawn: depth limit",
         "child: blocked",
     ]
-    harness = make_spawn_harness(responses, [echo_tool], max_depth=1)
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool], max_depth=1)
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
 
@@ -379,8 +379,8 @@ async def test_child_async_tool_execution():
         "got: slow:delayed",
         "child: slow:delayed",
     ]
-    harness = make_spawn_harness(responses, [slow_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [slow_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     assert "slow:delayed" in result.final_output
@@ -413,8 +413,8 @@ async def test_child_tool_error_then_retry_succeeds():
         # Parent final
         "child: recovered after retry",
     ]
-    harness = make_spawn_harness(responses, [fail_tool, echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [fail_tool, echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     assert "recovered" in result.final_output
@@ -446,8 +446,8 @@ async def test_async_child_failure_injects_error_message():
         # Child ends with error in output
         "Error: always fails",
     ]
-    harness = make_spawn_harness(responses, [fail_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [fail_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
 
@@ -484,8 +484,8 @@ async def test_spawn_with_empty_task():
         # Parent final
         "child said: child with empty task",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
 
@@ -532,8 +532,8 @@ async def test_nested_tool_restriction():
         # Parent final
         "child: gc: nested-restricted",
     ]
-    harness = make_spawn_harness(responses, [add_tool, echo_tool], max_depth=3)
-    result = await harness.run(BaseTask(description="test", max_steps=15))
+    runtime = make_spawn_runtime(responses, [add_tool, echo_tool], max_depth=3)
+    result = await runtime.run(BaseTask(description="test", max_steps=15))
 
     assert result.exit_reason == "done"
     assert "nested-restricted" in result.final_output
@@ -563,8 +563,8 @@ async def test_child_max_cost_zero_exits_immediately():
         # Parent gets "(no output)" or budget_exceeded message
         "child was cost limited",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     spawn_obs = [
@@ -606,8 +606,8 @@ async def test_sync_and_async_spawn_same_step():
         {"tool_calls": [{"id": "ac1", "name": "echo", "input": {"message": "async-result"}}]},
         "async-result",
     ]
-    harness = make_spawn_harness(responses, [echo_tool])
-    result = await harness.run(BaseTask(description="test", max_steps=10))
+    runtime = make_spawn_runtime(responses, [echo_tool])
+    result = await runtime.run(BaseTask(description="test", max_steps=10))
 
     assert result.exit_reason == "done"
     spawn_obs = [

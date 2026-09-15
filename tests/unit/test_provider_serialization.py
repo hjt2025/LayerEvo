@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 
-from harnessx.providers.spec import ModelEntry, ProviderEntry
-from harnessx.providers.group import ProviderGroup
+from layerevo.providers.spec import ModelEntry, ProviderEntry
+from layerevo.providers.group import ProviderGroup
 
 
 # ── ModelEntry.to_dict ────────────────────────────────────────────────────────
@@ -214,12 +214,12 @@ class TestProviderSerialization:
 
     def test_model_config_provider_group_from_dict(self):
         """ModelConfig.from_dict() with v1 format instantiates a ProviderGroup."""
-        from harnessx.core.model_config import ModelConfig
+        from layerevo.core.model_config import ModelConfig
 
         # v1 format: top-level key is role name, value is _target_ spec
         model_cfg = {
             "main": {
-                "_target_": "harnessx.providers.group.ProviderGroup",
+                "_target_": "layerevo.providers.group.ProviderGroup",
                 "entries": [
                     {
                         "type": "anthropic",
@@ -237,11 +237,11 @@ class TestProviderSerialization:
 
     def test_model_config_multi_entry_provider_group(self):
         """Multi-provider ProviderGroup correctly selects first entry as main."""
-        from harnessx.core.model_config import ModelConfig
+        from layerevo.core.model_config import ModelConfig
 
         model_cfg = {
             "main": {
-                "_target_": "harnessx.providers.group.ProviderGroup",
+                "_target_": "layerevo.providers.group.ProviderGroup",
                 "entries": [
                     {
                         "type": "anthropic",

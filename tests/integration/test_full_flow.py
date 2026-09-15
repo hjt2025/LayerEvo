@@ -10,51 +10,51 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fixtures.mock_provider import MockProvider
 from fixtures.mock_tools import add_tool, echo_tool, make_registry
 
-from harnessx import (
-    Harness,
+from layerevo import (
+    AgentRuntime,
     BaseTask,
-    HarnessConfig,
+    RuntimeConfig,
     on_step_end,
     SegmentBoundaryEvent,
     ModelConfig,
 )
-from harnessx.core.events import Message, StepEndEvent
-from harnessx.core.state import State
-from harnessx.processors.control.compaction import CompactionProcessor
-from harnessx.tracing.journal import HarnessJournal
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo.core.events import Message, StepEndEvent
+from layerevo.core.state import State
+from layerevo.processors.control.compaction import CompactionProcessor
+from layerevo.tracing.journal import RunJournal
+from layerevo.tracing.null_tracer import NullTracer
 
-MinimalConfig = HarnessConfig(processors=[])
+MinimalConfig = RuntimeConfig(processors=[])
 
 
 async def _module_level_custom_tool_fn(x: str) -> str:
     """Module-level fn used by test_custom_tools_recorded_in_config — needs a stable
-    importable qualname so it can round-trip via tools.custom in harness_config.yaml.
+    importable qualname so it can round-trip via tools.custom in runtime_config.yaml.
     """
     return x
 
 
 def make_config(responses=None, tools=None, processors=None):
-    return HarnessConfig(
+    return RuntimeConfig(
         tool_registry=make_registry(*(tools or [])),
         tracer=NullTracer(),
         processors=processors or [],
     )
 
 
-def make_harness(responses=None, tools=None, processors=None, extra_processors=None):
+def make_runtime(responses=None, tools=None, processors=None, extra_processors=None):
     mc = ModelConfig(main=MockProvider(responses=responses or ["Answer: 4"]))
     config = make_config(responses, tools, processors)
     if extra_processors:
-        return Harness(mc, config, extra_processors=extra_processors)
+        return AgentRuntime(mc, config, extra_processors=extra_processors)
     return mc.agentic(config)
 
 
 @pytest.mark.asyncio
 async def test_basic_runloop_completes():
     """RunLoop should complete and return TaskEndEvent."""
-    harness = make_harness(responses=["The answer is 4."])
-    result = await harness.run(BaseTask(description="What is 2+2?"))
+    runtime = make_runtime(responses=["The answer is 4."])
+    result = await runtime.run(BaseTask(description="What is 2+2?"))
     assert result is not None
     assert result.final_output == "The answer is 4."
     assert result.exit_reason == "done"
@@ -70,8 +70,8 @@ async def test_tool_call_executed():
         },
         "The answer is 4.",
     ]
-    harness = make_harness(responses=responses, tools=[add_tool])
-    result = await harness.run(BaseTask(description="What is 2+2?", max_steps=10))
+    runtime = make_runtime(responses=responses, tools=[add_tool])
+    result = await runtime.run(BaseTask(description="What is 2+2?", max_steps=10))
     assert result.exit_reason in ("done", "budget_exceeded")
 
 
@@ -85,21 +85,21 @@ async def test_custom_hook_injected():
         steps_recorded.append(event.step_id)
         yield event
 
-    harness = make_harness(
+    runtime = make_runtime(
         responses=["Done."], extra_processors={"step_end": [record_step]}
     )  # extra_processors uses hook-keyed dict (runtime API)
-    _result = await harness.run(BaseTask(description="test"))
+    _result = await runtime.run(BaseTask(description="test"))
     assert len(steps_recorded) > 0
 
 
 @pytest.mark.asyncio
 async def test_processor_removal_does_not_crash():
     """Removing LoopDetectionProcessor should not affect correctness."""
-    harness = make_harness(
+    runtime = make_runtime(
         responses=["Done."],
         processors=[],  # No processors at all
     )
-    result = await harness.run(BaseTask(description="test"))
+    result = await runtime.run(BaseTask(description="test"))
     assert result.exit_reason == "done"
 
 
@@ -118,11 +118,11 @@ async def test_multiple_processors_in_chain():
         log.append("proc2")
         yield event
 
-    harness = make_harness(
+    runtime = make_runtime(
         responses=["Done."],
         processors=[proc1, proc2],
     )
-    await harness.run(BaseTask(description="test"))
+    await runtime.run(BaseTask(description="test"))
     assert "proc1" in log
     assert "proc2" in log
 
@@ -132,13 +132,13 @@ async def test_trace_jsonl_produced(tmp_path):
     """After run, {run_id}_trace.jsonl and {run_id}.jsonl should be produced under sessions/{session_id}/."""
     sessions_dir = tmp_path / "sessions"
     session_id = "trace-test-session"
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(),
-        tracer=HarnessJournal(base_dir=str(sessions_dir), export_jsonl=True, session_id=session_id),
+        tracer=RunJournal(base_dir=str(sessions_dir), export_jsonl=True, session_id=session_id),
         processors=[],
     )
-    harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-    result = await harness.run(BaseTask(description="test"))
+    runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+    result = await runtime.run(BaseTask(description="test"))
 
     # Layout: sessions/{session_id}/{run_id}_trace.jsonl
     session_dir = sessions_dir / session_id
@@ -173,14 +173,14 @@ async def test_trace_jsonl_produced(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_harness_config_copy():
-    """HarnessConfig.copy() should allow single-slot override."""
-    from harnessx.core.config_schema import NullTracerConfig, TracerConfig
+async def test_runtime_config_copy():
+    """RuntimeConfig.copy() should allow single-slot override."""
+    from layerevo.core.config_schema import NullTracerConfig, TracerConfig
 
     original = MinimalConfig
     custom = original.copy(tracer=NullTracerConfig())
     assert isinstance(custom.tracer, TracerConfig)
-    assert custom.tracer._target_ == "harnessx.tracing.null_tracer.NullTracer"
+    assert custom.tracer._target_ == "layerevo.tracing.null_tracer.NullTracer"
     assert custom.processors == original.processors
 
 
@@ -188,8 +188,8 @@ async def test_harness_config_copy():
 async def test_budget_exceeded_exit():
     """RunLoop should exit with budget_exceeded when cost limit hit."""
     # Use max_cost_usd=0 to immediately trigger
-    harness = make_harness(responses=["Done."])
-    result = await harness.run(BaseTask(description="test", max_cost_usd=0.0))
+    runtime = make_runtime(responses=["Done."])
+    result = await runtime.run(BaseTask(description="test", max_cost_usd=0.0))
     assert result.exit_reason == "budget_exceeded"
 
 
@@ -198,7 +198,7 @@ async def test_full_trajectory_inspection():
     """
     Full-chain: task → RunLoop → tool call → tool result → final answer.
     Verifies the complete trajectory structure: steps, action, observation,
-    state snapshot, state delta, and HarnessResult fields.
+    state snapshot, state delta, and RunResult fields.
     """
     responses = [
         {
@@ -207,10 +207,10 @@ async def test_full_trajectory_inspection():
         },
         "The answer is 42.",
     ]
-    harness = make_harness(responses=responses, tools=[add_tool])
-    result = await harness.run(BaseTask(description="What is 10+32?", max_steps=10))
+    runtime = make_runtime(responses=responses, tools=[add_tool])
+    result = await runtime.run(BaseTask(description="What is 10+32?", max_steps=10))
 
-    # ── HarnessResult ─────────────────────────────────────────────────────────
+    # ── RunResult ─────────────────────────────────────────────────────────
     assert result.exit_reason in ("done", "budget_exceeded")
     assert result.final_output == "The answer is 42."
     assert result.total_steps >= 1
@@ -256,7 +256,7 @@ async def test_full_trajectory_inspection():
     assert len(last.observation) == 0  # no tool calls on final answer
 
 
-# ── HarnessJournal recovery tests ────────────────────────────────────────────
+# ── RunJournal recovery tests ────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -264,13 +264,13 @@ async def test_final_state_written(tmp_path):
     """After run, sessions/{session_id}/{run_id}_state.json must exist with schema_version==2."""
     sessions_dir = tmp_path / "sessions"
     session_id = "state-test-session"
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(),
-        tracer=HarnessJournal(base_dir=str(sessions_dir), export_jsonl=True, session_id=session_id),
+        tracer=RunJournal(base_dir=str(sessions_dir), export_jsonl=True, session_id=session_id),
         processors=[],
     )
-    harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-    result = await harness.run(BaseTask(description="test"))
+    runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+    result = await runtime.run(BaseTask(description="test"))
 
     # Layout: sessions/{session_id}/{run_id}_state.json
     state_path = sessions_dir / session_id / f"{result.run_id}_state.json"
@@ -284,58 +284,58 @@ async def test_final_state_written(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_harness_config_written(tmp_path):
-    """harness_config.yaml must be written to workspace.root after a run."""
-    from harnessx.workspace.workspace import Workspace
+async def test_runtime_config_written(tmp_path):
+    """runtime_config.yaml must be written to workspace.root after a run."""
+    from layerevo.workspace.workspace import Workspace
 
     ws_root = tmp_path / "ws"
     workspace = Workspace(root=ws_root, agent_id="test", mode="shared")
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(),
         workspace=workspace,
-        tracer=HarnessJournal(export_jsonl=True),
+        tracer=RunJournal(export_jsonl=True),
         processors=[],
         init_workspace=False,
     )
-    harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-    _result = await harness.run(BaseTask(description="test"))
+    runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+    _result = await runtime.run(BaseTask(description="test"))
 
     # Runtime snapshot is written to workspace.root (not the agent-shared default config).
-    config_path = ws_root / "harness_config.yaml"
-    assert config_path.exists(), f"harness_config.yaml missing at {config_path}"
+    config_path = ws_root / "runtime_config.yaml"
+    assert config_path.exists(), f"runtime_config.yaml missing at {config_path}"
 
 
 @pytest.mark.asyncio
 async def test_wake_from_disk(tmp_path):
     """Run → wake() → second run with resumed state has combined message history."""
-    from harnessx.workspace.workspace import Workspace
+    from layerevo.workspace.workspace import Workspace
 
     session_id = "test-wake-session"
     workspace_root = tmp_path / "ws"
     workspace = Workspace(root=workspace_root, agent_id="test", mode="shared")
 
     def _make_cfg(responses):
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=make_registry(),
             workspace=workspace,
-            tracer=HarnessJournal(export_jsonl=True, session_id=session_id),
+            tracer=RunJournal(export_jsonl=True, session_id=session_id),
             processors=[],
             init_workspace=False,
         )
         return ModelConfig(main=MockProvider(responses=responses)).agentic(config)
 
     # First run
-    harness1 = _make_cfg(["First answer."])
-    result1 = await harness1.run(BaseTask(description="Hello"), session_id=session_id)
+    runtime1 = _make_cfg(["First answer."])
+    result1 = await runtime1.run(BaseTask(description="Hello"), session_id=session_id)
     assert result1.final_output
 
     # Verify wake() works manually
-    resumed_state = HarnessJournal.wake(session_id, str(workspace_root))
+    resumed_state = RunJournal.wake(session_id, str(workspace_root))
     assert len(resumed_state.messages) > 0
 
-    # Second run: pass session_id only — harness auto-resumes from disk.
-    harness2 = _make_cfg(["Second answer."])
-    result2 = await harness2.run(
+    # Second run: pass session_id only — runtime auto-resumes from disk.
+    runtime2 = _make_cfg(["Second answer."])
+    result2 = await runtime2.run(
         BaseTask(description="Follow-up"),
         session_id=session_id,
     )
@@ -370,8 +370,8 @@ async def test_resume_state_keeps_effective_messages_for_next_turn():
             )
 
     provider = _CaptureProvider()
-    harness = ModelConfig(main=provider).agentic(
-        HarnessConfig(
+    runtime = ModelConfig(main=provider).agentic(
+        RuntimeConfig(
             tool_registry=make_registry(),
             tracer=NullTracer(),
             processors=[],
@@ -389,7 +389,7 @@ async def test_resume_state_keeps_effective_messages_for_next_turn():
         Message(role="assistant", content="first answer"),
     ]
 
-    result = await harness.run(
+    result = await runtime.run(
         BaseTask(description="follow-up", max_steps=1),
         _resume_state=resume_state,
     )
@@ -412,15 +412,15 @@ async def test_cancelled_run_injects_user_interrupted_assistant_message():
             await asyncio.sleep(10.0)
             return await super().complete(messages, tools, stream_callback=stream_callback, **kwargs)
 
-    harness = ModelConfig(main=_SlowProvider(responses=["Should not arrive."])).agentic(
-        HarnessConfig(
+    runtime = ModelConfig(main=_SlowProvider(responses=["Should not arrive."])).agentic(
+        RuntimeConfig(
             tool_registry=make_registry(),
             tracer=NullTracer(),
             processors=[],
         )
     )
 
-    task = asyncio.create_task(harness.run(BaseTask(description="hello", max_steps=5)))
+    task = asyncio.create_task(runtime.run(BaseTask(description="hello", max_steps=5)))
     await asyncio.sleep(0.05)
     task.cancel()
     result = await task
@@ -436,7 +436,7 @@ async def test_cancelled_run_injects_user_interrupted_assistant_message():
 @pytest.mark.asyncio
 async def test_cancelled_run_persists_interrupt_message_in_wake(tmp_path):
     """Interrupted runs should persist the terminal assistant message for wake() recovery."""
-    from harnessx.workspace.workspace import Workspace
+    from layerevo.workspace.workspace import Workspace
 
     class _SlowProvider(MockProvider):
         async def complete(self, messages, tools, stream_callback=None, **kwargs):
@@ -447,11 +447,11 @@ async def test_cancelled_run_persists_interrupt_message_in_wake(tmp_path):
     ws_root = tmp_path / "ws"
     workspace = Workspace(root=ws_root, agent_id="test", mode="shared")
 
-    def _make_harness(provider):
-        cfg = HarnessConfig(
+    def _make_runtime(provider):
+        cfg = RuntimeConfig(
             tool_registry=make_registry(),
             workspace=workspace,
-            tracer=HarnessJournal(
+            tracer=RunJournal(
                 base_dir=str(ws_root / "sessions"),
                 export_jsonl=True,
                 session_id=session_id,
@@ -462,19 +462,19 @@ async def test_cancelled_run_persists_interrupt_message_in_wake(tmp_path):
         return ModelConfig(main=provider).agentic(cfg)
 
     # Build non-zero step history first, then interrupt the next turn.
-    harness_ok = _make_harness(MockProvider(responses=["First answer."]))
-    first = await harness_ok.run(BaseTask(description="first", max_steps=5), session_id=session_id)
+    runtime_ok = _make_runtime(MockProvider(responses=["First answer."]))
+    first = await runtime_ok.run(BaseTask(description="first", max_steps=5), session_id=session_id)
     assert first.exit_reason == "done"
 
-    harness = _make_harness(_SlowProvider(responses=["Should not arrive."]))
+    runtime = _make_runtime(_SlowProvider(responses=["Should not arrive."]))
 
-    task = asyncio.create_task(harness.run(BaseTask(description="cancel me", max_steps=5), session_id=session_id))
+    task = asyncio.create_task(runtime.run(BaseTask(description="cancel me", max_steps=5), session_id=session_id))
     await asyncio.sleep(0.05)
     task.cancel()
     result = await task
     assert result.exit_reason == "interrupted"
 
-    resumed = HarnessJournal.wake(session_id, str(ws_root))
+    resumed = RunJournal.wake(session_id, str(ws_root))
     assert resumed.raw_messages[-1].role == "assistant"
     assert resumed.raw_messages[-1].content == "user actively interrupted execution"
     assert resumed.messages[-1].role == "assistant"
@@ -489,17 +489,17 @@ async def test_sessions_index_updated(tmp_path):
 
     run_ids = []
     for i, resp in enumerate(["Run 1.", "Run 2.", "Run 3."]):
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=make_registry(),
-            tracer=HarnessJournal(
+            tracer=RunJournal(
                 base_dir=str(sessions_dir),
                 export_jsonl=True,
                 session_id=session_id,
             ),
             processors=[],
         )
-        harness = ModelConfig(main=MockProvider(responses=[resp])).agentic(config)
-        result = await harness.run(BaseTask(description=f"Task {i}"), session_id=session_id)
+        runtime = ModelConfig(main=MockProvider(responses=[resp])).agentic(config)
+        result = await runtime.run(BaseTask(description=f"Task {i}"), session_id=session_id)
         run_ids.append(result.run_id)
 
     # All three turns share the same run_id (new run_id only on compaction/boundary).
@@ -527,20 +527,20 @@ async def test_sessions_index_updated(tmp_path):
 @pytest.mark.asyncio
 async def test_config_hash_in_final_state(tmp_path):
     """Segment state file must contain config_hash when workspace is set."""
-    from harnessx.workspace.workspace import Workspace
+    from layerevo.workspace.workspace import Workspace
 
     ws_root = tmp_path / "ws"
     session_id = "config-hash-session"
     workspace = Workspace(root=ws_root, agent_id="test", mode="shared")
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(),
         workspace=workspace,
-        tracer=HarnessJournal(base_dir=str(ws_root / "sessions"), export_jsonl=True, session_id=session_id),
+        tracer=RunJournal(base_dir=str(ws_root / "sessions"), export_jsonl=True, session_id=session_id),
         processors=[],
         init_workspace=False,
     )
-    harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-    result = await harness.run(BaseTask(description="test"))
+    runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+    result = await runtime.run(BaseTask(description="test"))
 
     # Layout: sessions/{session_id}/{run_id}_state.json
     state_path = ws_root / "sessions" / session_id / f"{result.run_id}_state.json"
@@ -552,18 +552,18 @@ async def test_config_hash_in_final_state(tmp_path):
 
 @pytest.mark.asyncio
 async def test_config_deduplication(tmp_path):
-    """Same Harness config run twice must produce only one new file in agent configs/."""
-    from harnessx.workspace.workspace import Workspace
-    from harnessx.home import agent_configs_dir
+    """Same AgentRuntime config run twice must produce only one new file in agent configs/."""
+    from layerevo.workspace.workspace import Workspace
+    from layerevo.home import agent_configs_dir
 
     ws_root = tmp_path / "ws"
     workspace = Workspace(root=ws_root, agent_id="test", mode="shared")
 
     def _make_cfg():
-        config = HarnessConfig(
+        config = RuntimeConfig(
             tool_registry=make_registry(),
             workspace=workspace,
-            tracer=HarnessJournal(export_jsonl=True),
+            tracer=RunJournal(export_jsonl=True),
             processors=[],
             init_workspace=False,
         )
@@ -572,10 +572,10 @@ async def test_config_deduplication(tmp_path):
     configs_dir = agent_configs_dir()
     before = set(configs_dir.glob("*.yaml")) if configs_dir.exists() else set()
 
-    harness1 = _make_cfg()
-    harness2 = _make_cfg()
-    await harness1.run(BaseTask(description="first task"))
-    await harness2.run(BaseTask(description="second task"))
+    runtime1 = _make_cfg()
+    runtime2 = _make_cfg()
+    await runtime1.run(BaseTask(description="first task"))
+    await runtime2.run(BaseTask(description="second task"))
 
     after = set(configs_dir.glob("*.yaml"))
     new_files = after - before
@@ -587,37 +587,37 @@ async def test_config_deduplication(tmp_path):
 @pytest.mark.asyncio
 async def test_wake_config_from_run(tmp_path):
     """wake_config(from_run=run_id) returns config of that specific run."""
-    from harnessx.workspace.workspace import Workspace
+    from layerevo.workspace.workspace import Workspace
 
     ws_root = tmp_path / "ws"
     session_id = "repro-session"
     workspace = Workspace(root=ws_root, agent_id="test", mode="shared")
 
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(),
         workspace=workspace,
-        tracer=HarnessJournal(export_jsonl=True, session_id=session_id),
+        tracer=RunJournal(export_jsonl=True, session_id=session_id),
         processors=[],
         init_workspace=False,
     )
-    harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-    result = await harness.run(BaseTask(description="benchmark task"), session_id=session_id)
+    runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+    result = await runtime.run(BaseTask(description="benchmark task"), session_id=session_id)
 
-    # wake_config with from_run should return the exact harness config dict
-    # (model config is separate — not included in harness_config.yaml)
-    cfg = HarnessJournal.wake_config(session_id, str(ws_root), from_run=result.run_id)
+    # wake_config with from_run should return the exact runtime config dict
+    # (model config is separate — not included in runtime_config.yaml)
+    cfg = RunJournal.wake_config(session_id, str(ws_root), from_run=result.run_id)
     assert isinstance(cfg, dict)
     assert len(cfg) > 0, "Config dict should not be empty"
     # Model is intentionally excluded; workspace and/or sandbox are always present
-    assert "model" not in cfg, "harness_config.yaml must not contain model section"
-    assert "workspace" in cfg or "sandbox" in cfg or "harness" in cfg or "tools" in cfg
+    assert "model" not in cfg, "runtime_config.yaml must not contain model section"
+    assert "workspace" in cfg or "sandbox" in cfg or "runtime" in cfg or "tools" in cfg
 
 
 @pytest.mark.asyncio
 async def test_custom_tools_recorded_in_config(tmp_path):
-    """Custom tool functions should appear under tools.custom in harness_config.yaml."""
-    from harnessx.workspace.workspace import Workspace
-    from harnessx.tools.base import Tool
+    """Custom tool functions should appear under tools.custom in runtime_config.yaml."""
+    from layerevo.workspace.workspace import Workspace
+    from layerevo.tools.base import Tool
 
     ws_root = tmp_path / "ws"
     workspace = Workspace(root=ws_root, agent_id="test", mode="shared")
@@ -637,22 +637,22 @@ async def test_custom_tools_recorded_in_config(tmp_path):
     registry = make_registry()
     registry.register(custom_tool)
 
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=registry,
         workspace=workspace,
-        tracer=HarnessJournal(export_jsonl=True),
+        tracer=RunJournal(export_jsonl=True),
         processors=[],
         init_workspace=False,
     )
-    harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-    await harness.run(BaseTask(description="test"))
+    runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+    await runtime.run(BaseTask(description="test"))
 
-    config_path = ws_root / "harness_config.yaml"
+    config_path = ws_root / "runtime_config.yaml"
     content = config_path.read_text()
     # Tools emitted under tools.custom store their fn's module::qualname path
     # (not the Tool.name attribute) — the loader re-imports the fn from there.
     assert "_module_level_custom_tool_fn" in content, (
-        "Custom tool fn path should appear under tools.custom in harness_config.yaml"
+        "Custom tool fn path should appear under tools.custom in runtime_config.yaml"
     )
 
 
@@ -696,13 +696,13 @@ async def test_compaction_emits_segment_boundary_event(tmp_path):
         "Done.",
     ]
 
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(echo_tool),
         tracer=_RecordingTracer(),
         processors=[compaction],
     )
-    harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
-    result = await harness.run(BaseTask(description="Run a multi-step task.", max_steps=5))
+    runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+    result = await runtime.run(BaseTask(description="Run a multi-step task.", max_steps=5))
 
     assert result.exit_reason == "done"
     assert len(collected) >= 1, "At least one SegmentBoundaryEvent must be emitted when message_threshold is exceeded"
@@ -714,7 +714,7 @@ async def test_compaction_emits_segment_boundary_event(tmp_path):
 
 @pytest.mark.asyncio
 async def test_compaction_rotates_journal_files(tmp_path):
-    """After compaction, HarnessJournal creates new segment files under sessions/{session_id}/."""
+    """After compaction, RunJournal creates new segment files under sessions/{session_id}/."""
     session_id = "test-compaction-session"
     ws_root = tmp_path / "workspace"
 
@@ -724,7 +724,7 @@ async def test_compaction_rotates_journal_files(tmp_path):
         retention_window=1,
     )
 
-    journal = HarnessJournal(
+    journal = RunJournal(
         base_dir=str(ws_root / "sessions"),
         export_jsonl=True,
         silent=True,
@@ -743,14 +743,14 @@ async def test_compaction_rotates_journal_files(tmp_path):
         "Done.",
     ]
 
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(echo_tool),
         tracer=journal,
         processors=[compaction],
         init_workspace=False,
     )
-    harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
-    result = await harness.run(BaseTask(description="Compact me.", max_steps=5))
+    runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+    result = await runtime.run(BaseTask(description="Compact me.", max_steps=5))
 
     assert result.exit_reason == "done"
 
@@ -792,7 +792,7 @@ async def test_wake_after_compaction(tmp_path):
         retention_window=1,
     )
 
-    journal = HarnessJournal(
+    journal = RunJournal(
         base_dir=str(ws_root / "sessions"),
         export_jsonl=True,
         silent=True,
@@ -811,20 +811,20 @@ async def test_wake_after_compaction(tmp_path):
         "Done.",
     ]
 
-    config = HarnessConfig(
+    config = RuntimeConfig(
         tool_registry=make_registry(echo_tool),
         tracer=journal,
         processors=[compaction],
         init_workspace=False,
     )
-    harness = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
-    result = await harness.run(BaseTask(description="Hello.", max_steps=5))
+    runtime = ModelConfig(main=MockProvider(responses=responses)).agentic(config)
+    result = await runtime.run(BaseTask(description="Hello.", max_steps=5))
     assert result.exit_reason == "done"
 
     # Restore via wake() — must not raise
-    from harnessx.core.state import State
+    from layerevo.core.state import State
 
-    state = HarnessJournal.wake(session_id, str(ws_root))
+    state = RunJournal.wake(session_id, str(ws_root))
     assert isinstance(state, State)
     # State must reflect completed steps
     assert state.step >= 1

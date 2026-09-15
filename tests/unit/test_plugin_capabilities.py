@@ -19,25 +19,25 @@ sys.path.insert(0, str(PROJECT_ROOT / "tests"))
 from fixtures.mock_provider import MockProvider
 from fixtures.mock_tools import make_registry
 
-from harnessx import BaseTask
-from harnessx.core.builder import HarnessBuilder
-from harnessx.core.events import TaskStartEvent
-from harnessx.core.processor import MultiHookProcessor
-from harnessx.plugins.base import HarnessPlugin
-from harnessx.plugins.builtins.command_injection import CommandInjectionProcessor
-from harnessx.plugins.builtins.shell_hook import (
+from layerevo import BaseTask
+from layerevo.core.builder import RuntimeBuilder
+from layerevo.core.events import TaskStartEvent
+from layerevo.core.processor import MultiHookProcessor
+from layerevo.plugins.base import RuntimePlugin
+from layerevo.plugins.builtins.command_injection import CommandInjectionProcessor
+from layerevo.plugins.builtins.shell_hook import (
     ShellHookProcessor,
     build_shell_hook_processor,
 )
-from harnessx.plugins.dimensions.mcp_runtime import McpRuntimePlugin
-from harnessx.plugins.loader import (
+from layerevo.plugins.dimensions.mcp_runtime import McpRuntimePlugin
+from layerevo.plugins.loader import (
     load_from_directory,
     _find_skill_dirs,
     _load_hooks_json,
     _normalise_mcp_servers,
 )
-from harnessx.plugins.registry import PluginRegistry
-from harnessx.tracing.null_tracer import NullTracer
+from layerevo.plugins.registry import PluginRegistry
+from layerevo.tracing.null_tracer import NullTracer
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -46,11 +46,11 @@ from harnessx.tracing.null_tracer import NullTracer
 
 
 class TestCommandInjectionProcessor:
-    def _make_event(self, system_prompt="", harness=None):
+    def _make_event(self, system_prompt="", runtime=None):
         """Build a minimal TaskStartEvent-like object."""
         event = MagicMock()
         event.system_prompt = system_prompt
-        event._harness = harness
+        event._runtime = runtime
         event.state = MagicMock()
         event.state.slots = {}
         # Explicitly None so getattr(state, "_pending_command_prompt", None) returns None,
@@ -85,7 +85,7 @@ class TestCommandInjectionProcessor:
 
         class FakeEvent:
             system_prompt = "ORIGINAL"
-            _harness = None
+            _runtime = None
 
         fe = FakeEvent()
         fe.state = FakeState()
@@ -183,7 +183,7 @@ class TestShellHookProcessor:
 class TestMcpRuntimePlugin:
     @pytest.mark.asyncio
     async def test_runtime_processor_loads_and_connects_servers(self):
-        from harnessx.tools.inmemory import InMemoryToolRegistry
+        from layerevo.tools.inmemory import InMemoryToolRegistry
 
         registry = InMemoryToolRegistry()
         servers = [
@@ -203,7 +203,7 @@ class TestMcpRuntimePlugin:
             tools=tuple(),
         )
 
-        with patch("harnessx.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
+        with patch("layerevo.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
             [e async for e in runtime_proc.on_task_start(event)]
             assert mock_client.connect.await_count == 1
             [e async for e in runtime_proc.on_task_start(event)]
@@ -213,7 +213,7 @@ class TestMcpRuntimePlugin:
 
     @pytest.mark.asyncio
     async def test_connection_failure_retries_then_gives_up(self):
-        from harnessx.plugins.dimensions.mcp_runtime import plugin as runtime_plugin_mod
+        from layerevo.plugins.dimensions.mcp_runtime import plugin as runtime_plugin_mod
 
         plugin = McpRuntimePlugin(
             mcp_config={"source": "inline", "servers": [{"name": "fail", "transport": "stdio", "command": "false"}]},
@@ -227,8 +227,8 @@ class TestMcpRuntimePlugin:
         mock_client.connect.side_effect = ConnectionRefusedError("mock: connection refused")
 
         with (
-            patch("harnessx.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client),
-            patch("harnessx.plugins.dimensions.mcp_runtime.plugin.asyncio.sleep", new_callable=AsyncMock),
+            patch("layerevo.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client),
+            patch("layerevo.plugins.dimensions.mcp_runtime.plugin.asyncio.sleep", new_callable=AsyncMock),
         ):
             with warnings.catch_warnings(record=True) as w:
                 warnings.simplefilter("always")
@@ -248,7 +248,7 @@ class TestMcpRuntimePlugin:
 
     @pytest.mark.asyncio
     async def test_registers_tools_and_refreshes_task_start_tools(self):
-        from harnessx.tools.inmemory import InMemoryToolRegistry
+        from layerevo.tools.inmemory import InMemoryToolRegistry
 
         registry = InMemoryToolRegistry()
         plugin = McpRuntimePlugin(
@@ -271,7 +271,7 @@ class TestMcpRuntimePlugin:
         ]
         event = TaskStartEvent(run_id="r1", step_id=0, task_description="t", model="mock", tools=tuple())
 
-        with patch("harnessx.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
+        with patch("layerevo.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
             out = [e async for e in runtime_proc.on_task_start(event)]
             tool_names = {schema.name for schema in out[0].tools}
             assert "search_docs" in tool_names
@@ -282,7 +282,7 @@ class TestMcpRuntimePlugin:
 
     @pytest.mark.asyncio
     async def test_warmup_summary_reports_servers_and_tools(self):
-        from harnessx.tools.inmemory import InMemoryToolRegistry
+        from layerevo.tools.inmemory import InMemoryToolRegistry
 
         registry = InMemoryToolRegistry()
         plugin = McpRuntimePlugin(
@@ -300,7 +300,7 @@ class TestMcpRuntimePlugin:
             {"name": "b", "description": "", "inputSchema": {"type": "object", "properties": {}}},
         ]
 
-        with patch("harnessx.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
+        with patch("layerevo.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
             summary = await plugin.warmup_summary()
             assert summary["servers"] == 1
             assert summary["connected_servers"] == 1
@@ -308,7 +308,7 @@ class TestMcpRuntimePlugin:
 
     @pytest.mark.asyncio
     async def test_warmup_cancelled_error_is_swallowed(self):
-        from harnessx.tools.inmemory import InMemoryToolRegistry
+        from layerevo.tools.inmemory import InMemoryToolRegistry
 
         registry = InMemoryToolRegistry()
         plugin = McpRuntimePlugin(
@@ -323,7 +323,7 @@ class TestMcpRuntimePlugin:
         mock_client = AsyncMock()
         mock_client.connect.side_effect = asyncio.CancelledError("Cancelled via cancel scope")
 
-        with patch("harnessx.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
+        with patch("layerevo.plugins.dimensions.mcp_runtime.plugin.MCPClient", return_value=mock_client):
             summary = await plugin.warmup_summary()
             assert summary["servers"] == 1
             assert summary["connected_servers"] == 0
@@ -435,7 +435,7 @@ class TestLoaderCapabilityDiscovery:
 
 class TestRegistryPromptInjection:
     def _make_plugin_with_command(self, cmd_name="enhance", prompt="DO THIS: $ARGUMENTS"):
-        class TestPlugin(HarnessPlugin):
+        class TestPlugin(RuntimePlugin):
             name = "test-plugin"
             commands = [{"name": cmd_name, "description": "test", "prompt": prompt}]
 
@@ -446,61 +446,61 @@ class TestRegistryPromptInjection:
         reg = PluginRegistry()
         reg.register(plugin)
 
-        harness = MagicMock()
-        handled = reg.dispatch_slash("/recall topic", "sid", harness)
+        runtime = MagicMock()
+        handled = reg.dispatch_slash("/recall topic", "sid", runtime)
         assert handled is True
-        assert hasattr(harness, "_pending_command_prompt")
-        assert "RECALL:" in harness._pending_command_prompt
-        assert "topic" in harness._pending_command_prompt
+        assert hasattr(runtime, "_pending_command_prompt")
+        assert "RECALL:" in runtime._pending_command_prompt
+        assert "topic" in runtime._pending_command_prompt
 
     def test_arguments_substituted(self):
         plugin = self._make_plugin_with_command("go", "Run: $ARGUMENTS now")
         reg = PluginRegistry()
         reg.register(plugin)
 
-        harness = MagicMock()
-        reg.dispatch_slash("/go fast and furious", "sid", harness)
-        assert "fast and furious" in harness._pending_command_prompt
+        runtime = MagicMock()
+        reg.dispatch_slash("/go fast and furious", "sid", runtime)
+        assert "fast and furious" in runtime._pending_command_prompt
 
     def test_unknown_command_returns_false(self):
         reg = PluginRegistry()
-        harness = MagicMock()
-        assert reg.dispatch_slash("/unknown cmd", "sid", harness) is False
+        runtime = MagicMock()
+        assert reg.dispatch_slash("/unknown cmd", "sid", runtime) is False
 
     def test_command_without_prompt_not_injected(self):
         """A command with no prompt body doesn't get stored as prompt injection."""
 
-        class NoPromptPlugin(HarnessPlugin):
+        class NoPromptPlugin(RuntimePlugin):
             name = "no-prompt"
             commands = [{"name": "noop", "description": "nothing"}]  # no prompt key
 
         reg = PluginRegistry()
         reg.register(NoPromptPlugin())
-        harness = MagicMock()
-        result = reg.dispatch_slash("/noop", "sid", harness)
+        runtime = MagicMock()
+        result = reg.dispatch_slash("/noop", "sid", runtime)
         # No prompt → not in _command_map → not handled
         assert result is False
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# HarnessBuilder.plugin() capability wiring
+# RuntimeBuilder.plugin() capability wiring
 # ══════════════════════════════════════════════════════════════════════════════
 
 
 class TestBuilderPluginCapabilities:
     def _base_builder(self):
-        return HarnessBuilder().slot(
+        return RuntimeBuilder().slot(
             tool_registry=make_registry(),
             tracer=NullTracer(),
         )
 
-    def _make_harness(self, config):
-        from harnessx.core.model_config import ModelConfig
+    def _make_runtime(self, config):
+        from layerevo.core.model_config import ModelConfig
 
         return ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
 
     def test_commands_create_command_injection_processor(self):
-        class CmdPlugin(HarnessPlugin):
+        class CmdPlugin(RuntimePlugin):
             name = "cmd-plugin"
             commands = [{"name": "go", "description": "Go", "prompt": "Please go now."}]
 
@@ -511,11 +511,11 @@ class TestBuilderPluginCapabilities:
         assert cmd_procs[0].get_prompt("go") == "Please go now."
 
     def test_multiple_plugins_share_command_injection_processor(self):
-        class P1(HarnessPlugin):
+        class P1(RuntimePlugin):
             name = "p1"
             commands = [{"name": "cmd1", "prompt": "PROMPT1"}]
 
-        class P2(HarnessPlugin):
+        class P2(RuntimePlugin):
             name = "p2"
             commands = [{"name": "cmd2", "prompt": "PROMPT2"}]
 
@@ -527,7 +527,7 @@ class TestBuilderPluginCapabilities:
         assert cmd_procs[0].get_prompt("cmd2") == "PROMPT2"
 
     def test_mcp_servers_mount_mcp_runtime_plugin(self):
-        class McpPlugin(HarnessPlugin):
+        class McpPlugin(RuntimePlugin):
             name = "mcp-plugin"
             mcp_servers = [
                 {
@@ -547,7 +547,7 @@ class TestBuilderPluginCapabilities:
         assert [s.get("name") for s in servers] == ["sqlite"]
 
     def test_lifecycle_hooks_create_shell_hook_processor(self, tmp_path):
-        class HookPlugin(HarnessPlugin):
+        class HookPlugin(RuntimePlugin):
             name = "hook-plugin"
             lifecycle_hooks = {"Stop": [{"type": "command", "command": "echo done"}]}
 
@@ -565,7 +565,7 @@ class TestBuilderPluginCapabilities:
         skill_dir.mkdir(parents=True)
         (skill_dir / "SKILL.md").write_text("---\nname: recall\n---\n")
 
-        class SkillPlugin(HarnessPlugin):
+        class SkillPlugin(RuntimePlugin):
             name = "skill-plugin"
             skill_dirs = [skill_dir]
 
@@ -588,15 +588,15 @@ class TestBuilderPluginCapabilities:
                 injected_prompts.append(event.system_prompt)
                 yield event
 
-        class GoPlugin(HarnessPlugin):
+        class GoPlugin(RuntimePlugin):
             name = "go-plugin"
             commands = [{"name": "go", "description": "Go!", "prompt": "INJECTED_PREAMBLE"}]
 
         config = self._base_builder().plugin(GoPlugin()).add(RecordingProcessor()).build()
 
-        harness = self._make_harness(config)
-        harness._pending_command_prompt = "INJECTED_PREAMBLE"
-        _result = await harness.run(BaseTask("Do the thing"))
+        runtime = self._make_runtime(config)
+        runtime._pending_command_prompt = "INJECTED_PREAMBLE"
+        _result = await runtime.run(BaseTask("Do the thing"))
 
         assert any("INJECTED_PREAMBLE" in p for p in injected_prompts), (
             f"Expected INJECTED_PREAMBLE in system_prompt, got: {injected_prompts}"
@@ -604,14 +604,14 @@ class TestBuilderPluginCapabilities:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# Harness lifecycle cleanup
+# AgentRuntime lifecycle cleanup
 # ══════════════════════════════════════════════════════════════════════════════
 
 
-class TestHarnessLifecycleCleanup:
+class TestRuntimeLifecycleCleanup:
     @pytest.mark.asyncio
     async def test_plugin_stop_runs_on_cleanup_not_each_task(self):
-        class CountingPlugin(HarnessPlugin):
+        class CountingPlugin(RuntimePlugin):
             name = "counting"
 
             def __init__(self):
@@ -627,7 +627,7 @@ class TestHarnessLifecycleCleanup:
 
         plugin = CountingPlugin()
         config = (
-            HarnessBuilder()
+            RuntimeBuilder()
             .slot(
                 tool_registry=make_registry(),
                 tracer=NullTracer(),
@@ -635,17 +635,17 @@ class TestHarnessLifecycleCleanup:
             .build()
             .copy(plugins=[plugin])
         )
-        from harnessx.core.model_config import ModelConfig
+        from layerevo.core.model_config import ModelConfig
 
-        harness = ModelConfig(main=MockProvider(responses=["Done.", "Done."])).agentic(config)
+        runtime = ModelConfig(main=MockProvider(responses=["Done.", "Done."])).agentic(config)
 
-        await harness.run(BaseTask("task 1"))
-        await harness.run(BaseTask("task 2"))
+        await runtime.run(BaseTask("task 1"))
+        await runtime.run(BaseTask("task 2"))
 
         assert plugin.setup_calls == 1
         assert plugin.stop_calls == 0
 
-        await harness.cleanup()
+        await runtime.cleanup()
         assert plugin.stop_calls == 1
 
     @pytest.mark.asyncio
@@ -664,7 +664,7 @@ class TestHarnessLifecycleCleanup:
 
         provider = FakeSandboxProvider()
         config = (
-            HarnessBuilder()
+            RuntimeBuilder()
             .slot(
                 tool_registry=make_registry(),
                 tracer=NullTracer(),
@@ -672,17 +672,17 @@ class TestHarnessLifecycleCleanup:
             )
             .build()
         )
-        from harnessx.core.model_config import ModelConfig
+        from layerevo.core.model_config import ModelConfig
 
-        harness = ModelConfig(main=MockProvider(responses=["Done.", "Done."])).agentic(config)
+        runtime = ModelConfig(main=MockProvider(responses=["Done.", "Done."])).agentic(config)
 
-        await harness.run(BaseTask("task 1"))
-        await harness.run(BaseTask("task 2"))
+        await runtime.run(BaseTask("task 1"))
+        await runtime.run(BaseTask("task 2"))
 
         assert provider.acquire_calls == 1
         assert provider.release_calls == 0
 
-        await harness.cleanup()
+        await runtime.cleanup()
         assert provider.release_calls == 1
 
 
@@ -713,10 +713,10 @@ class TestAllowedTools:
         proc.add_commands([{"name": "go", "prompt": "Go now."}])
         assert proc.get_allowed_tools("go") is None
 
-    def test_registry_sets_pending_allowed_tools_on_harness(self):
-        from harnessx.plugins.registry import PluginRegistry
+    def test_registry_sets_pending_allowed_tools_on_runtime(self):
+        from layerevo.plugins.registry import PluginRegistry
 
-        class SearchPlugin(HarnessPlugin):
+        class SearchPlugin(RuntimePlugin):
             name = "search-plugin"
             commands = [
                 {
@@ -728,34 +728,34 @@ class TestAllowedTools:
 
         reg = PluginRegistry()
         reg.register(SearchPlugin())
-        harness = MagicMock(spec=[])
-        reg.dispatch_slash("/search query", "sid", harness)
-        assert hasattr(harness, "_pending_command_allowed_tools")
-        assert harness._pending_command_allowed_tools == ["WebSearch"]
+        runtime = MagicMock(spec=[])
+        reg.dispatch_slash("/search query", "sid", runtime)
+        assert hasattr(runtime, "_pending_command_allowed_tools")
+        assert runtime._pending_command_allowed_tools == ["WebSearch"]
 
     def test_registry_clears_allowed_tools_when_command_has_none(self):
         """Commands without allowed_tools must clear any stale restriction."""
-        from harnessx.plugins.registry import PluginRegistry
+        from layerevo.plugins.registry import PluginRegistry
 
-        class FreePlugin(HarnessPlugin):
+        class FreePlugin(RuntimePlugin):
             name = "free-plugin"
             commands = [{"name": "free", "prompt": "Do anything."}]
 
         reg = PluginRegistry()
         reg.register(FreePlugin())
-        harness = MagicMock(spec=[])
-        harness._pending_command_allowed_tools = ["OldTool"]  # stale
-        reg.dispatch_slash("/free", "sid", harness)
+        runtime = MagicMock(spec=[])
+        runtime._pending_command_allowed_tools = ["OldTool"]  # stale
+        reg.dispatch_slash("/free", "sid", runtime)
         # Should not have allowed_tools set (either absent or deleted)
         assert (
-            not hasattr(harness, "_pending_command_allowed_tools")
-            or getattr(harness, "_pending_command_allowed_tools", None) is None
+            not hasattr(runtime, "_pending_command_allowed_tools")
+            or getattr(runtime, "_pending_command_allowed_tools", None) is None
         )
 
     @pytest.mark.asyncio
     async def test_allowed_tools_filters_steps_during_run(self):
         """Full integration: command with allowed_tools=[ReadTool] only shows ReadTool."""
-        from harnessx.tools.base import Tool
+        from layerevo.tools.base import Tool
 
         seen_tool_names: list[set] = []
 
@@ -777,7 +777,7 @@ class TestAllowedTools:
         )
         registry.register(extra_tool)
 
-        class RestrictedPlugin(HarnessPlugin):
+        class RestrictedPlugin(RuntimePlugin):
             name = "restricted"
             commands = [
                 {
@@ -788,7 +788,7 @@ class TestAllowedTools:
             ]
 
         config = (
-            HarnessBuilder()
+            RuntimeBuilder()
             .slot(
                 tool_registry=registry,
                 tracer=NullTracer(),
@@ -798,12 +798,12 @@ class TestAllowedTools:
             .build()
         )
 
-        from harnessx.core.model_config import ModelConfig
+        from layerevo.core.model_config import ModelConfig
 
-        harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-        harness._pending_command_prompt = "Read only."
-        harness._pending_command_allowed_tools = ["ReadTool"]
-        await harness.run(BaseTask("Read something"))
+        runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+        runtime._pending_command_prompt = "Read only."
+        runtime._pending_command_allowed_tools = ["ReadTool"]
+        await runtime.run(BaseTask("Read something"))
 
         assert seen_tool_names, "ToolRecordingProcessor never fired"
         for step_tools in seen_tool_names:
@@ -825,7 +825,7 @@ class TestAllowedTools:
         expected_count = len(list(registry.get_schemas()))
 
         config = (
-            HarnessBuilder()
+            RuntimeBuilder()
             .slot(
                 tool_registry=registry,
                 tracer=NullTracer(),
@@ -834,10 +834,10 @@ class TestAllowedTools:
             .build()
         )
 
-        from harnessx.core.model_config import ModelConfig
+        from layerevo.core.model_config import ModelConfig
 
-        harness = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
-        await harness.run(BaseTask("Do something"))
+        runtime = ModelConfig(main=MockProvider(responses=["Done."])).agentic(config)
+        await runtime.run(BaseTask("Do something"))
 
         assert all(c == expected_count for c in seen_tool_counts), (
             f"Expected {expected_count} tools each step, got: {seen_tool_counts}"
@@ -851,9 +851,9 @@ class TestAllowedTools:
 
 class TestHiddenCommands:
     def test_hidden_command_not_in_all_commands(self):
-        from harnessx.plugins.registry import PluginRegistry
+        from layerevo.plugins.registry import PluginRegistry
 
-        class HiddenPlugin(HarnessPlugin):
+        class HiddenPlugin(RuntimePlugin):
             name = "hidden-plugin"
             commands = [
                 {
@@ -871,9 +871,9 @@ class TestHiddenCommands:
         assert "/secret" not in cmds
 
     def test_hidden_command_not_in_help_text(self):
-        from harnessx.plugins.registry import PluginRegistry
+        from layerevo.plugins.registry import PluginRegistry
 
-        class HiddenPlugin(HarnessPlugin):
+        class HiddenPlugin(RuntimePlugin):
             name = "hidden-plugin2"
             commands = [
                 {"name": "shown", "prompt": "P.", "description": "Public"},
@@ -894,27 +894,27 @@ class TestHiddenCommands:
 
     def test_hidden_command_still_dispatches(self):
         """Hidden commands can still be called — they're just not listed."""
-        from harnessx.plugins.registry import PluginRegistry
+        from layerevo.plugins.registry import PluginRegistry
 
-        class HiddenPlugin(HarnessPlugin):
+        class HiddenPlugin(RuntimePlugin):
             name = "hidden-plugin3"
             commands = [{"name": "internal", "prompt": "Internal cmd.", "hidden": True}]
 
         reg = PluginRegistry()
         reg.register(HiddenPlugin())
-        harness = MagicMock(spec=[])
-        result = reg.dispatch_slash("/internal", "sid", harness)
+        runtime = MagicMock(spec=[])
+        result = reg.dispatch_slash("/internal", "sid", runtime)
         assert result is True  # dispatched successfully
-        assert hasattr(harness, "_pending_command_prompt")
+        assert hasattr(runtime, "_pending_command_prompt")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# harnessx plugin remove
+# layerevo plugin remove
 # ══════════════════════════════════════════════════════════════════════════════
 
 
 class TestPluginRemoveCLI:
-    """harnessx plugin remove deletes an installed plugin directory."""
+    """layerevo plugin remove deletes an installed plugin directory."""
 
     def _make_installed_plugin(self, install_dir: Path, dir_name: str, plugin_name: str) -> Path:
         plugin_dir = install_dir / dir_name
@@ -930,13 +930,13 @@ class TestPluginRemoveCLI:
         plugin_dir = self._make_installed_plugin(install_dir, "my-plugin", "my-plugin")
 
         # Patch agent_home so _agent_home() / "plugins" resolves to tmp_path / "plugins".
-        with patch("harnessx.home.agent_home", return_value=tmp_path):
+        with patch("layerevo.home.agent_home", return_value=tmp_path):
             args = MagicMock()
             args.plugin_command = "remove"
             args.name = "my-plugin"
             args.yes = True
 
-            import harnessx.cli as cli_mod
+            import layerevo.cli as cli_mod
 
             cli_mod._plugin(args)
 
@@ -950,7 +950,7 @@ class TestPluginRemoveCLI:
             [
                 sys.executable,
                 "-m",
-                "harnessx",
+                "layerevo",
                 "plugin",
                 "remove",
                 "does-not-exist",
@@ -998,14 +998,14 @@ class TestPluginCapabilities:
 
     @requires_real
     def test_builder_wires_real_plugin_hooks(self):
-        """HarnessBuilder.plugin() creates a ShellHookProcessor for ralph-loop."""
+        """RuntimeBuilder.plugin() creates a ShellHookProcessor for ralph-loop."""
         cache = Path.home() / ".claude" / "plugins" / "cache"
         rl_dirs = list(cache.glob("*/ralph-loop/*/"))
         if not rl_dirs:
             pytest.skip("ralph-loop not in cache")
 
         builder = (
-            HarnessBuilder()
+            RuntimeBuilder()
             .slot(
                 tool_registry=make_registry(),
                 tracer=NullTracer(),
@@ -1018,13 +1018,13 @@ class TestPluginCapabilities:
 
     @requires_real
     def test_builder_wires_real_plugin_skills(self):
-        """HarnessBuilder.plugin() preserves skill_dirs on the plugin (frontend-design)."""
+        """RuntimeBuilder.plugin() preserves skill_dirs on the plugin (frontend-design)."""
         cache = Path.home() / ".claude" / "plugins" / "cache"
         fd_dirs = list(cache.glob("*/frontend-design/*/"))
         if not fd_dirs:
             pytest.skip("frontend-design not in cache")
 
-        from harnessx.plugins.loader import load_plugin
+        from layerevo.plugins.loader import load_plugin
 
         plugin = load_plugin(fd_dirs[0])
         assert len(plugin.skill_dirs) >= 1, "Expected skill_dirs for frontend-design"

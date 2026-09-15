@@ -8,7 +8,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
-from harnessx import Harness, BaseTask
+from layerevo import AgentRuntime, BaseTask
 
 from .base_channel import BaseChannel, MessageEvent, MessageType
 from .im_stream import im_stream_q_var
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# ContextVars: set by dispatcher before harness.run(), read by processors
+# ContextVars: set by dispatcher before runtime.run(), read by processors
 _im_channel_var: ContextVar[BaseChannel | None] = ContextVar("im_channel", default=None)
 _im_event_var: ContextVar[MessageEvent | None] = ContextVar("im_event", default=None)
 _im_session_id_var: ContextVar[str | None] = ContextVar("im_session_id", default=None)
@@ -56,14 +56,14 @@ def _resolve_provider(model_str: str, model_config: Any) -> Any:
     """
     if model_str in model_config.models:
         return model_config.models[model_str]
-    from harnessx.providers.litellm_provider import LiteLLMProvider
+    from layerevo.providers.litellm_provider import LiteLLMProvider
 
     return LiteLLMProvider(model_str)
 
 
 class CommandRegistry:
     """
-    Short-circuit built-in commands before entering Harness.
+    Short-circuit built-in commands before entering AgentRuntime.
     Built-ins: /reset /help /cancel
     """
 
@@ -131,9 +131,9 @@ class CommandRegistry:
                     last_str = f"{elapsed // 3600}h ago"
             else:
                 last_str = "never"
-            harness = dispatcher._get_harness(channel)
+            runtime = dispatcher._get_runtime(channel)
             try:
-                model_name = harness.model_config.main.model
+                model_name = runtime.model_config.main.model
             except Exception:
                 model_name = "unknown"
             budget = channel.config.get("token_budget")
@@ -174,11 +174,11 @@ class CommandRegistry:
         if cmd == "model":
             session_id = dispatcher._make_session_id(channel, event)
             target = channel.make_reply_target(event)
-            harness = dispatcher._get_harness(channel)
+            runtime = dispatcher._get_runtime(channel)
             args = event.get_command_args()
 
             try:
-                default_model = harness.model_config.main.model
+                default_model = runtime.model_config.main.model
             except Exception:
                 default_model = "unknown"
             override = dispatcher._session_model_overrides.get(session_id)
@@ -192,7 +192,7 @@ class CommandRegistry:
                 return True
 
             if args[0] == "list":
-                models_dict = harness.model_config.models
+                models_dict = runtime.model_config.models
                 lines = ["*Available models:*"]
                 for role, provider in models_dict.items():
                     model_name = getattr(provider, "model", None) or role
@@ -210,7 +210,7 @@ class CommandRegistry:
 
             new_model_str = args[0]
             try:
-                provider = _resolve_provider(new_model_str, harness.model_config)
+                provider = _resolve_provider(new_model_str, runtime.model_config)
                 dispatcher._session_model_overrides[session_id] = new_model_str
                 actual = getattr(provider, "model", None) or new_model_str
                 await channel.send(target, f"✅ Model switched to `{actual}` for this session.")
@@ -225,7 +225,7 @@ class CommandRegistry:
                 n = max(1, min(n, 200))
             except (ValueError, IndexError):
                 n = 20
-            log_file = Path("/tmp/hx-gateway/gateway.log")
+            log_file = Path("/tmp/layerevo-gateway/gateway.log")
             target = channel.make_reply_target(event)
             if not log_file.exists():
                 await channel.send(target, "Log file not found.")
@@ -237,15 +237,15 @@ class CommandRegistry:
 
         if cmd == "version":
             try:
-                from harnessx import __version__ as hx_ver
+                from layerevo import __version__ as hx_ver
             except Exception:
                 hx_ver = "unknown"
             import sys
 
             working_dir = Path.cwd()
-            log_file = Path("/tmp/hx-gateway/gateway.log")
+            log_file = Path("/tmp/layerevo-gateway/gateway.log")
             lines = [
-                f"*HarnessX gateway* v{hx_ver}",
+                f"*LayerEvo gateway* v{hx_ver}",
                 f"*Python:* {sys.version.split()[0]}",
                 f"*Working dir:* `{working_dir}`",
                 f"*Log:* `{log_file}`",
@@ -256,10 +256,10 @@ class CommandRegistry:
 
         if cmd == "compact":
             session_id = dispatcher._make_session_id(channel, event)
-            harness = dispatcher._get_harness(channel)
+            runtime = dispatcher._get_runtime(channel)
             target = channel.make_reply_target(event)
             try:
-                result = await harness.run(
+                result = await runtime.run(
                     BaseTask(description="", max_steps=1, force_compact=True),
                     session_id=session_id,
                 )
@@ -270,12 +270,12 @@ class CommandRegistry:
             return True
 
         if cmd == "skills":
-            harness = dispatcher._get_harness(channel)
+            runtime = dispatcher._get_runtime(channel)
             target = channel.make_reply_target(event)
             try:
-                from harnessx.workspace.skill_index import SkillIndex, collect_plugin_skill_dirs
+                from layerevo.workspace.skill_index import SkillIndex, collect_plugin_skill_dirs
 
-                workspace = getattr(harness._rt, "workspace", None)
+                workspace = getattr(runtime._rt, "workspace", None)
                 home = None
                 skills_dir = None
                 if workspace is not None:
@@ -331,7 +331,7 @@ class CommandRegistry:
                 return True
 
             # reload-config
-            cfg_path = dispatcher._gateway_config_path or (Path.home() / ".harnessx" / "gateway.yaml")
+            cfg_path = dispatcher._gateway_config_path or (Path.home() / ".layerevo" / "gateway.yaml")
             if not cfg_path.exists():
                 await channel.send(target, f"❌ Config file not found: `{cfg_path}`")
                 return True
@@ -411,19 +411,19 @@ class ChannelDispatcher:
     Core dispatcher:
     - per-channel asyncio.Queue (maxsize=100, drop-oldest overflow)
     - per-session asyncio.Lock (serial execution, journal consistency)
-    - concurrent stream sender task during harness.run()
+    - concurrent stream sender task during runtime.run()
     - session GC for idle cleanup
     """
 
     def __init__(
         self,
-        default_harness: Harness,
+        default_runtime: AgentRuntime,
         session_store: "SessionStore",
-        channel_harnesses: dict[str, Harness] | None = None,
+        channel_runtimees: dict[str, AgentRuntime] | None = None,
     ) -> None:
-        self._default_harness = default_harness
+        self._default_runtime = default_runtime
         self._session_store = session_store
-        self._channel_harnesses: dict[str, Harness] = channel_harnesses or {}
+        self._channel_runtimees: dict[str, AgentRuntime] = channel_runtimees or {}
 
         self._channels: dict[str, BaseChannel] = {}
         self._channel_queues: dict[str, asyncio.PriorityQueue] = {}
@@ -608,7 +608,7 @@ class ChannelDispatcher:
         session_id = self._make_session_id(channel, event)
 
         # Resolve a pending tool-confirmation Future BEFORE acquiring the session lock.
-        # The harness run holds the lock while awaiting this Future, so we must not
+        # The runtime run holds the lock while awaiting this Future, so we must not
         # try to acquire the lock here — just resolve and return.
         pending_fut = self._confirm_registry.get(session_id)
         if pending_fut and not pending_fut.done():
@@ -643,13 +643,13 @@ class ChannelDispatcher:
             except Exception:
                 pass
 
-            harness = self._get_session_harness(session_id, channel)
+            runtime = self._get_session_runtime(session_id, channel)
 
             # Capability-aware task description (images/voice/video routing)
             from .model_caps import get_input_modalities as _get_mods
 
             try:
-                _model_name = harness.model_config.main.model
+                _model_name = runtime.model_config.main.model
             except Exception:
                 _model_name = ""
             description = self._build_description(event, _get_mods(_model_name))
@@ -710,12 +710,12 @@ class ChannelDispatcher:
             _run_success = False
             try:
                 _raw_budget = channel.config.get("token_budget")
-                harness_task_obj = BaseTask(
+                runtime_task_obj = BaseTask(
                     description=description,
                     token_budget=int(_raw_budget) if _raw_budget is not None else None,
                 )
-                run_coro = harness.run(
-                    harness_task_obj,
+                run_coro = runtime.run(
+                    runtime_task_obj,
                     session_id=session_id,
                     stream_callback=sync_cb,
                 )
@@ -766,7 +766,7 @@ class ChannelDispatcher:
             # Fallback for channels that use reply_text() (e.g. DingTalk Stream):
             # if the channel's send_stream() never resolved the reply_future
             # (e.g. webhook failed / no tokens streamed), resolve it now with
-            # the harness final output so process() can call reply_text().
+            # the runtime final output so process() can call reply_text().
             final_text = (result.final_output if result else None) or ""
             channel.resolve_stream_reply(target.chat_id, final_text)
 
@@ -897,24 +897,24 @@ class ChannelDispatcher:
         epoch = self._session_epochs.get(base, 0)
         return f"{base}#{epoch}" if epoch > 0 else base
 
-    def _get_harness(self, channel: BaseChannel) -> Harness:
-        return self._channel_harnesses.get(channel.name, self._default_harness)
+    def _get_runtime(self, channel: BaseChannel) -> AgentRuntime:
+        return self._channel_runtimees.get(channel.name, self._default_runtime)
 
-    def _get_session_harness(self, session_id: str, channel: BaseChannel) -> Harness:
-        """Return a harness with per-session model override applied (if any)."""
-        harness = self._get_harness(channel)
+    def _get_session_runtime(self, session_id: str, channel: BaseChannel) -> AgentRuntime:
+        """Return a runtime with per-session model override applied (if any)."""
+        runtime = self._get_runtime(channel)
         override = self._session_model_overrides.get(session_id)
         if not override:
-            return harness
+            return runtime
         try:
-            provider = _resolve_provider(override, harness.model_config)
-            new_mc = harness.model_config.copy(main=provider)
-            new_harness = new_mc.agentic(harness.config)
-            new_harness.child_harness_config = getattr(harness, "child_harness_config", None)
-            return new_harness
+            provider = _resolve_provider(override, runtime.model_config)
+            new_mc = runtime.model_config.copy(main=provider)
+            new_runtime = new_mc.agentic(runtime.config)
+            new_runtime.child_runtime_config = getattr(runtime, "child_runtime_config", None)
+            return new_runtime
         except Exception as e:
             logger.warning("[%s] ignoring model override %r: %s", channel.name, override, e)
-            return harness
+            return runtime
 
     async def reset_session(self, channel: BaseChannel, event: MessageEvent) -> None:
         base = channel.resolve_session_id(event)
@@ -945,15 +945,15 @@ class ChannelDispatcher:
         chat_id: str | None = None,
         session_id: str = "cron",
     ) -> str:
-        """Run a cron / heartbeat task against the harness.
+        """Run a cron / heartbeat task against the runtime.
 
         If channel_name + chat_id are provided, the final output is sent to that channel.
         Otherwise the agent runs silently (useful for maintenance tasks).
         """
-        from harnessx import BaseTask
+        from layerevo import BaseTask
 
-        harness = (
-            self._channel_harnesses.get(channel_name, self._default_harness) if channel_name else self._default_harness
+        runtime = (
+            self._channel_runtimees.get(channel_name, self._default_runtime) if channel_name else self._default_runtime
         )
         full_session_id = f"{channel_name}:{session_id}" if channel_name else session_id
 
@@ -961,7 +961,7 @@ class ChannelDispatcher:
 
         tok_cron = _im_is_cron_var.set(True)
         try:
-            result = await harness.run(task, session_id=full_session_id)
+            result = await runtime.run(task, session_id=full_session_id)
         finally:
             _im_is_cron_var.reset(tok_cron)
 

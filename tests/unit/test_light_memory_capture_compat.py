@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from harnessx.core.events import TaskEndEvent
-from harnessx.plugins.dimensions.light_memory._core.types import PluginConfig
-from harnessx.plugins.dimensions.light_memory.processors import (
+from layerevo.core.events import TaskEndEvent
+from layerevo.plugins.dimensions.light_memory._core.types import PluginConfig
+from layerevo.plugins.dimensions.light_memory.processors import (
     LightMemoryCaptureProcessor,
 )
 
@@ -18,7 +18,7 @@ class TestLightMemoryCaptureCompat:
     ) -> None:
         proc = LightMemoryCaptureProcessor()
         proc.configure(
-            PluginConfig(memory_root="/tmp/hx-light-memory-test", auto_capture=True),
+            PluginConfig(memory_root="/tmp/layerevo-light-memory-test", auto_capture=True),
             provider=None,
         )
 

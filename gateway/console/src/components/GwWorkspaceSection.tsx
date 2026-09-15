@@ -15,7 +15,7 @@ export function GwWorkspaceSection() {
 
   const wsPath = homePath
     ? `${homePath}/im-workspaces/${agentId}/web_ui`
-    : `~/.harnessx/im-workspaces/${agentId}/web_ui`
+    : `~/.layerevo/im-workspaces/${agentId}/web_ui`
 
   return (
     <div className="px-6 py-4 max-w-lg" style={{ borderBottom: '1px solid var(--border)' }}>

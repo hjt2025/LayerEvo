@@ -1,6 +1,6 @@
 # Copyright 2026 Darwin-Agent
 # SPDX-License-Identifier: MIT
-"""TB2 + meta_harness experiment runner.
+"""TB2 + evolver experiment runner.
 
 Workflow:
 1) Load task list from a JSON file (list of task name strings).
@@ -57,8 +57,8 @@ _PROJECT_ENV = Path(_PROJECT_ROOT) / ".env"
 _load_env_file(_RECIPE_ENV)
 _load_env_file(_PROJECT_ENV)
 
-from harnessx.core.model_config import ModelConfig
-from harnessx.meta_harness import MetaAgent
+from layerevo.core.model_config import ModelConfig
+from layerevo.evolver import MetaAgent
 from recipe.tb2_evolver.tb2_trajspec import TB2RoundAdapter
 
 
@@ -123,8 +123,8 @@ DEFAULT_TASK_TIMEOUT = _env_int("TB2_TASK_TIMEOUT", 900)
 
 
 def _make_provider(model: str, provider_id: str = None):
-    from harnessx.providers.anthropic_provider import AnthropicProvider
-    from harnessx.providers.litellm_provider import LiteLLMProvider
+    from layerevo.providers.anthropic_provider import AnthropicProvider
+    from layerevo.providers.litellm_provider import LiteLLMProvider
 
     if model.startswith("anthropic/"):
         model_name = model[len("anthropic/") :]
@@ -208,9 +208,9 @@ def _auth_preflight(model: str, provider_id: str | None) -> None:
 
 
 def _dump_baseline_config(round_dir: Path, timeout_seconds: int = 900) -> Path:
-    from benchmarks.terminal_bench_2.harness import make_tb2_harness_config
+    from benchmarks.terminal_bench_2.runtime import make_tb2_runtime_config
 
-    cfg = make_tb2_harness_config(timeout_seconds=timeout_seconds)
+    cfg = make_tb2_runtime_config(timeout_seconds=timeout_seconds)
     config_path = round_dir / "config.yaml"
     cfg.to_yaml_file(config_path)
     logger.info("Dumped baseline config → %s", config_path)
@@ -331,7 +331,7 @@ def _collect_eval_records_from_trials(trials: list[Path]) -> list[dict]:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(
-        description="TB2 subset evolve with meta_harness (v1)",
+        description="TB2 subset evolve with evolver (v1)",
     )
     parser.add_argument(
         "--r0-dir",
@@ -621,14 +621,14 @@ async def main() -> None:
             timeout_seconds=args.task_timeout,
         )
 
-    # 4) run meta_harness evolve loop (recipe-level iteration)
+    # 4) run evolver evolve loop (recipe-level iteration)
     provider = _make_provider(args.model, args.provider_id)
     meta_model = ModelConfig(main=provider)
     evolve_dir = run_root / "_meta_v2"
     evolve_dir.mkdir(parents=True, exist_ok=True)
     memo_path = run_root / "learnings.md"
     session_id = args.session_id or f"tb2-metav2:{run_tag}"
-    state_path = evolve_dir / "_meta_scratch" / "harness_evolve_state.json"
+    state_path = evolve_dir / "_meta_scratch" / "runtime_evolve_state.json"
     state_path.parent.mkdir(parents=True, exist_ok=True)
 
     _TB2_SKILLS_DIR = _RECIPE_DIR / "skills"
@@ -641,7 +641,7 @@ async def main() -> None:
         max_steps=args.evolve_steps,
         step_deadline_early_reminder_step=args.evolve_early_reminder,
         step_deadline_reminder_step=args.evolve_reminder,
-        extra_harness_kws={"loop_detection": False},
+        extra_runtime_kws={"loop_detection": False},
         require_evidence=not args.no_require_evidence,
     )
 
@@ -774,7 +774,7 @@ async def main() -> None:
     new_yaml = last_rx_output_dir / "config.yaml"
 
     print("\n" + "=" * 72)
-    print("meta_harness evolve done")
+    print("evolver evolve done")
     print(f"  run_tag:   {run_tag}")
     print(f"  session:   {session_id}")
     print(f"  rounds:    +{args.num_rounds} ({'resume' if args.resume else 'fresh'})")
@@ -787,7 +787,7 @@ async def main() -> None:
     print(f"  memo:     {memo_path}")
     print(
         "  verify:   "
-        f"TB2_HARNESS_CONFIG={last_promoted} "
+        f"TB2_RUNTIME_CONFIG={last_promoted} "
         "bash benchmarks/terminal_bench_2/scripts/eval_opensandbox.sh "
         "--job-name <verify-job> -n 2 "
         f"--tasks <tasks.json>"

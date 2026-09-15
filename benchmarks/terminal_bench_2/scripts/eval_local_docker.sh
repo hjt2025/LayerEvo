@@ -10,12 +10,12 @@
 #   TB2_MODEL           — task-agent model ID
 #
 # Optional env vars:
-#   TB2_HARNESS_CONFIG         — path to evolved HarnessConfig YAML (default: builtin)
+#   TB2_RUNTIME_CONFIG         — path to evolved RuntimeConfig YAML (default: builtin)
 #   HTTP_PROXY / HTTPS_PROXY   — proxy forwarded into docker containers via env
 #   NO_PROXY                   — hosts/IPs bypassing the proxy
 #
 # Flags handled by this script (removed before forwarding to tb2_eval.py):
-#   --harness-config <path>  Path to evolved HarnessConfig YAML; sets TB2_HARNESS_CONFIG.
+#   --runtime-config <path>  Path to evolved RuntimeConfig YAML; sets TB2_RUNTIME_CONFIG.
 #                            Omit to use the built-in default config.
 #   --tasks <json_file>      JSON file containing a list of task name strings.
 #                            Each name is expanded to a -t argument for tb2_eval.py.
@@ -28,7 +28,7 @@
 #   bash benchmarks/terminal_bench_2/scripts/eval_local_docker.sh --job-name my-run --resume
 #   bash benchmarks/terminal_bench_2/scripts/eval_local_docker.sh -n 4 -t crack-7z-hash
 #   bash benchmarks/terminal_bench_2/scripts/eval_local_docker.sh \
-#     --harness-config /path/to/R1/config.yaml \
+#     --runtime-config /path/to/R1/config.yaml \
 #     --tasks /path/to/tasks.json \
 #     --job-name my-evolved-run -n 2
 set -euo pipefail
@@ -40,16 +40,16 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ── Pre-process script-level flags ───────────────────────────────────────────
-# --harness-config and --tasks are handled here; all other args pass through.
-HARNESS_CONFIG="${TB2_HARNESS_CONFIG:-}"
+# --runtime-config and --tasks are handled here; all other args pass through.
+RUNTIME_CONFIG="${TB2_RUNTIME_CONFIG:-}"
 TASKS_JSON=""
 PASSTHROUGH_ARGS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --harness-config)
-      [[ $# -ge 2 ]] || { echo "ERROR: --harness-config requires a path argument" >&2; exit 1; }
-      HARNESS_CONFIG="$2"
+    --runtime-config)
+      [[ $# -ge 2 ]] || { echo "ERROR: --runtime-config requires a path argument" >&2; exit 1; }
+      RUNTIME_CONFIG="$2"
       shift 2
       ;;
     --tasks)
@@ -64,11 +64,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Export evolved harness config if given (agent reads TB2_HARNESS_CONFIG).
-if [[ -n "$HARNESS_CONFIG" ]]; then
-  [[ -f "$HARNESS_CONFIG" ]] || { echo "ERROR: harness config not found: $HARNESS_CONFIG" >&2; exit 1; }
-  export TB2_HARNESS_CONFIG="$HARNESS_CONFIG"
-  echo "Using harness config: $HARNESS_CONFIG"
+# Export evolved runtime config if given (agent reads TB2_RUNTIME_CONFIG).
+if [[ -n "$RUNTIME_CONFIG" ]]; then
+  [[ -f "$RUNTIME_CONFIG" ]] || { echo "ERROR: runtime config not found: $RUNTIME_CONFIG" >&2; exit 1; }
+  export TB2_RUNTIME_CONFIG="$RUNTIME_CONFIG"
+  echo "Using runtime config: $RUNTIME_CONFIG"
 fi
 
 # Expand --tasks JSON file into individual -t <name> args.

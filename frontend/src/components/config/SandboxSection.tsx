@@ -48,7 +48,7 @@ export function SandboxSection() {
             type="text"
             value={workspaceDir}
             onChange={(e) => setWorkspaceDir(e.target.value)}
-            placeholder="~/.harnessx/workspace"
+            placeholder="~/.layerevo/workspace"
             className="w-full text-xs rounded px-2 py-1.5"
           />
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-4)' }}>

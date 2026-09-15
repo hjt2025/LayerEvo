@@ -1,7 +1,7 @@
 import { api as labApi } from '@lab/api/client'
 import type {
-  AgentHarnessConfigResponse as WorkspaceHarnessConfigResponse,
-  HarnessConfig,
+  AgentRuntimeConfigResponse as WorkspaceRuntimeConfigResponse,
+  RuntimeConfig,
   RunEvent,
 } from '@lab/api/types'
 import type {
@@ -109,21 +109,21 @@ const gwApi = {
     return gw_get(`/sessions${q}`)
   },
 
-  // ── IM workspace harness config ───────────────────────────────────────────
+  // ── IM workspace runtime config ───────────────────────────────────────────
 
-  getGwHarnessConfig(agentId: string, project: string): Promise<WorkspaceHarnessConfigResponse> {
+  getGwRuntimeConfig(agentId: string, project: string): Promise<WorkspaceRuntimeConfigResponse> {
     const p = new URLSearchParams({ workspace_base: 'im-workspaces', agent_id: agentId, project })
-    return fetch(`${BASE}/home/harness-config?${p}`)
-      .then(r => { if (!r.ok) throw new Error(`GET /home/harness-config → ${r.status}`); return r.json() })
+    return fetch(`${BASE}/home/runtime-config?${p}`)
+      .then(r => { if (!r.ok) throw new Error(`GET /home/runtime-config → ${r.status}`); return r.json() })
   },
 
-  saveGwHarnessConfig(agentId: string, project: string, config: HarnessConfig): Promise<WorkspaceHarnessConfigResponse> {
+  saveGwRuntimeConfig(agentId: string, project: string, config: RuntimeConfig): Promise<WorkspaceRuntimeConfigResponse> {
     const p = new URLSearchParams({ workspace_base: 'im-workspaces', agent_id: agentId, project })
-    return fetch(`${BASE}/home/harness-config?${p}`, {
+    return fetch(`${BASE}/home/runtime-config?${p}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(config),
-    }).then(r => { if (!r.ok) throw new Error(`PUT /home/harness-config → ${r.status}`); return r.json() })
+    }).then(r => { if (!r.ok) throw new Error(`PUT /home/runtime-config → ${r.status}`); return r.json() })
   },
 
   // ── Console chat (web_ui channel) ─────────────────────────────────────────

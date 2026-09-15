@@ -1,3 +1,3 @@
-from .agent import HarnessXAgent
+from .agent import LayerEvoAgent
 
-__all__ = ["HarnessXAgent"]
+__all__ = ["LayerEvoAgent"]

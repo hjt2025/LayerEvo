@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from harnessx.core.events import EvalResult
+from layerevo.core.events import EvalResult
 
 if TYPE_CHECKING:
-    from harnessx.core.events import TaskEndEvent
-    from harnessx.rl.task import RLTask
+    from layerevo.core.events import TaskEndEvent
+    from layerevo.rl.task import RLTask
 
 try:
     from slime.rollout.rm_hub.math_dapo_utils import (
@@ -31,7 +31,7 @@ class MathBoxedEvaluator:
     and TaskEndEvent has no task reference.
 
     Usage:
-        evaluator = MathBoxedEvaluator(task)  # per-run, inside build_rl_harness_config()
+        evaluator = MathBoxedEvaluator(task)  # per-run, inside build_rl_runtime_config()
     """
 
     def __init__(self, task: "RLTask") -> None:

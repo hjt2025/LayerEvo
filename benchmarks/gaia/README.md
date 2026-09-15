@@ -59,8 +59,8 @@ Results are written as JSONL, one record per task:
 ## Dependencies
 
 ```bash
-# Curated cases — no extra dependencies beyond harnessx itself
-pip install harnessx
+# Curated cases — no extra dependencies beyond layerevo itself
+pip install layerevo
 
 # Full dataset from HuggingFace
 pip install datasets huggingface_hub

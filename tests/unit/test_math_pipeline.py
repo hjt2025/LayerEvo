@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from harnessx.core.trajectory import (
+from layerevo.core.trajectory import (
     StatefulTrajectory,
     TrajectoryStep,
     FullStateSnapshot,
     StateDelta,
 )
-from harnessx.core.events import ToolResultEvent
-from harnessx.rl.task import RLTask, NullPRM, EnhancedToolSuccessPRM
+from layerevo.core.events import ToolResultEvent
+from layerevo.rl.task import RLTask, NullPRM, EnhancedToolSuccessPRM
 
 
 # ---------------------------------------------------------------------------
@@ -236,7 +236,7 @@ class TestMathFormatReward:
         self.fn = math_format_reward
 
     def _eval_result(self, reward: float, pred: str = ""):
-        from harnessx.core.events import EvalResult
+        from layerevo.core.events import EvalResult
 
         return EvalResult(passed=reward >= 0, score=reward, reason=pred, reward=reward)
 
@@ -287,7 +287,7 @@ class TestMathFormatReward:
 
 
 # ===========================================================================
-# NullPRM (harnessx.rl.task)
+# NullPRM (layerevo.rl.task)
 # ===========================================================================
 
 
@@ -314,7 +314,7 @@ class TestNullPRM:
 
 
 # ===========================================================================
-# EnhancedToolSuccessPRM (harnessx.rl.task)
+# EnhancedToolSuccessPRM (layerevo.rl.task)
 # ===========================================================================
 
 

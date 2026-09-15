@@ -13,8 +13,8 @@ import { ChatInput } from '../components/chat/ChatInput'
 import { Badge } from '../components/shared/Badge'
 import { CostChip } from '../components/shared/CostChip'
 import type { Attachment, TaskBlock } from '../api/types'
-import { harnessConfigToYaml } from '../lib/yaml'
-import { resolveBuilderHarnessName } from '../lib/labWorkspace'
+import { runtimeConfigToYaml } from '../lib/yaml'
+import { resolveBuilderRuntimeName } from '../lib/labWorkspace'
 import { useT } from '../i18n'
 
 const STATUS_BADGE_KEYS = {
@@ -28,11 +28,11 @@ export function BuilderPage() {
   const t = useT()
   const {
     setDimensions,
-    successCriteria, harnessConfig, workspaceConfig,
-    savedHarnessConfig, savedWorkspaceConfig,
+    successCriteria, runtimeConfig, workspaceConfig,
+    savedRuntimeConfig, savedWorkspaceConfig,
     isDirty, updateProcessors, setWorkspaceConfig,
-    saveCurrentHarness, discardCurrentEdits,
-    customHarnesses, examples, builderView,
+    saveCurrentRuntime, discardCurrentEdits,
+    customRuntimees, examples, builderView,
     selectedCustomId, selectedExampleKey,
     startChat, backToConfig,
     validateAgainstInstalled,
@@ -50,20 +50,20 @@ export function BuilderPage() {
   useEffect(() => {
     if (columns.length === 0) {
       const s = useLabStore.getState()
-      const name = resolveBuilderHarnessName({
+      const name = resolveBuilderRuntimeName({
         selectedCustomId: s.selectedCustomId,
         selectedExampleKey: s.selectedExampleKey,
-        customHarnesses: s.customHarnesses,
+        customRuntimees: s.customRuntimees,
         examples: s.examples,
       })
-      addColumn(s.savedHarnessConfig, name, s.savedWorkspaceConfig)
+      addColumn(s.savedRuntimeConfig, name, s.savedWorkspaceConfig)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Validate custom harnesses against installed processors on mount.
+  // Validate custom runtimes against installed processors on mount.
   // If any referenced file:// processor no longer exists on the backend,
-  // the harness is marked broken so the Sidebar can show a warning.
+  // the runtime is marked broken so the Sidebar can show a warning.
   useEffect(() => {
     api.customProcessors()
       .then((list) => {
@@ -79,8 +79,8 @@ export function BuilderPage() {
   const totalCost = col?.steps.reduce((s, r) => s + r.cost_usd, 0) ?? 0
   const { labelKey, variant } = STATUS_BADGE_KEYS[col?.status ?? 'idle']
 
-  const harnessLabel = selectedCustomId
-    ? (customHarnesses.find((c) => c.id === selectedCustomId)?.name ?? 'Custom')
+  const runtimeLabel = selectedCustomId
+    ? (customRuntimees.find((c) => c.id === selectedCustomId)?.name ?? 'Custom')
     : selectedExampleKey
       ? (examples.find((e) => e.key === selectedExampleKey)?.label ?? t('sidebar.examples'))
       : t('sidebar.default_agent')
@@ -88,7 +88,7 @@ export function BuilderPage() {
   const isExampleSelected = selectedExampleKey !== null
   const canEditConfig = selectedCustomId !== null && configEditing
 
-  // Clear notices when switching harness selection.
+  // Clear notices when switching runtime selection.
   useEffect(() => {
     setSaveConfigNotice(null)
     setConfigEditing(false)
@@ -103,10 +103,10 @@ export function BuilderPage() {
 
   const handleSend = useCallback((text: string, attachments: Attachment[]) => {
     if (!col) return
-    const selectedName = resolveBuilderHarnessName({
+    const selectedName = resolveBuilderRuntimeName({
       selectedCustomId,
       selectedExampleKey,
-      customHarnesses,
+      customRuntimees,
       examples,
     })
     const ws = {
@@ -114,8 +114,8 @@ export function BuilderPage() {
       project: savedWorkspaceConfig.project,
     }
     updateColumn(col.id, {
-      harnessConfig: savedHarnessConfig,
-      harnessName: selectedName,
+      runtimeConfig: savedRuntimeConfig,
+      runtimeName: selectedName,
       workspaceAgentId: ws.agentId,
       workspaceProject: ws.project,
     })
@@ -135,13 +135,13 @@ export function BuilderPage() {
       toModelConfigPayload(),
       toSlotConfig(),
       {
-        harnessConfig: savedHarnessConfig,
-        harnessName: selectedName,
+        runtimeConfig: savedRuntimeConfig,
+        runtimeName: selectedName,
         agentId: ws.agentId,
         project: ws.project,
       },
     )
-  }, [col, savedHarnessConfig, savedWorkspaceConfig, successCriteria, updateColumn, startRun, toSlotConfig, toModelConfigPayload, selectedCustomId, selectedExampleKey, customHarnesses, examples])
+  }, [col, savedRuntimeConfig, savedWorkspaceConfig, successCriteria, updateColumn, startRun, toSlotConfig, toModelConfigPayload, selectedCustomId, selectedExampleKey, customRuntimees, examples])
 
   const handleNewChat = useCallback(() => {
     if (col) resetSession(col.id)
@@ -153,19 +153,19 @@ export function BuilderPage() {
     )
     const exportConfig = includeMcpSidecar
       ? {
-          ...harnessConfig,
+          ...runtimeConfig,
           mcp_config: {
             source: 'file' as const,
             path: './mcp_servers.json',
           },
         }
-      : harnessConfig
-    const yamlStr = harnessConfigToYaml(exportConfig)
+      : runtimeConfig
+    const yamlStr = runtimeConfigToYaml(exportConfig)
     const blob = new Blob([yamlStr], { type: 'text/yaml' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${harnessLabel.toLowerCase().replace(/\s+/g, '-')}.yaml`
+    a.download = `${runtimeLabel.toLowerCase().replace(/\s+/g, '-')}.yaml`
     a.click()
     URL.revokeObjectURL(url)
 
@@ -178,7 +178,7 @@ export function BuilderPage() {
       sidecarA.click()
       URL.revokeObjectURL(sidecarUrl)
     }
-  }, [harnessConfig, harnessLabel, mcpServers])
+  }, [runtimeConfig, runtimeLabel, mcpServers])
 
   const handleCustomProcessorsImported = useCallback(async () => {
     const [schemaRes, processorList] = await Promise.all([api.schema(), api.customProcessors()])
@@ -189,25 +189,25 @@ export function BuilderPage() {
 
   const handleSaveConfig = useCallback(async () => {
     setSaveConfigNotice(null)
-    saveCurrentHarness()
+    saveCurrentRuntime()
     const s = useLabStore.getState()
-    const selectedName = resolveBuilderHarnessName({
+    const selectedName = resolveBuilderRuntimeName({
       selectedCustomId: s.selectedCustomId,
       selectedExampleKey: s.selectedExampleKey,
-      customHarnesses: s.customHarnesses,
+      customRuntimees: s.customRuntimees,
       examples: s.examples,
     })
     if (col) {
       updateColumn(col.id, {
-        harnessConfig: s.savedHarnessConfig,
-        harnessName: selectedName,
+        runtimeConfig: s.savedRuntimeConfig,
+        runtimeName: selectedName,
         workspaceAgentId: s.savedWorkspaceConfig.agent_id,
         workspaceProject: s.savedWorkspaceConfig.project,
       })
     }
     try {
-      const saved = await api.saveAgentHarnessConfig(
-        s.savedHarnessConfig,
+      const saved = await api.saveAgentRuntimeConfig(
+        s.savedRuntimeConfig,
         s.savedWorkspaceConfig.agent_id,
         s.savedWorkspaceConfig.project,
       )
@@ -223,9 +223,9 @@ export function BuilderPage() {
         type: 'error',
         message: `配置保存失败：${msg}`,
       })
-      console.error('Failed to persist agent-shared harness_config.yaml', err)
+      console.error('Failed to persist agent-shared runtime_config.yaml', err)
     }
-  }, [col, updateColumn, saveCurrentHarness])
+  }, [col, updateColumn, saveCurrentRuntime])
 
   const handleDiscardConfig = useCallback(() => {
     discardCurrentEdits()
@@ -264,7 +264,7 @@ export function BuilderPage() {
             className="font-semibold text-sm"
             style={{ color: 'var(--text-1)', letterSpacing: '-0.02em', marginRight: '4px' }}
           >
-            {harnessLabel}
+            {runtimeLabel}
           </span>
 
           {/* Tab switcher */}
@@ -358,7 +358,7 @@ export function BuilderPage() {
                 disabled={selectedCustomId === null}
                 className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 style={ghostBtn.base}
-                title={selectedCustomId === null ? 'Only custom harnesses are editable. Copy to Custom to edit.' : 'Edit config'}
+                title={selectedCustomId === null ? 'Only custom runtimes are editable. Copy to Custom to edit.' : 'Edit config'}
                 onMouseEnter={(e) => Object.assign(e.currentTarget.style, ghostBtn.hover)}
                 onMouseLeave={(e) => Object.assign(e.currentTarget.style, ghostBtn.base)}
               >
@@ -473,7 +473,7 @@ export function BuilderPage() {
             </div>
             <div className="flex-1 overflow-y-auto" style={{ background: 'var(--bg-base)' }}>
               <DescriptorPanel
-                processors={harnessConfig.processors}
+                processors={runtimeConfig.processors}
                 onProcessorsChange={canEditConfig ? updateProcessors : () => {}}
                 readOnly={!canEditConfig}
               />

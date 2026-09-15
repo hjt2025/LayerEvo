@@ -9,23 +9,23 @@ export function SkillsPage() {
   const enabledSkills = useSlotsStore((s) => s.enabledSkills)
   const setEnabledSkills = useSlotsStore((s) => s.setEnabledSkills)
 
-  const { harnessConfig, updateProcessors, saveCurrentHarness } = useLabStore()
-  const SKILL_LOAD_TARGET = 'harnessx.processors.tools.skill_loader.ProgressiveSkillLoader'
-  const skillLoading = harnessConfig.processors.some((p) => p._target_ === SKILL_LOAD_TARGET)
+  const { runtimeConfig, updateProcessors, saveCurrentRuntime } = useLabStore()
+  const SKILL_LOAD_TARGET = 'layerevo.processors.tools.skill_loader.ProgressiveSkillLoader'
+  const skillLoading = runtimeConfig.processors.some((p) => p._target_ === SKILL_LOAD_TARGET)
 
   function toggleSkillLoading() {
     if (skillLoading) {
       // Turning OFF: remove loader processor AND set enabled_skills=[] so
       // DefaultSystemPromptBuilder also stops listing skills in system prompt
-      updateProcessors(harnessConfig.processors.filter((p) => p._target_ !== SKILL_LOAD_TARGET))
+      updateProcessors(runtimeConfig.processors.filter((p) => p._target_ !== SKILL_LOAD_TARGET))
       setEnabledSkills([])
     } else {
       // Turning ON: add loader processor AND restore enabled_skills=null (all)
-      updateProcessors([...harnessConfig.processors, { _target_: SKILL_LOAD_TARGET }])
+      updateProcessors([...runtimeConfig.processors, { _target_: SKILL_LOAD_TARGET }])
       setEnabledSkills(null)
     }
     // Auto-save so the next run immediately uses the updated config
-    setTimeout(() => saveCurrentHarness(), 0)
+    setTimeout(() => saveCurrentRuntime(), 0)
   }
 
   function isSkillEnabled(name: string) {

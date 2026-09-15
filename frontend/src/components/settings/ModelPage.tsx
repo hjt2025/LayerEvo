@@ -1107,7 +1107,7 @@ function YamlImportModal({ onImport, onClose }: {
             rows={14}
             className="w-full rounded-xl p-3 font-mono resize-none"
             style={{ fontSize: '12px', lineHeight: 1.6, background: 'var(--bg-elevated)', border: '1px solid var(--border)', color: 'var(--text-1)' }}
-            placeholder="# Paste HarnessX Model Config YAML here…"
+            placeholder="# Paste LayerEvo Model Config YAML here…"
           />
           <div className="flex justify-end gap-2">
             <button onClick={onClose}
@@ -1165,7 +1165,7 @@ export function ModelPage() {
     const blob  = new Blob([yaml], { type: 'text/yaml' })
     const url   = URL.createObjectURL(blob)
     const a     = document.createElement('a')
-    a.href = url; a.download = 'harnessx-models.yaml'; a.click()
+    a.href = url; a.download = 'layerevo-models.yaml'; a.click()
     URL.revokeObjectURL(url)
   }
 
