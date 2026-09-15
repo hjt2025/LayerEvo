@@ -4,6 +4,7 @@
 # Each sub-directory is a self-contained adapter for one benchmark suite.
 #
 #   gaia/            — GAIA (General AI Assistants benchmark)
+#   alfworld/        — ALFWorld (interactive planning)
 #   swebench/        — SWE-bench (software engineering)
 #   evoclaw/         — EvoClaw (coding)
 #   locomo/          — LoCoMo (long-context memory)

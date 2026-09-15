@@ -29,10 +29,13 @@ def test_no_stale_names():
 
 def test_evolution_evaluator_registry():
     # import to trigger the @register_evaluator decorators
+    importlib.import_module("benchmarks.alfworld.evaluator")
     importlib.import_module("benchmarks.webshop.evaluator")
     from layerevo.evolution.evaluator import get_evaluator, registered_evaluators
 
+    assert "alfworld" in registered_evaluators()
     assert "webshop" in registered_evaluators()
+    assert get_evaluator("alfworld").__name__ == "AlfWorldEvolutionEvaluator"
     assert get_evaluator("webshop").__name__ == "WebShopEvolutionEvaluator"
     with pytest.raises(KeyError):
         get_evaluator("no_such_benchmark")

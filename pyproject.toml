@@ -71,6 +71,7 @@ Changelog = "https://github.com/hjt2025/LayerEvo-A-Plug-and-Play-Framework-for-H
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "anyio>=4.0", "cachetools>=5.3"]
+alfworld = ["alfworld>=0.3.5"]
 # WebShop is source-distributed rather than a pip package. Clone it, run its
 # setup script, and add its root to PYTHONPATH; this extra pulls adapter dependencies only.
 webshop = ["gym>=0.21", "beautifulsoup4>=4.11", "rank-bm25>=0.2.2"]

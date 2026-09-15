@@ -4,6 +4,7 @@ LayerEvo benchmark adapters — each sub-directory is a self-contained adapter f
 
 | Directory | Benchmark | Status |
 |-----------|-----------|--------|
+| `alfworld/` | [ALFWorld](https://arxiv.org/abs/2010.03768) | [Available](alfworld/README.md) |
 | `webshop/` | [WebShop](https://arxiv.org/abs/2207.01206) | [Available](webshop/README.md) |
 | `tau2/` | [TAU2-Bench](https://github.com/sierra-research/tau2-bench) | [Available](tau2/README.md) |
 | `terminal_bench_2/` | [Terminal Bench 2.0](https://github.com/harbor-framework/terminal-bench-2) | [Available](terminal_bench_2/README.md) |
@@ -20,6 +21,10 @@ adapter exposes both a standalone runner path and an evolution
 ---
 
 ## Benchmark descriptions
+
+### [ALFWorld](alfworld/README.md)
+
+[ALFWorld](https://arxiv.org/abs/2010.03768) evaluates text-based interactive planning and state management. The adapter provides pinned task loading, an environment action tool, standalone evaluation, and an evolution `TaskEvaluator`.
 
 ### [Terminal Bench 2.0](terminal_bench_2/README.md)
 
