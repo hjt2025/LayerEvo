@@ -84,14 +84,23 @@ class PromotionRule:
 
     def decision(self, incumbent: float, candidate: float, half_width: float) -> "GateDecision":
         delta = candidate - incumbent
-        # Sequential bound: widen the required margin as checks accumulate
-        # (alpha-spending with a square-root spending function).
-        margin = max(self.min_improvement, self.regression_tolerance)
-        if delta >= margin:
+        # ``half_width`` is the uncertainty of the *paired difference*, not
+        # the candidate score.  Promotion must be supported by its lower
+        # confidence bound; accepting because an interval merely overlaps
+        # zero is a common source of winner's-curse regressions in adaptive
+        # search.
+        lower_bound = delta - half_width
+        if self.min_improvement > 0:
+            margin = self.min_improvement
+            verdict = "promote_improved" if lower_bound >= margin else "reject"
+        elif self.regression_tolerance > 0:
+            margin = -self.regression_tolerance
+            verdict = "promote_noninferior" if lower_bound >= margin else "reject"
+        elif lower_bound >= 0:
+            margin = 0.0
             verdict = "promote_improved"
-        elif delta + half_width >= -margin:
-            verdict = "promote_noninferior"
         else:
+            margin = 0.0
             verdict = "reject"
         return GateDecision(
             verdict=verdict,
@@ -161,6 +170,7 @@ class PromotionGate:
         incumbent: "AgentBundle",
         incumbent_mean: float,
         candidate_traces: list[EpisodeTrace],
+        incumbent_traces: list[EpisodeTrace] | None = None,
         lineage_root: str = "",
     ) -> GateDecision:
         lineage = lineage_root or candidate.version
@@ -170,10 +180,27 @@ class PromotionGate:
         used = gate_traces or candidate_traces
         n = len(used)
         cand_mean = sum(t.score for t in used) / n if n else 0.0
-        # measurement uncertainty from per-task spread (normal approx)
-        if n >= 2:
-            var = sum((t.score - cand_mean) ** 2 for t in used) / (n - 1)
-            half = 1.96 * math.sqrt(var / n)
+        paired_deltas: list[float] = []
+        if incumbent_traces:
+            incumbent_gate = [t for t in incumbent_traces if t.split == SPLIT_GATE]
+            incumbent_used = incumbent_gate or incumbent_traces
+            incumbent_by_task = {trace.task_id: trace for trace in incumbent_used}
+            paired_deltas = [
+                trace.score - incumbent_by_task[trace.task_id].score
+                for trace in used
+                if trace.task_id in incumbent_by_task
+            ]
+            if paired_deltas:
+                incumbent_mean = cand_mean - (sum(paired_deltas) / len(paired_deltas))
+
+        # Measurement uncertainty comes from paired task deltas whenever
+        # possible.  The fallback keeps the public gate API usable for hosts
+        # that cannot replay an incumbent, but LocalHost always supplies pairs.
+        samples = paired_deltas or [t.score for t in used]
+        if len(samples) >= 2:
+            mean = sum(samples) / len(samples)
+            var = sum((score - mean) ** 2 for score in samples) / (len(samples) - 1)
+            half = 1.96 * math.sqrt(var / len(samples))
         else:
             half = abs(cand_mean - incumbent_mean)
 
@@ -211,6 +238,7 @@ class PromotionGate:
                 half_width=half,
                 verdict=decision.verdict,
                 contract_ok=contract.ok,
+                notes={"paired_tasks": len(paired_deltas)},
             )
         )
         return decision

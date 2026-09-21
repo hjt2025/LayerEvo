@@ -52,7 +52,12 @@ class WebShopSession:
         self.done = False
 
         if self.session_id is not None:
-            obs = self._env.reset(session=self.session_id)
+            # The upstream environment only pins a goal when ``session`` is
+            # an integer.  Benchmark task ids are serialized as strings, so
+            # recover numeric ids here; otherwise every episode is sampled
+            # randomly and paired evaluation is not reproducible.
+            session = int(self.session_id) if str(self.session_id).isdigit() else self.session_id
+            obs = self._env.reset(session=session)
         else:
             obs = self._env.reset()
         if isinstance(obs, tuple):
@@ -80,7 +85,14 @@ class WebShopSession:
                 "WebShopSession requires the official WebShop source tree on PYTHONPATH."
             ) from e
 
-        return gym.make("WebAgentTextEnv-v0", observation_mode="text")
+        # WebShop targets an older Gym API and does not declare an action
+        # space.  Its text-action interface is validated by WebShop itself,
+        # so the Gym 0.26+ passive checker must be disabled.
+        return gym.make(
+            "WebAgentTextEnv-v0",
+            observation_mode="text",
+            disable_env_checker=True,
+        )
 
     def step(self, action: str) -> tuple[str, float, bool]:
         """Advance one WebShop action.
@@ -139,10 +151,14 @@ def extract_instruction(observation: str) -> str:
         Instruction:  <instruction text>  [SEP]  <web page content>
     """
     text = observation if isinstance(observation, str) else str(observation)
-    if "[SEP]" in text:
-        head = text.split("[SEP]", 1)[0]
-    else:
-        head = text
-    if "Instruction:" in head:
-        head = head.split("Instruction:", 1)[1]
-    return head.strip()
+    if "Instruction:" not in text:
+        return text.strip()
+
+    # Official WebShop currently renders ``Instruction: [SEP] <goal>
+    # [SEP] ...`` while older snapshots used ``Instruction: <goal> [SEP]
+    # ...``.  Select the first non-empty segment after the marker.
+    parts = text.split("Instruction:", 1)[1].split("[SEP]")
+    for part in parts:
+        if part.strip():
+            return part.strip()
+    return ""

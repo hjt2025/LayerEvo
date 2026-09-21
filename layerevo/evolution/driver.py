@@ -43,7 +43,7 @@ from .probe import ActiveProber, Fidelity
 from .profile import InitialProfile, InitialProfileBuilder
 from .trace import EpisodeTrace, SPLIT_GATE, SPLIT_SELECT
 from .training import L3TrainingBridge, NullTrainingBridge, TrainingSpec
-from .types import EvolutionLayer
+from .types import ComponentRef, EvolutionLayer
 
 if TYPE_CHECKING:
     from layerevo.core.model_config import ModelConfig
@@ -124,18 +124,22 @@ class MetaAgentProposer:
             return []
         child_cfg = RuntimeConfig.from_yaml_file(Path(evolved_path))
         changeset = compute_changeset(parent_cfg.canonicalize(), child_cfg.canonicalize())
-        if not changeset.get("changed", True) and not any(
-            changeset.get(k) for k in ("tools", "processors", "templates", "kwargs")
-        ):
+        if not changeset:
             return []
+        l2_keys = {
+            "tools_added", "tools_removed", "processors_added",
+            "processors_removed", "processors_config_changed",
+        }
         layer = (
             EvolutionLayer.L2_ORGANIZATION
-            if changeset.get("processors") or changeset.get("tools")
+            if any(changeset.get(key) for key in l2_keys)
             else EvolutionLayer.L1_COMPONENT
         )
+        target_kind = "processor_pipeline" if layer is EvolutionLayer.L2_ORGANIZATION else "prompt_revision"
         patch = EvolutionPatch(
             layer=layer,
-            operator_family="processor_pipeline" if layer is EvolutionLayer.L2_ORGANIZATION else "prompt_revision",
+            operator_family=target_kind,
+            targets=(ComponentRef(kind=target_kind, key="runtime_config"),),
             diff={"config_path": str(evolved_path), "changeset": changeset},
             hypothesis=str(changeset.get("hypothesis", "meta-agent candidate")),
         )
@@ -201,6 +205,9 @@ class EvolutionDriver:
         self.outcomes: list[PatchOutcome] = []
         self._deployable_version: str | None = None
         self._deployable_score: float = 0.0
+        # Search candidates are distinct from the deployed lineage.  A child
+        # may be explored further before it is safe to promote (§4.6).
+        self._frontier: list[str] = []
 
     # ── Algorithm 1 ─────────────────────────────────────────────────────────
 
@@ -209,6 +216,7 @@ class EvolutionDriver:
         # 1: full snapshot + archive + global ledger
         root = self.host.snapshot()
         self._deployable_version = root.version
+        self._frontier = [root.version]
         exit_reason = "done"
         rounds = 0
         profile = None
@@ -229,7 +237,11 @@ class EvolutionDriver:
             # 4: while budget allows at least one full candidate build + validation
             while rounds < self.config.max_rounds and self.ledger.has_budget():
                 rounds += 1
-                current = self.host.restore(self._deployable_version)
+                # Prefer an unexplored archive branch; fall back to the
+                # deployable incumbent when the frontier is exhausted.  This
+                # permits L1→L3, L2→L1, skips, and delayed-benefit branches.
+                parent_version = self._frontier.pop(0) if self._frontier else self._deployable_version
+                current = self.host.restore(parent_version)
                 node = SearchNode(
                     bundle=current,
                     remaining_usd=self.ledger.remaining_usd,
@@ -261,6 +273,14 @@ class EvolutionDriver:
                                            cost_usd=0.0, reason=f"error: {e}")
                     outcome.reason = f"error: {e}"
                 self.outcomes.append(outcome)
+                if (
+                    outcome.applied
+                    and outcome.child_version
+                    and outcome.retained
+                    and self.config.allow_retained_branches
+                ):
+                    if outcome.child_version not in self._frontier:
+                        self._frontier.append(outcome.child_version)
                 # 10: update archive, evidence, surrogate estimates, search stats
                 if isinstance(planner, MCTSPlanner):
                     planner.record(node, chosen, self._outcome_value(outcome))
@@ -375,15 +395,21 @@ class EvolutionDriver:
             applied=True,
             score_delta=delta,
             cost_usd=cost.usd,
-            retained=self.config.allow_retained_branches,
+            retained=True,
             reason="probed",
         )
 
     async def _execute_l3(self, parent: AgentBundle, action: MacroAction, patch: EvolutionPatch) -> PatchOutcome:
         spec = TrainingSpec(
-            backend="lora_sft",
+            backend=patch.operator_family or "lora_sft",
             base_model=parent.model_binding.get("main", ""),
             resource_cap_usd=action.resource_cap_usd,
+            traces=tuple(self.evidence),
+            extras={
+                "parent_version": parent.version,
+                "runtime_config_yaml": parent.runtime_config_yaml,
+                "frozen_runtime": True,
+            },
         )
         result = await self.training_bridge.fit(spec, parent, ledger=self.ledger)
         if not result.artifact_path:
@@ -411,17 +437,35 @@ class EvolutionDriver:
             return  # 11: validation budget must be reserved
         gate_tasks = self.gate_tasks[: self.config.gate_tasks]
         seeds = [31 + i for i in range(len(gate_tasks))]
-        traces = await self.evaluator.evaluate(child, gate_tasks, split=SPLIT_GATE, seeds=seeds)
-        self.evidence.extend(traces)
-        if not traces:
-            return
+        # Gate measurements must be paired: evaluate the incumbent and the
+        # candidate on the exact same held-out tasks.  Using a cold-start
+        # profile mean here can promote a regression merely because the two
+        # samples differ in difficulty.
         incumbent = self.host.archive.get(self._deployable_version)
+        if incumbent is None:
+            return
+        incumbent_traces = await self.evaluator.evaluate(
+            incumbent, gate_tasks, split=SPLIT_GATE, seeds=seeds
+        )
+        candidate_traces = await self.evaluator.evaluate(
+            child, gate_tasks, split=SPLIT_GATE, seeds=seeds
+        )
+        self.evidence.extend(incumbent_traces)
+        self.evidence.extend(candidate_traces)
+        if not candidate_traces:
+            return
+        incumbent_mean = (
+            sum(trace.score for trace in incumbent_traces) / len(incumbent_traces)
+            if incumbent_traces
+            else self._deployable_score
+        )
         decision = self.gate.evaluate(
             outcome.patch,
             child,
-            incumbent=incumbent or child,
-            incumbent_mean=self._deployable_score,
-            candidate_traces=traces,
+            incumbent=incumbent,
+            incumbent_mean=incumbent_mean,
+            candidate_traces=candidate_traces,
+            incumbent_traces=incumbent_traces,
             lineage_root=self._deployable_version or child.version,
         )
         # 12: only a passed gate updates the deployable version
@@ -429,6 +473,7 @@ class EvolutionDriver:
             self.host.archive.mark(child.version, deployable=True, best_score=decision.candidate)
             self._deployable_version = child.version
             self._deployable_score = decision.candidate
+            outcome.accepted = True
         else:
             self.host.archive.mark(child.version, retained=self.config.allow_retained_branches)
 

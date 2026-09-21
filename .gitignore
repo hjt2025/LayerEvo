@@ -18,6 +18,10 @@ venv/
 env/
 .env/
 .runtime_env/
+.models/
+.cuda-toolkit/
+.toolchain/
+.external/
 
 # Environment / secrets
 .env

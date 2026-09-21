@@ -51,11 +51,12 @@ class TestPromotionRule:
         assert d.verdict in ("promote_improved", "promote_noninferior")
         assert d.promote
 
-    def test_noninferior_via_half_width(self):
+    def test_rejects_uncertain_candidate_under_strict_improvement(self):
         rule = PromotionRule()
         d = rule.decision(incumbent=0.5, candidate=0.45, half_width=0.1)
-        # delta + half_width = 0.05 >= 0 → cannot rule out non-inferiority
-        assert d.verdict == "promote_noninferior"
+        # The lower confidence bound is -0.15, so overlap with zero is not
+        # sufficient to deploy an adaptively selected candidate.
+        assert d.verdict == "reject"
 
     def test_reject_clear_regression(self):
         rule = PromotionRule(regression_tolerance=0.02)
@@ -128,3 +129,22 @@ class TestPromotionGate:
             candidate_traces=_traces([0.0, 1.0]),  # wide spread
         )
         assert d.half_width == pytest.approx(1.96 * 0.5)
+
+    def test_uses_paired_task_deltas_when_available(self):
+        gate = PromotionGate(PromotionRule())
+        patch = EvolutionPatch(targets=(), artifact_path="a.bin")
+        incumbent = _traces([0.2, 0.8])
+        candidate = _traces([0.3, 0.9])
+        d = gate.evaluate(
+            patch,
+            _bundle("child"),
+            incumbent=_bundle("root"),
+            incumbent_mean=0.5,
+            candidate_traces=candidate,
+            incumbent_traces=incumbent,
+        )
+        # Both task-level differences are +0.1; candidate-score variance is
+        # irrelevant to the paired promotion confidence interval.
+        assert d.delta == pytest.approx(0.1)
+        assert d.half_width == pytest.approx(0.0)
+        assert d.promote

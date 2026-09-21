@@ -33,11 +33,21 @@ class TestSnapshot:
         assert host.root_version() == root.version
         assert host.active_version() == root.version
 
-    def test_capabilities_declare_all_layers(self, tmp_path):
+    def test_capabilities_only_declare_executable_layers(self, tmp_path):
         caps = _host(tmp_path).capabilities()
-        assert set(caps.layers) == set(EvolutionLayer)
-        assert caps.supports_training is True
+        assert set(caps.layers) == {EvolutionLayer.L1_COMPONENT, EvolutionLayer.L2_ORGANIZATION}
+        assert caps.supports_training is False
         assert "prompt_revision" in caps.operator_families
+        assert "grpo" not in caps.operator_families
+
+    def test_adapter_binder_enables_l3(self, tmp_path):
+        host = LocalHost(
+            _model(), RuntimeConfig(), archive_root=tmp_path / "archive",
+            adapter_binder=lambda model, bundle: model,
+        )
+        caps = host.capabilities()
+        assert EvolutionLayer.L3_MODEL in caps.layers
+        assert caps.supports_training is True
         assert "grpo" in caps.operator_families
 
 
@@ -62,6 +72,22 @@ class TestValidatePatch:
 
 
 class TestApplyToSnapshot:
+    def test_config_path_materializes_full_l1_l2_candidate(self, tmp_path):
+        target = "layerevo.processors.control.loop_detection.LoopDetectionProcessor"
+        config_path = tmp_path / "candidate.yaml"
+        RuntimeConfig(processors=[{"_target_": target}]).to_yaml_file(config_path)
+        host = _host(tmp_path)
+        child = host.apply_to_snapshot(
+            host.snapshot(),
+            EvolutionPatch(
+                layer=EvolutionLayer.L2_ORGANIZATION,
+                operator_family="processor_pipeline",
+                targets=(ComponentRef(kind="processor_pipeline", key="runtime_config"),),
+                diff={"config_path": str(config_path)},
+            ),
+        )
+        assert target in child.runtime_config_yaml
+
     def test_l1_patch_produces_child_version(self, tmp_path):
         # L1 prompt revision = modify the system-prompt processor's kwargs.
         target = "layerevo.processors.context.system_prompt.SystemPromptProcessor"
@@ -113,6 +139,19 @@ class TestApplyToSnapshot:
         child = host.apply_to_snapshot(parent, patch)
         assert "adapters/abc.safetensors" in child.adapter_paths
         assert child.version != parent.version
+
+    def test_l3_patch_is_rejected_without_executable_binder(self, tmp_path):
+        host = _host(tmp_path)
+        report = host.validate_patch(
+            EvolutionPatch(
+                layer=EvolutionLayer.L3_MODEL,
+                operator_family="lora_sft",
+                artifact_path="adapters/abc.safetensors",
+            ),
+            host.snapshot(),
+        )
+        assert not report.ok
+        assert "host does not support L3" in report.describe()
 
     def test_reapplying_same_patch_is_idempotent(self, tmp_path):
         host = _host(tmp_path)

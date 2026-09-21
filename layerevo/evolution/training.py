@@ -44,7 +44,7 @@ class TrainingSpec:
 
     backend: str = "lora_sft"          # lora_sft | grpo
     trajectories: "tuple[StatefulTrajectory, ...]" = ()
-    traces: tuple[EpisodeTrace, ()] = ()  # evidence + rewards, aligned by run_id
+    traces: tuple[EpisodeTrace, ...] = ()  # evidence + rewards, aligned by run_id
     base_model: str = ""
     output_dir: str = "adapters"
     lora_target_modules: tuple[str, ...] = ("q_proj", "v_proj")

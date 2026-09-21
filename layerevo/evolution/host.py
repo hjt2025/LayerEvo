@@ -27,7 +27,7 @@ it never means zero adaptation, nor identical capability across hosts.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Callable, Protocol, runtime_checkable
 
 from .bundle import AgentBundle, BundleArchive
 from .gates import ContractReport, default_contract
@@ -84,6 +84,7 @@ class LocalHost:
         *,
         archive_root: str | Path = ".layerevo_evolutions",
         evaluator=None,
+        adapter_binder: "Callable[[ModelConfig, AgentBundle], ModelConfig] | None" = None,
     ):
         from layerevo.core.runtime import RuntimeConfig as _RC
 
@@ -93,6 +94,11 @@ class LocalHost:
         self.initial_runtime_config = runtime_config.canonicalize()
         self.archive = BundleArchive(archive_root)
         self.evaluator = evaluator
+        # An L3 artifact is only executable when a host-specific binder can
+        # attach it to the serving/training backend (for example a vLLM LoRA
+        # slot or a Transformers PEFT model).  Merely storing a path is not a
+        # runnable parameter update, so do not advertise L3 otherwise.
+        self.adapter_binder = adapter_binder
         self._active_version: str | None = None
         self._root_bundle = AgentBundle.from_runtime(
             self.initial_runtime_config, model_config
@@ -106,12 +112,16 @@ class LocalHost:
         from .types import OPERATOR_FAMILIES
 
         families: list[str] = []
-        for fams in OPERATOR_FAMILIES.values():
+        layers = [EvolutionLayer.L1_COMPONENT, EvolutionLayer.L2_ORGANIZATION]
+        if self.adapter_binder is not None:
+            layers.append(EvolutionLayer.L3_MODEL)
+        for layer in layers:
+            fams = OPERATOR_FAMILIES[layer]
             families.extend(fams)
         return HostCapabilities(
-            layers=(EvolutionLayer.L1_COMPONENT, EvolutionLayer.L2_ORGANIZATION, EvolutionLayer.L3_MODEL),
+            layers=tuple(layers),
             operator_families=tuple(families),
-            supports_training=True,
+            supports_training=self.adapter_binder is not None,
             supports_snapshot_restore=True,
         )
 
@@ -129,6 +139,10 @@ class LocalHost:
         from layerevo.core.runtime import RuntimeConfig
 
         cfg = RuntimeConfig.from_yaml(bundle.runtime_config_yaml)
+        if bundle.adapter_paths:
+            if self.adapter_binder is None:
+                raise RuntimeError("bundle has L3 adapters but this host has no adapter_binder")
+            return cfg, self.adapter_binder(self.model_config, bundle)
         return cfg, self.model_config
 
     async def run(
@@ -164,7 +178,14 @@ class LocalHost:
         return traces
 
     def validate_patch(self, patch: EvolutionPatch, bundle: AgentBundle) -> ContractReport:
-        return default_contract(patch, bundle)
+        report = default_contract(patch, bundle)
+        violations = list(report.violations)
+        caps = self.capabilities()
+        if patch.layer not in caps.layers:
+            violations.append(f"host does not support {patch.layer.value}")
+        if patch.operator_family and patch.operator_family not in caps.operator_families:
+            violations.append(f"unsupported operator family: {patch.operator_family}")
+        return ContractReport(ok=not violations, violations=tuple(violations))
 
     def apply_to_snapshot(self, parent: AgentBundle, patch: EvolutionPatch) -> AgentBundle:
         """Build an isolated child bundle carrying the patch (§6.1).
@@ -203,6 +224,20 @@ class LocalHost:
         sections with add/remove/modify entries.  Unknown sections are
         recorded in bundle metadata for host-specific handling.
         """
+        from layerevo.core.runtime import RuntimeConfig
+
+        # MetaAgent emits a complete, validated config file.  This is the
+        # authoritative L1/L2 candidate, not just evidence about a diff.
+        config_path = patch.diff.get("config_path")
+        if config_path:
+            path = Path(config_path)
+            if not path.is_file():
+                raise FileNotFoundError(f"patch config_path does not exist: {path}")
+            return RuntimeConfig.from_yaml_file(path).canonicalize()
+        config_yaml = patch.diff.get("runtime_config_yaml")
+        if config_yaml:
+            return RuntimeConfig.from_yaml(str(config_yaml)).canonicalize()
+
         processors = patch.diff.get("processors") or []
         if processors:
             cfg = cfg.copy(processors=self._apply_processor_entries(cfg.processors, processors))
