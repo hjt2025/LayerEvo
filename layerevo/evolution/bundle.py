@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -29,8 +30,11 @@ if TYPE_CHECKING:
     from layerevo.core.runtime import RuntimeConfig
 
 
-def bundle_version_id(config_yaml: str, model_desc: str, adapters: tuple[str, ...]) -> str:
-    """Content-addressed version id: sha256(canonical config + model + adapters)."""
+def bundle_version_id(
+    config_yaml: str, model_desc: str, adapters: tuple[str, ...],
+    resources: dict[str, str] | None = None,
+) -> str:
+    """Content-addressed version id including referenced resource contents."""
     h = hashlib.sha256()
     h.update(config_yaml.encode("utf-8"))
     h.update(b"\x00")
@@ -38,7 +42,29 @@ def bundle_version_id(config_yaml: str, model_desc: str, adapters: tuple[str, ..
     for a in adapters:
         h.update(b"\x00")
         h.update(a.encode("utf-8"))
+    if resources:
+        h.update(b"\x00")
+        h.update(json.dumps(resources, sort_keys=True).encode("utf-8"))
     return h.hexdigest()[:16]
+
+
+def _template_resources(processors: list) -> dict[str, str]:
+    paths: set[str] = set()
+
+    def visit(value):
+        if isinstance(value, dict):
+            path = value.get("template_path")
+            if isinstance(path, str) and path:
+                paths.add(path)
+            for child in value.values():
+                visit(child)
+        elif isinstance(value, list):
+            for child in value:
+                visit(child)
+
+    visit(processors)
+    return {path: hashlib.sha256(Path(path).expanduser().read_bytes()).hexdigest()
+            for path in sorted(paths)}
 
 
 @dataclass(slots=True)
@@ -118,13 +144,16 @@ class AgentBundle:
         if model_config is not None:
             for role, provider in model_config.models.items():
                 model_binding[role] = getattr(provider, "model", provider.__class__.__name__)
-        version = bundle_version_id(yaml_text, json.dumps(model_binding, sort_keys=True), adapters)
+        resources = _template_resources(runtime_config.canonicalize().processors)
+        version = bundle_version_id(yaml_text, json.dumps(model_binding, sort_keys=True),
+                                    adapters, resources)
         return cls(
             version=version,
             parent_version=parent_version,
             runtime_config_yaml=yaml_text,
             model_binding=model_binding,
             adapter_paths=adapters,
+            component_resources=resources,
             patches=patches,
             created_at=time.time(),
         )
@@ -178,6 +207,14 @@ class BundleArchive:
     # ── operations ──────────────────────────────────────────────────────────
 
     def save(self, bundle: AgentBundle, *, best_score: float | None = None) -> AgentBundle:
+        resource_dir = self.root / "resources"
+        resource_dir.mkdir(parents=True, exist_ok=True)
+        for path, digest in bundle.component_resources.items():
+            destination = resource_dir / digest
+            if not destination.exists():
+                shutil.copyfile(Path(path).expanduser(), destination)
+            if hashlib.sha256(destination.read_bytes()).hexdigest() != digest:
+                raise ValueError(f"archived resource hash mismatch: {path}")
         (self.root / "bundles" / f"{bundle.version}.json").write_text(
             bundle.to_json(), encoding="utf-8"
         )
@@ -193,6 +230,12 @@ class BundleArchive:
         }
         self._save_index()
         return bundle
+
+    def resource_path(self, digest: str) -> Path:
+        path = self.root / "resources" / digest
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise FileNotFoundError(f"archived resource missing or corrupt: {digest}")
+        return path
 
     def get(self, version: str) -> AgentBundle | None:
         path = self.root / "bundles" / f"{version}.json"

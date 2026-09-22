@@ -54,7 +54,7 @@ class TestVoiNet:
     def test_positive_when_probe_reveals_value(self):
         class _Est:
             def estimate(self, state):
-                return state.get("w", 0.0)
+                return state.get("w", 0.0) + state["remaining_usd"]
 
         patch = EvolutionPatch()
         spec = ProbeSpec(probe_id="p1", patch=patch, parent_version="v0")
@@ -63,7 +63,7 @@ class TestVoiNet:
             spec,
             estimator=_Est(),
             state_after={"samples": [{"w": 1.0}, {"w": 0.0}]},
-            state_now={"w": 0.25},
+            state_now={"w": 0.25, "remaining_usd": 1.0},
             cost_usd=0.1,
         )
         assert value == pytest.approx(0.5 - 0.25 - 0.1)
@@ -71,13 +71,13 @@ class TestVoiNet:
     def test_negative_when_cost_exceeds_gain(self):
         class _Est:
             def estimate(self, state):
-                return 1.0
+                return state["remaining_usd"]
 
         value = voi_net(
             ProbeSpec(probe_id="p", patch=EvolutionPatch(), parent_version="v0"),
             estimator=_Est(),
             state_after={},
-            state_now={},
+            state_now={"remaining_usd": 1.0},
             cost_usd=0.5,
         )
         assert value == pytest.approx(-0.5)
@@ -89,14 +89,14 @@ class TestVoiNet:
 
             def estimate(self, state):
                 self.n += 1
-                return 1.0
+                return state["remaining_usd"]
 
         est = _Est()
         voi_net(
             ProbeSpec(probe_id="p", patch=EvolutionPatch(), parent_version="v0"),
             estimator=est,
             state_after={"samples": [{}] * 50},
-            state_now={},
+            state_now={"remaining_usd": 1.0},
             cost_usd=0.0,
             n_samples=8,
         )

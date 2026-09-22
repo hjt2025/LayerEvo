@@ -10,16 +10,16 @@ promoted only when it passes:
 2. **Performance rule** — prespecified improvement-or-non-inferiority with
    a regression tolerance bound on an independent gate split.
 
-Because the driver adaptively inspects many candidates, naive confidence
-intervals break (multiple testing); the gate therefore *limits the number
-of checks* per lineage and supports a prespecified sequential protocol
-(spending function à la alpha-spending) rather than ad-hoc repeats.
+The driver limits checks per lineage and gives each check a disjoint gate
+batch. Normal-approximation bounds use a Bonferroni allocation across the
+maximum number of checks. Tiny batches still require cautious interpretation.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from statistics import NormalDist
 from typing import TYPE_CHECKING, Callable
 
 from .trace import EpisodeTrace, SPLIT_GATE
@@ -74,7 +74,7 @@ class PromotionRule:
             tolerance is typically active.
         max_checks_per_lineage: hard cap on gate evaluations per lineage —
             limits adaptive-selection bias (§4.6).
-        alpha: family-wise error budget for the sequential protocol.
+        alpha: error budget divided across the maximum gate checks.
     """
 
     min_improvement: float = 0.0
@@ -84,12 +84,11 @@ class PromotionRule:
 
     def decision(self, incumbent: float, candidate: float, half_width: float) -> "GateDecision":
         delta = candidate - incumbent
-        # Sequential bound: widen the required margin as checks accumulate
-        # (alpha-spending with a square-root spending function).
-        margin = max(self.min_improvement, self.regression_tolerance)
-        if delta >= margin:
-            verdict = "promote_improved"
-        elif delta + half_width >= -margin:
+        lower_bound = delta - half_width
+        margin = self.regression_tolerance
+        if self.min_improvement > 0:
+            verdict = "promote_improved" if lower_bound >= self.min_improvement else "reject"
+        elif lower_bound >= -self.regression_tolerance:
             verdict = "promote_noninferior"
         else:
             verdict = "reject"
@@ -161,6 +160,7 @@ class PromotionGate:
         incumbent: "AgentBundle",
         incumbent_mean: float,
         candidate_traces: list[EpisodeTrace],
+        incumbent_traces: list[EpisodeTrace] | None = None,
         lineage_root: str = "",
     ) -> GateDecision:
         lineage = lineage_root or candidate.version
@@ -170,12 +170,26 @@ class PromotionGate:
         used = gate_traces or candidate_traces
         n = len(used)
         cand_mean = sum(t.score for t in used) / n if n else 0.0
-        # measurement uncertainty from per-task spread (normal approx)
-        if n >= 2:
+        checks = max(1, self.rule.max_checks_per_lineage)
+        z = NormalDist().inv_cdf(1 - self.rule.alpha / checks)
+        if incumbent_traces is not None:
+            incumbents = {t.task_id: t for t in incumbent_traces if t.split == SPLIT_GATE}
+            pairs = [(t.score, incumbents[t.task_id].score) for t in used if t.task_id in incumbents]
+            if len(pairs) != n:
+                raise ValueError("candidate and incumbent gate traces must cover the same tasks")
+            incumbent_mean = sum(base for _, base in pairs) / n if n else 0.0
+            deltas = [candidate - base for candidate, base in pairs]
+            delta_mean = sum(deltas) / n if n else 0.0
+            if n >= 2:
+                var = sum((d - delta_mean) ** 2 for d in deltas) / (n - 1)
+                half = z * math.sqrt(var / n)
+            else:
+                half = float("inf")
+        elif n >= 2:
             var = sum((t.score - cand_mean) ** 2 for t in used) / (n - 1)
-            half = 1.96 * math.sqrt(var / n)
+            half = z * math.sqrt(var / n)
         else:
-            half = abs(cand_mean - incumbent_mean)
+            half = float("inf")
 
         if not contract.ok:
             decision = GateDecision(

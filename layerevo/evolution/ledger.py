@@ -95,11 +95,9 @@ class _Charge:
 class BudgetLedger:
     """Global cost account for one evolution run (Algorithm 1, line 1).
 
-    ``charge()`` enforces quotas at charge time — an action that would
-    exceed a hard limit raises :class:`BudgetExceededError` *before* its
-    cost is recorded, so callers can treat the exception as "stop now".
-    Resource *caps* for a single action (§4.3) are enforced by the host,
-    not the ledger; the ledger only books the actuals.
+    ``require_capacity()`` checks a known action bound before execution.
+    ``record_actual()`` records incurred cost even if a provider exceeds its
+    bound; it then raises to stop further work. Hosts enforce per-task caps.
     """
 
     quota: BudgetQuota = field(default_factory=BudgetQuota)
@@ -125,6 +123,20 @@ class BudgetLedger:
             )
         self.spent = self.spent + item
         self.charges.append(_Charge(label=label, item=item, ts=time.time()))
+        return self.spent
+
+    def require_capacity(self, item: BudgetItem) -> None:
+        """Reject a bounded operation before it begins when it cannot fit."""
+        if not self.quota.allows(self.spent, self.actions, item):
+            raise BudgetExceededError(f"insufficient remaining budget for {item}")
+
+    def record_actual(self, label: str, item: BudgetItem) -> BudgetItem:
+        """Record already incurred cost, including an unexpected overrun."""
+        allowed = self.quota.allows(self.spent, self.actions, item)
+        self.spent = self.spent + item
+        self.charges.append(_Charge(label=label, item=item, ts=time.time()))
+        if not allowed:
+            raise BudgetExceededError(f"actual cost of '{label}' exceeded quota {self.quota}")
         return self.spent
 
     def charge_wall(self, label: str, seconds: float) -> None:

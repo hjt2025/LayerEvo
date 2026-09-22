@@ -98,7 +98,7 @@ def select_sft_trajectories(
     out = []
     for traj in trajectories:
         te = by_run.get(traj.run_id)
-        if te is None or te.score >= min_score:
+        if te is not None and te.split == "evolve" and te.passed and te.score >= min_score:
             out.append(traj)
     return out
 
