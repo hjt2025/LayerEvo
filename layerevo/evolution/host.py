@@ -27,7 +27,7 @@ it never means zero adaptation, nor identical capability across hosts.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from .bundle import AgentBundle, BundleArchive
 from .gates import ContractReport, default_contract
@@ -73,8 +73,8 @@ class LocalHost:
 
     Wraps :class:`AgentRuntime.run` as the execution substrate and the
     :class:`BundleArchive` for versioning.  L1/L2 patches mutate the
-    RuntimeConfig YAML; L3 patches reference adapter artifacts produced by
-    the training bridge and are validated before activation.
+    RuntimeConfig YAML. Adapter loading is not implemented here, so L3 is
+    excluded from this host's capabilities.
     """
 
     def __init__(
@@ -84,7 +84,6 @@ class LocalHost:
         *,
         archive_root: str | Path = ".layerevo_evolutions",
         evaluator=None,
-        adapter_binder: "Callable[[ModelConfig, AgentBundle], ModelConfig] | None" = None,
     ):
         from layerevo.core.runtime import RuntimeConfig as _RC
 
@@ -94,11 +93,6 @@ class LocalHost:
         self.initial_runtime_config = runtime_config.canonicalize()
         self.archive = BundleArchive(archive_root)
         self.evaluator = evaluator
-        # An L3 artifact is only executable when a host-specific binder can
-        # attach it to the serving/training backend (for example a vLLM LoRA
-        # slot or a Transformers PEFT model).  Merely storing a path is not a
-        # runnable parameter update, so do not advertise L3 otherwise.
-        self.adapter_binder = adapter_binder
         self._active_version: str | None = None
         self._root_bundle = AgentBundle.from_runtime(
             self.initial_runtime_config, model_config
@@ -112,16 +106,14 @@ class LocalHost:
         from .types import OPERATOR_FAMILIES
 
         families: list[str] = []
-        layers = [EvolutionLayer.L1_COMPONENT, EvolutionLayer.L2_ORGANIZATION]
-        if self.adapter_binder is not None:
-            layers.append(EvolutionLayer.L3_MODEL)
-        for layer in layers:
-            fams = OPERATOR_FAMILIES[layer]
+        for layer, fams in OPERATOR_FAMILIES.items():
+            if layer is EvolutionLayer.L3_MODEL:
+                continue
             families.extend(fams)
         return HostCapabilities(
-            layers=tuple(layers),
+            layers=(EvolutionLayer.L1_COMPONENT, EvolutionLayer.L2_ORGANIZATION),
             operator_families=tuple(families),
-            supports_training=self.adapter_binder is not None,
+            supports_training=False,
             supports_snapshot_restore=True,
         )
 
@@ -138,11 +130,24 @@ class LocalHost:
         """Rebuild a runnable (RuntimeConfig, ModelConfig) from a bundle."""
         from layerevo.core.runtime import RuntimeConfig
 
-        cfg = RuntimeConfig.from_yaml(bundle.runtime_config_yaml)
         if bundle.adapter_paths:
-            if self.adapter_binder is None:
-                raise RuntimeError("bundle has L3 adapters but this host has no adapter_binder")
-            return cfg, self.adapter_binder(self.model_config, bundle)
+            raise NotImplementedError("LocalHost cannot load trained adapters")
+        cfg = RuntimeConfig.from_yaml(bundle.runtime_config_yaml)
+        if bundle.component_resources:
+            archived = {source: str(self.archive.resource_path(digest))
+                        for source, digest in bundle.component_resources.items()}
+
+            def restore_paths(value):
+                if isinstance(value, dict):
+                    if value.get("template_path") in archived:
+                        value["template_path"] = archived[value["template_path"]]
+                    for child in value.values():
+                        restore_paths(child)
+                elif isinstance(value, list):
+                    for child in value:
+                        restore_paths(child)
+
+            restore_paths(cfg.processors)
         return cfg, self.model_config
 
     async def run(
@@ -180,30 +185,50 @@ class LocalHost:
     def validate_patch(self, patch: EvolutionPatch, bundle: AgentBundle) -> ContractReport:
         report = default_contract(patch, bundle)
         violations = list(report.violations)
-        caps = self.capabilities()
-        if patch.layer not in caps.layers:
-            violations.append(f"host does not support {patch.layer.value}")
-        if patch.operator_family and patch.operator_family not in caps.operator_families:
-            violations.append(f"unsupported operator family: {patch.operator_family}")
+        if patch.layer.is_parameter_layer:
+            violations.append("LocalHost cannot run trained adapters")
+        if patch.layer is EvolutionLayer.L1_COMPONENT:
+            if "runtime_config_yaml" in patch.diff:
+                from layerevo.core.runtime import RuntimeConfig
+
+                before = RuntimeConfig.from_yaml(bundle.runtime_config_yaml)
+                after = RuntimeConfig.from_yaml(patch.diff["runtime_config_yaml"])
+                same_other_fields = (
+                    before.copy(processors=after.processors).canonicalize().to_yaml()
+                    == after.canonicalize().to_yaml()
+                )
+                same_pipeline = (
+                    len(before.processors) == len(after.processors)
+                    and all(a.get("_target_") == b.get("_target_")
+                            for a, b in zip(before.processors, after.processors))
+                )
+                non_prompt_changed = any(
+                    a != b and a.get("_target_", "").split(".")[-1] != "SystemPromptProcessor"
+                    for a, b in zip(before.processors, after.processors)
+                )
+                if not same_other_fields or not same_pipeline or non_prompt_changed:
+                    violations.append("L1 patch changes runtime organization")
+            elif patch.diff.get("tools") or any(
+                entry.get("target", "").split(".")[-1] != "SystemPromptProcessor"
+                for entry in patch.diff.get("processors", ())
+            ):
+                violations.append("L1 patch changes a non-prompt processor")
         return ContractReport(ok=not violations, violations=tuple(violations))
 
     def apply_to_snapshot(self, parent: AgentBundle, patch: EvolutionPatch) -> AgentBundle:
         """Build an isolated child bundle carrying the patch (§6.1).
 
         L1/L2: the patch ``diff`` is merged into the parent RuntimeConfig
-        YAML (processor/tool/skill level edits).  L3: the trained artifact
-        path is attached; the runtime side stays fixed within one training
-        stage (§6.3).
+        YAML (processor/tool/skill level edits). L3 requires a host that can
+        actually load the trained artifact.
         """
         from layerevo.core.runtime import RuntimeConfig
 
+        if patch.layer.is_parameter_layer:
+            raise NotImplementedError("LocalHost cannot run trained adapters")
         child_cfg = RuntimeConfig.from_yaml(parent.runtime_config_yaml)
         adapters = list(parent.adapter_paths)
-        if patch.layer.is_parameter_layer:
-            if patch.artifact_path:
-                adapters.append(patch.artifact_path)
-        else:
-            child_cfg = self._merge_runtime_diff(child_cfg, patch)
+        child_cfg = self._merge_runtime_diff(child_cfg, patch)
 
         canonical = child_cfg.canonicalize()
         child = AgentBundle.from_runtime(
@@ -213,6 +238,13 @@ class LocalHost:
             patches=parent.patches + (patch.patch_id,),
             adapters=tuple(adapters),
         )
+        if child.version == parent.version:
+            raise ValueError("patch produced no runnable change")
+        existing = self.archive.get(child.version)
+        if existing is not None and existing.parent_version != parent.version:
+            raise ValueError("candidate content already exists under a different parent")
+        if existing is not None:
+            return existing
         self.archive.save(child)
         return child
 
@@ -224,20 +256,10 @@ class LocalHost:
         sections with add/remove/modify entries.  Unknown sections are
         recorded in bundle metadata for host-specific handling.
         """
-        from layerevo.core.runtime import RuntimeConfig
+        if "runtime_config_yaml" in patch.diff:
+            from layerevo.core.runtime import RuntimeConfig
 
-        # MetaAgent emits a complete, validated config file.  This is the
-        # authoritative L1/L2 candidate, not just evidence about a diff.
-        config_path = patch.diff.get("config_path")
-        if config_path:
-            path = Path(config_path)
-            if not path.is_file():
-                raise FileNotFoundError(f"patch config_path does not exist: {path}")
-            return RuntimeConfig.from_yaml_file(path).canonicalize()
-        config_yaml = patch.diff.get("runtime_config_yaml")
-        if config_yaml:
-            return RuntimeConfig.from_yaml(str(config_yaml)).canonicalize()
-
+            return RuntimeConfig.from_yaml(patch.diff["runtime_config_yaml"])
         processors = patch.diff.get("processors") or []
         if processors:
             cfg = cfg.copy(processors=self._apply_processor_entries(cfg.processors, processors))

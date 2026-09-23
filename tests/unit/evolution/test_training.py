@@ -29,6 +29,7 @@ class TestSelectSftTrajectories:
         trajs = [_FakeTrajectory(f"r{i}") for i in range(4)]
         traces = [
             EpisodeTrace(trace_id=f"t{i}", task_id=str(i), task_source="f", score=score,
+                         passed=score >= 0.999,
                          trajectory_ref=f"r{i}")
             for i, score in enumerate([1.0, 0.0, 0.5, 0.999])
         ]
@@ -36,11 +37,11 @@ class TestSelectSftTrajectories:
         # r0 passed (1.0); r1/r2 failed; r3 sits exactly at the threshold
         assert [t.run_id for t in picked] == ["r0", "r3"]
 
-    def test_unmatched_trajectories_kept(self):
-        # trajectories without a matching trace are kept (no evidence = not filtered)
+    def test_unmatched_trajectories_excluded(self):
+        # Training requires verified evidence from the evolution split.
         trajs = [_FakeTrajectory("unknown")]
         picked = select_sft_trajectories(trajs, [])
-        assert picked == trajs
+        assert picked == []
 
 
 class TestBridges:

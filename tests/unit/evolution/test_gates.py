@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from statistics import NormalDist
+
 import pytest
 
 from layerevo.evolution.bundle import AgentBundle
@@ -51,11 +53,9 @@ class TestPromotionRule:
         assert d.verdict in ("promote_improved", "promote_noninferior")
         assert d.promote
 
-    def test_rejects_uncertain_candidate_under_strict_improvement(self):
+    def test_uncertainty_does_not_establish_noninferiority(self):
         rule = PromotionRule()
         d = rule.decision(incumbent=0.5, candidate=0.45, half_width=0.1)
-        # The lower confidence bound is -0.15, so overlap with zero is not
-        # sufficient to deploy an adaptively selected candidate.
         assert d.verdict == "reject"
 
     def test_reject_clear_regression(self):
@@ -128,23 +128,26 @@ class TestPromotionGate:
             incumbent_mean=0.5,
             candidate_traces=_traces([0.0, 1.0]),  # wide spread
         )
-        assert d.half_width == pytest.approx(1.96 * 0.5)
+        assert d.half_width == pytest.approx(NormalDist().inv_cdf(1 - 0.05 / 3) * 0.5)
 
-    def test_uses_paired_task_deltas_when_available(self):
+    def test_paired_gate_uses_incumbent_on_same_tasks(self):
         gate = PromotionGate(PromotionRule())
-        patch = EvolutionPatch(targets=(), artifact_path="a.bin")
-        incumbent = _traces([0.2, 0.8])
-        candidate = _traces([0.3, 0.9])
-        d = gate.evaluate(
-            patch,
-            _bundle("child"),
-            incumbent=_bundle("root"),
-            incumbent_mean=0.5,
-            candidate_traces=candidate,
+        patch = EvolutionPatch(artifact_path="a.bin")
+        candidate = _traces([0.4, 0.4])
+        incumbent = _traces([0.8, 0.8])
+        decision = gate.evaluate(
+            patch, _bundle("child"), incumbent=_bundle("root"),
+            incumbent_mean=0.1, candidate_traces=candidate,
             incumbent_traces=incumbent,
         )
-        # Both task-level differences are +0.1; candidate-score variance is
-        # irrelevant to the paired promotion confidence interval.
-        assert d.delta == pytest.approx(0.1)
-        assert d.half_width == pytest.approx(0.0)
-        assert d.promote
+        assert decision.incumbent == pytest.approx(0.8)
+        assert decision.verdict == "reject"
+
+    def test_one_gate_task_cannot_establish_improvement(self):
+        gate = PromotionGate(PromotionRule(min_improvement=0.01))
+        decision = gate.evaluate(
+            EvolutionPatch(artifact_path="a.bin"), _bundle("child"),
+            incumbent=_bundle("root"), incumbent_mean=0.0,
+            candidate_traces=_traces([1.0]), incumbent_traces=_traces([0.0]),
+        )
+        assert decision.verdict == "reject"

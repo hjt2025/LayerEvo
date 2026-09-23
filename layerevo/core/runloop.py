@@ -724,7 +724,8 @@ async def run_loop(
             # calls.  The assistant message is already in state; inject a user nudge so
             # the next step's context ends with "user" (required by all provider APIs).
             _length_truncated = (
-                model_event.finish_reason == "length" and not model_event.tool_calls and not _thinking_only
+                model_event.finish_reason in ("length", "max_tokens")
+                and not model_event.tool_calls and not _thinking_only
             )
             if _length_truncated:
                 state.add_raw_message(

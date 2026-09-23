@@ -69,6 +69,20 @@ class TestBudgetLedger:
         assert ledger.spent.usd == pytest.approx(0.9)
         assert ledger.actions == 1
 
+    def test_record_actual_keeps_unexpected_overrun(self):
+        ledger = BudgetLedger(quota=BudgetQuota(total_usd=1.0))
+        with pytest.raises(BudgetExceededError):
+            ledger.record_actual("model_call", BudgetItem(usd=1.2))
+        assert ledger.spent.usd == pytest.approx(1.2)
+        assert ledger.actions == 1
+
+    def test_require_capacity_rejects_before_spending(self):
+        ledger = BudgetLedger(quota=BudgetQuota(total_usd=0.1))
+        with pytest.raises(BudgetExceededError):
+            ledger.require_capacity(BudgetItem(usd=0.2))
+        assert ledger.spent.is_zero
+        assert ledger.actions == 0
+
     def test_has_budget(self):
         ledger = BudgetLedger(quota=BudgetQuota(total_usd=1.0, max_actions=1))
         assert ledger.has_budget()

@@ -534,6 +534,7 @@ class MetaAgent:
         self.step_deadline_output_within = int(step_deadline_output_within)
         self.context_recent_window = int(context_recent_window)
         self.extra_runtime_kws: dict = extra_runtime_kws or {}
+        self.last_evolve_result = None
 
     async def evolve(
         self,
@@ -622,8 +623,9 @@ class MetaAgent:
         # --- Run the agent turn -------------------------------------------
         t0 = time.time()
         timed_out = False
+        self.last_evolve_result = None
         try:
-            await asyncio.wait_for(runtime.run(task), timeout=self.wall_clock_s)
+            self.last_evolve_result = await asyncio.wait_for(runtime.run(task), timeout=self.wall_clock_s)
         except asyncio.TimeoutError:
             timed_out = True
             logger.warning("[evolve] wall_clock timeout after %.0fs", self.wall_clock_s)

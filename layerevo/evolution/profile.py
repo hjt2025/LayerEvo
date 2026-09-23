@@ -157,6 +157,9 @@ class InitialProfileBuilder:
             per_task_runs: dict[str, list[EpisodeTrace]] = {}
             group_cost = BudgetItem()
             for rep in range(self.repeats):
+                bound = getattr(self.evaluator, "cost_upper_bound", None)
+                if ledger is not None and callable(bound):
+                    ledger.require_capacity(bound(g.tasks))
                 seeds = [self.seed + 1000 * i + rep for i in range(len(g.tasks))]
                 traces = await self.evaluator.evaluate(
                     bundle, list(g.tasks), split=SPLIT_EVOLVE, seeds=seeds
@@ -169,7 +172,7 @@ class InitialProfileBuilder:
                 total_cost = total_cost + batch_cost
                 all_traces.extend(traces)
                 if ledger is not None and not batch_cost.is_zero:
-                    ledger.charge(f"cold_start/{g.group_id}/rep{rep}", batch_cost)
+                    ledger.record_actual(f"cold_start/{g.group_id}/rep{rep}", batch_cost)
 
             scores = [tr.score for runs in per_task_runs.values() for tr in runs]
             mean, var, ci = _mean_var_ci(scores)
