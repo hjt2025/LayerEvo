@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Adapt SpreadsheetBench logs to the generic four-trajectory reflector.
+
+This is intentionally only an input adapter. Candidate generation happens in
+``layerevo.evolution.reflection`` and contains no SpreadsheetBench-specific
+instructions.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from layerevo.evolution.reflection import (
+    ModelSelfReflector,
+    ReflectionTrace,
+    write_reflection_artifact,
+)
+
+
+def _load_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _key(value: Any) -> str:
+    return str(value)
+
+
+def _metrics(records: list[dict[str, Any]], task_ids: set[str] | None) -> dict[str, Any]:
+    selected = [row for row in records if task_ids is None or _key(row["id"]) in task_ids]
+    if not selected:
+        return {"tasks": 0, "hard_passes": 0, "soft_cases": 0}
+    return {
+        "tasks": len(selected),
+        "hard_passes": sum(int(row.get("hard_restriction", 0)) for row in selected),
+        "soft_cases": sum(sum(row.get("test_case_results", [])) for row in selected),
+    }
+
+
+def _compact_conversation(conversation: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    """Keep the model-visible trajectory bounded while preserving endpoints."""
+    if len(conversation) <= limit:
+        return conversation
+    head = max(1, limit // 2)
+    tail = max(1, limit - head)
+    return conversation[:head] + [{"role": "system", "content": "[middle events omitted]"}] + conversation[-tail:]
+
+
+def load_traces(
+    conversations_path: Path,
+    evaluation_path: Path,
+    max_events: int,
+    task_ids: set[str] | None = None,
+) -> list[ReflectionTrace]:
+    evaluations = {_key(row["id"]): row for row in _load_json(evaluation_path)}
+    traces: list[ReflectionTrace] = []
+    with conversations_path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if task_ids is not None and _key(row.get("id")) not in task_ids:
+                continue
+            result = evaluations.get(_key(row.get("id")))
+            if result is None:
+                continue
+            hard = float(result.get("hard_restriction", 0.0))
+            traces.append(
+                ReflectionTrace(
+                    task_id=_key(row["id"]),
+                    task_type=str(row.get("instruction_type", "")),
+                    score=hard,
+                    passed=hard >= 1.0,
+                    trajectory={
+                        "instruction": row.get("instruction", ""),
+                        "conversation": _compact_conversation(row.get("conversation", []), max_events),
+                        "agent_solution": row.get("solution", ""),
+                    },
+                )
+            )
+    return traces
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--conversations", type=Path, required=True)
+    parser.add_argument("--evaluation", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--model", default="qwen3.5-4b")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
+    parser.add_argument("--provider", choices=("openai", "anthropic"), default="openai")
+    parser.add_argument("--max-tokens", type=int, default=4096,
+                        help="per-call output budget; reasoning models may need a larger value")
+    parser.add_argument("--max-events", type=int, default=10)
+    parser.add_argument(
+        "--task-ids-json", type=Path,
+        help="JSON list of task ids for this evolution round (for example splits.json's evolve list).",
+    )
+    parser.add_argument(
+        "--previous-reflection", type=Path,
+        help="Prior model reflection artifact. Its candidate and measured outcome are fed back verbatim.",
+    )
+    parser.add_argument(
+        "--parent-evaluation", type=Path,
+        help="Parent evaluation paired with --evaluation to derive a non-human promotion decision.",
+    )
+    parser.add_argument(
+        "--sample-seed", type=int,
+        help="Seed for a random draw inside each outcome group. Without it the draw "
+             "falls back to score order, where every failure ties and the same two "
+             "failures are re-read every round.",
+    )
+    parser.add_argument(
+        "--exclude-sampled", type=Path, nargs="*", default=[],
+        help="Prior reflection artifacts whose sampled task ids must not be drawn again "
+             "while their outcome group still has alternatives.",
+    )
+    parser.add_argument(
+        "--no-compress", action="store_true",
+        help="Disable model-authored compression of long trajectories.",
+    )
+    args = parser.parse_args()
+
+    task_ids = None
+    if args.task_ids_json:
+        ids_doc = _load_json(args.task_ids_json)
+        ids = ids_doc.get("evolve", ids_doc) if isinstance(ids_doc, dict) else ids_doc
+        task_ids = {_key(value) for value in ids}
+    traces = load_traces(args.conversations, args.evaluation, args.max_events, task_ids)
+    excluded_ids: list[str] = []
+    artifacts = list(args.exclude_sampled)
+    if args.previous_reflection is not None:
+        artifacts.append(args.previous_reflection)
+    for artifact_path in artifacts:
+        if not artifact_path.exists():
+            continue
+        excluded_ids.extend(
+            _key(value) for value in _load_json(artifact_path).get("sampled_task_ids", [])
+        )
+    current_state: dict[str, Any] = {
+        "benchmark_adapter": "SpreadsheetBench",
+        "agent_mode": "react_exec",
+        "manual_strategy_candidates": "disabled; only model-authored candidates may be evaluated",
+        "current_l1": "baseline benchmark prompt",
+        "current_l2": {"max_turn_num": 5},
+        "current_l3": f"base {args.model}; no adapter loaded",
+    }
+    if args.previous_reflection:
+        previous = _load_json(args.previous_reflection)
+        feedback: dict[str, Any] = {
+            "previous_model_authored_plan": previous.get("plan"),
+            "previous_sampled_task_ids": previous.get("sampled_task_ids"),
+        }
+        if args.parent_evaluation:
+            parent_metrics = _metrics(_load_json(args.parent_evaluation), task_ids)
+            child_metrics = _metrics(_load_json(args.evaluation), task_ids)
+            feedback["paired_probe"] = {
+                "parent": parent_metrics,
+                "candidate": child_metrics,
+                "decision": "rejected" if child_metrics["hard_passes"] < parent_metrics["hard_passes"] else "not_yet_gated",
+            }
+        current_state["previous_round_feedback"] = feedback
+    reflector = ModelSelfReflector(
+        model=args.model, base_url=args.base_url, provider=args.provider, max_tokens=args.max_tokens
+    )
+    artifact = reflector.reflect(
+        traces,
+        host_capabilities={
+            # This adapter currently has no LoRA/GRPO training bridge.  The
+            # generic router supports L3 whenever a host advertises it, but
+            # it must not select an unexecutable layer here.
+            "layers": ["L1", "L2"],
+            "operator_families": {
+                "L1": ["prompt_revision", "tool_description", "skill_update", "memory_entry"],
+                "L2": ["workflow_graph"],
+                "L3": ["lora_sft", "grpo"],
+            },
+            "executable_l2_steps": {
+                "add_step": ["syntax_validation", "pre_execution_logic_check"],
+                "syntax_validation": "compile the generated code before execution; the compiler error is returned as ordinary feedback so the agent can repair it",
+                "pre_execution_logic_check": "a constrained model call reviews task context plus candidate code and returns APPROVE or a concrete defect as ordinary feedback",
+                "only_instruction_types": "optional list that scopes the step to those instruction types; omit it to apply the step to every task",
+            },
+            "l2_policy_format": {
+                "add_step": "exactly one executable step name",
+                "only_instruction_types": ["Sheet-Level Manipulation"],
+            },
+            "fixed_for_budget_matched_comparison": ["max_turn_num", "max_tokens", "model", "prompt_template"],
+            "training_available": False,
+            "note": (
+                "L3 becomes selectable only after this adapter receives a training bridge. "
+                "L2 is executable only for the listed steps; a workflow change outside that "
+                "vocabulary has no host implementation and will be rejected before probing."
+            ),
+        },
+        current_agent_state=current_state,
+        sampling_seed=args.sample_seed,
+        exclude_task_ids=excluded_ids,
+        compress_trajectories=not args.no_compress,
+    )
+    write_reflection_artifact(args.output, artifact)
+    print(json.dumps({
+        "output": str(args.output),
+        "sample_size": artifact["sample_size"],
+        "sampled_task_ids": artifact["sampled_task_ids"],
+        "sampling": artifact["sampling"],
+        "compression": {
+            "compressed": artifact["compression"]["compressed_task_ids"],
+            "fallback": artifact["compression"]["fallback_task_ids"],
+            "usage": artifact["compression"]["usage"],
+        },
+        "candidates": artifact["plan"]["candidates"],
+    }, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
