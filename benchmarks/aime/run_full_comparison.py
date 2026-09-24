@@ -230,7 +230,7 @@ async def _evolve(root: Path, tasks, *, retry: bool = False, light: bool = False
     driver = EvolutionDriver(
         host, evaluator,
         groups=[TaskGroup(group_id="aime", tasks=tasks[8:10] + tasks[:8])],
-        select_tasks=tasks[10:15],
+        evolve_tasks=tasks[10:15],
         gate_tasks=tasks[15:20],
         quota=BudgetQuota(total_usd=12.0, total_tokens=500_000, max_actions=40),
         config=EvolutionConfig(

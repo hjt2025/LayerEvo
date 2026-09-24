@@ -58,7 +58,7 @@ async def main():
         host,
         evaluator,
         groups=[TaskGroup(group_id="aime", tasks=tasks[:4])],
-        select_tasks=tasks[4:7],
+        evolve_tasks=tasks[4:7],
         gate_tasks=tasks[7:10],
         quota=BudgetQuota(total_usd=2.0, total_tokens=150_000, max_actions=30),
         config=EvolutionConfig(
@@ -84,7 +84,7 @@ async def main():
             split: [{"task_id": t.task_id, "version": t.parent_version,
                      "score": t.score, "prediction": t.extras.get("prediction")}
                     for t in driver.evidence if t.split == split]
-            for split in ("evolve", "select", "gate")
+            for split in ("evolve", "gate", "test")
         },
     }
     root.mkdir(parents=True, exist_ok=True)

@@ -8,12 +8,15 @@ generation, probe, extra evaluation, promotion check, stop).  Skipping and
 revisiting layers are legal moves — walking all three layers is never
 required.  The low-layer prior influences only initialization order.
 
-Two action selectors are provided for the retained-version frontier:
+Two planners are provided:
 
-- :class:`BeamPlanner` ranks actions across retained versions and returns
-  up to ``beam_width`` options. The driver executes the best one per round.
-- :class:`MCTSPlanner` applies a UCT-style score to observed action outcomes.
-  It does not yet perform tree rollouts or estimate terminal path value.
+- :class:`BeamPlanner` — the first implementation and the baseline: keep
+  the ``beam_width`` most promising partial paths, expand one macro-action
+  per round, prune by estimated terminal value under remaining budget.
+- :class:`MCTSPlanner` — the main-algorithm candidate: UCT selection
+  (Eq. 5) over per-(state, action) visit counts with a budget-aware
+  Q̂.  Simulation counts are *planning* explorations only; real
+  measurements live in the evidence store and are counted separately.
 """
 
 from __future__ import annotations
@@ -70,10 +73,13 @@ class CandidateProposer(Protocol):
 
 @runtime_checkable
 class ValueEstimator(Protocol):
-    """Q̂(X, a, b): estimated terminal value of taking action ``a`` at state
-    ``X`` with remaining budget ``b`` (§4.5).  Without sufficient evidence or
-    concrete candidates, the estimator should be honest and abstain — the
-    planner then requests a probe or truncates."""
+    """A calibrated planning-value proxy for action ``a`` at state ``X``.
+
+    The default LLM estimator predicts immediate paired score delta, not an
+    unobservable terminal return.  Planners replace it with measured returns
+    after execution; richer learned terminal estimators may implement this
+    protocol later.
+    """
 
     def estimate(
         self,
@@ -122,10 +128,11 @@ def legal_layers(node: SearchNode, capabilities: "tuple[EvolutionLayer, ...]") -
 
 @dataclass(slots=True)
 class BeamPlanner:
-    """Rank the retained-version frontier before one real execution.
+    """Breadth-limited best-first search over macro-action sequences.
 
     Args:
         beam_width: number of partial paths retained per round.
+        max_depth: maximum evolution path length (paper ablation: 1–3).
         low_layer_first: initialization prior only (ablatable).
     """
 
@@ -169,9 +176,10 @@ class BeamPlanner:
     def _value(self, node: SearchNode, action: MacroAction) -> float:
         if self.estimator is not None:
             return self.estimator.estimate(node, action)
-        # Cheap default until a state-conditioned estimator is available.
+        # cheap default: layer prior − depth penalty (proxy until a surrogate
+        # is trained; the planner asks for probes when intervals are wide)
         prior = LAYER_PRIOR_WEIGHTS.get(action.layer or EvolutionLayer.L1_COMPONENT, 0.5)
-        return prior
+        return prior * (1.0 / (1.0 + node.depth))
 
 
 # ── MCTS with UCT (Eq. 5) ────────────────────────────────────────────────────
@@ -200,11 +208,15 @@ def uct_score(
 
 @dataclass(slots=True)
 class MCTSPlanner:
-    """UCT-style one-step selector; κ controls exploration.
+    """UCT over per-(state, action) statistics; κ controls exploration.
 
-    ``state_key`` uses the version so budget spending does not discard
-    statistics when the same branch is revisited. Visit counts count *simulations/selections*
-    for planning only — they are never evidence (§4.5).
+    ``state_key`` collapses a search state to a hashable key (version +
+    search depth).  Remaining budget is deliberately *not* part of the key:
+    budget drains monotonically, so bucketing by it fragments (state, action)
+    statistics across rounds before they accumulate.  Budget still enters
+    the search through action feasibility.  Visit counts count
+    *simulations/selections* for planning only — they are never evidence
+    (§4.5).
     """
 
     kappa: float = 1.41
@@ -213,18 +225,13 @@ class MCTSPlanner:
     _stats: dict[tuple, dict[str, _ActionStat]] = field(default_factory=dict)
 
     def state_key(self, node: SearchNode) -> tuple:
-        budget_bucket = None if node.remaining_usd is None else int(max(0.0, node.remaining_usd))
-        return (node.bundle.version, budget_bucket, node.depth)
-
-    @staticmethod
-    def action_key(action: MacroAction) -> str:
-        return action.label or (action.patch.patch_id if action.patch else action.describe())
+        return (node.bundle.version, node.depth)
 
     def stats(self, node: SearchNode) -> dict[str, _ActionStat]:
         return self._stats.setdefault(self.state_key(node), {})
 
     def record(self, node: SearchNode, action: MacroAction, outcome: float) -> None:
-        st = self.stats(node).setdefault(self.action_key(action), _ActionStat())
+        st = self.stats(node).setdefault(action.describe(), _ActionStat())
         st.visits += 1
         st.value_sum += outcome
         st.last_outcome = outcome
@@ -236,13 +243,13 @@ class MCTSPlanner:
     ) -> tuple[MacroAction, float] | None:
         """Pick a* by Eq. (5); returns None when only 'stop' remains."""
         real = [a for a in actions if a.kind != "stop"]
-        if not real or node.depth >= self.max_depth:
+        if not real:
             return None
         table = self.stats(node)
         n_state = sum(st.visits for st in table.values())
         best: tuple[MacroAction, float] | None = None
         for a in real:
-            label = self.action_key(a)
+            label = a.describe()
             st = table.get(label)
             q = self._q(node, a) if st is None or st.visits == 0 else st.mean
             score = uct_score(q, n_state=n_state, n_action=st.visits if st else 0, kappa=self.kappa)
@@ -254,7 +261,7 @@ class MCTSPlanner:
         if self.estimator is not None:
             return self.estimator.estimate(node, action)
         prior = LAYER_PRIOR_WEIGHTS.get(action.layer or EvolutionLayer.L1_COMPONENT, 0.5)
-        return prior
+        return prior * (1.0 / (1.0 + node.depth))
 
 
 # ── stopping rule ────────────────────────────────────────────────────────────
@@ -262,16 +269,26 @@ class MCTSPlanner:
 def should_stop(
     ledger: "BudgetLedger",
     *,
-    last_improvement_usd: float = 0.0,
-    min_improvement_usd: float = 0.0,
+    last_gain_per_usd: float | None = None,
+    min_gain_per_usd: float = 0.0,
     planner_has_actions: bool = True,
 ) -> tuple[bool, str]:
     """Stop when budget is exhausted, no actions remain, or marginal gains
-    have fallen below the opportunity cost (Algorithm 1, line 6–7)."""
+    have fallen below the opportunity cost (Algorithm 1, line 6–7).
+
+    ``last_gain_per_usd`` is the realized score gain per dollar of the most
+    recent applied action; ``min_gain_per_usd`` > 0 enables the marginal-gain
+    stop (score units per USD).  ``None`` means "no measured action yet" and
+    never triggers the stop.
+    """
     if not ledger.has_budget():
         return True, "budget_exhausted"
     if not planner_has_actions:
         return True, "no_feasible_actions"
-    if last_improvement_usd < min_improvement_usd and min_improvement_usd > 0:
+    if (
+        last_gain_per_usd is not None
+        and min_gain_per_usd > 0
+        and last_gain_per_usd < min_gain_per_usd
+    ):
         return True, "marginal_gain_below_floor"
     return False, ""

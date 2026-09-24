@@ -164,7 +164,7 @@ class ArchiveEntry:
     """Node + edge bookkeeping: a bundle plus its search-time fate."""
 
     bundle: AgentBundle
-    best_score: float | None = None      # best observed score on select split
+    best_score: float | None = None      # best observed score on evolution-pool probes
     deployable: bool = False             # passed the promotion gate
     retained_branch: bool = True         # False once pruned from exploration
     notes: dict[str, Any] = field(default_factory=dict)

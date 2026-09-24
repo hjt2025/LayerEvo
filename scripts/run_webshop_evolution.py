@@ -12,7 +12,7 @@ from layerevo.core.model_config import ModelConfig
 from layerevo.core.runtime import RuntimeConfig
 from layerevo.evolution import (
     ComponentRef, EvolutionConfig, EvolutionDriver, EvolutionLayer,
-    EvolutionPatch, LocalHost, make_task_groups,
+    EvolutionPatch, LLMValueEstimator, LocalHost, make_task_groups,
 )
 from layerevo.evolution.ledger import BudgetQuota
 from layerevo.providers.litellm_provider import LiteLLMProvider
@@ -93,7 +93,7 @@ class WebShopSeedProposer:
 
 async def main(args: argparse.Namespace) -> None:
     tasks = [WebShopTask(session_id=str(i)) for i in range(args.total_tasks)]
-    cold, select, gate = tasks[:args.cold_tasks], tasks[args.cold_tasks:args.cold_tasks + args.select_tasks], tasks[args.cold_tasks + args.select_tasks:]
+    cold, evolve, gate = tasks[:args.cold_tasks], tasks[args.cold_tasks:args.cold_tasks + args.evolve_tasks], tasks[args.cold_tasks + args.evolve_tasks:]
     provider = LiteLLMProvider(f"openai/{args.model}", api_base=args.api_base, api_key="EMPTY", temperature=0, max_tokens=768)
     host = LocalHost(ModelConfig(main=provider), make_webshop_runtime(logs_dir=args.workdir), archive_root=Path(args.workdir) / "archive")
     evaluator = WebShopEvolutionEvaluator(host)
@@ -104,11 +104,11 @@ async def main(args: argparse.Namespace) -> None:
         host, evaluator, groups=make_task_groups(
             cold, key_fn=lambda task: f"goal_bucket_{int(task.session_id) // 8:03d}"
         ),
-        select_tasks=select, gate_tasks=gate,
+        evolve_tasks=evolve, gate_tasks=gate,
         quota=BudgetQuota(max_actions=args.max_actions),
         config=EvolutionConfig(
             max_rounds=args.rounds,
-            probe_tasks=len(select),
+            probe_tasks=len(evolve),
             gate_tasks=len(gate),
             # A deployment candidate must clear a prespecified positive
             # effect threshold on the paired gate split; non-inferiority is
@@ -118,6 +118,9 @@ async def main(args: argparse.Namespace) -> None:
             archive_root=str(Path(args.workdir) / "archive"),
         ),
         proposer=WebShopSeedProposer(Path(args.workdir) / "candidates"),
+        value_estimator=None if args.no_llm_value else LLMValueEstimator(
+            model=args.value_model, base_url=args.value_api_base
+        ),
     )
     report = await driver.evolve(cold_start=True)
     report_path = Path(args.workdir) / "report.json"
@@ -134,10 +137,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="qwen3.5-4b")
     parser.add_argument("--api-base", default="http://127.0.0.1:8000/v1")
+    parser.add_argument("--value-model", default="qwen3.5-4b")
+    parser.add_argument("--value-api-base", default="http://127.0.0.1:8000/v1")
+    parser.add_argument("--no-llm-value", action="store_true",
+                        help="fall back to the static layer-prior Q-hat")
     parser.add_argument("--workdir", default="runs/webshop_evolution")
     parser.add_argument("--total-tasks", type=int, default=40)
     parser.add_argument("--cold-tasks", type=int, default=32)
-    parser.add_argument("--select-tasks", type=int, default=4)
+    parser.add_argument("--evolve-tasks", type=int, default=4,
+                        help="evolution-pool tasks reserved for paired candidate probes")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--max-actions", type=int, default=200)
     parser.add_argument("--min-improvement", type=float, default=0.01)

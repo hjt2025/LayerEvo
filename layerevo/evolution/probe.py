@@ -105,20 +105,18 @@ def voi_net(
     The expectation over outcomes y is taken over ``n_samples`` posterior
     draws supplied by the caller via ``state_after["samples"]`` (a list of
     possible updated states).  With no sampler, the heuristic midpoint is
-    used once. The estimator receives the remaining budget after the probe.
+    used once.  Cost randomness is handled by charging the resource cap.
     """
     samples = state_after.get("samples") or [state_after]
-    if "remaining_usd" not in state_now:
-        raise ValueError("VOI requires remaining_usd in the search state")
-    remaining = state_now["remaining_usd"] - cost_usd
-    if remaining < 0:
-        return float("-inf")
     w_now = estimator.estimate(state_now)
     total = 0.0
     for s in samples[:n_samples]:
-        total += estimator.estimate({**s, "remaining_usd": remaining})
+        # Posterior samples may describe only the information revealed by a
+        # probe.  Preserve invariant state (especially remaining budget)
+        # from the pre-probe state unless a sample explicitly updates it.
+        total += estimator.estimate({**state_now, **s})
     expected = total / min(len(samples), n_samples)
-    return expected - w_now
+    return expected - w_now - cost_usd
 
 
 def probe_priority(
@@ -155,23 +153,24 @@ class ActiveProber:
         fidelity: Fidelity = Fidelity.LIGHT,
         ledger: "BudgetLedger | None" = None,
         probe_id: str = "",
-        split: str = "select",
+        split: str = "",
     ) -> ProbeResult:
         """Run both bundles on the same tasks with pinned seeds (§4.3).
 
-        Reusable parent runs may be passed via ``parent._cached_traces``-style
+        ``split`` labels the traces (defaults to the evolve split). Reusable
+        parent runs may be passed via ``parent._cached_traces``-style
         metadata by callers; actual re-runs are charged as usual.
         """
+        from .trace import SPLIT_EVOLVE
+
+        if not split:
+            split = SPLIT_EVOLVE
         n = len(tasks)
         seeds = [self.seed + 17 * i for i in range(n)]
         if fidelity is Fidelity.LIGHT:
             # fewer eval tasks — measurement error only (keep order stable)
             tasks = tasks[: max(1, n // 2)] if n > 1 else tasks
             seeds = seeds[: len(tasks)]
-
-        bound = getattr(self.evaluator, "cost_upper_bound", None)
-        if ledger is not None and callable(bound):
-            ledger.require_capacity(bound(tasks) + bound(tasks))
 
         parent_traces = await self.evaluator.evaluate(
             parent, list(tasks), split=split, seeds=seeds
@@ -184,7 +183,7 @@ class ActiveProber:
         for a, b in zip(parent_traces, cand_traces):
             cost = cost + a.cost + b.cost
         if ledger is not None and not cost.is_zero:
-            ledger.record_actual(f"probe/{probe_id or 'paired'}", cost)
+            ledger.charge(f"probe/{probe_id or 'paired'}", cost)
 
         deltas = [b.score - a.score for a, b in zip(parent_traces, cand_traces)]
         mean, half = _mean_ci(deltas)

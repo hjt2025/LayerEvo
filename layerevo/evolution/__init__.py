@@ -44,6 +44,8 @@ from .gates import (
 )
 from .host import HostProtocol, LocalHost
 from .ledger import BudgetItem, BudgetLedger, BudgetQuota
+from .llm_estimator import LLMValueEstimator
+from .reflection import ModelSelfReflector, QwenSelfReflector, ReflectionTrace, select_four_traces, write_reflection_artifact
 from .patch import EvolutionPatch, PatchOutcome
 from .planner import (
     BeamPlanner,
@@ -58,7 +60,6 @@ from .profile import GroupProfile, InitialProfile, InitialProfileBuilder
 from .trace import (
     SPLIT_EVOLVE,
     SPLIT_GATE,
-    SPLIT_SELECT,
     SPLIT_TEST,
     EpisodeTrace,
     episode_trace_from_result,
@@ -107,6 +108,12 @@ __all__ = [
     "BudgetItem",
     "BudgetLedger",
     "BudgetQuota",
+    "LLMValueEstimator",
+    "QwenSelfReflector",
+    "ModelSelfReflector",
+    "ReflectionTrace",
+    "select_four_traces",
+    "write_reflection_artifact",
     "EvolutionPatch",
     "PatchOutcome",
     "BeamPlanner",
@@ -126,7 +133,6 @@ __all__ = [
     "InitialProfileBuilder",
     "SPLIT_EVOLVE",
     "SPLIT_GATE",
-    "SPLIT_SELECT",
     "SPLIT_TEST",
     "EpisodeTrace",
     "episode_trace_from_result",

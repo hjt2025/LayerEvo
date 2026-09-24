@@ -27,7 +27,6 @@ search state.
 
 from __future__ import annotations
 
-import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,7 +41,7 @@ from .patch import EvolutionPatch, PatchOutcome
 from .planner import BeamPlanner, MCTSPlanner, MacroAction, SearchNode, should_stop
 from .probe import ActiveProber, Fidelity
 from .profile import InitialProfile, InitialProfileBuilder
-from .trace import EpisodeTrace, SPLIT_EVOLVE, SPLIT_GATE, SPLIT_SELECT
+from .trace import EpisodeTrace, SPLIT_EVOLVE, SPLIT_GATE
 from .training import L3TrainingBridge, NullTrainingBridge, TrainingSpec
 from .types import ComponentRef, EvolutionLayer
 
@@ -51,7 +50,7 @@ if TYPE_CHECKING:
     from layerevo.core.runtime import BaseTask, RuntimeConfig
     from layerevo.evolver.agent import MetaAgent
 
-    from .planner import CandidateProposer
+    from .planner import CandidateProposer, ValueEstimator
 
 
 # ── report ───────────────────────────────────────────────────────────────────
@@ -94,7 +93,6 @@ class MetaAgentProposer:
         self.scratch_root = Path(scratch_root)
         self.scratch_root.mkdir(parents=True, exist_ok=True)
         self._round = 0
-        self.last_cost = BudgetItem()
 
     async def propose(
         self,
@@ -107,7 +105,6 @@ class MetaAgentProposer:
         from layerevo.evolver.agent import compute_changeset
 
         self._round += 1
-        self.last_cost = BudgetItem()
         out_dir = self.scratch_root / f"round{self._round}"
         parent_cfg = RuntimeConfig.from_yaml(bundle.runtime_config_yaml)
         try:
@@ -123,44 +120,57 @@ class MetaAgentProposer:
                     hypothesis=f"<proposer failed: {e}>",
                 ).with_status("failed")
             ]
-        finally:
-            result = getattr(self.meta_agent, "last_evolve_result", None)
-            if result is not None:
-                self.last_cost = BudgetItem(
-                    input_tokens=result.total_input_tokens,
-                    output_tokens=result.total_output_tokens,
-                    usd=result.total_cost_usd,
-                )
         if not Path(evolved_path).exists():
             return []
         child_cfg = RuntimeConfig.from_yaml_file(Path(evolved_path))
         changeset = compute_changeset(parent_cfg.canonicalize(), child_cfg.canonicalize())
-        child_yaml = child_cfg.canonicalize().to_yaml()
         if not changeset:
-            if parent_cfg.canonicalize().to_yaml() == child_yaml:
-                return []
-            changeset = {"runtime_config_changed": True}
-        organization_change = any(
-            changeset.get(key)
-            for key in ("tools_added", "tools_removed", "processors_added", "processors_removed",
-                        "runtime_config_changed")
-        ) or any(
-            label != "SystemPromptProcessor"
-            for label in changeset.get("processors_config_changed", ())
+            return []
+        l2_keys = {
+            "tools_added", "tools_removed", "processors_added",
+            "processors_removed", "processors_config_changed",
+        }
+        layer = (
+            EvolutionLayer.L2_ORGANIZATION
+            if any(changeset.get(key) for key in l2_keys)
+            else EvolutionLayer.L1_COMPONENT
         )
-        layer = EvolutionLayer.L2_ORGANIZATION if organization_change else EvolutionLayer.L1_COMPONENT
-        family = "processor_pipeline" if layer is EvolutionLayer.L2_ORGANIZATION else "prompt_revision"
+        target_kind = "processor_pipeline" if layer is EvolutionLayer.L2_ORGANIZATION else "prompt_revision"
         patch = EvolutionPatch(
             layer=layer,
-            operator_family=family,
-            targets=(ComponentRef(kind=family, key="runtime_config"),),
-            diff={"runtime_config_yaml": child_yaml, "changeset": changeset},
+            operator_family=target_kind,
+            targets=(ComponentRef(kind=target_kind, key="runtime_config"),),
+            # Store an immutable config snapshot in the patch.  A scratch
+            # path is merely a transport detail and may disappear before a
+            # retained branch is revisited.
+            diff={"runtime_config_yaml": child_cfg.canonicalize().to_yaml(), "changeset": changeset},
             hypothesis=str(changeset.get("hypothesis", "meta-agent candidate")),
         )
         return [patch]
 
 
 # ── driver ───────────────────────────────────────────────────────────────────
+
+@dataclass(slots=True)
+class _FrontierEntry:
+    """One retained branch waiting to be expanded (§4.6).
+
+    ``score`` is the surrogate best-score estimate (deployable score +
+    measured probe delta); ``depth``/``layer_history`` carry the search-path
+    context so planners see real depth and layer sequences.
+    """
+
+    version: str
+    score: float
+    depth: int = 0
+    layer_history: tuple[EvolutionLayer, ...] = ()
+    seq: int = 0                 # FIFO tiebreak
+
+
+def _pop_best_frontier(entries: list[_FrontierEntry]) -> _FrontierEntry:
+    """Best-first expansion: highest surrogate score wins, ties resolve FIFO."""
+    best = min(range(len(entries)), key=lambda i: (-entries[i].score, entries[i].seq))
+    return entries.pop(best)
 
 @dataclass(slots=True)
 class EvolutionConfig:
@@ -179,6 +189,10 @@ class EvolutionConfig:
     regression_tolerance: float = 0.02
     max_gate_checks: int = 3
     allow_retained_branches: bool = True   # 暂时降分分支 (§4.6 ablation)
+    #: Marginal-gain stop (Algorithm 1 line 6–7): stop once the realized
+    #: score gain per dollar of the last applied action falls below this.
+    #: Score units per USD; ``0.0`` disables the rule.
+    min_gain_per_usd: float = 0.0
     archive_root: str = ".layerevo_evolutions"
 
 
@@ -191,21 +205,30 @@ class EvolutionDriver:
         evaluator: TaskEvaluator,
         *,
         groups: list[TaskGroup],
-        select_tasks: "list[BaseTask]",
+        evolve_tasks: "list[BaseTask]",
         gate_tasks: "list[BaseTask]",
         quota: BudgetQuota | None = None,
         config: EvolutionConfig | None = None,
         training_bridge: L3TrainingBridge | None = None,
         proposer: "CandidateProposer | None" = None,
+        value_estimator: "ValueEstimator | None" = None,
     ):
         self.host = host
         self.evaluator = evaluator
         self.groups = groups
-        self.select_tasks = select_tasks
+        # Candidate construction and screening share the evolution pool.
+        # Only ``gate_tasks`` is held back from adaptive search decisions.
+        self.evolve_tasks = evolve_tasks
         self.gate_tasks = gate_tasks
         self.config = config or EvolutionConfig()
         self.ledger = BudgetLedger(quota=quota or BudgetQuota())
         self.prober = ActiveProber(evaluator)
+        self.value_estimator = value_estimator
+        # LLM value calls are real model calls, so they must be charged to the
+        # same ledger as probes, gates, and training.  Keep this duck-typed so
+        # lightweight third-party ValueEstimator implementations remain valid.
+        if self.value_estimator is not None and hasattr(self.value_estimator, "ledger"):
+            setattr(self.value_estimator, "ledger", self.ledger)
         self.gate = PromotionGate(
             PromotionRule(
                 min_improvement=self.config.min_improvement,
@@ -219,8 +242,17 @@ class EvolutionDriver:
         self.outcomes: list[PatchOutcome] = []
         self._deployable_version: str | None = None
         self._deployable_score: float = 0.0
-        self._root_version: str | None = None
-        self._tried_actions: set[tuple[str, str]] = set()
+        self._deployable_depth: int = 0
+        self._deployable_history: tuple[EvolutionLayer, ...] = ()
+        self._root_version: str = ""
+        # Search candidates are distinct from the deployed lineage.  A child
+        # may be explored further before it is safe to promote (§4.6).
+        self._frontier: list[_FrontierEntry] = []
+        self._frontier_seq = 0
+        # Reusable gate-split incumbent runs (§4.3): keyed by
+        # (version, task ids, seeds) — re-runs are charged, replays are not.
+        self._gate_cache: dict[tuple, list[EpisodeTrace]] = {}
+        self._last_gain_per_usd: float | None = None
 
     # ── Algorithm 1 ─────────────────────────────────────────────────────────
 
@@ -230,6 +262,10 @@ class EvolutionDriver:
         root = self.host.snapshot()
         self._root_version = root.version
         self._deployable_version = root.version
+        self._deployable_depth = 0
+        self._deployable_history = ()
+        self._frontier_seq = 0
+        self._frontier = []
         exit_reason = "done"
         rounds = 0
         profile = None
@@ -240,51 +276,71 @@ class EvolutionDriver:
                 profile = await builder.build(root, self.groups, ledger=self.ledger)
                 self.evidence.extend(profile.traces)
                 self._deployable_score = profile.overall_mean
+            self._frontier = [_FrontierEntry(root.version, self._deployable_score)]
 
             planner = (
-                MCTSPlanner(kappa=self.config.kappa, max_depth=self.config.search_depth)
+                MCTSPlanner(
+                    kappa=self.config.kappa,
+                    max_depth=self.config.search_depth,
+                    estimator=self.value_estimator,
+                )
                 if self.config.planner == "mcts"
-                else BeamPlanner(beam_width=self.config.beam_width, max_depth=self.config.search_depth)
+                else BeamPlanner(
+                    beam_width=self.config.beam_width,
+                    max_depth=self.config.search_depth,
+                    estimator=self.value_estimator,
+                )
             )
 
             # 4: while budget allows at least one full candidate build + validation
             while rounds < self.config.max_rounds and self.ledger.has_budget():
                 rounds += 1
-                frontier: dict[str, SearchNode] = {}
-                candidates: dict[str, list[MacroAction]] = {}
-                versions = [self._deployable_version]
-                if self.config.allow_retained_branches:
-                    versions.extend(self.host.archive.all_versions())
-                for version in dict.fromkeys(v for v in versions if v):
-                    entry = self.host.archive.entry(version)
-                    if entry is None or not entry.retained_branch:
-                        continue
-                    depth = len(self.host.archive.ancestors(version))
-                    if depth >= self.config.search_depth:
-                        continue
-                    node = SearchNode(
-                        bundle=entry.bundle,
-                        depth=depth,
-                        remaining_usd=self.ledger.remaining_usd,
-                        best_score=entry.best_score,
-                        profile=profile,
-                    )
-                    actions = await self._candidate_actions(node)
-                    if actions:
-                        frontier[version] = node
-                        candidates[version] = actions
+                # Prefer the most promising retained branch (best-first by
+                # surrogate score); fall back to the deployable incumbent when
+                # the frontier is exhausted.  This permits L1→L3, L2→L1,
+                # skips, and delayed-benefit branches (§4.6).
+                if self._frontier:
+                    entry = _pop_best_frontier(self._frontier)
+                    parent_version = entry.version
+                    parent_depth = entry.depth
+                    parent_history = entry.layer_history
+                else:
+                    parent_version = self._deployable_version
+                    parent_depth = self._deployable_depth
+                    parent_history = self._deployable_history
+                current = self.host.restore(parent_version)
+                node = SearchNode(
+                    bundle=current,
+                    depth=parent_depth,
+                    remaining_usd=self.ledger.remaining_usd,
+                    best_score=self._deployable_score,
+                    profile=profile,
+                    features={
+                        "evidence_summary": self._evidence_summary(),
+                        "round": rounds,
+                    },
+                    layer_history=parent_history,
+                )
+                # 5: finite candidate actions from state, capabilities, budget
+                actions = await self._candidate_actions(node)
+                if actions and self.value_estimator is not None:
+                    warm = getattr(self.value_estimator, "awarm", None)
+                    if warm is not None:
+                        await warm(node, actions)
                 # 6: compare direct evolution / probe / extra eval / stop
-                stop, reason = should_stop(self.ledger, planner_has_actions=bool(candidates))
-                if stop:
+                stop, reason = should_stop(
+                    self.ledger,
+                    last_gain_per_usd=self._last_gain_per_usd,
+                    min_gain_per_usd=self.config.min_gain_per_usd,
+                    planner_has_actions=bool(actions),
+                )
+                if stop and (reason == "marginal_gain_below_floor" or not actions):
                     exit_reason = reason or "no_feasible_actions"
                     break
-                pick = self._choose(frontier, candidates, planner)
-                if pick is None:
+                chosen = self._choose(node, actions, planner)
+                if chosen is None:
                     exit_reason = "no_feasible_actions"
                     break
-                node, chosen = pick
-                current = node.bundle
-                self._tried_actions.add((current.version, self._action_signature(chosen)))
                 # 8–9: execute on an isolated version with a reserved cap; record
                 # all actual cost and feedback whatever the outcome
                 try:
@@ -292,19 +348,45 @@ class EvolutionDriver:
                 except BudgetExceededError:
                     raise  # a hard quota is a clean stop, handled below
                 except Exception as e:
-                    self.ledger.record_actual(
+                    self.ledger.charge(
                         f"round{rounds}/error", BudgetItem(wall_seconds=time.time() - t0)
                     )
                     outcome = PatchOutcome(patch=chosen.patch or EvolutionPatch(), applied=False,
                                            cost_usd=0.0, reason=f"error: {e}")
                     outcome.reason = f"error: {e}"
                 self.outcomes.append(outcome)
+                if (
+                    outcome.applied
+                    and outcome.child_version
+                    and outcome.retained
+                    and self.config.allow_retained_branches
+                    and outcome.child_version not in {e.version for e in self._frontier}
+                ):
+                    self._frontier_seq += 1
+                    self._frontier.append(
+                        _FrontierEntry(
+                            version=outcome.child_version,
+                            score=self._deployable_score + (outcome.score_delta or 0.0),
+                            depth=parent_depth + 1,
+                            layer_history=parent_history
+                            + ((outcome.patch.layer,) if outcome.patch.layer else ()),
+                            seq=self._frontier_seq,
+                        )
+                    )
+                # marginal-gain bookkeeping for the stop rule (line 6–7)
+                if outcome.applied and outcome.score_delta is not None and outcome.cost_usd > 0:
+                    self._last_gain_per_usd = outcome.score_delta / outcome.cost_usd
                 # 10: update archive, evidence, surrogate estimates, search stats
                 if isinstance(planner, MCTSPlanner):
                     planner.record(node, chosen, self._outcome_value(outcome))
                 # 11–12: promotion gate on the independent split
                 if outcome.applied and outcome.child_version:
-                    await self._maybe_promote(outcome)
+                    await self._maybe_promote(
+                        outcome,
+                        depth=parent_depth + 1,
+                        history=parent_history
+                        + ((outcome.patch.layer,) if outcome.patch.layer else ()),
+                    )
                 # 13: re-plan from the new real state
         except BudgetExceededError:
             # 4/7: an exhausted quota ends the search cleanly, not with a crash
@@ -330,28 +412,12 @@ class EvolutionDriver:
         caps = self.host.capabilities()
         actions: list[MacroAction] = []
         if self.proposer is not None:
-            if isinstance(self.proposer, MetaAgentProposer):
-                cap = self.proposer.meta_agent.max_cost_usd
-                if cap is not None:
-                    self.ledger.require_capacity(BudgetItem(usd=cap))
-            started = time.monotonic()
-            try:
-                patches = await self.proposer.propose(
-                    node.bundle, caps.layers, max_candidates=self.config.beam_width + 1
-                )
-            finally:
-                cost = getattr(self.proposer, "last_cost", BudgetItem())
-                self.ledger.record_actual(
-                    f"propose/{node.bundle.version}",
-                    cost + BudgetItem(wall_seconds=time.monotonic() - started),
-                )
+            patches = await self.proposer.propose(
+                node.bundle, caps.layers, max_candidates=self.config.beam_width + 1
+            )
             for p in patches[: self.config.beam_width + 1]:
-                if p.status() != "proposed":
-                    self.outcomes.append(PatchOutcome(
-                        patch=p, applied=False, reason=p.hypothesis or p.status()
-                    ))
-                    continue
-                action = MacroAction(
+                actions.append(
+                    MacroAction(
                         kind="evolve",
                         layer=p.layer,
                         operator_family=p.operator_family,
@@ -359,8 +425,7 @@ class EvolutionDriver:
                         resource_cap_usd=p.resource_cap_usd,
                         label=p.patch_id,
                     )
-                if (node.bundle.version, self._action_signature(action)) not in self._tried_actions:
-                    actions.append(action)
+                )
         # L3 needs a *real* training bridge: the null bridge trains nothing,
         # so proposing it would only burn a round.
         if (
@@ -368,7 +433,8 @@ class EvolutionDriver:
             and not isinstance(self.training_bridge, NullTrainingBridge)
             and caps.supports_training
         ):
-            action = MacroAction(
+            actions.append(
+                MacroAction(
                     kind="evolve",
                     layer=EvolutionLayer.L3_MODEL,
                     operator_family="lora_sft",
@@ -379,45 +445,46 @@ class EvolutionDriver:
                     ),
                     label="l3_sft",
                 )
-            if (node.bundle.version, self._action_signature(action)) not in self._tried_actions:
-                actions.append(action)
+            )
         return actions
-
-    @staticmethod
-    def _action_signature(action: MacroAction) -> str:
-        patch = action.patch
-        payload = {
-            "kind": action.kind,
-            "layer": action.layer.value if action.layer else None,
-            "family": action.operator_family,
-            "diff": patch.diff if patch else {},
-            "artifact": patch.artifact_path if patch else "",
-        }
-        return json.dumps(payload, sort_keys=True, default=str)
 
     def _choose(
         self,
-        frontier: dict[str, SearchNode],
-        candidates: dict[str, list[MacroAction]],
+        node: SearchNode,
+        actions: list[MacroAction],
         planner: BeamPlanner | MCTSPlanner,
-    ) -> tuple[SearchNode, MacroAction] | None:
-        if not candidates:
+    ) -> MacroAction | None:
+        if not actions:
             return None
         if isinstance(planner, MCTSPlanner):
-            picks = [(node, result) for version, node in frontier.items()
-                     if (result := planner.select(node, candidates[version])) is not None]
-            if not picks:
-                return None
-            node, (action, _) = max(picks, key=lambda pair: pair[1][1])
-            return node, action
-        root = next(iter(frontier.values()))
-        root.features["frontier"] = frontier
-        ranked = planner.select(root, candidates)
-        return (ranked[0][0], ranked[0][1]) if ranked else None
+            pick = planner.select(node, actions)
+            return pick[0] if pick else None
+        ranked = planner.select(node, {node.bundle.version: actions})
+        return ranked[0][1] if ranked else None
+
+    async def _probe_pair(self, parent: AgentBundle, child: AgentBundle, patch_id: str):
+        """Paired probe on the evolution pool via ActiveProber (§4.3).
+
+        The prober pins seeds, charges the ledger, and returns the delta
+        *with its confidence half-width* — uncertainty enters the record,
+        not just the mean.
+        """
+        probe_tasks = list(self.evolve_tasks[: self.config.probe_tasks])
+        return await self.prober.paired_runs(
+            parent,
+            child,
+            probe_tasks,
+            fidelity=self.config.probe_fidelity,
+            ledger=self.ledger,
+            probe_id=patch_id,
+            split=SPLIT_EVOLVE,
+        )
 
     async def _execute(self, parent: AgentBundle, action: MacroAction) -> PatchOutcome:
         patch = action.patch or EvolutionPatch(layer=action.layer or EvolutionLayer.L1_COMPONENT)
         if action.layer is EvolutionLayer.L3_MODEL:
+            # the proposal is a training *spec* without an artifact yet; the
+            # boundary contract validates the materialized patch after fit
             return await self._execute_l3(parent, action, patch)
         # 8: validate the patch boundary first (cheap)
         contract = self.host.validate_patch(patch, parent)
@@ -425,128 +492,158 @@ class EvolutionDriver:
             return PatchOutcome(patch=patch, applied=False, reason=contract.describe())
         # apply on an isolated child bundle
         child = self.host.apply_to_snapshot(parent, patch)
-        if not child.patches or child.patches[-1] != patch.patch_id:
-            return PatchOutcome(patch=patch, child_version=child.version, applied=False,
-                                reason="candidate already exists in archive")
-        # Probe on the evolution pool; screen on a disjoint selection split.
-        evolve_tasks = [task for group in self.groups for task in group.tasks]
-        probe = await self.prober.paired_runs(
-            parent, child, evolve_tasks[: self.config.probe_tasks],
-            fidelity=self.config.probe_fidelity, ledger=self.ledger,
-            probe_id=patch.patch_id, split=SPLIT_EVOLVE,
-        )
+        # paired probe on a small evolution-pool batch (§4.3)
+        probe = await self._probe_pair(parent, child, patch.patch_id)
         self.evidence.extend(probe.traces)
-        select_tasks = self.select_tasks[: self.config.probe_tasks]
-        bound = getattr(self.evaluator, "cost_upper_bound", None)
-        if callable(bound):
-            self.ledger.require_capacity(bound(select_tasks) + bound(select_tasks))
-        seeds = [7 + i for i in range(len(select_tasks))]
-        parent_traces = await self.evaluator.evaluate(parent, select_tasks, split=SPLIT_SELECT, seeds=seeds)
-        child_traces = await self.evaluator.evaluate(child, select_tasks, split=SPLIT_SELECT, seeds=seeds)
-        select_cost = BudgetItem()
-        for trace in parent_traces + child_traces:
-            select_cost = select_cost + trace.cost
-        if not select_cost.is_zero:
-            self.ledger.record_actual(f"select/{patch.patch_id}", select_cost)
-        self.evidence.extend(parent_traces + child_traces)
-        deltas = [b.score - a.score for a, b in zip(parent_traces, child_traces)]
-        delta = sum(deltas) / len(deltas) if deltas else 0.0
-        self.host.archive.mark(child.version, best_score=(
-            (self._deployable_score + delta) if deltas else None
-        ))
+        if probe.n_tasks:
+            self.host.archive.mark(
+                child.version, best_score=self._deployable_score + probe.delta_mean
+            )
         return PatchOutcome(
             patch=patch,
             child_version=child.version,
             applied=True,
-            score_delta=delta,
-            score_delta_half_width=probe.delta_half_width,
-            probe_id=probe.probe_id,
-            cost_usd=probe.cost.usd + select_cost.usd,
-            retained=self.config.allow_retained_branches,
+            score_delta=probe.delta_mean if probe.n_tasks else None,
+            score_half_width=probe.delta_half_width if probe.n_tasks else None,
+            cost_usd=probe.cost.usd,
+            retained=True,
             reason="probed",
         )
 
     async def _execute_l3(self, parent: AgentBundle, action: MacroAction, patch: EvolutionPatch) -> PatchOutcome:
         spec = TrainingSpec(
-            backend="lora_sft",
+            backend=patch.operator_family or "lora_sft",
             base_model=parent.model_binding.get("main", ""),
             resource_cap_usd=action.resource_cap_usd,
+            traces=tuple(self.evidence),
+            extras={
+                "parent_version": parent.version,
+                "runtime_config_yaml": parent.runtime_config_yaml,
+                "frozen_runtime": True,
+            },
         )
-        spent_before = self.ledger.spent.usd
         result = await self.training_bridge.fit(spec, parent, ledger=self.ledger)
-        uncharged = max(0.0, result.cost_usd - (self.ledger.spent.usd - spent_before))
-        if uncharged:
-            self.ledger.record_actual(f"train/{patch.patch_id}", BudgetItem(usd=uncharged))
         if not result.artifact_path:
             return PatchOutcome(patch=patch, applied=False, cost_usd=result.cost_usd,
                                 reason="training bridge returned no artifact")
         from .training import training_patch
 
         l3_patch = training_patch(result, hypothesis=patch.hypothesis)
+        # 8: the contract validates the *materialized* patch — with its
+        # trained artifact — not the pre-training spec
         contract = self.host.validate_patch(l3_patch, parent)
         if not contract.ok:
             return PatchOutcome(patch=l3_patch, applied=False, cost_usd=result.cost_usd,
                                 reason=contract.describe())
         child = self.host.apply_to_snapshot(parent, l3_patch)
+        self.ledger.charge(f"train/{l3_patch.patch_id}", BudgetItem(usd=result.cost_usd, gpu_seconds=result.cost_usd * 3600))
+        # a trained adapter is measured like any other candidate: paired probe
+        # on the evolution pool, so the planner sees a real L3 value (§4.5)
+        probe = await self._probe_pair(parent, child, l3_patch.patch_id)
+        self.evidence.extend(probe.traces)
+        if probe.n_tasks:
+            self.host.archive.mark(
+                child.version, best_score=self._deployable_score + probe.delta_mean
+            )
         return PatchOutcome(
             patch=l3_patch,
             child_version=child.version,
             applied=True,
-            cost_usd=result.cost_usd,
+            score_delta=probe.delta_mean if probe.n_tasks else None,
+            score_half_width=probe.delta_half_width if probe.n_tasks else None,
+            cost_usd=result.cost_usd + probe.cost.usd,
             retained=True,
-            reason="trained",
+            reason="trained+probed",
         )
 
-    async def _maybe_promote(self, outcome: PatchOutcome) -> None:
+    async def _maybe_promote(
+        self,
+        outcome: PatchOutcome,
+        *,
+        depth: int,
+        history: tuple[EvolutionLayer, ...],
+    ) -> None:
         child = self.host.archive.get(outcome.child_version)
         if child is None:
             return
-        lineage = self._root_version or ""
-        if self.gate.checks_remaining(lineage) <= 0:
+        # 11: gate checks are capped per search lineage — every promotion
+        # descends from the root snapshot, so the cap counts from there and
+        # bounds adaptive selection over the whole run (§4.6).
+        if self.gate.checks_remaining(self._root_version) <= 0:
             return  # 11: validation budget must be reserved
-        batch_size = min(self.config.gate_tasks, len(self.gate_tasks))
-        if batch_size == 0:
-            return
-        offset = self.gate.checks_used(lineage) * batch_size
-        gate_tasks = self.gate_tasks[offset: offset + batch_size]
-        if len(gate_tasks) < batch_size:
-            return
-        bound = getattr(self.evaluator, "cost_upper_bound", None)
-        if callable(bound):
-            self.ledger.require_capacity(bound(gate_tasks) + bound(gate_tasks))
+        gate_count = min(self.config.gate_tasks, len(self.gate_tasks))
+        # A gate check consumes a fresh held-out batch when one is available.
+        # This reduces repeated adaptive exposure while retaining paired
+        # incumbent/candidate execution within each check.
+        gate_index = self.gate.checks_used(self._root_version)
+        offset = gate_index * gate_count
+        gate_tasks = self.gate_tasks[offset:offset + gate_count]
+        if len(gate_tasks) < gate_count:
+            gate_tasks = self.gate_tasks[:gate_count]
         seeds = [31 + i for i in range(len(gate_tasks))]
+        # Gate measurements must be paired: evaluate the incumbent and the
+        # candidate on the exact same held-out tasks.  Using a cold-start
+        # profile mean here can promote a regression merely because the two
+        # samples differ in difficulty.
         incumbent = self.host.archive.get(self._deployable_version)
-        if incumbent is None or not gate_tasks:
+        if incumbent is None:
             return
-        incumbent_traces = await self.evaluator.evaluate(incumbent, gate_tasks, split=SPLIT_GATE, seeds=seeds)
-        traces = await self.evaluator.evaluate(child, gate_tasks, split=SPLIT_GATE, seeds=seeds)
-        cost = BudgetItem()
-        for trace in incumbent_traces + traces:
-            cost = cost + trace.cost
-        if not cost.is_zero:
-            self.ledger.record_actual(f"gate/{outcome.patch.patch_id}", cost)
-        self.evidence.extend(incumbent_traces)
-        self.evidence.extend(traces)
-        if not traces:
+        # Reusable incumbent runs are replayed, not repeated (§4.3); an
+        # actual re-run would be charged as usual.
+        cache_key = (
+            incumbent.version,
+            tuple(t.metadata.get("task_id", i) for i, t in enumerate(gate_tasks)),
+            tuple(seeds),
+        )
+        incumbent_traces = self._gate_cache.get(cache_key)
+        if incumbent_traces is None:
+            incumbent_traces = await self.evaluator.evaluate(
+                incumbent, gate_tasks, split=SPLIT_GATE, seeds=seeds
+            )
+            self._gate_cache[cache_key] = incumbent_traces
+            self.evidence.extend(incumbent_traces)
+        candidate_traces = await self.evaluator.evaluate(
+            child, gate_tasks, split=SPLIT_GATE, seeds=seeds
+        )
+        self.evidence.extend(candidate_traces)
+        if not candidate_traces:
             return
+        incumbent_mean = (
+            sum(trace.score for trace in incumbent_traces) / len(incumbent_traces)
+            if incumbent_traces
+            else self._deployable_score
+        )
         decision = self.gate.evaluate(
             outcome.patch,
             child,
             incumbent=incumbent,
-            incumbent_mean=self._deployable_score,
-            candidate_traces=traces,
+            incumbent_mean=incumbent_mean,
+            candidate_traces=candidate_traces,
             incumbent_traces=incumbent_traces,
-            lineage_root=lineage or child.version,
+            lineage_root=self._root_version,
         )
         # 12: only a passed gate updates the deployable version
         if decision.promote:
             self.host.archive.mark(child.version, deployable=True, best_score=decision.candidate)
-            self.host.activate(child)
             self._deployable_version = child.version
             self._deployable_score = decision.candidate
+            self._deployable_depth = depth
+            self._deployable_history = history
             outcome.accepted = True
         else:
             self.host.archive.mark(child.version, retained=self.config.allow_retained_branches)
+
+    def _evidence_summary(self) -> dict[str, dict]:
+        """Running paired-delta statistics per (layer, operator) for Q̂ prompts."""
+        agg: dict[str, dict] = {}
+        for oc in self.outcomes:
+            if not oc.applied or oc.score_delta is None:
+                continue
+            key = f"{oc.patch.layer.value}/{oc.patch.operator_family}"
+            slot = agg.setdefault(key, {"n": 0, "mean_delta": 0.0})
+            slot["n"] += 1
+            slot["mean_delta"] += (oc.score_delta - slot["mean_delta"]) / slot["n"]
+        return agg
 
     @staticmethod
     def _outcome_value(outcome: PatchOutcome) -> float:

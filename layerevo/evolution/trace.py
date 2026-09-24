@@ -21,8 +21,7 @@ if TYPE_CHECKING:
 from .ledger import BudgetItem
 
 #: Role of a task inside the data-isolation protocol (§7.3).
-SPLIT_EVOLVE = "evolve"    # cold start, patch generation, probes, training
-SPLIT_SELECT = "select"    # candidate screening
+SPLIT_EVOLVE = "evolve"    # cold start, patch generation, probes, screening, training
 SPLIT_GATE = "gate"        # promotion validation (access-restricted)
 SPLIT_TEST = "test"        # final frozen test — never feeds back into search
 

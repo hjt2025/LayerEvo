@@ -27,7 +27,7 @@ it never means zero adaptation, nor identical capability across hosts.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Callable, Protocol, runtime_checkable
 
 from .bundle import AgentBundle, BundleArchive
 from .gates import ContractReport, default_contract
@@ -73,8 +73,9 @@ class LocalHost:
 
     Wraps :class:`AgentRuntime.run` as the execution substrate and the
     :class:`BundleArchive` for versioning.  L1/L2 patches mutate the
-    RuntimeConfig YAML. Adapter loading is not implemented here, so L3 is
-    excluded from this host's capabilities.
+    RuntimeConfig YAML.  Supplying ``adapter_binder`` makes L3 artifacts
+    runnable: it receives the base model binding and an immutable bundle and
+    returns the model configuration bound to that bundle's adapters.
     """
 
     def __init__(
@@ -84,6 +85,7 @@ class LocalHost:
         *,
         archive_root: str | Path = ".layerevo_evolutions",
         evaluator=None,
+        adapter_binder: "Callable[[ModelConfig, AgentBundle], ModelConfig] | None" = None,
     ):
         from layerevo.core.runtime import RuntimeConfig as _RC
 
@@ -93,6 +95,7 @@ class LocalHost:
         self.initial_runtime_config = runtime_config.canonicalize()
         self.archive = BundleArchive(archive_root)
         self.evaluator = evaluator
+        self.adapter_binder = adapter_binder
         self._active_version: str | None = None
         self._root_bundle = AgentBundle.from_runtime(
             self.initial_runtime_config, model_config
@@ -107,13 +110,17 @@ class LocalHost:
 
         families: list[str] = []
         for layer, fams in OPERATOR_FAMILIES.items():
-            if layer is EvolutionLayer.L3_MODEL:
+            if layer is EvolutionLayer.L3_MODEL and self.adapter_binder is None:
                 continue
             families.extend(fams)
         return HostCapabilities(
-            layers=(EvolutionLayer.L1_COMPONENT, EvolutionLayer.L2_ORGANIZATION),
+            layers=(
+                EvolutionLayer.L1_COMPONENT,
+                EvolutionLayer.L2_ORGANIZATION,
+                *((EvolutionLayer.L3_MODEL,) if self.adapter_binder is not None else ()),
+            ),
             operator_families=tuple(families),
-            supports_training=False,
+            supports_training=self.adapter_binder is not None,
             supports_snapshot_restore=True,
         )
 
@@ -130,8 +137,11 @@ class LocalHost:
         """Rebuild a runnable (RuntimeConfig, ModelConfig) from a bundle."""
         from layerevo.core.runtime import RuntimeConfig
 
+        model = self.model_config
         if bundle.adapter_paths:
-            raise NotImplementedError("LocalHost cannot load trained adapters")
+            if self.adapter_binder is None:
+                raise NotImplementedError("LocalHost cannot load trained adapters")
+            model = self.adapter_binder(self.model_config, bundle)
         cfg = RuntimeConfig.from_yaml(bundle.runtime_config_yaml)
         if bundle.component_resources:
             archived = {source: str(self.archive.resource_path(digest))
@@ -148,7 +158,7 @@ class LocalHost:
                         restore_paths(child)
 
             restore_paths(cfg.processors)
-        return cfg, self.model_config
+        return cfg, model
 
     async def run(
         self,
@@ -185,7 +195,7 @@ class LocalHost:
     def validate_patch(self, patch: EvolutionPatch, bundle: AgentBundle) -> ContractReport:
         report = default_contract(patch, bundle)
         violations = list(report.violations)
-        if patch.layer.is_parameter_layer:
+        if patch.layer.is_parameter_layer and self.adapter_binder is None:
             violations.append("LocalHost cannot run trained adapters")
         if patch.layer is EvolutionLayer.L1_COMPONENT:
             if "runtime_config_yaml" in patch.diff:
@@ -224,10 +234,12 @@ class LocalHost:
         """
         from layerevo.core.runtime import RuntimeConfig
 
-        if patch.layer.is_parameter_layer:
-            raise NotImplementedError("LocalHost cannot run trained adapters")
-        child_cfg = RuntimeConfig.from_yaml(parent.runtime_config_yaml)
         adapters = list(parent.adapter_paths)
+        if patch.layer.is_parameter_layer:
+            if self.adapter_binder is None:
+                raise NotImplementedError("LocalHost cannot run trained adapters")
+            adapters.append(patch.artifact_path)
+        child_cfg = RuntimeConfig.from_yaml(parent.runtime_config_yaml)
         child_cfg = self._merge_runtime_diff(child_cfg, patch)
 
         canonical = child_cfg.canonicalize()
@@ -260,6 +272,10 @@ class LocalHost:
             from layerevo.core.runtime import RuntimeConfig
 
             return RuntimeConfig.from_yaml(patch.diff["runtime_config_yaml"])
+        if "config_path" in patch.diff:
+            from layerevo.core.runtime import RuntimeConfig
+
+            return RuntimeConfig.from_yaml_file(Path(patch.diff["config_path"]))
         processors = patch.diff.get("processors") or []
         if processors:
             cfg = cfg.copy(processors=self._apply_processor_entries(cfg.processors, processors))

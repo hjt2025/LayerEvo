@@ -76,11 +76,13 @@ class PatchOutcome:
     patch: EvolutionPatch
     child_version: str = ""
     applied: bool = False
-    #: Probe / evaluation delta on the selection split (may be None when the
+    #: Probe / evaluation delta on the evolution pool (may be None when the
     #: patch failed before evaluation).
     score_delta: float | None = None
-    score_delta_half_width: float | None = None
-    probe_id: str = ""
+    #: 95% half-width of the paired delta's confidence interval (None when
+    #: unmeasured).  Uncertainty from the probe enters the record, not just
+    #: the mean (§4.3).
+    score_half_width: float | None = None
     cost_usd: float = 0.0
     accepted: bool = False   # promoted to the deployable lineage
     retained: bool = False   # kept in the archive as a branch point (§4.6)

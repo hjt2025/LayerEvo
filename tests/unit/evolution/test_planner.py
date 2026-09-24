@@ -79,14 +79,14 @@ class TestMCTSPlanner:
         planner = MCTSPlanner()
         assert planner.select(_node(), [MacroAction(kind="stop")]) is None
 
-    def test_state_key_buckets_budget(self):
+    def test_state_key_ignores_budget_and_uses_depth(self):
         planner = MCTSPlanner()
+        # budget drain must not fragment (state, action) statistics
         n1 = _node("v0", depth=0, remaining=10.4)
-        n2 = _node("v0", depth=0, remaining=10.9)
-        n3 = _node("v0", depth=0, remaining=9.5)
-        assert planner.state_key(n1) == planner.state_key(n2)  # same $ bucket
+        n2 = _node("v0", depth=0, remaining=0.2)
+        n3 = _node("v0", depth=1, remaining=10.4)
+        assert planner.state_key(n1) == planner.state_key(n2)
         assert planner.state_key(n1) != planner.state_key(n3)
-        assert planner.state_key(n3)[1] == 9
 
 
 class TestBeamPlanner:
@@ -150,13 +150,18 @@ class TestShouldStop:
     def test_stops_on_marginal_gain(self):
         ledger = BudgetLedger()
         stop, reason = should_stop(
-            ledger, last_improvement_usd=0.01, min_improvement_usd=0.05
+            ledger, last_gain_per_usd=0.01, min_gain_per_usd=0.05
         )
         assert stop and reason == "marginal_gain_below_floor"
+
+    def test_no_measurement_never_stops_on_gain(self):
+        ledger = BudgetLedger()
+        stop, reason = should_stop(ledger, min_gain_per_usd=0.05)
+        assert not stop and reason == ""
 
     def test_continues_when_progressing(self):
         ledger = BudgetLedger()
         stop, reason = should_stop(
-            ledger, last_improvement_usd=0.2, min_improvement_usd=0.05
+            ledger, last_gain_per_usd=0.2, min_gain_per_usd=0.05
         )
         assert not stop and reason == ""
