@@ -172,7 +172,11 @@ async def test_gate_incumbent_runs_are_cached_and_checks_count_from_root(tmp_pat
 # ── L3 probing ───────────────────────────────────────────────────────────────
 
 class StubBridge:
+    def __init__(self):
+        self.training_traces = ()
+
     async def fit(self, spec, parent, ledger=None):
+        self.training_traces = spec.traces
         return TrainingResult(artifact_path=str(parent.version[:8]) + "-lora", cost_usd=0.05)
 
 
@@ -186,6 +190,7 @@ async def test_l3_candidate_is_probed_like_any_other(tmp_path):
     )
     tasks = [BaseTask(description=f"t{i}", max_steps=2, metadata={"task_id": f"t{i}"})
              for i in range(6)]
+    bridge = StubBridge()
     driver = EvolutionDriver(
         host,
         evaluator,
@@ -194,7 +199,7 @@ async def test_l3_candidate_is_probed_like_any_other(tmp_path):
         gate_tasks=tasks[5:],
         quota=BudgetQuota(total_usd=5.0, max_actions=100),
         config=EvolutionConfig(max_rounds=1, planner="beam", probe_fidelity=Fidelity.FULL),
-        training_bridge=StubBridge(),
+        training_bridge=bridge,
         proposer=None,  # the L3 action is the only candidate
     )
     report = await driver.evolve(cold_start=True)
@@ -204,6 +209,26 @@ async def test_l3_candidate_is_probed_like_any_other(tmp_path):
     assert outcome.score_delta is not None
     assert outcome.score_half_width is not None
     assert any(split == SPLIT_EVOLVE for _, split in evaluator.calls)
+    assert bridge.training_traces
+    assert all(trace.split == SPLIT_EVOLVE for trace in bridge.training_traces)
+    assert driver.gate_evidence
+    assert all(trace.split == SPLIT_GATE for trace in driver.gate_evidence)
+    assert all(trace.split == SPLIT_EVOLVE for trace in driver.evidence)
+
+
+async def test_training_bridge_never_receives_gate_traces(tmp_path):
+    evaluator = MarkerEvaluator({})
+    bridge = StubBridge()
+    driver, host = _driver(tmp_path, evaluator, None, max_rounds=1)
+    host.adapter_binder = lambda model_config, bundle: model_config
+    driver.training_bridge = bridge
+    driver.evidence.append(EpisodeTrace(
+        trace_id="held-out", task_id="gate-task", task_source="marker",
+        split=SPLIT_GATE, score=1.0,
+    ))
+    await driver.evolve(cold_start=True)
+    assert bridge.training_traces
+    assert all(trace.split == SPLIT_EVOLVE for trace in bridge.training_traces)
 
 
 # ── marginal-gain stop ───────────────────────────────────────────────────────

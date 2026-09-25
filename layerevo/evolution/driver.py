@@ -27,6 +27,7 @@ search state.
 
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -93,6 +94,15 @@ class MetaAgentProposer:
         self.scratch_root = Path(scratch_root)
         self.scratch_root.mkdir(parents=True, exist_ok=True)
         self._round = 0
+        self._feedback_traces: tuple[EpisodeTrace, ...] = ()
+        self._feedback_outcomes: tuple[PatchOutcome, ...] = ()
+
+    def set_evolution_feedback(
+        self, traces: list[EpisodeTrace], outcomes: list[PatchOutcome],
+    ) -> None:
+        """Supply only search-split evidence for the next proposal."""
+        self._feedback_traces = tuple(t for t in traces if t.split == SPLIT_EVOLVE)
+        self._feedback_outcomes = tuple(outcomes)
 
     async def propose(
         self,
@@ -106,11 +116,68 @@ class MetaAgentProposer:
 
         self._round += 1
         out_dir = self.scratch_root / f"round{self._round}"
+        feedback_dir = out_dir / "trajectories"
+        feedback_dir.mkdir(parents=True, exist_ok=True)
+        feedback = {
+            "source_trajectories_dir": str(self.trajectories_dir.resolve()),
+            "evolve_traces": [
+                {
+                    "task_id": t.task_id,
+                    "agent_version": t.parent_version,
+                    "score": t.score,
+                    "passed": t.passed,
+                    "exit_reason": t.exit_reason,
+                    "error": t.error,
+                    "failure_tags": list(t.failure_tags),
+                    "trajectory_ref": t.trajectory_ref,
+                }
+                for t in self._feedback_traces
+            ],
+            "candidate_outcomes": [
+                {
+                    "patch_id": o.patch.patch_id,
+                    "layer": o.patch.layer.value,
+                    "hypothesis": o.patch.hypothesis,
+                    "child_version": o.child_version,
+                    "applied": o.applied,
+                    "probe_delta": o.score_delta,
+                    "probe_half_width": o.score_half_width,
+                    "reason": o.reason,
+                }
+                for o in self._feedback_outcomes
+            ],
+        }
+        (feedback_dir / "EVOLUTION_FEEDBACK.json").write_text(
+            json.dumps(feedback, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        (feedback_dir / "ROUND_FEEDBACK.md").write_text(
+            "# Evolution round feedback\n\n"
+            "Read `EVOLUTION_FEEDBACK.json` for evolve-split task results and "
+            "paired-probe outcomes from earlier rounds. Gate scores and gate "
+            "trajectories are withheld.\n\n"
+            f"Full original trajectories: `{self.trajectories_dir.resolve()}`. "
+            "Use those files for detailed behavior when available; "
+            "`trajectory_ref` identifies the corresponding run.\n",
+            encoding="utf-8",
+        )
+        for index, trace in enumerate(self._feedback_traces):
+            (feedback_dir / f"trace_{index:04d}.md").write_text(
+                "# Evolve trace\n\n"
+                f"- task_id: {trace.task_id}\n"
+                f"- agent_version: {trace.parent_version}\n"
+                f"- score: {trace.score}\n"
+                f"- passed: {trace.passed}\n"
+                f"- exit_reason: {trace.exit_reason}\n"
+                f"- failure_tags: {', '.join(trace.failure_tags)}\n"
+                f"- trajectory_ref: {trace.trajectory_ref}\n\n"
+                f"Error or feedback: {trace.error}\n",
+                encoding="utf-8",
+            )
         parent_cfg = RuntimeConfig.from_yaml(bundle.runtime_config_yaml)
         try:
             evolved_path = await self.meta_agent.evolve(
                 current_config=parent_cfg,
-                trajectories_dir=self.trajectories_dir,
+                trajectories_dir=feedback_dir,
                 output_dir=out_dir,
             )
         except Exception as e:  # proposer failure is a recorded outcome, not a crash
@@ -239,7 +306,9 @@ class EvolutionDriver:
         self.training_bridge = training_bridge or NullTrainingBridge()
         self.proposer = proposer
         self.evidence: list[EpisodeTrace] = []
+        self.gate_evidence: list[EpisodeTrace] = []
         self.outcomes: list[PatchOutcome] = []
+        self._version_scores: dict[str, float] = {}
         self._deployable_version: str | None = None
         self._deployable_score: float = 0.0
         self._deployable_depth: int = 0
@@ -266,6 +335,7 @@ class EvolutionDriver:
         self._deployable_history = ()
         self._frontier_seq = 0
         self._frontier = []
+        self._version_scores = {}
         exit_reason = "done"
         rounds = 0
         profile = None
@@ -276,6 +346,7 @@ class EvolutionDriver:
                 profile = await builder.build(root, self.groups, ledger=self.ledger)
                 self.evidence.extend(profile.traces)
                 self._deployable_score = profile.overall_mean
+            self._version_scores[root.version] = self._deployable_score
             self._frontier = [_FrontierEntry(root.version, self._deployable_score)]
 
             planner = (
@@ -366,7 +437,7 @@ class EvolutionDriver:
                     self._frontier.append(
                         _FrontierEntry(
                             version=outcome.child_version,
-                            score=self._deployable_score + (outcome.score_delta or 0.0),
+                            score=self._version_scores[outcome.child_version],
                             depth=parent_depth + 1,
                             layer_history=parent_history
                             + ((outcome.patch.layer,) if outcome.patch.layer else ()),
@@ -412,6 +483,9 @@ class EvolutionDriver:
         caps = self.host.capabilities()
         actions: list[MacroAction] = []
         if self.proposer is not None:
+            update_feedback = getattr(self.proposer, "set_evolution_feedback", None)
+            if update_feedback is not None:
+                update_feedback(self.evidence, self.outcomes)
             patches = await self.proposer.propose(
                 node.bundle, caps.layers, max_candidates=self.config.beam_width + 1
             )
@@ -495,9 +569,11 @@ class EvolutionDriver:
         # paired probe on a small evolution-pool batch (§4.3)
         probe = await self._probe_pair(parent, child, patch.patch_id)
         self.evidence.extend(probe.traces)
+        child_score = self._version_scores[parent.version] + probe.delta_mean
+        self._version_scores[child.version] = child_score
         if probe.n_tasks:
             self.host.archive.mark(
-                child.version, best_score=self._deployable_score + probe.delta_mean
+                child.version, best_score=child_score
             )
         return PatchOutcome(
             patch=patch,
@@ -515,7 +591,7 @@ class EvolutionDriver:
             backend=patch.operator_family or "lora_sft",
             base_model=parent.model_binding.get("main", ""),
             resource_cap_usd=action.resource_cap_usd,
-            traces=tuple(self.evidence),
+            traces=tuple(t for t in self.evidence if t.split == SPLIT_EVOLVE),
             extras={
                 "parent_version": parent.version,
                 "runtime_config_yaml": parent.runtime_config_yaml,
@@ -541,9 +617,11 @@ class EvolutionDriver:
         # on the evolution pool, so the planner sees a real L3 value (§4.5)
         probe = await self._probe_pair(parent, child, l3_patch.patch_id)
         self.evidence.extend(probe.traces)
+        child_score = self._version_scores[parent.version] + probe.delta_mean
+        self._version_scores[child.version] = child_score
         if probe.n_tasks:
             self.host.archive.mark(
-                child.version, best_score=self._deployable_score + probe.delta_mean
+                child.version, best_score=child_score
             )
         return PatchOutcome(
             patch=l3_patch,
@@ -601,11 +679,11 @@ class EvolutionDriver:
                 incumbent, gate_tasks, split=SPLIT_GATE, seeds=seeds
             )
             self._gate_cache[cache_key] = incumbent_traces
-            self.evidence.extend(incumbent_traces)
+            self.gate_evidence.extend(incumbent_traces)
         candidate_traces = await self.evaluator.evaluate(
             child, gate_tasks, split=SPLIT_GATE, seeds=seeds
         )
-        self.evidence.extend(candidate_traces)
+        self.gate_evidence.extend(candidate_traces)
         if not candidate_traces:
             return
         incumbent_mean = (

@@ -8,6 +8,8 @@ child whose config actually differs from the parent.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from layerevo.core.model_config import ModelConfig
@@ -17,7 +19,7 @@ from layerevo.evolution.driver import EvolutionConfig, EvolutionDriver, MetaAgen
 from layerevo.evolution.evaluator import TaskGroup, make_task_groups
 from layerevo.evolution.host import LocalHost
 from layerevo.evolution.ledger import BudgetItem, BudgetQuota
-from layerevo.evolution.patch import EvolutionPatch
+from layerevo.evolution.patch import EvolutionPatch, PatchOutcome
 from layerevo.evolution.trace import EpisodeTrace
 from layerevo.evolution.types import ComponentRef, EvolutionLayer
 from tests.fixtures.mock_provider import MockProvider
@@ -198,6 +200,55 @@ async def test_meta_agent_proposal_applies_generated_runtime(tmp_path):
     assert MARKER in child.runtime_config_yaml
 
 
+async def test_meta_agent_receives_new_evolve_feedback_without_gate_data(tmp_path):
+    class FakeMetaAgent:
+        def __init__(self):
+            self.feedback = []
+
+        async def evolve(self, *, current_config, trajectories_dir, output_dir):
+            self.feedback.append(json.loads(
+                (trajectories_dir / "EVOLUTION_FEEDBACK.json").read_text(encoding="utf-8")
+            ))
+            path = output_dir / "config.yaml"
+            current_config.copy(
+                processors=current_config.processors + [{"_target_": MARKER}]
+            ).to_yaml_file(path)
+            return path
+
+    meta_agent = FakeMetaAgent()
+    proposer = MetaAgentProposer(
+        meta_agent, trajectories_dir=tmp_path / "original",
+        scratch_root=tmp_path / "scratch",
+    )
+    host = LocalHost(ModelConfig(main=MockProvider(["ok"])), RuntimeConfig(),
+                     archive_root=tmp_path / "archive")
+    parent = host.snapshot()
+    proposer.set_evolution_feedback([], [])
+    await proposer.propose(parent, host.capabilities().layers)
+    probe_trace = EpisodeTrace(
+        trace_id="probe", task_id="evolve-task", task_source="mini",
+        split="evolve", score=0.8, parent_version=parent.version,
+    )
+    gate_trace = EpisodeTrace(
+        trace_id="gate", task_id="secret-gate-task", task_source="mini",
+        split="gate", score=0.2,
+    )
+    outcome = PatchOutcome(
+        patch=EvolutionPatch(hypothesis="fix tool choice"),
+        score_delta=0.3, score_half_width=0.1, accepted=True,
+    )
+    proposer.set_evolution_feedback([probe_trace, gate_trace], [outcome])
+    await proposer.propose(parent, host.capabilities().layers)
+    assert meta_agent.feedback[0]["evolve_traces"] == []
+    assert meta_agent.feedback[1]["evolve_traces"][0]["task_id"] == "evolve-task"
+    assert len(meta_agent.feedback[1]["evolve_traces"]) == 1
+    assert meta_agent.feedback[1]["candidate_outcomes"][0]["probe_delta"] == 0.3
+    assert "accepted" not in meta_agent.feedback[1]["candidate_outcomes"][0]
+    trace_file = tmp_path / "scratch" / "round2" / "trajectories" / "trace_0000.md"
+    assert "evolve-task" in trace_file.read_text(encoding="utf-8")
+    assert "secret-gate-task" not in trace_file.read_text(encoding="utf-8")
+
+
 async def test_retained_lower_scoring_branch_can_improve_later(tmp_path):
     class DelayedEvaluator(ScriptedEvaluator):
         def __init__(self):
@@ -216,6 +267,12 @@ async def test_retained_lower_scoring_branch_can_improve_later(tmp_path):
             return traces
 
     class DelayedProposer:
+        def __init__(self):
+            self.feedback = []
+
+        def set_evolution_feedback(self, traces, outcomes):
+            self.feedback.append((list(traces), list(outcomes)))
+
         async def propose(self, bundle, layers, *, max_candidates=4):
             if SECOND_MARKER in bundle.runtime_config_yaml:
                 return []
@@ -231,6 +288,7 @@ async def test_retained_lower_scoring_branch_can_improve_later(tmp_path):
                      archive_root=tmp_path / "archive")
     tasks = _tasks(10)
     evaluator = DelayedEvaluator()
+    proposer = DelayedProposer()
     driver = EvolutionDriver(
         host, evaluator,
         groups=[TaskGroup(group_id="all", tasks=tasks[:4])],
@@ -238,7 +296,7 @@ async def test_retained_lower_scoring_branch_can_improve_later(tmp_path):
         quota=BudgetQuota(total_usd=5.0, max_actions=40),
         config=EvolutionConfig(max_rounds=2, search_depth=2, gate_tasks=2,
                                max_gate_checks=2),
-        proposer=DelayedProposer(),
+        proposer=proposer,
     )
     report = await driver.evolve()
     assert len(report.outcomes) == 2
@@ -247,5 +305,11 @@ async def test_retained_lower_scoring_branch_can_improve_later(tmp_path):
     assert MARKER in host.archive.get(report.returned_version).runtime_config_yaml
     assert SECOND_MARKER in host.archive.get(report.returned_version).runtime_config_yaml
     assert len(report.lineage["chain"]) == 3
+    assert driver._version_scores[report.root_version] == 0.6
+    assert driver._version_scores[report.outcomes[0].child_version] == 0.3
+    assert driver._version_scores[report.outcomes[1].child_version] == pytest.approx(0.9)
+    assert len(proposer.feedback) == 2
+    assert len(proposer.feedback[1][1]) == 1
+    assert all(trace.split == "evolve" for trace in proposer.feedback[1][0])
     assert evaluator.gate_batches == [("t6", "t7"), ("t6", "t7"),
                                       ("t8", "t9"), ("t8", "t9")]
