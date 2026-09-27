@@ -20,6 +20,49 @@ from layerevo.evolution.reflection import (
 )
 
 
+#: The executable surface this adapter exposes to candidate generation.  It is
+#: shared with the trajectory-analysis driver so both protocols agree on it:
+#: a layer or operator the host cannot execute must be refused before probing.
+HOST_CAPABILITIES: dict[str, Any] = {
+    # This adapter currently has no LoRA/GRPO training bridge.  The
+    # generic router supports L3 whenever a host advertises it, but
+    # it must not select an unexecutable layer here.
+    "layers": ["L1", "L2"],
+    "operator_families": {
+        "L1": ["prompt_revision", "skill_addition", "tool_addition", "memory_entry"],
+        "L2": ["workflow_graph"],
+        "L3": ["lora_sft", "grpo"],
+    },
+    "executable_l1_kinds": {
+        "skill": "adds durable instructions to the prompt the agent reads; the rule text is prose",
+        "tool": "installs a Python helper module in the execution environment at /mnt/data/tools/<rule_id>.py and announces it; the rule text is the module body and 'doc' is the one-line usage note the agent sees",
+    },
+    "l1_rule_format": {
+        "kind": "skill | tool",
+        "operator_family": "prompt_revision | skill_addition | tool_addition | memory_entry",
+        "text": "prose for a skill; Python module body for a tool",
+        "doc": "required for a tool: the one-line usage note",
+    },
+    "executable_l2_steps": {
+        "add_step": ["syntax_validation", "pre_execution_logic_check"],
+        "syntax_validation": "compile the generated code before execution; the compiler error is returned as ordinary feedback so the agent can repair it",
+        "pre_execution_logic_check": "a constrained model call reviews task context plus candidate code and returns APPROVE or a concrete defect as ordinary feedback",
+        "only_instruction_types": "optional list that scopes the step to those instruction types; omit it to apply the step to every task",
+    },
+    "l2_policy_format": {
+        "add_step": "exactly one executable step name",
+        "only_instruction_types": ["Sheet-Level Manipulation"],
+    },
+    "fixed_for_budget_matched_comparison": ["max_turn_num", "max_tokens", "model", "prompt_template"],
+    "training_available": False,
+    "note": (
+        "L3 becomes selectable only after this adapter receives a training bridge. "
+        "L2 is executable only for the listed steps; a workflow change outside that "
+        "vocabulary has no host implementation and will be rejected before probing."
+    ),
+}
+
+
 def _load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -167,34 +210,7 @@ def main() -> None:
     )
     artifact = reflector.reflect(
         traces,
-        host_capabilities={
-            # This adapter currently has no LoRA/GRPO training bridge.  The
-            # generic router supports L3 whenever a host advertises it, but
-            # it must not select an unexecutable layer here.
-            "layers": ["L1", "L2"],
-            "operator_families": {
-                "L1": ["prompt_revision", "tool_description", "skill_update", "memory_entry"],
-                "L2": ["workflow_graph"],
-                "L3": ["lora_sft", "grpo"],
-            },
-            "executable_l2_steps": {
-                "add_step": ["syntax_validation", "pre_execution_logic_check"],
-                "syntax_validation": "compile the generated code before execution; the compiler error is returned as ordinary feedback so the agent can repair it",
-                "pre_execution_logic_check": "a constrained model call reviews task context plus candidate code and returns APPROVE or a concrete defect as ordinary feedback",
-                "only_instruction_types": "optional list that scopes the step to those instruction types; omit it to apply the step to every task",
-            },
-            "l2_policy_format": {
-                "add_step": "exactly one executable step name",
-                "only_instruction_types": ["Sheet-Level Manipulation"],
-            },
-            "fixed_for_budget_matched_comparison": ["max_turn_num", "max_tokens", "model", "prompt_template"],
-            "training_available": False,
-            "note": (
-                "L3 becomes selectable only after this adapter receives a training bridge. "
-                "L2 is executable only for the listed steps; a workflow change outside that "
-                "vocabulary has no host implementation and will be rejected before probing."
-            ),
-        },
+        host_capabilities=HOST_CAPABILITIES,
         current_agent_state=current_state,
         sampling_seed=args.sample_seed,
         exclude_task_ids=excluded_ids,

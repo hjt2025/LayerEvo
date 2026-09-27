@@ -10,22 +10,30 @@
 set -euo pipefail
 
 RUN_TAG=${1:?usage: score_spreadsheetbench_run.sh <run-tag> [task-ids-json]}
-SPLITS=${2:-/home/tsinghua/LayerEvo/runs/spreadsheetbench_deepseek_v2/splits.json}
+SPLITS=${2:-/home/tsinghua/LayerEvo/runs/spreadsheetbench_deepseek_v3_verified/splits.json}
+# Dataset layout differs between releases; these default to
+# SpreadsheetBench-Verified (one init/golden case per problem).
+DATASET=${DATASET:-spreadsheetbench_verified_400}
+GOLDEN_NAME=${GOLDEN_NAME:-'{idx}_{id}_golden.xlsx,golden.xlsx'}
+TEST_CASES=${TEST_CASES:-1}
 BASE=/home/tsinghua/LayerEvo/.external/SpreadsheetBench
 PY=/home/tsinghua/LayerEvo/.venv/bin/python
-SRC=$BASE/data/sample_data_200/outputs/multi_react_exec_$RUN_TAG
+SRC=$BASE/data/$DATASET/outputs/multi_react_exec_$RUN_TAG
 
 IDS=$($PY -c "import json;d=json.load(open('$SPLITS'));print(','.join(map(str,d['evolve'])))")
 
 WORK=$(mktemp -d /tmp/sb_recalc.XXXXXX)
 mkdir -p "$WORK/recalc" "$WORK/originals"
-cp "$SRC"/*.xlsx "$WORK/recalc/"
+# Only regular files: an agent occasionally creates a *directory* named like its
+# output workbook, and a glob copy would abort the whole scoring pass on it.
+find "$SRC" -maxdepth 1 -name '*.xlsx' -type f -exec cp {} "$WORK/recalc/" \;
 
 cd "$BASE/evaluation"
 $PY open_spreadsheet.py --dir_path "$WORK/recalc" | tail -1
-mv "$SRC"/*.xlsx "$WORK/originals/"
-cp "$WORK/recalc"/*.xlsx "$SRC/"
-$PY evaluation.py --model DeepSeek-V4.1-Flash --setting react_exec --dataset sample_data_200 \
+find "$SRC" -maxdepth 1 -name '*.xlsx' -type f -exec mv {} "$WORK/originals/" \;
+find "$WORK/recalc" -maxdepth 1 -name '*.xlsx' -type f -exec cp {} "$SRC/" \;
+$PY evaluation.py --model DeepSeek-V4.1-Flash --setting react_exec --dataset "$DATASET" \
+  --golden-name "$GOLDEN_NAME" --test-cases "$TEST_CASES" \
   --run-tag "$RUN_TAG" --task-ids "$IDS" | tail -1
 
 echo "eval written: $BASE/outputs/eval_react_exec_$RUN_TAG.json"

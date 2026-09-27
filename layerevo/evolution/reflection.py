@@ -438,16 +438,26 @@ class ModelSelfReflector:
             if not content:
                 content = "".join(getattr(block, "thinking", "") for block in response.content).strip()
         else:
-            response = self._client().chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": "Reply with only the requested JSON object."},
-                    {"role": "user", "content": prompt},
-                ],
-                temperature=0.2,
-                max_tokens=self.max_tokens,
-                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
-            )
+            # A synthesis prompt can outgrow the served window; shrink the
+            # output budget until it fits rather than losing the whole round.
+            budget = self.max_tokens
+            while True:
+                try:
+                    response = self._client().chat.completions.create(
+                        model=self.model,
+                        messages=[
+                            {"role": "system", "content": "Reply with only the requested JSON object."},
+                            {"role": "user", "content": prompt},
+                        ],
+                        temperature=0.2,
+                        max_tokens=budget,
+                        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+                    )
+                    break
+                except Exception as exc:
+                    if 'maximum context length' not in str(exc) or budget <= 512:
+                        raise
+                    budget //= 2
             content = (response.choices[0].message.content or "").strip()
         match = _JSON_RE.search(content)
         if match is None:

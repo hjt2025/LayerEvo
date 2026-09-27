@@ -20,6 +20,7 @@ from layerevo.evolution.evaluator import TaskGroup, make_task_groups
 from layerevo.evolution.host import LocalHost
 from layerevo.evolution.ledger import BudgetItem, BudgetQuota
 from layerevo.evolution.patch import EvolutionPatch, PatchOutcome
+from layerevo.evolution.profile import InitialProfile
 from layerevo.evolution.trace import EpisodeTrace
 from layerevo.evolution.types import ComponentRef, EvolutionLayer
 from tests.fixtures.mock_provider import MockProvider
@@ -144,6 +145,31 @@ async def test_mini_loop_respects_budget(tmp_path):
     assert report.ledger_snapshot["spent"]["usd"] > 0.005
     # nothing was promoted; the root stays deployable
     assert report.returned_version == report.root_version
+
+
+async def test_mini_loop_reuses_historical_profile_without_rerunning_cold_start(tmp_path):
+    evaluator = ScriptedEvaluator()
+    host = LocalHost(ModelConfig(main=MockProvider(["ok"])), RuntimeConfig(),
+                     archive_root=tmp_path / "archive")
+    tasks = _tasks(6)
+    profile = InitialProfile(
+        root_version=host.snapshot().version,
+        overall_mean=0.4,
+        traces=(EpisodeTrace(
+            trace_id="historical", task_id="webshop:0", task_source="mini",
+            split="evolve", parent_version=host.snapshot().version, score=0.4,
+        ),),
+    )
+    driver = EvolutionDriver(
+        host, evaluator, groups=make_task_groups(tasks[:2], key_fn=lambda t: "all"),
+        evolve_tasks=tasks[2:4], gate_tasks=tasks[4:],
+        config=EvolutionConfig(max_rounds=1), proposer=ScriptedProposer(),
+    )
+    report = await driver.evolve(initial_profile=profile)
+    assert report.profile is profile
+    assert profile.traces[0] in driver.evidence
+    assert len([call for call in evaluator.calls if call[1] == "evolve"]) == 2
+    assert driver._version_scores[report.root_version] == 0.4
 
 
 async def test_mini_loop_without_proposer_stops_cleanly(tmp_path):

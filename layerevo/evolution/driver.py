@@ -325,7 +325,9 @@ class EvolutionDriver:
 
     # ── Algorithm 1 ─────────────────────────────────────────────────────────
 
-    async def evolve(self, *, cold_start: bool = True) -> EvolutionReport:
+    async def evolve(
+        self, *, cold_start: bool = True, initial_profile: InitialProfile | None = None,
+    ) -> EvolutionReport:
         t0 = time.time()
         # 1: full snapshot + archive + global ledger
         root = self.host.snapshot()
@@ -338,10 +340,17 @@ class EvolutionDriver:
         self._version_scores = {}
         exit_reason = "done"
         rounds = 0
-        profile = None
+        profile = initial_profile
         try:
             # 2–3: cold start on a representative small batch
-            if cold_start and self.groups:
+            if profile is not None:
+                if profile.root_version != root.version:
+                    raise ValueError("initial profile does not match the root bundle")
+                if any(trace.split != SPLIT_EVOLVE for trace in profile.traces):
+                    raise ValueError("initial profile may contain only evolve-split traces")
+                self.evidence.extend(profile.traces)
+                self._deployable_score = profile.overall_mean
+            elif cold_start and self.groups:
                 builder = InitialProfileBuilder(self.evaluator)
                 profile = await builder.build(root, self.groups, ledger=self.ledger)
                 self.evidence.extend(profile.traces)
