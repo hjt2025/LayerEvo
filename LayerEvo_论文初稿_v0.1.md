@@ -10,13 +10,13 @@
 
 ## 摘要
 
-智能体的任务表现同时受模型、提示与执行流程影响。本文提出 LayerEvo 的层级干预表示，并以 SpreadsheetBench 的代码执行智能体为当前实验对象：先分析演化集上的基线轨迹，再从分析记录中分批采样，由模型生成可独立增删改的规则，经过宿主能力检查后累积为 L1 技能或 L2 执行策略。跨层实验按预设的 L1、L1、L2、L2 顺序进行；规则集冻结后才在留出任务上评估。本文给出任务划分、规则物化与评测口径，具体结果留待核定后填写。主动试探、动态路径搜索和参数更新的收益尚不属于当前实验结论。
+智能体的任务表现同时受模型、提示与执行流程影响。本文提出 LayerEvo 的层级干预表示，并以 SpreadsheetBench 的代码执行智能体为当前实验对象：先分析演化集上的基线轨迹，再从分析记录中分批采样，由模型生成可独立增删改的规则，经过宿主能力检查后累积为 L1 技能或 L2 执行策略。每个大 epoch 的首轮由模型选择修改层级，该 epoch 后续小轮沿用所选层级；固定 L1、L1、L2、L2 顺序只作为消融设置。最终规则集冻结后才在留出任务上评估。本文给出任务划分、规则物化与评测口径，具体结果留待核定后填写。主动试探、前瞻式路径搜索和参数更新的收益尚不属于当前实验结论。
 
 **关键词：** 智能体自进化；轨迹分析；规则合成；层级干预；SpreadsheetBench
 
 ## Abstract
 
-Agent performance depends on model parameters, components, and execution structure. We describe LayerEvo as a hierarchy of intervention boundaries and study an L1/L2 rule-evolution workflow on a SpreadsheetBench code-execution agent. The workflow analyses baseline trajectories from the evolution split, samples batches of these analyses, and asks a model to synthesize independent rule edits. Host capability checks constrain the edits to executable L1 skills or L2 runtime policies. The cross-layer experiment uses a fixed L1, L1, L2, L2 schedule and freezes the accumulated rules before held-out evaluation. This draft specifies the task split, rule materialization, and evaluation measures; numerical results will be added after review. Active probing, dynamic path search, and parameter training remain unverified extensions.
+Agent performance depends on model parameters, components, and execution structure. We describe LayerEvo as a hierarchy of intervention boundaries and study an L1/L2 rule-evolution workflow on a SpreadsheetBench code-execution agent. The workflow analyses baseline trajectories from the evolution split, samples batches of these analyses, and asks a model to synthesize independent rule edits. Host capability checks constrain the edits to executable L1 skills or L2 runtime policies. The model selects a layer in the first small epoch of each big epoch; later small epochs retain that choice. A fixed L1, L1, L2, L2 schedule is an ablation. The final rules are frozen before held-out evaluation. This draft specifies the task split, rule materialization, and evaluation measures; numerical results will be added after review. Active probing, lookahead path search, and parameter training remain unverified extensions.
 
 ## 1 引言
 
@@ -28,15 +28,15 @@ Agent performance depends on model parameters, components, and execution structu
 
 因此，层级式演化需要同时处理三个问题。首先，修改空间应当开放，能够容纳新增组件，又具有明确的干预边界。其次，新接入的智能体往往缺少可直接用于规划的经验，需要以有限样本建立初始能力与成本估计。最后，路径选择应考虑后续机会和完整搜索成本，而不仅比较当前一步的收益。固定的 L1→L2→L3 顺序可以作为启发式，但其有效性与适用条件需要检验。
 
-为此，本文提出 LayerEvo 的层级干预表示，并先在 SpreadsheetBench 上实现轨迹分析与规则演化。当前实验把已评分基线轨迹逐条转为诊断，再按固定层级日程合成、检查和累积 L1/L2 规则，最后冻结规则集进行留出评估。主动试探、动态路径搜索和 L3 训练属于后续扩展，不作为当前实验已实现的机制。
+为此，本文提出 LayerEvo 的层级干预表示，并先在 SpreadsheetBench 上实现轨迹分析与规则演化。当前实验把已评分基线轨迹逐条转为诊断；模型在每个大 epoch 的首轮选择层级，再在该层内合成、检查和累积 L1/L2 规则，最后冻结规则集进行留出评估。主动试探、前瞻式路径搜索和 L3 训练属于后续扩展，不作为当前实验已实现的机制。
 
 本文拟形成以下贡献：
 
 1. **开放的层级干预表示。** 按照修改实际触及的边界组织局部组件、系统组织与模型参数操作，为不同宿主与新增组件提供一致的演化接口。
-2. **轨迹驱动的规则演化实现。** 在 SpreadsheetBench 上逐条分析已评分轨迹，分批合成并检查可执行规则，按固定层级日程累积 L1/L2 修改。
-3. **冻结评估与失败分析协议。** 将用于生成规则的任务与留出评估任务分开，比较 L1-only 和固定跨层日程，并分别记录规则落地失败与任务性能变化。
+2. **轨迹驱动的规则演化实现。** 在 SpreadsheetBench 上逐条分析已评分轨迹，分批合成并检查可执行规则，由模型逐个大 epoch 选择 L1 或 L2 修改。
+3. **冻结评估与失败分析协议。** 将用于生成规则的任务与留出评估任务分开，比较模型选层、L1-only 和固定跨层日程，并分别记录规则落地失败与任务性能变化。
 
-当前实验仍需补足独立演化重复和完整成本测量；本文不预设低层修改总是更有效，也不将固定日程的结果解释为动态搜索的效果。
+当前实验仍需补足独立演化重复和完整成本测量；本文不预设低层修改总是更有效，也不将模型逐大 epoch 选层解释为具有前瞻的路径搜索。
 
 ## 2 相关工作
 
@@ -94,7 +94,7 @@ p=(A_0,a_0,A_1,a_1,\ldots,A_T),
 
 在扩展的路径规划形式中，搜索状态 X_t 包含版本档案 V_t、执行证据与训练数据 E_t、当前规则或配置版本，以及对未知效果与成本的估计。剩余预算记为 b_t。版本保存必要的模型、组件、状态和依赖信息；可恢复训练还需声明优化器与随机状态的处理方式。SpreadsheetBench 当前实现采用累积规则表及批次历史表示状态。
 
-规划模型中的宏动作包括候选生成与修改、试探、补充评测和停止，其执行产生新证据、新版本和实际成本 c_t。我们将持续时间不同的动作建模为预算扩充状态上的 SMDP。当前 SpreadsheetBench 实验仅执行固定轮数的规则合成与物化，不求解这一完整决策模型。
+规划模型中的宏动作包括候选生成与修改、试探、补充评测和停止，其执行产生新证据、新版本和实际成本 c_t。我们将持续时间不同的动作建模为预算扩充状态上的 SMDP。当前 SpreadsheetBench 实验由模型逐个大 epoch 选择层级，并在固定轮数内合成和物化规则；它不求解这一完整决策模型。
 
 主目标为
 
@@ -116,13 +116,13 @@ V(X,b)=\max\left\{U_{\mathrm{stop}}(X),
 \tag{2}
 \]
 
-U_stop 表示停止并返回当前版本的效用。真实转移未知，式（2）描述后续规划扩展的理想条件；当前固定日程实验没有估计或优化这一递推。工程特征压缩可能遗漏历史信息，我们不假定其天然满足 Markov 性。
+U_stop 表示停止并返回当前版本的效用。真实转移未知，式（2）描述后续规划扩展的理想条件；当前逐个大 epoch 选层的实验没有估计或优化这一递推。工程特征压缩可能遗漏历史信息，我们不假定其天然满足 Markov 性。
 
 ## 4 LayerEvo 方法
 
 ### 4.1 方法概览
 
-图 1 展示当前 SpreadsheetBench 规则演化实例。轨迹诊断和规则合成由模型完成；层级顺序由实验脚本给定，最终测试在规则集冻结后运行。
+图 1 展示当前 SpreadsheetBench 规则演化实例。轨迹诊断、层级选择和规则合成由模型完成；只有固定顺序消融通过脚本预先指定层级。最终测试在规则集冻结后运行。
 
 ```mermaid
 flowchart TB
@@ -137,7 +137,7 @@ flowchart TB
     H --> I[留出任务评估]
 ```
 
-实验为每个大 epoch 指定 L1 或 L2，并在其中进行至多三次小 epoch 合成。格式检查通过不代表任务分数提高。
+默认流程在每个大 epoch 的首个小 epoch 选择 L1 或 L2，并在该层进行至多三次小 epoch 合成；下一大 epoch 可以重新选层。格式检查通过不代表任务分数提高。
 
 ### 4.2 演化集基线与轨迹画像
 
@@ -158,7 +158,7 @@ flowchart TB
 
 SpreadsheetBench 使用逐条诊断与批量合成两级提案。每条诊断保留任务标识、成败、失败类别、具体证据及可复用规则。每次合成从诊断池抽取最多 16 条，连同当前累积规则和先前批次历史交给模型，输出按规则 ID 定位的 `add`、`replace` 或 `remove` 编辑。宿主检查层级、算子族、规则内容和同批冲突，再将可执行编辑写入规则表。
 
-L1 规则物化为提示中的技能文本或执行环境中的 Python 辅助模块；L2 规则物化为宿主可执行的运行策略，例如代码执行前的检查步骤。当前适配器只开放 L1/L2，没有 L3 训练桥。固定跨层实验使用 L1、L1、L2、L2 的大 epoch 日程；若不指定日程，则每个大 epoch 的首个小 epoch 由模型选择层级，随后的小 epoch 沿用它。
+L1 规则物化为提示中的技能文本或执行环境中的 Python 辅助模块；L2 规则物化为宿主可执行的运行策略，例如代码执行前的检查步骤。当前适配器只开放 L1/L2，没有 L3 训练桥。默认情况下，每个大 epoch 的首个小 epoch 由模型选择层级，随后的小 epoch 沿用它；固定 L1、L1、L2、L2 日程仅在消融实验中由脚本指定。
 
 ### 4.3 小预算主动试探
 
@@ -207,7 +207,7 @@ Q 估计剩余预算下的终点价值。成本通过动作可行性与预算递
 
 当前 SpreadsheetBench 实验保存每个小 epoch 的分析样本、模型编辑、机械拒绝原因与累积规则快照。格式和宿主能力检查只判断修改能否执行；通过检查的规则直接进入下一小 epoch 的起点。实验没有逐轮性能比较，也不维护经性能检验才可发布的版本。
 
-全部大 epoch 结束后，固定最终规则集，在留出的任务上执行基线与候选并计算任务级通过率。测试反馈只用于报告，不回写本轮规则。由此，最终版本反映预定日程的最后一次规则快照，而非从多个候选中根据留出测试挑选出的最佳版本。后续路径搜索若保留分支，仍需记录全部分支及其开销，不能只报最终规则集的成本。
+全部大 epoch 结束后，固定最终规则集，在留出的任务上执行基线与候选并计算任务级通过率。测试反馈只用于报告，不回写本轮规则。由此，最终版本反映最后一次规则快照，而非从多个候选中根据留出测试挑选出的最佳版本。后续路径搜索若保留分支，仍需记录全部分支及其开销，不能只报最终规则集的成本。
 
 ### 4.7 总体算法
 
@@ -215,20 +215,22 @@ Q 估计剩余预算下的终点价值。成本通过动作可行性与预算递
 
 ```text
 输入：基线 agent A0，200 道演化任务 Devolve，留出任务 Dtest
-      宿主能力 K，大 epoch 层级日程 L，每轮分析批量 m
+      宿主能力 K，大 epoch 数 T，每轮分析批量 m
+      可选固定层级日程 L（仅用于消融）
 输出：最终累积规则 R 与留出评估结果
 
 1  在 Devolve 上运行 A0，保存已评分轨迹
 2  对每条轨迹生成诊断记录，初始化空规则表 R 和批次历史 H
-3  对日程 L 中的每个大 epoch：
-4      在该层级进行至多三次小 epoch：
-5          以固定种子从诊断池抽取最多 m 条记录
-6          将抽样诊断、R、H 和宿主能力交给模型合成编辑
-7          拒绝不可执行、跨层或冲突的编辑，保留拒绝原因
-8          将其余编辑应用到 R，保存规则快照及批次记录
-9  冻结最终规则 R，物化 L1 技能与 L2 运行策略
-10 在 Dtest 上分别执行基线与冻结候选，报告任务级差异
-11 不将 Dtest 反馈回写本次演化
+3  对 T 个大 epoch 逐个迭代：
+4      首个小 epoch 由模型选 L1 或 L2；若提供 L，则使用日程指定层级
+5      在所选层级进行至多三次小 epoch（包括首轮）：
+6          以固定种子从诊断池抽取最多 m 条记录
+7          将抽样诊断、R、H 和宿主能力交给模型合成编辑
+8          拒绝不可执行、跨层或冲突的编辑，保留拒绝原因
+9          将其余编辑应用到 R，保存规则快照及批次记录
+10 冻结最终规则 R，物化 L1 技能与 L2 运行策略
+11 在 Dtest 上分别执行基线与冻结候选，报告任务级差异
+12 不将 Dtest 反馈回写本次演化
 ```
 
 ## 5 分析
@@ -310,7 +312,7 @@ L3 是尚未进入 SpreadsheetBench 实验的扩展。拟采用 LoRA-SFT 与 GRP
 当前 SpreadsheetBench 实验回答以下问题：
 
 - RQ1：逐条轨迹诊断和批量规则合成生成的 L1 技能，能否改善未参与演化的任务？
-- RQ2：在 L1 之后增加固定 L2 大 epoch，与 L1-only 相比产生什么变化？
+- RQ2：模型逐个大 epoch 选择层级，与只开放 L1 或固定 L1、L1、L2、L2 日程相比产生什么变化？
 - RQ3：同一规则演化协议对 Qwen3.5-4B 与 Qwen3-4B 是否表现一致？
 - RQ4：规则被机械检查拒绝或虽然落地却降低测试表现的原因是什么？
 
@@ -329,13 +331,13 @@ L3 是尚未进入 SpreadsheetBench 实验的扩展。拟采用 LoRA-SFT 与 GRP
 
 ### 7.3 数据使用与演化流程
 
-SpreadsheetBench Verified 的 400 道题按指令类型分层，并在层内依任务 ID 的哈希顺序划成 200 道演化题和 200 道留出题。演化侧 200 道基线轨迹全部进入逐条诊断；小 epoch 从诊断池中按固定种子抽取最多 16 条，合成对累积规则表的编辑。候选层级受宿主能力声明约束：L1 可添加技能文本或辅助工具模块，L2 可添加声明式运行策略步骤，当前适配器不开放 L3。
+SpreadsheetBench Verified 的 400 道题按指令类型分层，并在层内依任务 ID 的哈希顺序划成 200 道演化题和 200 道留出题，**不另设验证集**。演化侧 200 道基线轨迹全部进入逐条诊断；小 epoch 从诊断池中按固定种子抽取最多 16 条，合成对累积规则表的编辑。候选层级受宿主能力声明约束：L1 可添加技能文本或辅助工具模块，L2 可添加声明式运行策略步骤，当前适配器不开放 L3。
 
-已完成的 L1-only 路径使用三个大 epoch，每个至多三个小 epoch。固定跨层路径使用四个大 epoch，层级日程为 L1、L1、L2、L2，每个至多三个小 epoch。可执行编辑直接累积进入下一小 epoch；这两条 `--stage epochs` 路径没有逐轮性能筛选。最终规则冻结后才在留出题上运行。已有多条探索性路径反复查看相同留出集，因此这些结果应作为开发阶段证据；正式确认仍需要冻结方案后的新评估或独立重复。
+主迭代流程不传 `--layer-schedule`：每个大 epoch 的首个小 epoch 由模型选择层级，并锁定该大 epoch 的其余小轮；下一大 epoch 再根据当前规则和历史记录重新选择。固定 L1、L1、L2、L2 日程由显式参数指定，只用于对照。每个大 epoch 至多三个小 epoch；可执行编辑直接累积进入下一小 epoch，不进行逐轮性能筛选。最终规则冻结后才在留出题上运行。已有多条探索性路径反复查看相同留出集，因此其后续结果应作为开发阶段证据；正式确认仍需要冻结方案后的新评估或独立重复。
 
 ### 7.4 对照与消融范围
 
-当前可比较的设置为静态基线、L1-only 规则演化和固定 L1、L1、L2、L2 演化。Qwen3-4B 的 L1-only 实验用于观察模型依赖性。不同路径的大 epoch 数不同，不能直接视为相同成本比较；关于 L2 的因果贡献，还需在相同模型、分析池、调用预算和有效 L2 规则条件下做配对消融。GEPA、ACE、AFlow、参数训练和动态规划器均未在本协议下完成对照，不列入当前结果表。
+当前对照设置包括静态基线、模型逐大 epoch 选层、L1-only 规则演化和固定 L1、L1、L2、L2 日程。Qwen3-4B 的实验用于观察模型依赖性。不同路径的大 epoch 数可能不同，不能直接视为相同成本比较；关于选层及 L2 的因果贡献，还需在相同模型、分析池、调用预算和有效规则条件下做配对消融。GEPA、ACE、AFlow、参数训练和前瞻规划器均未在本协议下完成对照，不列入当前结果表。
 
 ### 7.5 运行完整性与统计口径
 
@@ -352,9 +354,11 @@ SpreadsheetBench Verified 的 400 道题按指令类型分层，并在层内依�
 | 任务模型与规则路径 | Verified hard / 200 | 712 题 hard / 712 | 712 题 soft / 2131 |
 |---|---:|---:|---:|
 | Qwen3.5-4B 静态基线 | — | — | — |
+| Qwen3.5-4B 模型逐大 epoch 选层 | — | — | — |
 | Qwen3.5-4B L1-only | — | — | — |
-| Qwen3.5-4B 固定 L1、L1、L2、L2 | — | — | — |
+| Qwen3.5-4B 固定 L1、L1、L2、L2 消融 | — | — | — |
 | Qwen3-4B 静态基线 | — | — | — |
+| Qwen3-4B 模型逐大 epoch 选层 | — | — | — |
 | Qwen3-4B L1-only | — | — | — |
 
 结果分析待填写：在同题配对口径下给出增减题数、不确定性与运行完整性；不得把重叠的两组任务视作两次独立重复。
@@ -365,11 +369,11 @@ SpreadsheetBench Verified 的 400 道题按指令类型分层，并在层内依�
 
 ### 8.3 尚待检验的机制
 
-主动试探的决策价值、动态层级选择、分支回访、L3 参数更新、完整搜索成本和跨宿主迁移不由上述测试直接验证。后续若研究这些机制，应保持任务集、模型、候选生成器及调用预算一致，并将规则落地失败与任务性能失败分别报告。
+主动试探的决策价值、前瞻式路径搜索、分支回访、L3 参数更新、完整搜索成本和跨宿主迁移不由上述测试直接验证。后续若研究这些机制，应保持任务集、模型、候选生成器及调用预算一致，并将规则落地失败与任务性能失败分别报告。
 
 ## 9 讨论与局限
 
-LayerEvo 当前实验的效果取决于轨迹诊断与合成规则的质量。自然语言诊断只能提出假设，格式检查也不能证明规则改善任务结果。规则直接累积而缺少逐轮性能筛选，因此无效规则可能进入最终配置；固定层级日程还可能把预算花在不可执行或低收益的方向。
+LayerEvo 当前实验的效果取决于轨迹诊断、模型选层与合成规则的质量。自然语言诊断只能提出假设，格式检查也不能证明规则改善任务结果。规则直接累积而缺少逐轮性能筛选，因此无效规则可能进入最终配置；模型选层也可能把预算花在不可执行或低收益的方向。
 
 同一留出任务用于多条探索性路径时，反复查看的结果不能当成一次事先冻结的确认性检验。712 题评估池还包含 Verified 留出 200 题，两个结果口径不独立。不同路径的轮数与实际模型调用成本需要匹配，才可将观测差异归因于层级顺序。受限路径集合的理论分析不能扩展为当前规则合成的全局最优保证。
 
@@ -381,7 +385,7 @@ LayerEvo 当前实验的效果取决于轨迹诊断与合成规则的质量。�
 
 ## 10 结论
 
-本文给出 LayerEvo 的层级干预表示，并描述 SpreadsheetBench 上的轨迹分析与 L1/L2 规则演化实例。当前协议明确区分逐条诊断、批量编辑、宿主可执行性检查和冻结测试。后续将在核定实验结果及成本后评价规则质量、层级顺序与模型匹配；动态路径搜索、主动试探和 L3 训练仍需单独实现与检验。
+本文给出 LayerEvo 的层级干预表示，并描述 SpreadsheetBench 上由模型逐大 epoch 选层的 L1/L2 规则演化实例。当前协议明确区分逐条诊断、选层与批量编辑、宿主可执行性检查和冻结测试。后续将在核定实验结果及成本后评价规则质量、层级顺序与模型匹配；前瞻式路径搜索、主动试探和 L3 训练仍需单独实现与检验。
 
 ## 参考文献
 
@@ -439,14 +443,14 @@ LayerEvo 当前实验的效果取决于轨迹诊断与合成规则的质量。�
 | Benchmark commit 与数据 hash | SpreadsheetBench Verified 400 与原始 912；具体 commit/hash 待填写 |
 | 数据分组与泄漏检查 | Verified 200 演化 / 200 留出；712 题包含留出侧 200 题 |
 | 资源用量 | 模型调用、token、执行环境与评估成本待汇总 |
-| 层级与批次配置 | L1-only：3×≤3 小 epoch；固定跨层：L1、L1、L2、L2，各≤3 小 epoch；每批最多 16 条分析 |
+| 层级与批次配置 | 主流程：模型逐大 epoch 选层、每个大 epoch ≤3 小轮；固定 L1、L1、L2、L2 仅作消融；每批最多 16 条分析 |
 | 随机 seed 与重复次数 | 固定跨层脚本 seed-base=6000；独立演化重复次数待补 |
 | 代码仓库与复现入口 | `scripts/analyze_trajectories_spreadsheetbench.py`、`scripts/run_spreadsheetbench_agent.sh`；具体运行标签待填写 |
 
 ## 附录 B 投稿前待完成事项
 
 1. 完成修正 L2 接口后的冻结评估，核对运行完整性与可执行规则数。
-2. 锁定模型、数据快照与规则日程，并进行独立完整演化重复。
+2. 锁定模型、数据快照、模型选层协议及消融日程，并进行独立完整演化重复。
 3. 汇总模型与环境成本，在相同预算下比较 L1-only 与有效 L2 路径。
 4. 如需主张主动试探或动态路径搜索，先实现并完成相应消融；否则进一步收窄标题与贡献表述。
 5. 核对近邻代码版本、完整作者信息、文献元数据及会议格式，转换为目标投稿模板。
