@@ -54,10 +54,10 @@ QUESTION_TYPES = frozenset(
 
 # Integer category codes used in the local JSON file (locomo10.json)
 _CATEGORY_INT_MAP: dict[int, str] = {
-    1: "single_hop_qa",
+    1: "multi_hop_qa",
     2: "temporal_reasoning",
-    3: "multi_hop_qa",
-    4: "summarization",
+    3: "open_domain_qa",
+    4: "single_hop_qa",
     5: "adversarial_qa",
 }
 
@@ -121,6 +121,7 @@ class LoCoMoQA:
     answer: str
     category: str  # one of QUESTION_TYPES
     evidence: list[str] = field(default_factory=list)
+    question_id: str = ""
 
 
 @dataclass
@@ -171,7 +172,7 @@ class LoCoMoSample:
             sessions.append(LoCoMoSession(session_id=sid, date=date, turns=turns))
 
         qa_pairs: list[LoCoMoQA] = []
-        for q in row.get("qa", []):
+        for index, q in enumerate(row.get("qa", [])):
             raw_cat = q.get("category", 1)
             if isinstance(raw_cat, int):
                 category = _CATEGORY_INT_MAP.get(raw_cat, "single_hop_qa")
@@ -183,6 +184,7 @@ class LoCoMoSample:
                     answer=str(q.get("answer", "")),
                     category=category,
                     evidence=q.get("evidence") or [],
+                    question_id=f"{row.get('sample_id', '')}:{q.get('_source_index', index)}",
                 )
             )
 
@@ -216,13 +218,14 @@ class LoCoMoSample:
             )
 
         qa_pairs: list[LoCoMoQA] = []
-        for q in row.get("qa", []):
+        for index, q in enumerate(row.get("qa", [])):
             qa_pairs.append(
                 LoCoMoQA(
                     question=q.get("question", ""),
                     answer=q.get("answer", ""),
                     category=q.get("category", "single_hop_qa"),
                     evidence=q.get("evidence") or [],
+                    question_id=f"{row.get('idx', '')}:{index}",
                 )
             )
 
@@ -254,6 +257,7 @@ class LoCoMoTask(BaseTask):
     """
 
     sample_id: str = ""
+    question_id: str = ""
     question: str = ""
     category: str = "single_hop_qa"
     gold_answer: str = ""
@@ -273,6 +277,7 @@ class LoCoMoTask(BaseTask):
     def from_sample(cls, sample: LoCoMoSample, qa: LoCoMoQA) -> "LoCoMoTask":
         return cls(
             sample_id=sample.sample_id,
+            question_id=qa.question_id,
             question=qa.question,
             category=qa.category,
             gold_answer=qa.answer,

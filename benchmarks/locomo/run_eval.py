@@ -117,7 +117,7 @@ def _make_call_llm(model: str, extra_headers: dict[str, str] | None = None):
     return call_llm
 
 
-def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None):
+def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None, max_tokens: int = 4096):
     """Return an async caller for QA that takes (system, user) messages — v7f style."""
     if os.environ.get("ANTHROPIC_BASE_URL"):
         from anthropic import AsyncAnthropic
@@ -129,7 +129,7 @@ def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None):
                 model=model,
                 system=system,
                 messages=[{"role": "user", "content": user}],
-                max_tokens=4096,
+                max_tokens=max_tokens,
             )
             return response.content[0].text.strip()
 
@@ -147,10 +147,12 @@ def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None):
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            max_tokens=4096,
+            max_tokens=max_tokens,
             extra_headers=headers,
+            **({"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}}
+               if model.endswith("qwen3.5-4b") or os.environ.get("LOCOMO_DISABLE_THINKING") == "1" else {}),
         )
-        return response.choices[0].message.content.strip()
+        return (response.choices[0].message.content or "").strip()
 
     return qa_call
 
@@ -170,6 +172,10 @@ async def evaluate_sample(
     half_life_days: int = 365,
     call_llm=None,
     organization_enabled: bool = False,
+    direct_qa: bool = False,
+    prompt_append: str = "",
+    qa_max_tokens: int = 256,
+    retrieval_context_chars: int = 50000,
 ) -> list[dict]:
     """Ingest once, then run all QA tasks for one conversation."""
     is_light_memory = comp_name == "light-memory"
@@ -252,24 +258,29 @@ async def evaluate_sample(
 
     # For light-memory + LLM: bypass AgentRuntime, use v7f single-message format
     qa_caller = None
-    if is_light_memory and call_llm is not None:
-        qa_caller = _make_qa_caller(model)
+    if is_light_memory and (call_llm is not None or direct_qa):
+        qa_caller = _make_qa_caller(model, max_tokens=qa_max_tokens if direct_qa else 4096)
 
     results: list[dict] = []
     for task in tasks:
+        memory_excerpt = ""
         if qa_caller is not None:
             try:
-                from layerevo.plugins.dimensions.light_memory._core.lifecycle import (
-                    read_recalled_memories_with_llm,
-                )
-
-                recalled = await read_recalled_memories_with_llm(cfg, task.question, call_llm, now=memory._eval_now)
+                if call_llm is not None:
+                    from layerevo.plugins.dimensions.light_memory._core.lifecycle import read_recalled_memories_with_llm
+                    recalled = await read_recalled_memories_with_llm(cfg, task.question, call_llm, now=memory._eval_now)
+                else:
+                    from layerevo.plugins.dimensions.light_memory._core.lifecycle import read_recalled_memories
+                    recalled = read_recalled_memories(cfg, task.question, now=memory._eval_now)
+                recalled = recalled[:retrieval_context_chars]
                 if recalled and recalled.strip():
                     memory_context = f"Retrieved Memories:\n{recalled}"
                 else:
                     memory_context = "(No relevant memories found)"
                 user_message = f"{memory_context}\n\nQuestion: {task.question}\n\nAnswer:"
-                prediction = await qa_caller(_LOCOMO_SYSTEM, user_message)
+                if direct_qa:
+                    memory_excerpt = recalled[:3000]
+                prediction = await qa_caller(_LOCOMO_SYSTEM + ("\n\n" + prompt_append if prompt_append else ""), user_message)
             except Exception as exc:  # noqa: BLE001
                 prediction = f"ERROR: {exc}"
         else:
@@ -291,6 +302,7 @@ async def evaluate_sample(
         results.append(
             {
                 "sample_id": task.sample_id,
+                "question_id": task.question_id,
                 "category": task.category,
                 "question": task.question,
                 "gold": task.gold_answer,
@@ -300,6 +312,7 @@ async def evaluate_sample(
                 "exact_match": eval_result.exact_match,
                 "rouge_l": eval_result.rouge_l,
                 "n_sessions": len(task.sessions),
+                **({"memory_excerpt": memory_excerpt} if direct_qa else {}),
             }
         )
 
@@ -325,8 +338,8 @@ class _NullMemory:
         return []
 
 
-def _load_completed(output_path: Path) -> set[tuple[str, str]]:
-    completed: set[tuple[str, str]] = set()
+def _load_completed(output_path: Path) -> set[str]:
+    completed: set[str] = set()
     if not output_path.exists():
         return completed
     for line in output_path.read_text(encoding="utf-8").splitlines():
@@ -335,8 +348,8 @@ def _load_completed(output_path: Path) -> set[tuple[str, str]]:
             continue
         try:
             rec = json.loads(line)
-            if "sample_id" in rec and "question" in rec and "score" in rec:
-                completed.add((rec["sample_id"], rec["question"]))
+            if rec.get("question_id") and "score" in rec:
+                completed.add(rec["question_id"])
         except (json.JSONDecodeError, ValueError):
             continue
     return completed
@@ -403,7 +416,7 @@ async def run_eval(args: argparse.Namespace) -> None:
             ingester = None  # per-sample ingester created inside evaluate_sample
 
         # Resume support (JSONL only)
-        completed_keys: set[tuple[str, str]] = set()
+        completed_keys: set[str] = set()
         use_jsonl = args.output and args.output.endswith(".jsonl")
         if args.resume and use_jsonl:
             completed_keys = _load_completed(Path(args.output))
@@ -417,7 +430,7 @@ async def run_eval(args: argparse.Namespace) -> None:
 
         async def run_one(sample_idx: int, sample_id: str, sample_tasks: list) -> None:
             remaining = (
-                [t for t in sample_tasks if (t.sample_id, t.question) not in completed_keys]
+                [t for t in sample_tasks if t.question_id not in completed_keys]
                 if completed_keys
                 else sample_tasks
             )
@@ -443,6 +456,10 @@ async def run_eval(args: argparse.Namespace) -> None:
                         half_life_days=half_life_days,
                         call_llm=call_llm,
                         organization_enabled=org_enabled,
+                        direct_qa=getattr(args, "direct_qa", False),
+                        prompt_append=getattr(args, "prompt_append_text", ""),
+                        qa_max_tokens=getattr(args, "qa_max_tokens", 256),
+                        retrieval_context_chars=getattr(args, "retrieval_context_chars", 50000),
                     )
 
                     if getattr(args, "judge", False):
@@ -569,6 +586,10 @@ def main() -> None:
         action="store_true",
         help="Disable organization pass (default: enabled when --llm-memory is set)",
     )
+    parser.add_argument("--direct-qa", action="store_true", help="Use bounded single-call QA for light-memory runs")
+    parser.add_argument("--prompt-append", type=Path, default=None, help="Additional memory-use instructions for direct QA")
+    parser.add_argument("--qa-max-tokens", type=int, default=256)
+    parser.add_argument("--retrieval-context-chars", type=int, default=50000)
     # LLM Judge
     parser.add_argument("--judge", action="store_true", help="Enable EverMemOS-aligned LLM-as-Judge accuracy scoring")
     parser.add_argument(
@@ -576,6 +597,7 @@ def main() -> None:
     )
     parser.add_argument("--judge-runs", type=int, default=3, help="Independent judge runs per question (default: 3)")
     args = parser.parse_args()
+    args.prompt_append_text = args.prompt_append.read_text(encoding="utf-8") if args.prompt_append else ""
     asyncio.run(run_eval(args))
 
 
