@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from layerevo.evolution.reflection import QwenSelfReflector, ReflectionTrace, select_four_traces
 
 
@@ -128,3 +130,60 @@ def test_reflector_records_exactly_four_model_input() -> None:
     assert len(completions.calls) == 2
     assert "exactly four scored agent" in completions.calls[0]["messages"][1]["content"]
     assert "routing stage has selected L1" in completions.calls[1]["messages"][1]["content"]
+
+
+class _FlakyCompletions:
+    """Answers with broken JSON first, then a valid object."""
+
+    def __init__(self, broken: str, good: str):
+        self.calls = []
+        self._broken, self._good = broken, good
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        content = self._broken if len(self.calls) == 1 else self._good
+        message = type("Message", (), {"content": content})()
+        choice = type("Choice", (), {"message": message})()
+        return type("Response", (), {"choices": [choice], "usage": None})()
+
+
+def test_ask_json_retries_a_malformed_reply_once() -> None:
+    """One truncated reply must not end a run that has hours behind it."""
+
+    completions = _FlakyCompletions('{"layer": "L1", "edits": [', '{"layer": "L1", "edits": []}')
+    reflector = _reflector(completions)
+    payload, raw, _ = reflector._ask_json("synthesise something")
+    assert payload == {"layer": "L1", "edits": []}
+    assert len(completions.calls) == 2
+    assert "not a single valid JSON object" in completions.calls[1]["messages"][1]["content"]
+
+
+def test_ask_json_gives_up_after_the_retry() -> None:
+    completions = _FlakyCompletions('{"layer": "L1", "edits": [', '{"layer": "L1", "edits": [')
+    reflector = _reflector(completions)
+    with pytest.raises(ValueError, match="no parseable JSON"):
+        reflector._ask_json("synthesise something")
+    assert len(completions.calls) == 2
+
+
+def test_trace_record_carries_the_answer_key_only_when_present() -> None:
+    """Evolution trajectories may carry their answer key; held-out ones do not.
+
+    The key is supervision for the analysis stage - it turns "this run failed"
+    into "it wrote X where the task wanted Y" - and it has to survive the
+    character bound, since it is small and it is what makes the contrast
+    checkable.
+    """
+
+    from layerevo.evolution.reflection import _bounded_prompt_record
+
+    plain = ReflectionTrace(task_id="t1", score=0.0, passed=False, trajectory={"instruction": "x"})
+    assert "ground_truth" not in plain.to_prompt_record()
+
+    keyed = ReflectionTrace(
+        task_id="t2", score=0.0, passed=False, trajectory={"instruction": "x" * 400},
+        ground_truth={"answer_position": "P2:P3", "expected_values": {"Sheet1!P2": "MMX"}},
+    )
+    assert keyed.to_prompt_record()["ground_truth"]["expected_values"]["Sheet1!P2"] == "MMX"
+    bounded = _bounded_prompt_record(keyed, 80)
+    assert bounded["ground_truth"]["answer_position"] == "P2:P3"

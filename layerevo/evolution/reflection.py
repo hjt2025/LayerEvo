@@ -44,8 +44,13 @@ class ReflectionTrace:
     """A benchmark-neutral trajectory plus its evaluator outcome.
 
     ``trajectory`` may hold a conversation, tool trace, or compact event log.
-    The evaluator's ``score``/``passed`` fields are authoritative; no target
-    answer is supplied to the reflector.
+    The evaluator's ``score``/``passed`` fields are authoritative.
+
+    ``ground_truth`` is optional and belongs to evolution data only: when the
+    trajectory comes from the split the rules are allowed to learn from, the
+    answer key turns "this run failed" into "it wrote X where the task wanted
+    Y".  Held-out trajectories never carry it, and the agent never sees it -
+    the dataset directory its container mounts holds inputs only.
     """
 
     task_id: str
@@ -53,14 +58,18 @@ class ReflectionTrace:
     passed: bool
     trajectory: dict[str, Any]
     task_type: str = ""
+    ground_truth: dict[str, Any] | None = None
 
     def to_prompt_record(self) -> dict[str, Any]:
-        return {
+        record = {
             "task_id": self.task_id,
             "task_type": self.task_type or None,
             "evaluation": {"passed": self.passed, "score": self.score},
             "trajectory": self.trajectory,
         }
+        if self.ground_truth:
+            record["ground_truth"] = self.ground_truth
+        return record
 
 
 def select_four_traces(
@@ -241,10 +250,16 @@ class ModelSelfReflector:
         api_key: str = "",
         provider: str = "openai",
         max_tokens: int = 4096,
+        temperature: float = 0.2,
         timeout: float = 120.0,
         client: Any = None,
     ) -> None:
         self.provider = provider.lower()
+        # Every analysis, synthesis, compression and routing call goes through
+        # this one knob: the experiments that compared rule sets were all run at
+        # one temperature, and the sampling noise at that setting already
+        # exceeded the effects being claimed.
+        self.temperature = float(temperature)
         if self.provider not in {"openai", "anthropic"}:
             raise ValueError("provider must be 'openai' or 'anthropic'")
         if self.provider == "anthropic":
@@ -412,7 +427,60 @@ class ModelSelfReflector:
                                   sampling_seed=sampling_seed, exclude_task_ids=exclude_task_ids,
                                   compress_trajectories=compress_trajectories)
 
+    def _ask_text(self, prompt: str) -> tuple[str, Any]:
+        """One free-text reply, for stages that summarise rather than emit JSON."""
+
+        if self.provider == "anthropic":
+            response = self._client().messages.create(
+                model=self.model, max_tokens=self.max_tokens,
+                system="Answer with the requested text only.",
+                messages=[{"role": "user", "content": prompt}],
+            )
+            return "".join(
+                getattr(block, "text", "") for block in response.content
+            ).strip(), response
+        budget = self.max_tokens
+        while True:
+            try:
+                response = self._client().chat.completions.create(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": "Answer with the requested text only."},
+                        {"role": "user", "content": prompt},
+                    ],
+                    temperature=self.temperature,
+                    max_tokens=budget,
+                    extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+                )
+                break
+            except Exception as exc:
+                if 'maximum context length' not in str(exc) or budget <= 512:
+                    raise
+                budget //= 2
+        return (response.choices[0].message.content or "").strip(), response
+
     def _ask_json(self, prompt: str) -> tuple[dict[str, Any], str, Any]:
+        """One parseable JSON object, asking again if the reply came back broken.
+
+        A run synthesises dozens of batches, and a served model eventually
+        answers one of them with truncated or malformed JSON.  One bad reply
+        used to end a run that had already spent hours on earlier batches, so it
+        is retried once with a blunter instruction before the failure is raised.
+        """
+
+        try:
+            return self._ask_json_once(prompt)
+        except (json.JSONDecodeError, ValueError) as exc:
+            retry_prompt = prompt + (
+                "\n\nYour previous reply was not a single valid JSON object. Reply with the "
+                "JSON object only: no prose, no markdown fences, no text after it."
+            )
+            try:
+                return self._ask_json_once(retry_prompt)
+            except (json.JSONDecodeError, ValueError):
+                raise ValueError(f"reflection model returned no parseable JSON: {exc}") from exc
+
+    def _ask_json_once(self, prompt: str) -> tuple[dict[str, Any], str, Any]:
         if self.provider == "anthropic":
             # A reasoning endpoint spends most of its budget on hidden thinking
             # tokens, and the SDK rejects a non-streaming request whose budget
@@ -427,6 +495,7 @@ class ModelSelfReflector:
             else:
                 response = self._client().messages.create(
                     model=self.model, max_tokens=self.max_tokens,
+                    temperature=self.temperature,
                     system="Reply with only the requested JSON object.",
                     messages=[{"role": "user", "content": prompt}],
                 )
@@ -449,7 +518,7 @@ class ModelSelfReflector:
                             {"role": "system", "content": "Reply with only the requested JSON object."},
                             {"role": "user", "content": prompt},
                         ],
-                        temperature=0.2,
+                        temperature=self.temperature,
                         max_tokens=budget,
                         extra_body={"chat_template_kwargs": {"enable_thinking": False}},
                     )
@@ -626,10 +695,15 @@ def _bounded_prompt_record(trace: ReflectionTrace, max_chars: int = _MAX_TRACE_C
     reserve = max(800, max_chars // 3)
     trajectory = json.dumps(trace.trajectory, ensure_ascii=False)
     excerpt = trajectory[:reserve] + "\n...[middle trajectory events omitted]...\n" + trajectory[-reserve:]
-    return {
+    bounded = {
         "task_id": trace.task_id,
         "task_type": trace.task_type or None,
         "evaluation": {"passed": trace.passed, "score": trace.score},
         "trajectory_excerpt": excerpt,
         "trajectory_truncated": True,
     }
+    # The answer key is small and survives bounding: it is what makes the
+    # required-vs-actual contrast checkable instead of guessed.
+    if trace.ground_truth:
+        bounded["ground_truth"] = trace.ground_truth
+    return bounded

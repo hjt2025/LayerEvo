@@ -14,6 +14,7 @@ MANIFEST
 
 # Virtual environments
 .venv/
+.venv-*/
 venv/
 env/
 .env/
@@ -95,6 +96,7 @@ logs/
 sessions/
 
 # Dataset files (downloaded by data_prep scripts, not committed)
+.cache/huggingface/
 data/slime/
 data/locomo/
 *.bin

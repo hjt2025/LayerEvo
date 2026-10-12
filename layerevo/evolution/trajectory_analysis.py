@@ -38,8 +38,11 @@ _ANALYSIS_INPUT_CHARS = 16_000
 ANALYSIS_PROMPT = """You are the per-trajectory analysis stage of an LLM
 agent's self-evolution system. Read one scored agent trajectory and report what
 it teaches. This protocol is benchmark-agnostic: do not assume a dataset, tool,
-file format, or hidden answer, and never state an answer the trajectory does
-not contain.
+or file format, and never invent an answer the record does not contain. When the
+record carries ``ground_truth`` (the values the task expects in its answer
+range), that is the answer key for this run's own split: use it to state
+concretely what the agent produced where the task wanted something else. The
+agent never saw it, so a rule must never tell it to go looking for one.
 
 Classify a failure before explaining it. A failure whose program crashed is a
 "crash" and is usually shallow. A failure whose program ran to completion and
@@ -102,19 +105,25 @@ An L1 rule carries "kind": "skill" or "kind": "tool".
 An L2 rule's text is not prose: it must be a JSON object in the host's
 l2_policy_format, for example
 {"add_step": "pre_execution_logic_check", "only_instruction_types": ["Cell-Level Manipulation"]},
-so the host can execute it verbatim. A prose L2 rule is refused.
+so the host can execute it verbatim. A prose L2 rule is refused. Its
+"operator_family" is "workflow_graph": the node you want the runtime to run
+belongs in "text", not in "operator_family". An L2 add edit therefore looks
+exactly like this:
+{"op": "add", "rule_id": "l2_precheck_cellwise", "layer": "L2",
+ "operator_family": "workflow_graph",
+ "text": {"add_step": "pre_execution_logic_check", "only_instruction_types": ["Cell-Level Manipulation"]},
+ "hypothesis": "one falsifiable sentence citing the task ids",
+ "evidence_task_ids": ["32093"], "conflicts_with": [], "depends_on": []}
 
 Return JSON only, matching this schema exactly:
 {
-  "layer": "L1" | "L2",
   "batch_task_ids": ["task ids of the analyses you used"],
   "edits": [
     {
       "op": "add" | "replace" | "remove",
       "rule_id": "existing id for replace/remove, new id for add",
       "kind": "skill" | "tool" (L1 only),
-      "layer": "L1" | "L2",
-      "operator_family": "an allowed family for that layer",
+      "operator_family": "an allowed family for {layer}",
       "text": "the rule itself; for remove, the reason and empty text",
       "hypothesis": "falsifiable, cites task ids",
       "evidence_task_ids": ["ids from the analyses"],
@@ -125,11 +134,10 @@ Return JSON only, matching this schema exactly:
   "notes": "why this batch is independent"
 }
 
-Declare the one layer this batch commits to, and keep every edit inside it: a
-round iterates a single layer, and the next round decides again which layer to
-touch. An edit whose conflicts_with or depends_on is non-empty is not
-independent: either drop it or make it standalone before returning. Do not put
-prose before or after JSON.
+This batch works in {layer}: every edit is a {layer} edit, and rules of the
+other layer are out of scope. An edit whose conflicts_with or depends_on is
+non-empty is not independent: either drop it or make it standalone before
+returning. Do not put prose before or after JSON.
 
 Each analysed trajectory carries failure_class and required_vs_actual. A rule
 that only guards an API call cannot fix a "wrong_answer" failure: when the batch
@@ -137,7 +145,7 @@ is dominated by wrong_answer, encode the task understanding those runs missed
 (the range, mapping, grouping or order they read wrongly) rather than another
 guard.
 
-previous_rounds lists earlier batches of this run with their measured validation
+previous_batches lists earlier batches of this run with their measured validation
 outcome. A batch whose verdict is "rejected" is counterevidence: do not repeat
 it or a semantically equivalent edit, even under a new rule id. Prefer a
 different mechanism, and say in the hypothesis why this one should behave
@@ -149,8 +157,8 @@ host_capabilities:
 active_rule_set:
 {rules}
 
-previous_rounds:
-{previous_rounds}
+previous_batches:
+{previous_batches}
 
 analysed_trajectories:
 {insights}
@@ -246,6 +254,11 @@ def analyze_trajectory(
             ("trajectory_summary" if summary else "trajectory_excerpt"): summary or bounded.get("trajectory_excerpt"),
             "compression": "model" if summary else "mechanical_fallback",
         }
+        if trace.ground_truth:
+            # The summary replaces the trajectory, not the answer key: the key is
+            # small, and it is the whole point of the supervised analysis, so it
+            # has to survive compression.
+            record["ground_truth"] = trace.ground_truth
     prompt = ANALYSIS_PROMPT.replace("{trajectory}", json.dumps(record, ensure_ascii=False, indent=2))
     step["prompt"] = prompt
     payload, raw, response = reflector._ask_json(prompt)
@@ -286,22 +299,160 @@ async def analyze_trajectories(
 
 
 def sample_insights(
-    insights: list[dict[str, Any]], *, batch_size: int, seed: int
+    insights: list[dict[str, Any]], *, batch_size: int, seed: int,
+    exclude: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Random batch of analyses for one synthesis call.
 
     Sampling is seeded so a round can be reproduced, and the caller is expected
     to use a different seed per round: re-reading the same sixteen analyses is
     how a synthesised rule set stops being informed by the whole run.
+
+    ``exclude`` holds the analyses earlier batches of the same epoch already
+    read, so an epoch works through the whole pool instead of resampling it.
+    An empty result means that pool is used up, which is a legitimate stopping
+    point rather than a failure.
     """
 
-    pool = list(insights)
+    pool = [item for item in insights if exclude is None or str(item.get("task_id")) not in exclude]
     if batch_size >= len(pool):
         rng = random.Random(seed)
         batch = list(pool)
         rng.shuffle(batch)
         return batch
     return random.Random(seed).sample(pool, batch_size)
+
+
+#: How many analyses per failure class the global picture is shown.
+GLOBAL_SAMPLE_PER_CLASS = 12
+#: Characters kept from one analysis when the global picture is built.
+GLOBAL_FIELD_CHARS = 240
+
+
+GLOBAL_SUMMARY_PROMPT = """You are the global-analysis stage of an LLM agent's
+self-evolution system. You are given exact counts over every trajectory in the
+evolution split plus a stratified sample of the per-trajectory analyses. Write
+one compact picture of how this agent fails as a whole: which failure classes
+dominate, which misunderstandings of the task recur across different problems,
+and where a fix would pay off most.
+
+Do not propose rules, do not list individual task ids, and do not restate the
+counts. At most twelve lines of plain text.
+
+counts:
+{counts}
+
+sampled analyses:
+{analyses}
+"""
+
+
+LAYER_ROUTER_PROMPT = """You are the routing stage of an LLM agent's
+self-evolution system. Before an epoch of rule synthesis, decide which layer of
+the agent it should edit.
+
+L1 edits the agent's prompt: durable instructions ("skill") or a Python helper
+module ("tool"). L2 edits the runtime's organisation: a declarative workflow
+step the host executes. L2 is a gate - a step that refuses code stops it from
+running - while L1 is advice the agent may ignore.
+
+Pick the layer whose edits the picture below actually calls for. Reply with
+JSON only:
+{"layer": "L1" | "L2", "rationale": "two sentences citing the picture and the capabilities"}
+
+host_capabilities:
+{capabilities}
+
+active_rule_set:
+{rules}
+
+global picture of this agent's failures:
+{global_summary}
+"""
+
+
+def _trim(value: Any, limit: int = GLOBAL_FIELD_CHARS) -> str:
+    text = "" if value is None else str(value).replace("\n", " ").strip()
+    return text[:limit] + (" …" if len(text) > limit else "")
+
+
+def summarise_pool(reflector: Any, insights: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+    """One picture of the whole pool, from exact counts plus sampled analyses.
+
+    The routing decision is a different question from a batch's synthesis - it
+    needs the shape of the whole split, not sixteen rows - so the counts are
+    computed here and a model writes the one content block the router reads.
+    """
+
+    outcomes: dict[str, int] = {}
+    classes: dict[str, int] = {}
+    by_class: dict[str, list[dict[str, Any]]] = {}
+    for row in insights:
+        outcome = str(row.get("outcome", "unknown"))
+        outcomes[outcome] = outcomes.get(outcome, 0) + 1
+        failure = str(row.get("failure_class", "none"))
+        classes[failure] = classes.get(failure, 0) + 1
+        by_class.setdefault(failure, []).append(row)
+    counts = {
+        "analysed": len(insights),
+        "outcomes": outcomes,
+        "failure_classes": classes,
+    }
+    sample: list[dict[str, Any]] = []
+    for failure, rows in sorted(by_class.items()):
+        for row in rows[:GLOBAL_SAMPLE_PER_CLASS]:
+            sample.append({
+                "task_id": row.get("task_id"),
+                "outcome": row.get("outcome"),
+                "failure_class": failure,
+                "summary": _trim(row.get("summary")),
+                "required_vs_actual": _trim(row.get("required_vs_actual")),
+                "failure_cause": _trim(row.get("failure_cause")),
+            })
+    prompt = GLOBAL_SUMMARY_PROMPT.replace(
+        "{counts}", json.dumps(counts, ensure_ascii=False, indent=2)
+    ).replace("{analyses}", json.dumps(sample, ensure_ascii=False, indent=2))
+    text, response = reflector._ask_text(prompt)
+    usage = getattr(response, "usage", None)
+    step = {
+        "prompt": prompt,
+        "raw_response": text,
+        "counts": counts,
+        "usage": {
+            "prompt_tokens": getattr(usage, "prompt_tokens", getattr(usage, "input_tokens", None)),
+            "completion_tokens": getattr(usage, "completion_tokens", getattr(usage, "output_tokens", None)),
+        },
+    }
+    return text.strip(), step
+
+
+def route_layer(
+    reflector: Any, *, global_summary: str, host_capabilities: dict[str, Any],
+    rules: list[dict[str, Any]],
+) -> tuple[str, dict[str, Any]]:
+    """The layer one epoch commits to, chosen from the global picture."""
+
+    prompt = (
+        LAYER_ROUTER_PROMPT
+        .replace("{capabilities}", json.dumps(host_capabilities, ensure_ascii=False, indent=2))
+        .replace("{rules}", render_rule_set_for_prompt(rules))
+        .replace("{global_summary}", global_summary)
+    )
+    payload, raw, response = reflector._ask_json(prompt)
+    layer = str(payload.get("layer", "")).strip().upper()
+    if layer not in {"L1", "L2"}:
+        raise ValueError(f"router returned no executable layer: {payload.get('layer')!r}")
+    usage = getattr(response, "usage", None)
+    return layer, {
+        "prompt": prompt,
+        "raw_response": raw,
+        "layer": layer,
+        "rationale": payload.get("rationale", ""),
+        "usage": {
+            "prompt_tokens": getattr(usage, "prompt_tokens", getattr(usage, "input_tokens", None)),
+            "completion_tokens": getattr(usage, "completion_tokens", getattr(usage, "output_tokens", None)),
+        },
+    }
 
 
 def _is_policy_object(text: Any) -> bool:
@@ -358,7 +509,9 @@ def apply_edits(
     for edit in edits:
         rule_id = str(edit.get("rule_id", "")).strip()
         op = str(edit.get("op", "")).strip().lower()
-        layer = str(edit.get("layer", "")).strip().upper()
+        # An edit need not repeat the layer: the batch already knows which one
+        # it works in, and the schema no longer asks for it.
+        layer = str(edit.get("layer", "")).strip().upper() or (batch_layer or "")
         reason = ""
         if op not in {"add", "replace", "remove"}:
             reason = f"unknown op {op!r}"
@@ -539,38 +692,74 @@ def hint_batch_size(insights: list[dict[str, Any]], batch_size: int) -> int:
     return max(1, min(batch_size, len(insights)))
 
 
+#: How many of the most recent rules the synthesis prompt carries in full.
+PROMPT_FULL_RULES = 10
+#: Characters of a skill's text kept when an older rule is abbreviated.
+PROMPT_ABRIDGED_CHARS = 120
+
+
+def render_rule_set_for_prompt(rules: Iterable[dict[str, Any]]) -> str:
+    """The active rule set as the synthesiser sees it, with a bounded size.
+
+    The prompt carries the batch's analyses, the capability contract and this
+    rule set.  By the third epoch of a pool scan the rule texts alone had grown
+    to 37 kB, the request no longer fitted the served window, and the run died
+    mid-epoch on a 400.  The most recent rules stay verbatim; older ones are
+    abbreviated to their id, layer and opening words, which is what an edit
+    needs in order to address them.
+    """
+
+    rows = list(rules)
+    if len(rows) <= PROMPT_FULL_RULES:
+        return json.dumps(rows, ensure_ascii=False, indent=2)
+    older, recent = rows[:-PROMPT_FULL_RULES], rows[-PROMPT_FULL_RULES:]
+
+    def abridge(rule: dict[str, Any]) -> dict[str, Any]:
+        text = rule.get("text", "")
+        return {
+            "id": rule.get("id"),
+            "layer": rule.get("layer"),
+            "text": text[:PROMPT_ABRIDGED_CHARS] + " …" if isinstance(text, str) else text,
+        }
+
+    return (
+        f"# {len(older)} earlier rules, abbreviated (ids are unchanged):\n"
+        + json.dumps([abridge(rule) for rule in older], ensure_ascii=False, indent=2)
+        + f"\n\n# {len(recent)} most recent rules, in full:\n"
+        + json.dumps(recent, ensure_ascii=False, indent=2)
+    )
+
+
 def synthesize_rules(
     reflector: ModelSelfReflector,
     insights: list[dict[str, Any]],
     rules: list[dict[str, Any]],
     *,
     host_capabilities: dict[str, Any],
-    previous_rounds: list[dict[str, Any]] | None = None,
+    previous_batches: list[dict[str, Any]] | None = None,
     locked_layer: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """One batched synthesis call over the sampled analyses.
 
-    ``previous_rounds`` carries the measured outcome of earlier batches, so a
+    ``previous_batches`` carries the measured outcome of earlier batches, so a
     rejected mechanism is not proposed again under a new id.  ``locked_layer``
-    pins the batch to the layer its big epoch committed to, so later small
-    epochs inside one big epoch iterate that layer instead of re-deciding.
+    pins the batch to the layer its epoch committed to, so later batches inside
+    one epoch iterate that layer instead of re-deciding.
     """
 
+    if not locked_layer:
+        raise ValueError("synthesis needs the layer its epoch committed to")
     prompt = SYNTHESIS_PROMPT.replace(
+        "{layer}", locked_layer
+    ).replace(
         "{capabilities}", json.dumps(host_capabilities, ensure_ascii=False, indent=2)
     ).replace(
-        "{rules}", json.dumps(rules, ensure_ascii=False, indent=2)
+        "{rules}", render_rule_set_for_prompt(rules)
     ).replace(
-        "{previous_rounds}", json.dumps(previous_rounds or [], ensure_ascii=False, indent=2)
+        "{previous_batches}", json.dumps(previous_batches or [], ensure_ascii=False, indent=2)
     ).replace(
         "{insights}", json.dumps(insights, ensure_ascii=False, indent=2)
     )
-    if locked_layer:
-        prompt += (
-            f"\n\nSYSTEM CONSTRAINT: this big epoch is committed to {locked_layer}. "
-            f"Every edit must be in {locked_layer}; the other layer is out of scope "
-            "until the next big epoch."
-        )
     step: dict[str, Any] = {"prompt": prompt, "raw_response": "", "usage": {}}
     payload, raw, response = reflector._ask_json(prompt)
     if not isinstance(payload.get("edits"), list):

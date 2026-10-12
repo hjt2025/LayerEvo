@@ -49,7 +49,9 @@ def prepare_rl_data(
 
         # Support both field names seen across dataset versions
         rm = example.get("reward_model", {})
-        label = example.get("label") or rm.get("ground_truth") or rm.get("answer") or ""
+        label = example.get("label")
+        if label is None:
+            label = rm.get("ground_truth", rm.get("answer", ""))
         return {"prompt": content, "label": label}
 
     ds2 = ds.map(transform, remove_columns=ds.column_names)
@@ -163,6 +165,27 @@ def prepare_aime_2026_eval_data(
     return os.path.abspath(output_path)
 
 
+def prepare_aime_2025_eval_data(output_path: str | None = None) -> str:
+    """Download MathArena AIME 2025 in the pinned local evaluation format."""
+    from datasets import load_dataset
+
+    if output_path is None:
+        output_path = os.path.join(_DEFAULT_DATA_DIR, "aime-2025.jsonl")
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    ds = load_dataset("MathArena/aime_2025", split="train")
+    temporary = output_path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as stream:
+        for item in ds:
+            record = {
+                "prompt": [{"role": "user", "content": item["problem"]}],
+                "label": str(item["answer"]),
+            }
+            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+    os.replace(temporary, output_path)
+    logger.info("AIME 2025 eval data: %d samples → %s", len(ds), output_path)
+    return os.path.abspath(output_path)
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -178,10 +201,11 @@ if __name__ == "__main__":
     parser.add_argument("--sft", action="store_true", help="Prepare SFT training data (ReTool-SFT)")
     parser.add_argument("--eval", action="store_true", help="Prepare eval data (aime-2024)")
     parser.add_argument("--aime-2026", action="store_true", help="Prepare AIME 2026 evaluation data")
+    parser.add_argument("--aime-2025", action="store_true", help="Prepare AIME 2025 evaluation data")
     parser.add_argument("--output-dir", default=None, help="Output directory override")
     args = parser.parse_args()
 
-    if not any([args.all, args.rl, args.sft, args.eval, args.aime_2026]):
+    if not any([args.all, args.rl, args.sft, args.eval, args.aime_2026, args.aime_2025]):
         parser.print_help()
         raise SystemExit(1)
 
@@ -198,3 +222,5 @@ if __name__ == "__main__":
         prepare_eval_data(_path("aime-2024.jsonl"))
     if args.aime_2026:
         prepare_aime_2026_eval_data(_path("aime-2026.jsonl"))
+    if args.aime_2025:
+        prepare_aime_2025_eval_data(_path("aime-2025.jsonl"))

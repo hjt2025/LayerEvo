@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import subprocess
 import sys
 from collections import Counter
@@ -68,7 +69,21 @@ def _analyse(reflector: ModelSelfReflector, row: dict, outdir: Path) -> dict:
         "outcome ('pass' or 'fail'), failure_cause, required_vs_actual, reusable_rule, evidence. "
         "Do not invent facts.\n\n" + json.dumps(evidence, ensure_ascii=False)
     )
-    call = _llm(reflector, prompt)
+    attempts = []
+    for _ in range(4):
+        try:
+            call = _llm(reflector, prompt)
+            break
+        except (ValueError, TypeError, KeyError) as exc:
+            attempts.append({"error": str(exc)})
+            _write(path.with_suffix(".attempts.json"), attempts)
+            prompt += ("\n\nYour previous response could not be parsed. Reply with one compact "
+                       "JSON object containing only outcome, failure_cause, required_vs_actual, "
+                       "reusable_rule, and evidence. Keep every value to one short sentence. "
+                       "Do not use markdown or unescaped quotation marks inside values.")
+    else:
+        raise RuntimeError(f"analysis returned no valid JSON after four attempts: "
+                           f"{path.with_suffix('.attempts.json')}")
     insight = {"task_id": _key(row), "score": row["score"], "outcome": call["payload"].get("outcome"),
                "failure_cause": call["payload"].get("failure_cause", ""),
                "required_vs_actual": call["payload"].get("required_vs_actual", ""),
@@ -115,6 +130,8 @@ def _run_qa(data: Path, output: Path, rules: list[dict], args: argparse.Namespac
            "--retrieval-context-chars", str(policy["context_chars"]),
            "--qa-max-tokens", "256", "--half-life", "9999", "--no-org",
            "--workers", str(args.workers), "--prompt-append", str(prompt_path)]
+    if getattr(args, "qa_temperature", None) is not None:
+        cmd.extend(["--qa-temperature", str(args.qa_temperature)])
     env = {**os.environ, "OPENAI_API_BASE": args.base_url, "OPENAI_API_KEY": "dummy",
            "LITELLM_LOG": "ERROR", "LOCOMO_DISABLE_THINKING": "1"}
     with output.with_suffix(".log").open("w", encoding="utf-8") as log:
@@ -152,10 +169,24 @@ def _route(reflector: ModelSelfReflector, insights: list[dict], rules: list[dict
         f"Outcome counts: {dict(counts)}\nActive rules: {json.dumps(rules, ensure_ascii=False)}\n"
         f"Representative analyses: {json.dumps(examples, ensure_ascii=False)}"
     )
-    call = _llm(reflector, prompt)
-    layer = call["payload"].get("layer")
-    if layer not in (("L1", "L2", "L3") if l3_enabled else ("L1", "L2")):
-        raise RuntimeError(f"invalid routed layer: {layer!r}")
+    allowed = ("L1", "L2", "L3") if l3_enabled else ("L1", "L2")
+    attempts = []
+    for _ in range(4):
+        try:
+            call = _llm(reflector, prompt)
+            layer = call["payload"].get("layer")
+            if layer not in allowed:
+                raise ValueError(f"invalid routed layer: {layer!r}")
+            break
+        except (ValueError, TypeError, KeyError) as exc:
+            attempts.append({"error": str(exc), "call": locals().get("call")})
+            _write(path.with_suffix(".attempts.json"), attempts)
+            prompt += ("\n\nThe previous response was invalid: " + str(exc)
+                       + ". Return one JSON object with layer equal to exactly one of "
+                       + json.dumps(allowed) + " and a short rationale.")
+    else:
+        raise RuntimeError(f"model supplied no valid layer after four attempts: "
+                           f"{path.with_suffix('.attempts.json')}")
     _write(path, {"layer": layer, "call": call})
     return layer
 
@@ -206,40 +237,44 @@ def _edit(reflector: ModelSelfReflector, insights: list[dict], rules: list[dict]
         f"Active rules: {json.dumps(rules, ensure_ascii=False)}\n"
         f"Analyses: {json.dumps(insights, ensure_ascii=False)}"
     )
-    call = _llm(reflector, prompt)
-    patch = call["payload"].get("patch", {})
-    if layer == "L1":
-        instruction = patch.get("instruction") if isinstance(patch, dict) else None
-        if not isinstance(instruction, str) or not instruction.strip() or len(instruction) > 800:
-            raise RuntimeError("model supplied no executable L1 instruction")
-        patch = {"instruction": instruction.strip()}
-    else:
-        if not isinstance(patch, dict):
-            raise RuntimeError("model supplied no executable L2 policy")
-        try:
-            top_k, context_chars = int(patch["top_k"]), int(patch["context_chars"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise RuntimeError("model supplied an invalid L2 policy") from exc
-        if not (2 <= top_k <= 12 and 20000 <= context_chars <= 60000):
-            raise RuntimeError("model supplied an out-of-range L2 policy")
-        patch = {"top_k": top_k, "context_chars": context_chars}
-    evidence_ids = call["payload"].get("evidence_task_ids", [])
     allowed = {item["task_id"] for item in insights}
-    if not isinstance(evidence_ids, list) or not evidence_ids or not set(evidence_ids) <= allowed:
-        correction = _llm(
-            reflector,
-            "The proposed patch below cited invalid task ids. Select the training analyses "
-            "that actually support this exact patch. Return JSON only with the key "
-            "evidence_task_ids, containing one or more ids from allowed_task_ids. "
-            "If none support it, return an empty list.\n"
-            f"patch: {json.dumps(patch, ensure_ascii=False)}\n"
-            f"allowed_task_ids: {json.dumps(sorted(allowed))}\n"
-            f"analyses: {json.dumps(insights, ensure_ascii=False)}",
-        )
-        call["evidence_correction"] = correction
-        evidence_ids = correction["payload"].get("evidence_task_ids", [])
-        if not isinstance(evidence_ids, list) or not evidence_ids or not set(evidence_ids) <= allowed:
-            raise RuntimeError("edit cites no valid training evidence after correction")
+    attempts = []
+    for _ in range(4):
+        try:
+            call = _llm(reflector, prompt)
+            patch = call["payload"].get("patch", {})
+            if layer == "L1":
+                instruction = patch.get("instruction") if isinstance(patch, dict) else None
+                if not isinstance(instruction, str) or not instruction.strip() or len(instruction) > 800:
+                    raise ValueError("patch.instruction must be a nonempty string of at most 800 characters")
+                patch = {"instruction": instruction.strip()}
+            else:
+                if not isinstance(patch, dict):
+                    raise ValueError("patch must be an object")
+                try:
+                    top_k, context_chars = int(patch["top_k"]), int(patch["context_chars"])
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise ValueError("patch must contain integer top_k and context_chars") from exc
+                if not (2 <= top_k <= 12 and 20000 <= context_chars <= 60000):
+                    raise ValueError("L2 policy is out of range")
+                patch = {"top_k": top_k, "context_chars": context_chars}
+            evidence_ids = call["payload"].get("evidence_task_ids", [])
+            if not isinstance(evidence_ids, list) or not evidence_ids or not set(evidence_ids) <= allowed:
+                raise ValueError("evidence_task_ids must cite one or more supplied analysis IDs")
+            break
+        except (ValueError, TypeError, KeyError) as exc:
+            attempts.append({"error": str(exc), "call": locals().get("call")})
+            _write(path.with_suffix(".attempts.json"), attempts)
+            example_patch = ({"instruction": "Use retrieved memories to answer the question directly."}
+                             if layer == "L1" else {"top_k": 6, "context_chars": 50000})
+            prompt += ("\n\nYour previous response was invalid: " + str(exc)
+                       + ". Return one JSON object with exactly these keys and types: "
+                       + json.dumps({"patch": example_patch, "hypothesis": "reusable reason",
+                                     "evidence_task_ids": [sorted(allowed)[0]]}, ensure_ascii=False)
+                       + ". Cite only the supplied analysis IDs. Do not copy the example instruction.")
+    else:
+        raise RuntimeError(f"model supplied no executable {layer} edit after four attempts: "
+                           f"{path.with_suffix('.attempts.json')}")
     updated = rules + [{"id": f"rule_{len(rules)+1}", "layer": layer, "patch": patch,
                         "hypothesis": call["payload"].get("hypothesis", ""),
                         "evidence_task_ids": evidence_ids}]
@@ -255,6 +290,14 @@ def main() -> None:
     parser.add_argument("--memory-dir", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--max-batches", type=int, default=0,
+                        help="maximum batches in each epoch; 0 reads the full evolution set")
+    parser.add_argument("--trajectory-mode", choices=("frozen_baseline", "roll_per_epoch", "roll_per_batch"),
+                        default="roll_per_batch")
+    parser.add_argument("--seed-base", type=int, default=6000)
+    parser.add_argument("--temperature", type=float, default=0.2,
+                        help="reflection and rule synthesis temperature")
+    parser.add_argument("--qa-temperature", type=float, default=None)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--qa-model", default="openai/qwen3.5-4b")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
@@ -275,10 +318,13 @@ def main() -> None:
     expected = sum(len(row["qa"]) for row in train)
     if expected != 154:
         raise RuntimeError(f"evolution file must contain 154 questions, found {expected}")
+    if args.max_batches < 0 or not 0 <= args.temperature <= 2:
+        parser.error("invalid batch cap or temperature")
     baseline = _rows(args.baseline, expected)
     args.outdir.mkdir(parents=True, exist_ok=True)
     reflector = ModelSelfReflector(provider="openai", model=args.reflection_model,
-                                   base_url=args.base_url, max_tokens=1200)
+                                   base_url=args.base_url, max_tokens=1200,
+                                   temperature=args.temperature)
     rules_path = args.outdir / "rules.json"
     rules = _read(rules_path) if rules_path.exists() else []
     keys = [_key(row) for row in baseline]
@@ -286,8 +332,14 @@ def main() -> None:
         raise RuntimeError("baseline question IDs are not unique")
     for epoch in range(1, args.epochs + 1):
         pool_path = args.outdir / f"epoch{epoch}" / "pool.jsonl"
-        pool = baseline if epoch == 1 else _run_qa(args.train, pool_path, rules, args)
-        insights = [_analyse(reflector, row, args.outdir / f"epoch{epoch}") for row in pool]
+        if args.trajectory_mode == "frozen_baseline" or epoch == 1:
+            pool = baseline
+        else:
+            pool = _run_qa(args.train, pool_path, rules, args)
+        analysis_dir = (args.outdir / "baseline" if args.trajectory_mode == "frozen_baseline"
+                        else args.outdir / f"epoch{epoch}")
+        insights = [_analyse(reflector, row, analysis_dir) for row in pool]
+        insight_by_id = {item["task_id"]: item for item in insights}
         router_path = args.outdir / f"epoch{epoch}" / "router.json"
         if schedule:
             layer = schedule[epoch - 1]
@@ -297,21 +349,28 @@ def main() -> None:
         else:
             layer = _route(reflector, insights, rules, router_path,
                            l3_enabled=bool(args.l3_trainer))
-        for batch, start in enumerate(range(0, expected, args.batch_size), 1):
+        epoch_keys = keys.copy()
+        random.Random(args.seed_base + epoch).shuffle(epoch_keys)
+        starts = list(range(0, expected, args.batch_size))
+        if args.max_batches:
+            starts = starts[:args.max_batches]
+        for batch, start in enumerate(starts, 1):
             batch_dir = args.outdir / f"epoch{epoch}" / f"batch{batch}"
-            selected = set(keys[start:start + args.batch_size])
+            selected = set(epoch_keys[start:start + args.batch_size])
             stage_data = batch_dir / "questions.json"
             count = _subset(train, selected, stage_data)
             if count != len(selected):
                 raise RuntimeError(f"batch {batch} question selection failed")
-            if epoch == 1 and batch == 1:
+            if args.trajectory_mode != "roll_per_batch" or (epoch == 1 and batch == 1):
                 batch_rows = [row for row in pool if _key(row) in selected]
             else:
                 batch_rows = _run_qa(stage_data, batch_dir / "roll.jsonl", rules, args)
             if layer == "L3":
                 rules = _train_l3(batch_rows, rules, batch_dir / "edit.json", args)
             else:
-                batch_insights = [_analyse(reflector, row, batch_dir) for row in batch_rows]
+                batch_insights = ([_analyse(reflector, row, batch_dir) for row in batch_rows]
+                                  if args.trajectory_mode == "roll_per_batch" and not (epoch == 1 and batch == 1)
+                                  else [insight_by_id[_key(row)] for row in batch_rows])
                 rules = _edit(reflector, batch_insights, rules, layer, batch_dir / "edit.json")
             _write(rules_path, rules)
             print(json.dumps({"epoch": epoch, "batch": batch, "layer": layer,

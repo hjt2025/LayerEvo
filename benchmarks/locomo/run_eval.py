@@ -117,7 +117,8 @@ def _make_call_llm(model: str, extra_headers: dict[str, str] | None = None):
     return call_llm
 
 
-def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None, max_tokens: int = 4096):
+def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None, max_tokens: int = 4096,
+                    temperature: float | None = None):
     """Return an async caller for QA that takes (system, user) messages — v7f style."""
     if os.environ.get("ANTHROPIC_BASE_URL"):
         from anthropic import AsyncAnthropic
@@ -130,6 +131,7 @@ def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None, max
                 system=system,
                 messages=[{"role": "user", "content": user}],
                 max_tokens=max_tokens,
+                **({"temperature": temperature} if temperature is not None else {}),
             )
             return response.content[0].text.strip()
 
@@ -148,6 +150,7 @@ def _make_qa_caller(model: str, extra_headers: dict[str, str] | None = None, max
                 {"role": "user", "content": user},
             ],
             max_tokens=max_tokens,
+            **({"temperature": temperature} if temperature is not None else {}),
             extra_headers=headers,
             **({"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}}
                if model.endswith("qwen3.5-4b") or os.environ.get("LOCOMO_DISABLE_THINKING") == "1" else {}),
@@ -176,6 +179,7 @@ async def evaluate_sample(
     prompt_append: str = "",
     qa_max_tokens: int = 256,
     retrieval_context_chars: int = 50000,
+    qa_temperature: float | None = None,
 ) -> list[dict]:
     """Ingest once, then run all QA tasks for one conversation."""
     is_light_memory = comp_name == "light-memory"
@@ -259,7 +263,8 @@ async def evaluate_sample(
     # For light-memory + LLM: bypass AgentRuntime, use v7f single-message format
     qa_caller = None
     if is_light_memory and (call_llm is not None or direct_qa):
-        qa_caller = _make_qa_caller(model, max_tokens=qa_max_tokens if direct_qa else 4096)
+        qa_caller = _make_qa_caller(model, max_tokens=qa_max_tokens if direct_qa else 4096,
+                                    temperature=qa_temperature)
 
     results: list[dict] = []
     for task in tasks:
@@ -460,6 +465,7 @@ async def run_eval(args: argparse.Namespace) -> None:
                         prompt_append=getattr(args, "prompt_append_text", ""),
                         qa_max_tokens=getattr(args, "qa_max_tokens", 256),
                         retrieval_context_chars=getattr(args, "retrieval_context_chars", 50000),
+                        qa_temperature=getattr(args, "qa_temperature", None),
                     )
 
                     if getattr(args, "judge", False):
@@ -589,6 +595,7 @@ def main() -> None:
     parser.add_argument("--direct-qa", action="store_true", help="Use bounded single-call QA for light-memory runs")
     parser.add_argument("--prompt-append", type=Path, default=None, help="Additional memory-use instructions for direct QA")
     parser.add_argument("--qa-max-tokens", type=int, default=256)
+    parser.add_argument("--qa-temperature", type=float, default=None)
     parser.add_argument("--retrieval-context-chars", type=int, default=50000)
     # LLM Judge
     parser.add_argument("--judge", action="store_true", help="Enable EverMemOS-aligned LLM-as-Judge accuracy scoring")

@@ -35,6 +35,7 @@ def main() -> None:
     parser.add_argument("--qa-model", default="openai/qwen3.5-4b")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--qa-temperature", type=float, default=None)
     parser.add_argument("--baseline-results", type=Path, default=None,
                         help="reuse a completed no-rules baseline on the identical held-out split")
     args = parser.parse_args()

@@ -9,6 +9,7 @@ instructions.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,12 @@ HOST_CAPABILITIES: dict[str, Any] = {
     "layers": ["L1", "L2"],
     "operator_families": {
         "L1": ["prompt_revision", "skill_addition", "tool_addition", "memory_entry"],
-        "L2": ["workflow_graph"],
+        # An L2 rule selects a workflow node, and the model names that node far
+        # more often than it names the family ("pre_execution_logic_check",
+        # not "workflow_graph").  Both are accepted: the check exists to refuse
+        # families the host cannot run, not to punish the naming.  Every L2
+        # attempt of the first L1,L1,L2,L2 line was lost to that wording.
+        "L2": ["workflow_graph", "add_step", "syntax_validation", "pre_execution_logic_check"],
         "L3": ["lora_sft", "grpo"],
     },
     "executable_l1_kinds": {
@@ -91,11 +97,99 @@ def _compact_conversation(conversation: list[dict[str, Any]], limit: int) -> lis
     return conversation[:head] + [{"role": "system", "content": "[middle events omitted]"}] + conversation[-tail:]
 
 
+#: How many expected cell values one analysis call carries.
+GROUND_TRUTH_CELL_CAP = 80
+
+
+def _jsonable(value: Any) -> Any:
+    """A cell value the analysis prompt can serialise.
+
+    Spreadsheet cells carry datetimes and decimals, and the analysis record is
+    written with ``json.dumps``; one such value used to abort the whole call.
+    """
+
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
+        return value.isoformat(sep=" ") if isinstance(value, datetime.datetime) else value.isoformat()
+    return str(value)
+
+
+def _cells_in_range(worksheet: Any, cell_range: str) -> list[tuple[str, Any]]:
+    return [(cell.coordinate, cell.value) for row in worksheet[cell_range] for cell in row]
+
+
+def make_ground_truth_reader(dataset_path: Path, golden_root: Path,
+                             golden_templates: tuple[str, ...],
+                             *, cap: int = GROUND_TRUTH_CELL_CAP):
+    """Build a ``task id -> expected answer`` reader for the evolution split.
+
+    The answer key is supervision for the analysis stage only: the trajectories
+    being analysed come from the split the rules are allowed to learn from, and
+    knowing what the task wanted is what turns a failure into a diagnosis.
+    Held-out tasks are never analysed, and the agent cannot reach these files
+    because they live outside the directory its container mounts.
+    """
+
+    dataset = {str(row["id"]): row for row in _load_json(dataset_path / "dataset.json")}
+
+    def reader(task_id: str) -> dict[str, Any] | None:
+        row = dataset.get(str(task_id))
+        if row is None or not row.get("answer_position"):
+            return None
+        folder = golden_root / "spreadsheet" / str(task_id)
+        path = None
+        for template in golden_templates:
+            candidate = folder / template.format(idx=1, id=task_id)
+            if candidate.exists():
+                path = candidate
+                break
+        if path is None:
+            return None
+        try:
+            import openpyxl
+
+            workbook = openpyxl.load_workbook(path, data_only=True)
+        except Exception:
+            return None
+        expected: dict[str, Any] = {}
+        for part in str(row["answer_position"]).split(","):
+            # Releases name the target either as ``'Sheet'!A1:B2`` or as a bare
+            # range (``P2:P7``), and a bare range means the first sheet.
+            if "!" in part:
+                sheet, cell_range = part.split("!", 1)
+                sheet = sheet.strip().strip("'")
+            else:
+                sheet, cell_range = workbook.sheetnames[0], part
+            if sheet not in workbook.sheetnames:
+                continue
+            try:
+                cells = _cells_in_range(workbook[sheet], cell_range)
+            except Exception:
+                continue
+            for coordinate, value in cells:
+                if len(expected) >= cap:
+                    break
+                expected[f"{sheet}!{coordinate}"] = _jsonable(value)
+            if len(expected) >= cap:
+                break
+        if not expected:
+            return None
+        return {
+            "answer_position": row["answer_position"],
+            "expected_values": expected,
+            "truncated": len(expected) >= cap,
+        }
+
+    return reader
+
+
 def load_traces(
     conversations_path: Path,
     evaluation_path: Path,
     max_events: int,
     task_ids: set[str] | None = None,
+    ground_truth: Any = None,
 ) -> list[ReflectionTrace]:
     evaluations = {_key(row["id"]): row for row in _load_json(evaluation_path)}
     traces: list[ReflectionTrace] = []
@@ -121,6 +215,7 @@ def load_traces(
                         "conversation": _compact_conversation(row.get("conversation", []), max_events),
                         "agent_solution": row.get("solution", ""),
                     },
+                    ground_truth=ground_truth(row["id"]) if ground_truth else None,
                 )
             )
     return traces

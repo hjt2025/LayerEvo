@@ -49,7 +49,8 @@ CONV_LOG=$BASE/inference/outputs/conv_multi_react_exec_${RUN_TAG}.jsonl
 EXEC_URL=http://127.0.0.1:8081/execute
 #: Baseline runs show 1-2 service errors per 184 tasks; 5% is far above that
 #: and far below the ~20-80% seen while the gateway was broken.
-MAX_SERVICE_ERRORS_PCT=5
+MAX_SERVICE_ERRORS_PCT=${MAX_SERVICE_ERRORS_PCT:-5}
+MAX_SERVICE_REPAIR_CYCLES=${MAX_SERVICE_REPAIR_CYCLES:-5}
 
 # One runner at a time.  Two runners on one run tag interleave their writes into
 # a single conversation log (a 712-task pool came out as 712 lines only after a
@@ -63,11 +64,35 @@ if ! flock -n 9; then
   exit 4
 fi
 
-set -a
-. /home/tsinghua/.layerevo/paratera.env
-set +a
+if [ "$PROVIDER" = "openai" ]; then
+  set -a
+  . /home/tsinghua/.layerevo/paratera.env
+  set +a
+fi
 
-IDS=$($PY -c "import json;d=json.load(open('$SPLITS'));print(','.join(map(str,d['evolve'])))")
+# A few problems ship no input workbook at all (task 408-39 in the Verified
+# release); no arm can run them, and counting them as missing conversations made
+# the completeness gate refuse to score otherwise complete runs.
+IDS=$($PY - "$SPLITS" "$BASE/data/$DATASET" <<'PYEOF'
+import json, os, sys
+splits_path, dataset_path = sys.argv[1], sys.argv[2]
+splits = json.load(open(splits_path))
+dataset = {str(row["id"]): row for row in json.load(open(f"{dataset_path}/dataset.json"))}
+usable, skipped = [], []
+for task_id in splits["evolve"]:
+    row = dataset.get(str(task_id))
+    folder = f"{dataset_path}/{row['spreadsheet_path']}" if row else ""
+    names = os.listdir(folder) if folder and os.path.isdir(folder) else []
+    has_input = any(
+        name.endswith(".xlsx") and "golden" not in name.lower() and "answer" not in name.lower()
+        for name in names
+    )
+    (usable if has_input else skipped).append(str(task_id))
+if skipped:
+    print(f"skipping {len(skipped)} tasks with no input workbook: {','.join(skipped)}", file=sys.stderr)
+print(",".join(usable))
+PYEOF
+)
 EXPECTED=$(echo "$IDS" | tr ',' '\n' | wc -l)
 echo "run tag: $RUN_TAG | tasks: $EXPECTED | extra args: $*" | tee -a "$LOG"
 
@@ -78,10 +103,14 @@ exec_healthy() {
   # already removed fails and would look like an outage.  A single slow reply is
   # likewise not evidence of an outage, so probe more than once before
   # restarting anything (a restart kills live kernels).
-  local attempt
+  local attempt convid response
   for attempt in 1 2 3; do
-    if curl -s -m 60 -X POST "$EXEC_URL" -H 'Content-Type: application/json' \
-      -d "{\"convid\":\"spreadsheetbench-deepseek-health-$RUN_TAG\",\"code\":\"print(1)\"}" | grep -q '"result"'; then
+    convid="spreadsheetbench-deepseek-health-$RUN_TAG-$BASHPID-$attempt-$(date +%s%N)"
+    response=$(curl -s -m 60 -X POST "$EXEC_URL" -H 'Content-Type: application/json' \
+      -d "{\"convid\":\"$convid\",\"code\":\"print(1)\"}" || true)
+    curl -s -m 15 -X POST "${EXEC_URL%/execute}/cleanup" \
+      -H 'Content-Type: application/json' -d "{\"convid\":\"$convid\"}" >/dev/null || true
+    if echo "$response" | grep -q '"result"'; then
       return 0
     fi
     sleep 15
@@ -117,9 +146,9 @@ fi
 # tasks, which is far cheaper than re-running the whole pool.
 repair_service_errors() {
   $PY - "$CONV_LOG" "$BASE/data/$DATASET/outputs/multi_react_exec_${RUN_TAG}" <<'PYEOF'
-import glob, json, os, sys
+import glob, json, os, shutil, sys
 log_path, outdir = sys.argv[1], sys.argv[2]
-keep, dropped = [], []
+keep, dropped, failures = [], [], []
 for line in open(log_path, encoding='utf-8'):
     if not line.strip():
         continue
@@ -128,13 +157,21 @@ for line in open(log_path, encoding='utf-8'):
     if any("Error occur when running code." in message
            for index, message in enumerate(turns) if index % 2 == 0):
         dropped.append(str(record["id"]))
+        failures.append(line)
     else:
         keep.append(line)
 with open(log_path, 'w', encoding='utf-8') as fp:
     fp.writelines(keep)
+if failures:
+    with open(log_path + '.service_errors.jsonl', 'a', encoding='utf-8') as fp:
+        fp.writelines(failures)
 for task_id in dropped:
-    for path in glob.glob(os.path.join(outdir, f'1_*_{task_id}_output.xlsx')):
-        os.remove(path)
+    for index in (1, 2, 3):
+        path = os.path.join(outdir, f'{index}_{task_id}_output.xlsx')
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path)
+        elif os.path.lexists(path):
+            os.remove(path)
 print(len(dropped))
 PYEOF
 }
@@ -157,7 +194,7 @@ print(len(ids), lines)
 PYEOF
 }
 
-for cycle in 1 2 3; do
+for cycle in $(seq 1 "$MAX_SERVICE_REPAIR_CYCLES"); do
   for attempt in 1 2 3 4; do
     $PY inference_multiple.py \
       --model "$MODEL" --provider "$PROVIDER" --base_url "$BASE_URL" \
@@ -199,12 +236,18 @@ PYEOF
   if [ $((SERVICE_ERRORS * 100)) -le $((MAX_SERVICE_ERRORS_PCT * DONE)) ]; then
     break
   fi
-  if [ "$cycle" -ge 3 ]; then
+  if [ "$cycle" -ge "$MAX_SERVICE_REPAIR_CYCLES" ]; then
     echo "INVALID: kernel service failed during this run; not scoring and not promoting" | tee -a "$LOG"
     exit 2
   fi
   DROPPED=$(repair_service_errors)
   echo "cycle $cycle: dropped $DROPPED conversations for a repair pass" | tee -a "$LOG"
+  # The API keeps a conversation-to-kernel map in memory. Its containers may
+  # already be gone after a failed request or cleanup, so retries under the
+  # same conversation IDs need a fresh API process to clear stale entries.
+  docker restart layerevo-spreadsheetbench-api >/dev/null
+  sleep 10
+  exec_healthy || { echo "ABORT: kernel service unhealthy after restart" | tee -a "$LOG"; exit 3; }
 done
 
 /home/tsinghua/LayerEvo/scripts/score_spreadsheetbench_run.sh "$RUN_TAG" "$SPLITS" | tail -2

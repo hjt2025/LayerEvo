@@ -32,7 +32,12 @@ cd "$BASE/evaluation"
 $PY open_spreadsheet.py --dir_path "$WORK/recalc" | tail -1
 find "$SRC" -maxdepth 1 -name '*.xlsx' -type f -exec mv {} "$WORK/originals/" \;
 find "$WORK/recalc" -maxdepth 1 -name '*.xlsx' -type f -exec cp {} "$SRC/" \;
-$PY evaluation.py --model DeepSeek-V4.1-Flash --setting react_exec --dataset "$DATASET" \
+# Ground truth lives beside the dataset (data/<dataset>_gt) rather than inside it,
+# because the dataset directory is what the agent container mounts.
+GOLDEN_ROOT=""
+[ -d "$BASE/data/${DATASET}_gt" ] && GOLDEN_ROOT="$BASE/data/${DATASET}_gt"
+$PY evaluation.py --model "${MODEL:-qwen3.5-4b}" --setting react_exec --dataset "$DATASET" \
+  --golden-root "$GOLDEN_ROOT" \
   --golden-name "$GOLDEN_NAME" --test-cases "$TEST_CASES" \
   --run-tag "$RUN_TAG" --task-ids "$IDS" | tail -1
 

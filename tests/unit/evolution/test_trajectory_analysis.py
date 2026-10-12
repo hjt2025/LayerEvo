@@ -11,6 +11,10 @@ from layerevo.evolution.trajectory_analysis import (
     render_l1_rules,
     render_l1_tools,
     render_l2_policy,
+    render_rule_set_for_prompt,
+    route_layer,
+    summarise_pool,
+    PROMPT_FULL_RULES,
     sample_insights,
     synthesize_rules,
 )
@@ -196,11 +200,12 @@ def test_synthesize_rules_passes_capabilities_and_rules() -> None:
     payload, step = synthesize_rules(
         reflector, [{"task_id": "t1", "summary": "s"}], [_rule("R1", "L1", "existing")],
         host_capabilities={"layers": ["L1"], "executable_l2_steps": {"add_step": ["syntax_validation"]}},
+        locked_layer="L1",
     )
     assert payload["notes"] == "ok" and step["raw_response"]
     prompt = step["prompt"]
     assert "existing" in prompt and "syntax_validation" in prompt and "t1" in prompt
-    assert "previous_rounds" in prompt
+    assert "previous_batches" in prompt
 
 
 def test_synthesis_receives_rejected_rounds_as_counterevidence() -> None:
@@ -209,7 +214,8 @@ def test_synthesis_receives_rejected_rounds_as_counterevidence() -> None:
     _, step = synthesize_rules(
         reflector, [{"task_id": "t1"}], [],
         host_capabilities={"layers": ["L1"]},
-        previous_rounds=[{"round": 1, "layer": "L2", "verdict": "rejected",
+        locked_layer="L1",
+        previous_batches=[{"batch": "epoch1_batch1", "layer": "L2", "verdict": "rejected",
                           "proposed_edits": [{"op": "add", "rule_id": "R9", "layer": "L2",
                                               "text": {"add_step": "pre_execution_logic_check"}}]}],
     )
@@ -256,3 +262,119 @@ def test_insight_carries_the_semantic_contrast() -> None:
     # An unknown class on a failure falls back to the shallow label.
     loose = TrajectoryInsight.from_payload({"outcome": "fail", "summary": "x", "failure_class": "??"}, "t1")
     assert loose.failure_class == "crash"
+
+
+def test_apply_edits_accepts_step_name_as_l2_family() -> None:
+    """Naming the workflow node instead of the family is not a defect.
+
+    A synthesiser writes ``pre_execution_logic_check`` far more often than
+    ``workflow_graph``; the first L1,L1,L2,L2 line lost every one of its L2
+    edits to that wording, so the host advertises both names and the check
+    keeps refusing only families it cannot run at all.
+    """
+
+    edited, rejected = apply_edits([], [
+        {"op": "add", "rule_id": "l2_precheck", "layer": "L2",
+         "operator_family": "pre_execution_logic_check",
+         "text": {"add_step": "pre_execution_logic_check",
+                  "only_instruction_types": ["Cell-Level Manipulation"]}},
+        {"op": "add", "rule_id": "l2_retrain", "layer": "L2",
+         "operator_family": "retrain_everything",
+         "text": {"add_step": "pre_execution_logic_check"}},
+    ], operator_families={"L1": ["prompt_revision"],
+                          "L2": ["workflow_graph", "pre_execution_logic_check"]})
+    assert [rule["id"] for rule in edited] == ["l2_precheck"]
+    assert len(rejected) == 1
+    assert "not executable in L2" in rejected[0]["reason"]
+
+
+def test_sample_insights_skips_analyses_the_epoch_already_read() -> None:
+    """An epoch walks the pool instead of resampling it.
+
+    Once every analysis is excluded the batch is empty, which the driver treats
+    as "this epoch is done" rather than as a broken pool.
+    """
+
+    insights = [{"task_id": f"t{i}"} for i in range(5)]
+    first = sample_insights(insights, batch_size=2, seed=1)
+    read = {item["task_id"] for item in first}
+    second = sample_insights(insights, batch_size=2, seed=2, exclude=read)
+    assert len(second) == 2
+    assert not ({item["task_id"] for item in second} & read)
+    assert sample_insights(insights, batch_size=2, seed=3,
+                           exclude={item["task_id"] for item in insights}) == []
+
+
+def test_rule_set_in_the_prompt_is_bounded() -> None:
+    """A long rule set must not push the synthesis request past the window.
+
+    48 rules of ~700 characters each is 37 kB, which is what killed a run on a
+    32k-token server; ids stay visible so edits can still address every rule.
+    """
+
+    rules = [{"id": f"R{i}", "layer": "L1", "text": "x" * 800} for i in range(40)]
+    rendered = render_rule_set_for_prompt(rules)
+    full = json.dumps(rules, ensure_ascii=False)
+    assert len(rendered) < len(full) / 2
+    assert all(f'"R{i}"' in rendered for i in range(40))
+    assert rendered.count("…") == len(rules) - PROMPT_FULL_RULES
+    assert '"R39"' in rendered and "x" * 800 in rendered
+
+
+def test_synthesis_prompt_takes_the_layer_as_given() -> None:
+    """The batch knows its layer, so the schema stops asking for it.
+
+    Routing is a separate, pool-wide question; a batch that had to redeclare the
+    layer could drift out of the epoch's commitment for no reason.
+    """
+
+    completions = _ScriptedCompletions(synthesis={"batch_task_ids": [], "edits": [], "notes": "ok"})
+    _, step = synthesize_rules(
+        _reflector(completions), [{"task_id": "t1"}], [],
+        host_capabilities={"layers": ["L1", "L2"]}, locked_layer="L2",
+    )
+    prompt = step["prompt"]
+    assert "works in L2" in prompt
+    assert '"layer": "L1" | "L2"' not in prompt
+    assert "Declare the one layer" not in prompt
+
+
+def test_edits_need_no_layer_field_of_their_own() -> None:
+    edited, rejected = apply_edits([], [
+        {"op": "add", "rule_id": "R1", "operator_family": "prompt_revision", "text": "inspect first"},
+    ], operator_families={"L1": ["prompt_revision"]}, batch_layer="L1")
+    assert rejected == []
+    assert edited[0]["layer"] == "L1"
+
+
+def test_global_summary_counts_and_router_pick() -> None:
+    """The router reads a picture of the whole pool, not a batch of sixteen."""
+
+    class _TextCompletions:
+        def __init__(self):
+            self.calls = []
+
+        def create(self, **kwargs):
+            self.calls.append(kwargs)
+            content = '{"layer": "L2", "rationale": "checks dominate"}'
+            if "global-analysis stage" in kwargs["messages"][1]["content"]:
+                content = "Most failures are wrong_answer about ranges."
+            message = type("Message", (), {"content": content})()
+            choice = type("Choice", (), {"message": message})()
+            return type("Response", (), {"choices": [choice], "usage": None})()
+
+    completions = _TextCompletions()
+    reflector = _reflector(completions)
+    insights = [
+        {"task_id": "a", "outcome": "fail", "failure_class": "wrong_answer", "summary": "s"},
+        {"task_id": "b", "outcome": "fail", "failure_class": "wrong_answer", "summary": "s"},
+        {"task_id": "c", "outcome": "pass", "failure_class": "none", "summary": "s"},
+    ]
+    summary, step = summarise_pool(reflector, insights)
+    assert step["counts"] == {"analysed": 3, "outcomes": {"fail": 2, "pass": 1},
+                              "failure_classes": {"wrong_answer": 2, "none": 1}}
+    assert summary.startswith("Most failures")
+
+    layer, route = route_layer(reflector, global_summary=summary,
+                              host_capabilities={"layers": ["L1", "L2"]}, rules=[])
+    assert layer == "L2" and route["rationale"] == "checks dominate"
