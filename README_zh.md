@@ -267,35 +267,8 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 | [`benchmarks/officeqa/`](benchmarks/officeqa/) · [`recipe/officeqa/`](recipe/officeqa/) | OfficeQA | 归一化精确匹配 |
 | [`recipe/docvqa/`](recipe/docvqa/) | [DocVQA](https://huggingface.co/datasets/lmms-lab/DocVQA) | ANLS / 精确匹配 |
 | [`recipe/livemathematicianbench/`](recipe/livemathematicianbench/) | [LiveMathematicianBench](https://huggingface.co/datasets/LiveMathematicianBench/LiveMathematicianBench) | 选择题准确率 |
-| [`benchmarks/webshop/`](benchmarks/webshop/) | [WebShop](https://arxiv.org/abs/2207.01206) | 官方 reward、成功率 |
-| [`benchmarks/tau2/`](benchmarks/tau2/) | [τ²-bench](https://github.com/sierra-research/tau2-bench) | pass@1 |
-| [`benchmarks/gaia/`](benchmarks/gaia/) | [GAIA](https://huggingface.co/gaia-benchmark) | 精确匹配 |
-| [`benchmarks/swebench/`](benchmarks/swebench/) | [SWE-bench](https://github.com/SWE-bench/SWE-bench) | 解决率 |
-| [`benchmarks/terminal_bench_2/`](benchmarks/terminal_bench_2/) | [Terminal Bench 2.0](https://github.com/harbor-framework/terminal-bench-2) | 通过率 |
 
 每个适配器同时提供独立运行入口和进化 `TaskEvaluator`（固定环境状态以保证配对比较）。
-
-### 早期 GAIA 运行时与模型协同进化验证（Qwen 3.5 9B / GPT-5）
-
-在完整层级搜索集成之前，循环中的运行时进化部分已在 [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) 上验证：
-
-- **Qwen 3.5 9B** —— 从默认运行时（R0，33%）出发，元智能体逐轮发现更优配置，R3 达到 **47%**（**+14pp**，零模型改动）。→ [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
-
-<p align="center">
-  <img src="docs/assets/Runtime_Evolution_Config.png" alt="运行时进化 —— 第 0 轮到第 3 轮" width="800"/>
-</p>
-
-- **GPT-5** —— 经进化后，GAIA 整体准确率从 62% 提升至 **84%**，五个领域全面提升。→ [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
-
-<p align="center">
-  <img src="docs/assets/Runtime_Evolution.png" alt="运行时进化 —— 分领域准确率" width="700"/>
-</p>
-
-- **模型-运行时协同进化（Qwen 3.5 9B）** —— 运行时进化将基线从 33.97% 提升至 41.67%；L3 模型进化进一步推至 **55.77%**（相对提升 +64%）。→ [`recipe/verl_layerevo/`](recipe/verl_layerevo/)
-
-<p align="center">
-  <img src="docs/assets/LayerEvo_Model_Co_evolution.png" alt="模型-运行时协同进化" width="700"/>
-</p>
 
 ---
 
@@ -327,8 +300,8 @@ LayerEvo/
 │   ├── bundles/               # 📦 预组合能力 Bundle
 │   ├── api/                   # 🌐 FastAPI + SSE（供 Lab UI 使用）
 │   └── cli.py                 # ⌨️ CLI 入口（layerevo）
-├── benchmarks/                # 📊 WebShop / τ² / GAIA / SWE-bench / TB2
-├── recipe/                    # 🧪 slime、verl（GRPO 训练）、gaia_evolver
+├── benchmarks/                # 📊 ALFWorld / SpreadsheetBench / OfficeQA
+├── recipe/                    # 🧪 多基准演化与 TRL / VERL / Slime GRPO 配方
 ├── examples/                  # 📖 编码 / 研究 / 助手 / 自定义处理器
 ├── extensions/                # 🔌 技能扩展（docx、pdf、pptx、xlsx）
 ├── frontend/                  # 🖥️ Lab UI（React + TypeScript + Tailwind）
@@ -351,7 +324,7 @@ LayerEvo/
 
 - [x] **进化引擎** —— `layerevo/evolution/`：预算账本、冷启动画像、VOI 探测、beam/MCTS 规划器、版本归档、晋升门控、宿主协议、L3 训练桥
 - [x] **元智能体提议器** —— 观察轨迹并提出候选补丁（`layerevo/evolver/`）
-- [x] **基准适配器** —— ALFWorld、SpreadsheetBench、OfficeQA、DocVQA、LiveMathematicianBench、WebShop、τ²-bench、GAIA、Terminal Bench 2.0、SWE-bench
+- [x] **基准适配器** —— ALFWorld、SpreadsheetBench、OfficeQA、DocVQA、LiveMathematicianBench
 - [x] **TRL / VERL / Slime GRPO 配方** —— 多轮 rollout 适配器 + token 标注 + GRPO 训练（`recipe/`）
 - [x] **[Light-Memory](docs/feats/light-memory.md)** —— 基于文件的记忆，支持时间衰减、每日压缩、git 版本控制
 - [ ] **论文完整实验** —— 主结果表、预算-性能曲线、消融（探测开/关、门控开/关、层先验）

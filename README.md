@@ -268,35 +268,8 @@ Key observations from the evaluated `Qwen3.5-4B` runs:
 | [`benchmarks/officeqa/`](benchmarks/officeqa/) · [`recipe/officeqa/`](recipe/officeqa/) | OfficeQA | normalized exact match |
 | [`recipe/docvqa/`](recipe/docvqa/) | [DocVQA](https://huggingface.co/datasets/lmms-lab/DocVQA) | ANLS / exact match |
 | [`recipe/livemathematicianbench/`](recipe/livemathematicianbench/) | [LiveMathematicianBench](https://huggingface.co/datasets/LiveMathematicianBench/LiveMathematicianBench) | multiple-choice accuracy |
-| [`benchmarks/webshop/`](benchmarks/webshop/) | [WebShop](https://arxiv.org/abs/2207.01206) | official reward, success rate |
-| [`benchmarks/tau2/`](benchmarks/tau2/) | [τ²-bench](https://github.com/sierra-research/tau2-bench) | pass@1 |
-| [`benchmarks/gaia/`](benchmarks/gaia/) | [GAIA](https://huggingface.co/gaia-benchmark) | exact match |
-| [`benchmarks/swebench/`](benchmarks/swebench/) | [SWE-bench](https://github.com/SWE-bench/SWE-bench) | resolved rate |
-| [`benchmarks/terminal_bench_2/`](benchmarks/terminal_bench_2/) | [Terminal Bench 2.0](https://github.com/harbor-framework/terminal-bench-2) | pass rate |
 
 Each adapter exposes a standalone runner and an evolution `TaskEvaluator` that pins environment states for paired comparisons.
-
-### Earlier GAIA Runtime & Model Co-Evolution (Qwen 3.5 9B / GPT-5)
-
-The runtime-evolution half of the loop was validated on [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) before the full hierarchical search was integrated:
-
-- **Qwen 3.5 9B** — from a default runtime (R0, 33%) the meta-agent discovers better configurations round by round, reaching **47%** by R3 (**+14pp**, zero model changes). → [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
-
-<p align="center">
-  <img src="docs/assets/Runtime_Evolution_Config.png" alt="Runtime evolution — round 0 to round 3" width="800"/>
-</p>
-
-- **GPT-5** — overall GAIA accuracy rises from 62% to **84%** after evolution, with gains across all five domains. → [`recipe/gaia_evolver/`](recipe/gaia_evolver/)
-
-<p align="center">
-  <img src="docs/assets/Runtime_Evolution.png" alt="Runtime evolution — per-domain accuracy" width="700"/>
-</p>
-
-- **Model–runtime co-evolution (Qwen 3.5 9B)** — runtime evolution lifts the baseline from 33.97% to 41.67%; L3 model evolution pushes it further to **55.77%** (+64% relative). → [`recipe/verl_layerevo/`](recipe/verl_layerevo/)
-
-<p align="center">
-  <img src="docs/assets/LayerEvo_Model_Co_evolution.png" alt="Model-runtime co-evolution" width="700"/>
-</p>
 
 ---
 
@@ -328,8 +301,8 @@ LayerEvo/
 │   ├── bundles/               # 📦 Pre-composed capability bundles
 │   ├── api/                   # 🌐 FastAPI + SSE for Lab UI
 │   └── cli.py                 # ⌨️ CLI entry point (layerevo)
-├── benchmarks/                # 📊 WebShop / τ² / GAIA / SWE-bench / TB2
-├── recipe/                    # 🧪 slime, verl (GRPO training), gaia_evolver
+├── benchmarks/                # 📊 ALFWorld / SpreadsheetBench / OfficeQA
+├── recipe/                    # 🧪 Multi-benchmark evolution & TRL / VERL / Slime GRPO recipes
 ├── examples/                  # 📖 coding / research / assistant / custom_processor
 ├── extensions/                # 🔌 Skills (docx, pdf, pptx, xlsx)
 ├── frontend/                  # 🖥️ Lab UI (React + TypeScript + Tailwind)
@@ -352,7 +325,7 @@ LayerEvo/
 
 - [x] **Evolution engine** — `layerevo/evolution/`: budget ledger, cold-start profiling, VOI probing, beam/MCTS planner, version archive, promotion gates, host protocol, L3 training bridge
 - [x] **Meta-agent proposer** — observes trajectories and proposes candidate patches (`layerevo/evolver/`)
-- [x] **Benchmark adapters** — ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, LiveMathematicianBench, WebShop, τ²-bench, GAIA, Terminal Bench 2.0, SWE-bench
+- [x] **Benchmark adapters** — ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, LiveMathematicianBench
 - [x] **TRL / VERL / Slime GRPO recipes** — multi-turn rollout adapters + token annotation + GRPO training (`recipe/`)
 - [x] **[Light-Memory](docs/feats/light-memory.md)** — file-based memory with time-decay, daily compression, git versioning
 - [ ] **Full paper experiments** — main results table, budget-scaling curve, ablations (probe on/off, gate on/off, layer prior)
