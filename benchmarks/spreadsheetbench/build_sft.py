@@ -19,6 +19,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from benchmarks.spreadsheetbench.supervision import filter_complete_trajectories
 
 REPO = Path(__file__).resolve().parents[2]
 BENCH = REPO / ".external/SpreadsheetBench"
@@ -172,13 +173,14 @@ def successful_turn_examples(row: dict, score: dict, *, source_run: str) -> list
             compile(code, "<successful_spreadsheet_action>", "exec")
         except SyntaxError:
             continue
-        if re.search(r"Traceback|\b[A-Za-z]*Error\b|\bException\b|"
+        if re.search(r"Environment validation failed\.|Traceback|\b[A-Za-z]*Error\b|\bException\b|"
                      r"Error occur when running code", feedback):
             continue
         examples.append({
             "task_id": str(row["id"]),
             "example_id": f"{row['id']}:turn_{(index + 1) // 2}",
             "source": "environment_pass_intermediate",
+            "action_feedback": feedback,
             "prompt_messages": _messages(turns[:index]),
             "completion": action,
             "verification": {"hard_restriction": 1, "test_case_results": [1],
@@ -211,49 +213,131 @@ def _standalone_success(row: dict, *, output_dir: Path, dataset: Path,
     return verification
 
 
-def _reflect(row: dict, feedback: str, *, model: str, base_url: str, provider: str,
-             temperature: float, max_tokens: int) -> str:
-    turns = row["conversation"]
-    prompt = (
-        "Repair a failed SpreadsheetBench Python program. Return one complete, standalone "
-        "Python program in a ```python fenced block. It must read the task input workbook "
-        "and write the requested output workbook at the exact output_path. Do not rely on "
-        "variables from earlier turns. Do not hardcode answer cells or inspect a golden workbook. "
-        "The input and output paths in the task are valid inside the execution container.\n\n"
-        f"TASK:\n{turns[0][:7000]}\n\n"
-        f"PREVIOUS PROGRAM:\n{extract_code(turns[-2])[:7000]}\n\n"
-        f"TOOL FEEDBACK:\n{turns[-1][:2500]}\n\n"
-        f"ENVIRONMENT FEEDBACK:\n{feedback[:2500]}"
-    )
+def _reflection_response(prompt, *, model, base_url, provider, temperature, max_tokens):
+    system = "Diagnose and repair SpreadsheetBench programs using execution evidence. Never inspect golden workbooks."
     if provider == "anthropic":
         from anthropic import Anthropic
+        client = Anthropic(base_url=base_url, api_key=os.environ.get(
+            "ANTHROPIC_AUTH_TOKEN", os.environ.get("ANTHROPIC_API_KEY", "")))
+        response = client.messages.create(
+            model=model, system=system, messages=[{"role": "user", "content": prompt}],
+            max_tokens=max_tokens, thinking={"type": "disabled"},
+            extra_body={"temperature": temperature})
+        return "\n".join(part.text for part in response.content if part.type == "text")
+    from openai import OpenAI
+    client = OpenAI(base_url=base_url, api_key=os.environ.get("OPENAI_API_KEY", "EMPTY"))
+    response = client.chat.completions.create(
+        model=model, messages=[{"role": "system", "content": system},
+                               {"role": "user", "content": prompt}],
+        temperature=temperature, max_tokens=max_tokens,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}})
+    return response.choices[0].message.content or ""
 
-        client = Anthropic(base_url=base_url,
-                           api_key=os.environ.get("ANTHROPIC_AUTH_TOKEN", os.environ.get("ANTHROPIC_API_KEY", "")))
+
+def _locate_error(row, feedback, **model_config):
+    turns = row["conversation"]
+    actions = (len(turns) - 1) // 2
+    prompt = (
+        "Locate the earliest consequential erroneous assistant action in this failed trajectory. "
+        "Action numbers are 1-based; inspection alone is not an error. Use the task and tool "
+        "observations as evidence. If the error cannot be localized, select action 1. "
+        "Return JSON only: {\"error_turn\": integer, \"reason\": string, \"evidence\": string}.\n"
+        + json.dumps({"task": turns[0], "actions": [
+            {"turn": i + 1, "program": turns[2 * i + 1], "feedback": turns[2 * i + 2]}
+            for i in range(actions)], "evaluation_feedback": feedback}, ensure_ascii=False))
+    content = _reflection_response(prompt, **model_config).strip()
+    if content.startswith("```"):
+        content = content.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+    try:
+        diagnosis = json.loads(content)
+        turn = diagnosis["error_turn"]
+        if isinstance(turn, bool) or not isinstance(turn, int) or not 1 <= turn <= actions:
+            raise ValueError("error_turn outside original trajectory")
+        if not isinstance(diagnosis.get("reason"), str) or not isinstance(diagnosis.get("evidence"), str):
+            raise ValueError("missing diagnosis evidence")
+        return diagnosis
+    except (ValueError, KeyError, TypeError):
+        return {"error_turn": 1, "reason": "Invalid localization; restart from task", "evidence": content}
+
+
+def _reflect(row, feedback, **model_config):
+    prompt = (
+        "Resume from the retained valid trajectory prefix and rethink the diagnosed error. "
+        "Previous repaired actions and their execution feedback are included below; fix the "
+        "latest attempt rather than repeating the original failed program. Return only one "
+        "complete standalone Python program in a ```python block. Each action executes in "
+        "a fresh container: inspect the workbook dynamically and include all required imports, "
+        "loading and transformations; earlier variables or file changes do not persist. "
+        "Write the exact requested output_path. Do not hardcode answer cells or inspect golden files.\n"
+        + json.dumps({"conversation": row["conversation"],
+                      "diagnosis": row.get("repair_diagnosis"),
+                      "original_failed_suffix": row.get("original_failed_suffix"),
+                      "environment_feedback": feedback}, ensure_ascii=False))
+    return extract_code(_reflection_response(prompt, **model_config)).strip()
+
+
+def repair_trajectory(row, *, diagnose, generate, verify, artifact_dir,
+                      model, provider, max_rounds=5, max_attempts=5):
+    if not 1 <= max_rounds <= 5:
+        raise ValueError("Repair trajectory must have at most five action rounds")
+    original = row["conversation"]
+    if (len(original) - 1) // 2 > 5:
+        raise ValueError("Original teacher trajectory exceeds five rounds")
+    original_hash = _sha(json.dumps(original, ensure_ascii=False))
+    diagnosis_path = artifact_dir / "localization.json"
+    fingerprint = {"protocol": "error-localized-first-output-v2", "model": model, "provider": provider,
+                   "failed_conversation_sha256": original_hash,
+                   "max_trajectory_rounds": max_rounds, "max_attempts": max_attempts}
+    feedback = row["repair_evaluation_feedback"]
+    if diagnosis_path.exists():
+        saved = _load_json(diagnosis_path)
+        if saved["fingerprint"] != fingerprint:
+            raise ValueError("cached localization has a different repair protocol")
+        diagnosis = saved["diagnosis"]
     else:
-        from openai import OpenAI
-
-        client = OpenAI(base_url=base_url, api_key=os.environ.get("OPENAI_API_KEY", "EMPTY"))
-    for _ in range(2):
-        system = "You are a separate code-reflection model. Repair the program only."
-        if provider == "anthropic":
-            response = client.messages.create(
-                model=model, system=system, messages=[{"role": "user", "content": prompt}],
-                max_tokens=max_tokens)
-            content = "\n".join(part.text for part in response.content if part.type == "text")
+        diagnosis = diagnose(row, feedback)
+        _write_json(diagnosis_path, {"fingerprint": fingerprint, "diagnosis": diagnosis})
+    error_turn = diagnosis["error_turn"]
+    if not isinstance(error_turn, int) or isinstance(error_turn, bool) or not 1 <= error_turn <= (len(original) - 1) // 2:
+        raise ValueError("invalid localized error turn")
+    retained = error_turn - 1
+    conversation = list(original[:1 + 2 * retained])
+    suffix = original[1 + 2 * retained:]
+    for attempt in range(1, min(max_attempts, max_rounds - retained) + 1):
+        current = {**row, "conversation": list(conversation), "repair_diagnosis": diagnosis,
+                   "original_failed_suffix": suffix}
+        path = artifact_dir / f"attempt_{attempt}.json"
+        context_hash = _sha(json.dumps(conversation, ensure_ascii=False))
+        if path.exists():
+            saved = _load_json(path)
+            if saved["fingerprint"] != fingerprint or saved["context_sha256"] != context_hash:
+                raise ValueError("cached correction has a different repair context")
+            code, verification = saved["code"], saved["verification"]
         else:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[{"role": "system", "content": system},
-                          {"role": "user", "content": prompt}],
-                temperature=temperature, max_tokens=max_tokens,
-                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
-            )
-            content = response.choices[0].message.content or ""
-        if "```python" in content or "DSML" in content or content.lstrip().startswith(("import ", "from ", "#")):
-            return extract_code(content).strip()
-        prompt += "\n\nYour response was prose. Return only a ```python fenced executable program."
-    return extract_code(content).strip()
+            code = generate(current, feedback)
+            verification = verify(row, code)
+            _write_json(path, {"fingerprint": fingerprint, "context_sha256": context_hash,
+                              "attempt": attempt, "trajectory_turn": retained + attempt,
+                              "code": code, "verification": verification})
+        example = repaired_example(current, code, verification, model=model, attempt=attempt)
+        observation = verification.get('execution_feedback', verification.get('feedback', ''))
+        conversation += [f"```python\n{code}\n```", observation]
+        _write_json(artifact_dir / "trajectory.json", {
+            "fingerprint": fingerprint, "diagnosis": diagnosis, "conversation": conversation,
+            "retained_original_rounds": retained, "repair_rounds": attempt,
+            "total_rounds": retained + attempt, "passed": bool(verification.get("passed"))})
+        if example:
+            example["prompt_messages"] = _messages(current["conversation"])
+            example["repaired_conversation"] = conversation
+            example["repair_diagnosis"] = diagnosis
+            example["repair_trajectory_rounds"] = retained + attempt
+            example["lineage"]["failed_conversation_sha256"] = original_hash
+            example["lineage"]["repair_context_sha256"] = context_hash
+            return example
+        if verification.get('output_exists'):
+            break
+        feedback = observation
+    return None
 
 
 def verify_repair(row: dict, code: str, *, dataset: Path, golden_root: Path,
@@ -293,9 +377,11 @@ def verify_repair(row: dict, code: str, *, dataset: Path, golden_root: Path,
             execution = subprocess.run(command, text=True, capture_output=True,
                                        timeout=timeout, check=False)
         except subprocess.TimeoutExpired:
-            return {"passed": False, "feedback": f"execution timed out after {timeout}s", "exit_code": None}
+            return {"passed": False, "feedback": f"execution timed out after {timeout}s", "exit_code": None,
+                    "output_exists": result_path.is_file()}
         if execution.returncode:
             return {"passed": False, "feedback": (execution.stderr or execution.stdout)[-2500:],
+                    "output_exists": result_path.is_file(),
                     "exit_code": execution.returncode}
         golden = resolve_golden_file(str(dataset), task_id,
                                      ("1_{id}_golden.xlsx", "initial_golden.xlsx"),
@@ -310,11 +396,13 @@ def verify_repair(row: dict, code: str, *, dataset: Path, golden_root: Path,
                     "feedback": f"official workbook comparison raised {type(exc).__name__}: {exc}",
                     "exit_code": execution.returncode,
                     "output_exists": result_path.is_file(),
+                    "execution_feedback": execution.stdout[-2500:],
                     "stdout_tail": execution.stdout[-1000:]}
         return {"passed": bool(passed), "feedback": detail or (
             "official workbook comparison passed" if passed else "official workbook comparison failed"),
                 "exit_code": execution.returncode,
-                "output_exists": result_path.is_file(), "stdout_tail": execution.stdout[-1000:]}
+                "output_exists": result_path.is_file(), "stdout_tail": execution.stdout[-1000:],
+                "execution_feedback": execution.stdout[-2500:]}
 
 
 def repaired_example(row: dict, code: str, verification: dict, *, model: str,
@@ -361,7 +449,9 @@ def main() -> None:
     parser.add_argument("--reflection-base-url", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--temperature", type=float, default=0.2)
     parser.add_argument("--max-tokens", type=int, default=4096)
-    parser.add_argument("--max-repair-attempts", type=int, default=2)
+    parser.add_argument("--max-repair-attempts", type=int, default=5)
+    parser.add_argument("--max-repair-rounds", type=int, default=5,
+                        help="total retained plus regenerated action rounds, hard limit 5")
     parser.add_argument("--max-failures", type=int, default=0,
                         help="0 processes all failures; positive limits correction attempts for a smoke run")
     parser.add_argument("--repair-workers", type=int, default=1)
@@ -376,7 +466,7 @@ def main() -> None:
     parser.add_argument("--max-seq-length", type=int, default=4096)
     args = parser.parse_args()
     if (args.max_repair_attempts < 1 or args.max_failures < 0 or args.max_seq_length < 128
-            or args.repair_workers < 1):
+            or args.repair_workers < 1 or not 1 <= args.max_repair_rounds <= 5):
         parser.error("invalid attempt limit")
     if args.supervise_successful_turns and args.verify_success_standalone:
         parser.error("full-trajectory supervision cannot shorten successful prompts")
@@ -424,35 +514,18 @@ def main() -> None:
         task_id = str(row["id"])
         feedback = "Official evaluation: hard_restriction=0, test_case_results=" + str(
             scores[task_id].get("test_case_results", []))
-        for attempt in range(1, args.max_repair_attempts + 1):
-            artifact = args.output_dir / "corrections" / task_id / f"attempt_{attempt}.json"
-            if artifact.exists():
-                saved = _load_json(artifact)
-                if saved.get("reflection_model") != args.reflection_model or saved.get(
-                    "reflection_provider", "openai") != args.reflection_provider or saved.get(
-                    "failed_conversation_sha256"
-                ) not in (None, _sha(json.dumps(row["conversation"], ensure_ascii=False))):
-                    raise ValueError(f"cached correction has a different model or source: {artifact}")
-                code, verification = saved["code"], saved["verification"]
-            else:
-                code = _reflect(row, feedback, model=args.reflection_model,
-                                provider=args.reflection_provider,
-                                base_url=args.reflection_base_url,
-                                temperature=args.temperature, max_tokens=args.max_tokens)
-                verification = verify_repair(row, code, dataset=args.dataset,
-                                             golden_root=args.golden_root, image=args.image)
-                _write_json(artifact, {"task_id": task_id, "attempt": attempt,
-                                       "reflection_model": args.reflection_model,
-                                       "reflection_provider": args.reflection_provider,
-                                       "failed_conversation_sha256": _sha(json.dumps(row["conversation"],
-                                                                           ensure_ascii=False)),
-                                       "code": code, "verification": verification})
-            example = repaired_example(row, code, verification, model=args.reflection_model,
-                                       attempt=attempt)
-            if example:
-                return example
-            feedback = verification.get("feedback", "environment verification failed")
-        return None
+        model_config = {"model": args.reflection_model, "provider": args.reflection_provider,
+                        "base_url": args.reflection_base_url, "temperature": args.temperature,
+                        "max_tokens": args.max_tokens}
+        return repair_trajectory(
+            {**row, "repair_evaluation_feedback": feedback},
+            diagnose=lambda current, evaluation: _locate_error(current, evaluation, **model_config),
+            generate=lambda current, observation: _reflect(current, observation, **model_config),
+            verify=lambda current, code: verify_repair(current, code, dataset=args.dataset,
+                                                       golden_root=args.golden_root, image=args.image),
+            artifact_dir=args.output_dir / "corrections" / task_id / "localized_v1",
+            model=args.reflection_model, provider=args.reflection_provider,
+            max_rounds=args.max_repair_rounds, max_attempts=args.max_repair_attempts)
 
     if selected_failures:
         with ThreadPoolExecutor(max_workers=args.repair_workers) as executor:
@@ -474,6 +547,8 @@ def main() -> None:
         total, target = _training_token_counts(tokenizer, record)
         record["tokens"] = {"total": total, "assistant_target": target}
         (ready if total <= args.max_seq_length else overlength).append(record)
+    ready, rejected_trajectories = filter_complete_trajectories(records, args.max_seq_length, max_rounds=5)
+    _write_json(args.output_dir / 'trajectory_filter.json', rejected_trajectories)
     for name, items in (("verified.jsonl", records), ("train.jsonl", ready),
                         ("overlength.jsonl", overlength)):
         output = args.output_dir / name
@@ -493,6 +568,7 @@ def main() -> None:
         "eligible_failed_tasks": len(eligible_failures),
         "failed_tasks_processed": len(selected_failures),
         "repair_workers": args.repair_workers,
+        "repair_protocol": "error-localized-v1", "max_repair_rounds": args.max_repair_rounds,
         "all_eligible_failures_processed": len(selected_failures) == len(eligible_failures),
         "verified_repairs": corrected, "verified_examples": len(records),
         "training_examples": len(ready), "overlength_examples": len(overlength),

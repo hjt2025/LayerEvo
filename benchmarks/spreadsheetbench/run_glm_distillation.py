@@ -55,6 +55,8 @@ def main():
             saved = json.loads(manifest.read_text())
             assert saved['reflection_model'] == config['model']
             assert saved['reflection_provider'] == 'anthropic'
+            if saved.get('repair_protocol') != 'error-localized-v1':
+                raise ValueError('Cached teacher dataset uses the old repair protocol; use a fresh run directory for localized repair')
             assert saved['evolution_tasks'] == len(ids)
             assert saved['all_eligible_failures_processed']
             assert not saved['supervise_successful_turns']
@@ -65,7 +67,7 @@ def main():
              '--splits', split_path, '--output-dir', batch_root / 'sft',
              '--reflection-model', config['model'], '--reflection-provider', 'anthropic',
              '--reflection-base-url', config['ANTHROPIC_BASE_URL'],
-             '--max-tokens', '8192', '--max-repair-attempts', '2', '--repair-workers', '8',
+             '--max-tokens', '8192', '--max-repair-attempts', '5', '--max-repair-rounds', '5', '--repair-workers', '8',
                  '--max-seq-length', '7168', '--verify-success-standalone'], env)
         rows = [json.loads(line) for line in (batch_root / 'sft/verified.jsonl').open() if line.strip()]
         print(f'Teacher batch {batch}: {len(rows)} verified final targets', flush=True)

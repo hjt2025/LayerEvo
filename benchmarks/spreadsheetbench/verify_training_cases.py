@@ -86,7 +86,9 @@ def verify_case(row, index, catalog, image, soffice, original_input=False, stand
             result = subprocess.run(command, capture_output=True, text=True, timeout=120)
         except subprocess.TimeoutExpired:
             return {'case': index, 'passed': False, 'reason': 'execution timeout'}
-        if result.returncode or not output.is_file():
+        # Native inference terminates on file existence and scores that file,
+        # including actions that raise after saving it.
+        if not output.is_file():
             return {'case': index, 'passed': False, 'reason': (result.stderr or 'missing output')[-1200:]}
         if not just_open_libreoffice(str(output), soffice):
             return {'case': index, 'passed': False, 'reason': 'formula recalculation failed'}
@@ -95,7 +97,8 @@ def verify_case(row, index, catalog, image, soffice, original_input=False, stand
                                                catalog['answer_position'])
         except Exception as exc:
             return {'case': index, 'passed': False, 'reason': f'comparator: {exc}'}
-        return {'case': index, 'passed': bool(passed), 'reason': detail}
+        return {'case': index, 'passed': bool(passed), 'reason': detail,
+                'execution_exit_code': result.returncode}
 
 
 def main():

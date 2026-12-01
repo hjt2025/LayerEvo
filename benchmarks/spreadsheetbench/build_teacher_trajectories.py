@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from transformers import AutoTokenizer
+from benchmarks.spreadsheetbench.supervision import filter_complete_trajectories
 
 from benchmarks.spreadsheetbench.build_sft import BENCH, _messages, _training_token_counts, extract_code
 
@@ -43,7 +44,7 @@ def main():
         task = str(final['task_id'])
         assert final['teacher_model'] == 'glm-5.3'
         assert final['training_case_verification']['passed']
-        conversation = trajectories[task]['conversation']
+        conversation = final.get('repaired_conversation') or trajectories[task]['conversation']
         repaired = final['source'] == 'reflected_environment_pass'
         preserved.append({'task_id': task, 'teacher_model': 'glm-5.3', 'conversation': conversation,
                           'verified_final_program': final['completion'], 'repaired': repaired})
@@ -60,8 +61,8 @@ def main():
             if repaired and not is_read_only(code):
                 continue
             candidates.append((index, conversation[:index], code, 'inspection' if is_read_only(code) else 'successful_trajectory_action'))
-        final_prefix = conversation if repaired else conversation[:-2]
-        candidates.append((len(conversation) if repaired else len(conversation) - 2,
+        final_prefix = conversation if repaired and not final.get('repaired_conversation') else conversation[:-2]
+        candidates.append((len(final_prefix),
                            final_prefix, extract_code(final['completion']), 'verified_final'))
         information = json.loads(Path(f'runs/spreadsheetbench_teacher_information_audit/{task}.json').read_text())
         for index, prefix, code, kind in candidates:
@@ -83,6 +84,7 @@ def main():
                               'reason': 'sheet names unavailable in task/prior observations', 'missing_sheets': missing_sheets})
                 continue
             row = {**final, 'prompt_messages': _messages(prefix), 'completion': f'```python\n{code.strip()}\n```',
+                   'action_feedback': conversation[index + 1] if kind != 'verified_final' else '',
                    'example_id': f'glm-full:{task}:turn-{index}', 'trajectory_action_kind': kind,
                    'source': 'reflected_environment_pass' if repaired and kind == 'verified_final' else
                              'environment_pass' if kind == 'verified_final' else 'environment_pass_intermediate'}
@@ -95,6 +97,8 @@ def main():
     split = json.loads((root / 'train_splits.json').read_text())
     allowed, excluded = set(map(str, split['evolve'])), set(map(str, split['test']))
     assert all(str(row['task_id']) in allowed and str(row['task_id']) not in excluded for row in rows)
+    rows, rejected = filter_complete_trajectories(rows, 8192, max_rounds=5)
+    (root / 'trajectory_filter.json').write_text(json.dumps(rejected, ensure_ascii=False, indent=2) + '\n')
     assert rows and len({r['example_id'] for r in rows}) == len(rows)
     (root / 'complete_teacher_trajectories.jsonl').write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in preserved))
     (data / 'verified.jsonl').write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in rows))

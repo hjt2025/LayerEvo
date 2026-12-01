@@ -16,6 +16,7 @@ Usage (evaluator / runner side)::
 from __future__ import annotations
 
 import contextlib
+import json
 from contextvars import ContextVar
 
 from layerevo.tools.base import tool
@@ -40,6 +41,15 @@ def get_active_session():
     return _active_session.get()
 
 
+def format_observation(observation, session):
+    """Expose only the environment's public current actions, without an expert plan."""
+    commands = getattr(session, 'admissible_commands', None)
+    if not commands or session.done:
+        return observation
+    return (observation + '\n\nCurrently admissible actions (choose one exact command; this is not a plan):\n'
+            + json.dumps(commands, ensure_ascii=False))
+
+
 def _act(action: str) -> str:
     session = _active_session.get()
     if session is None:
@@ -53,7 +63,7 @@ def _act(action: str) -> str:
         parts.append("\n[Task completed successfully]")
     elif done:
         parts.append("\n[Episode ended]")
-    return "\n".join(parts)
+    return format_observation("\n".join(parts), session)
 
 
 Act = tool(
@@ -63,15 +73,17 @@ Act = tool(
         "Action types:\n"
         "- go to <receptacle>  (e.g. go to drawer 1)\n"
         "- take <object> from <receptacle>\n"
-        "- put <object> in/on <receptacle>\n"
+        "- put <object> in <receptacle> (use the exact admissible command)\n"
         "- open/close <receptacle>\n"
         "- use <object>\n"
         "- clean <object> with <receptacle>\n"
         "- heat <object> with <receptacle>\n"
         "- cool <object> with <receptacle>\n"
-        "- examine <object> with <receptacle>\n"
+        "- examine <object> or <receptacle>; using a light is a separate use action\n"
         "- look, inventory\n"
         "- done  (call when the task is complete)\n"
+        "Observations list the currently admissible commands. Choose an exact command, "
+        "including object numbers; do not invent natural-language action variants. "
         "Issue exactly one action per call."
     ),
 )(_act)

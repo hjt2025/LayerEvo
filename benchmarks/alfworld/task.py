@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import logging
 import os
+import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from layerevo.core.runtime import BaseTask
@@ -65,14 +67,22 @@ class AlfWorldTask(BaseTask):
     @property
     def task_id(self) -> str:
         parts = os.path.normpath(self.game_file).split(os.sep)
-        scene = parts[-2] if len(parts) >= 2 else ""
-        return f"alfworld:{self.split}:{self.task_type}:{scene}"
+        key = hashlib.sha256("/".join(parts[-3:]).encode()).hexdigest()[:16]
+        return f"alfworld:{self.split}:{self.task_type}:{key}"
+
+    def is_done(self, state) -> bool:
+        from .tools import get_active_session
+
+        session = get_active_session()
+        return bool(session is not None and session.done)
 
 
 def load_alfworld_tasks(
     split: str = "valid_unseen",
     max_tasks: int | None = None,
     task_types: list[str] | None = None,
+    *,
+    data_dir: str | Path | None = None,
 ) -> list[AlfWorldTask]:
     """Load ALFWorld tasks for a split.
 
@@ -85,6 +95,15 @@ def load_alfworld_tasks(
     Returns:
         List of AlfWorldTask, one per game file, sorted deterministically.
     """
+    if max_tasks is not None and max_tasks < 0:
+        raise ValueError("max_tasks must be >= 0")
+    if split in ("train", "val", "test"):
+        tasks = load_benchmark_tasks(split, data_dir)
+        if task_types:
+            tasks = [task for task in tasks if task.task_type in set(task_types)]
+        return tasks if max_tasks is None else tasks[:max_tasks]
+    if data_dir is not None:
+        raise ValueError("data_dir is supported for the fixed train/test partition")
     game_files = list_game_files(split)
     if task_types:
         wanted = set(task_types)
@@ -99,10 +118,29 @@ def load_alfworld_tasks(
         for gf in game_files
     ]
 
-    if max_tasks:
+    if max_tasks is not None:
         tasks = tasks[:max_tasks]
 
     logger.info("Loaded %d ALFWorld tasks (split=%s)", len(tasks), split)
+    return tasks
+
+
+def load_benchmark_tasks(split: str = "train", data_dir: str | Path | None = None) -> list[AlfWorldTask]:
+    from .prepare_data import DEFAULT_DATA, load_split
+
+    if split not in ("train", "val", "test"):
+        raise ValueError("The fixed ALFWorld benchmark supports train, val and test")
+    root = Path(data_dir or DEFAULT_DATA).resolve()
+    manifest = load_split()
+    tasks = []
+    for row in manifest[split]:
+        path = root / row["gamefile"]
+        if not path.is_file() or not path.resolve().is_relative_to(root):
+            raise FileNotFoundError(f"Missing ALFWorld game: {path}. Run python -m benchmarks.alfworld.prepare_data")
+        task = AlfWorldTask(game_file=str(path), task_type=row["task_type"], split=split,
+                            metadata={"task_source": "alfworld:39-18-134", "source_id": row["id"],
+                                      "gamefile": row["gamefile"], "partition": split})
+        tasks.append(task)
     return tasks
 
 

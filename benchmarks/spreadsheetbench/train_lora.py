@@ -59,6 +59,31 @@ def pack_records(records, batch_size, max_batch_tokens):
     return batches
 
 
+def chunked_causal_loss(logits, labels, chunk_tokens=256):
+    import torch
+    from torch.utils.checkpoint import checkpoint
+
+    targets = labels[:, 1:]
+    count = (targets != -100).sum().item()
+    if not count:
+        raise ValueError('Causal loss has no supervised target tokens')
+
+    def summed_loss(values, expected):
+        return torch.nn.functional.cross_entropy(
+            values.float().reshape(-1, values.shape[-1]), expected.reshape(-1),
+            ignore_index=-100, reduction='sum')
+
+    losses = []
+    for start in range(0, targets.shape[1], chunk_tokens):
+        end = min(start + chunk_tokens, targets.shape[1])
+        expected = targets[:, start:end]
+        if not (expected != -100).any():
+            continue
+        values = logits[:, start:end, :]
+        losses.append(checkpoint(summed_loss, values, expected, use_reentrant=False))
+    return torch.stack(losses).sum() / count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train", type=Path, required=True)
@@ -108,6 +133,13 @@ def main() -> None:
     if not rows or len(set(ids)) != len(ids):
         raise ValueError("training data is empty or has duplicate example IDs")
     records = [item for row in rows if (item := tokenize_record(tokenizer, row, args.max_length))]
+    from benchmarks.spreadsheetbench.supervision import filter_complete_trajectories
+    lengths = {record['example_id']: len(record['input_ids']) for record in records}
+    ready_rows = [{**row, 'tokens': {'total': lengths[row.get('example_id', row['task_id'])]}}
+                  for row in rows if row.get('example_id', row['task_id']) in lengths]
+    validated, _ = filter_complete_trajectories(ready_rows, args.max_length, max_rounds=5)
+    if len(validated) != len(ready_rows):
+        raise ValueError('Training data contains failed targets or a trajectory without its verified final program')
     if not records:
         raise RuntimeError("no verified examples fit within --max-length")
     if args.require_all_records and len(records) != len(rows):
@@ -202,9 +234,10 @@ def main() -> None:
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16), \
                     torch.autograd.graph.save_on_cpu(pin_memory=True) if args.activation_offload else nullcontext():
                 output = model(input_ids=input_ids, attention_mask=attention_mask,
-                               labels=labels[:, -logits_to_keep:], logits_to_keep=logits_to_keep)
-                (output.loss * len(batch_records) / group_examples).backward()
-            loss_value = float(output.loss.detach())
+                               logits_to_keep=logits_to_keep)
+                loss = chunked_causal_loss(output.logits, labels[:, -logits_to_keep:])
+                (loss * len(batch_records) / group_examples).backward()
+            loss_value = float(loss.detach())
             if not math.isfinite(loss_value):
                 raise RuntimeError(f'Non-finite training loss at epoch {epoch + 1}, microbatch {index + 1}')
             print(json.dumps({"epoch": epoch + 1, "microbatch": index + 1,
@@ -213,7 +246,7 @@ def main() -> None:
                               "task_ids": [r["task_id"] for r in batch_records]}), flush=True)
             # The multimodal wrapper also returns full vocabulary logits. Keep
             # neither those nor the previous graph alive during the next pass.
-            del output, input_ids, labels, attention_mask
+            del loss, output, input_ids, labels, attention_mask
             examples_seen += len(batch_records)
             tokens_seen += sum(len(r["input_ids"]) for r in batch_records)
             losses.append(loss_value)

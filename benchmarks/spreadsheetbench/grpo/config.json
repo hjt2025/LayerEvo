@@ -1,0 +1,23 @@
+{
+  "base_model": ".models/Qwen3.5-4B",
+  "train": "runs/spreadsheetbench_grpo/train.jsonl",
+  "splits": "runs/spreadsheetbench_deepseek_v3_verified/splits.json",
+  "output": "runs/spreadsheetbench_grpo/default",
+  "max_steps": 100,
+  "learning_rate": 1e-06,
+  "rank": 16,
+  "alpha": 32,
+  "dropout": 0.0,
+  "num_generations": 8,
+  "batch_size": 1,
+  "grad_accum": 8,
+  "max_action_tokens": 4096,
+  "max_context": 8192,
+  "max_rounds": 5,
+  "temperature": 1.0,
+  "beta": 0.02,
+  "warmup_ratio": 0.05,
+  "reward_mode": "hard",
+  "seed": 2026,
+  "adapter_module": "benchmarks.spreadsheetbench.grpo.adapter"
+}

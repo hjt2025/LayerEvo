@@ -38,8 +38,9 @@ _WELCOME_MARKERS = (
 
 
 def alfworld_data_dir() -> str:
-    """Locate the ALFWORLD_DATA directory (env var, then ~/alfworld)."""
-    return os.environ.get("ALFWORLD_DATA", os.path.expanduser("~/alfworld"))
+    from .prepare_data import DEFAULT_DATA
+
+    return os.environ.get("ALFWORLD_DATA", str(DEFAULT_DATA))
 
 
 def list_game_files(split: str = "valid_unseen") -> list[str]:
@@ -52,10 +53,15 @@ def list_game_files(split: str = "valid_unseen") -> list[str]:
     subdir = SPLIT_DIRS.get(split)
     if subdir is None:
         raise ValueError(f"unknown ALFWorld split {split!r}; expected one of {sorted(SPLIT_DIRS)}")
-    import glob
+    from pathlib import Path
 
-    pattern = os.path.join(alfworld_data_dir(), "data", "json_2.1.0", subdir, "**", "traj_data.json")
-    return sorted(glob.glob(pattern, recursive=True))
+    root = Path(alfworld_data_dir())
+    candidates = (root / "json_2.1.1" / subdir, root / "data" / "json_2.1.0" / subdir)
+    for directory in candidates:
+        games = sorted(str(path) for path in directory.rglob("game.tw-pddl"))
+        if games:
+            return games
+    return []
 
 
 def task_type_of(game_file: str) -> str:
@@ -66,7 +72,7 @@ def task_type_of(game_file: str) -> str:
     """
     parts = os.path.normpath(game_file).split(os.sep)
     if len(parts) >= 3:
-        return parts[-3]
+        return parts[-3].split("-", 1)[0]
     return "unknown"
 
 
@@ -99,39 +105,17 @@ class AlfWorldSession:
         self.won = False
         self.done = False
         self.initial_obs = ""
+        self.admissible_commands: list[str] = []
         self._env: Any = None
 
     # ── lifecycle ────────────────────────────────────────────────────────────
 
     def reset(self) -> str:
         """Build the single-game environment and start the episode."""
-        try:
-            import yaml
-            from alfworld.agents.environment.alfred_tw_env import AlfredTWEnv
-        except ImportError as e:
-            raise ImportError(
-                "AlfWorldSession requires the alfworld package and ALFWORLD_DATA. "
-                "Install: pip install alfworld && alfworld-download "
-                "(then export ALFWORLD_DATA=<download dir>)"
-            ) from e
+        from recipe.alfworld.environment import make_environment
 
-        config_path = os.path.join(alfworld_data_dir(), "base_config.yaml")
-        if os.path.exists(config_path):
-            with open(config_path, encoding="utf-8") as f:
-                config = yaml.safe_load(f) or {}
-        else:
-            config = {}
-        config.setdefault("dataset", {})["data_path"] = os.path.join(alfworld_data_dir(), "data")
-
-        env = AlfredTWEnv(config, train_eval="valid_unseen")
-        matching = [g for g in env.game_files if os.path.normpath(g) == os.path.normpath(self.game_file)]
-        if not matching:
-            raise FileNotFoundError(
-                f"game file {self.game_file!r} not found in AlfredTWEnv game list; "
-                "check ALFWORLD_DATA and the split directory"
-            )
-        env.game_files = matching
-        self._env = env.init_env(batch_size=1)
+        self.close()
+        self._env = make_environment(self.game_file)
 
         self.n_steps = 0
         self.last_reward = 0.0
@@ -140,15 +124,17 @@ class AlfWorldSession:
 
         obs, info = self._reset_env()
         self.initial_obs = clean_observation(_unwrap_obs(obs))
-        # Some alfworld builds expose the goal/won flag on reset info.
-        self.won = bool(info.get("won", False)) if isinstance(info, dict) else False
+        self.won = bool(_unwrap_scalar(info.get("won", False)))
+        self.done = self.won
+        self.admissible_commands = list(info.get("admissible_commands", []))
         return self.initial_obs
 
     def _reset_env(self):
         result = self._env.reset()
-        if isinstance(result, tuple) and len(result) == 2:
+        if isinstance(result, (tuple, list)) and len(result) == 2:
             return result
-        # gym-style reset returns obs only
+        if isinstance(result, dict):
+            return result.get("feedback", ""), result
         return result, {}
 
     def step(self, action: str) -> tuple[str, float, bool]:
@@ -164,13 +150,21 @@ class AlfWorldSession:
         """
         if self._env is None:
             raise RuntimeError("AlfWorldSession.step() called before reset()")
+        if self.done:
+            return "Episode already ended.", self.last_reward, True
+        if not action.strip() or "\n" in action.strip():
+            raise ValueError("Act requires one non-empty action")
+        if action.strip().lower() == "done":
+            self.done = True
+            return "Episode ended by the agent.", self.last_reward, True
 
         self.n_steps += 1
         obs, reward, done, info = self._step_env(action)
-        self.last_reward = float(reward)
-        self.done = bool(done)
+        self.last_reward = float(_unwrap_scalar(reward))
+        self.done = bool(_unwrap_scalar(done))
         if isinstance(info, dict):
-            self.won = bool(info.get("won", False)) or self.won
+            self.won = bool(_unwrap_scalar(info.get("won", False))) or self.won
+            self.admissible_commands = list(info.get("admissible_commands", []))
         if self.last_reward >= 1.0:
             self.won = True
         if self.n_steps >= self.max_episode_steps:
@@ -179,16 +173,21 @@ class AlfWorldSession:
 
     def _step_env(self, action: str):
         """Adapt batched vs unbatched TextWorld APIs."""
-        try:
-            result = self._env.step(action)
-        except (TypeError, ValueError):
-            result = self._env.step([action])
+        result = self._env.step(action)
+        if len(result) == 3:
+            state, reward, done = result
+            return state.get("feedback", ""), reward, done, state
         if len(result) == 4:
             obs, reward, done, info = result
         else:  # newer gym: (obs, reward, terminated, truncated, info)
             obs, reward, done, truncated, info = result
-            done = bool(done) or bool(truncated)
+            done = bool(_unwrap_scalar(done)) or bool(_unwrap_scalar(truncated))
         return obs, reward, done, info
+
+    def close(self) -> None:
+        if self._env is not None:
+            self._env.close()
+            self._env = None
 
     # ── reporting ────────────────────────────────────────────────────────────
 
@@ -214,3 +213,9 @@ def _unwrap_obs(obs: Any) -> str:
     if isinstance(obs, (list, tuple)):
         return str(obs[0]) if obs else ""
     return str(obs)
+
+
+def _unwrap_scalar(value):
+    if isinstance(value, (list, tuple)):
+        return value[0] if value else False
+    return value

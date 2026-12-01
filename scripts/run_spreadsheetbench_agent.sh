@@ -46,7 +46,10 @@ BASE=/home/tsinghua/LayerEvo/.external/SpreadsheetBench
 PY=/home/tsinghua/LayerEvo/.venv/bin/python
 LOG=/home/tsinghua/LayerEvo/runs/sb_${RUN_TAG}.log
 CONV_LOG=$BASE/inference/outputs/conv_multi_react_exec_${RUN_TAG}.jsonl
-EXEC_URL=http://127.0.0.1:8081/execute
+EXEC_URL=${EXEC_URL:-http://127.0.0.1:8081/execute}
+EXEC_API_CONTAINER=${EXEC_API_CONTAINER:-layerevo-spreadsheetbench-api}
+CONV_ID_PREFIX=${CONV_ID_PREFIX:-spreadsheetbench-deepseek}
+RUNNER_LOCK=${RUNNER_LOCK:-/tmp/layerevo-sb-runner.lock}
 #: Baseline runs show 1-2 service errors per 184 tasks; 5% is far above that
 #: and far below the ~20-80% seen while the gateway was broken.
 MAX_SERVICE_ERRORS_PCT=${MAX_SERVICE_ERRORS_PCT:-5}
@@ -58,9 +61,9 @@ MAX_SERVICE_REPAIR_CYCLES=${MAX_SERVICE_REPAIR_CYCLES:-5}
 # kernel service; either way both runs measure the collision, not the agent.
 # The lock is taken before any cleanup or health check, because those touch the
 # service that another run may be using.
-exec 9>/tmp/layerevo-sb-runner.lock
-if ! flock -n 9; then
-  echo "ABORT: another benchmark runner already holds /tmp/layerevo-sb-runner.lock" | tee -a "$LOG"
+exec 9>"$RUNNER_LOCK"
+if ! flock -w "${RUNNER_WAIT_SECONDS:-0}" 9; then
+  echo "ABORT: another benchmark runner already holds $RUNNER_LOCK" | tee -a "$LOG"
   exit 4
 fi
 
@@ -96,6 +99,17 @@ PYEOF
 EXPECTED=$(echo "$IDS" | tr ',' '\n' | wc -l)
 echo "run tag: $RUN_TAG | tasks: $EXPECTED | extra args: $*" | tee -a "$LOG"
 
+# Create output directories as the host user before execution kernels write files.
+# Older runs may have a root-owned directory, which prevents host-side retries
+# from removing stale workbooks even though Docker can write new ones.
+OUTPUT_DIR="$BASE/data/$DATASET/outputs/multi_react_exec_${RUN_TAG}"
+mkdir -p "$OUTPUT_DIR"
+if [ ! -w "$OUTPUT_DIR" ]; then
+  docker run --rm --user 0 --entrypoint python \
+    -v "$OUTPUT_DIR:/repair" layerevo/spreadsheetbench-api:latest \
+    -c 'import os,sys; os.chown("/repair",int(sys.argv[1]),int(sys.argv[2]))' "$(id -u)" "$(id -g)"
+fi
+
 exec_healthy() {
   # The probe conversation lives inside the experiment's namespace so the
   # cleanup collects its kernel, and it carries the run tag because the kernel
@@ -105,7 +119,7 @@ exec_healthy() {
   # restarting anything (a restart kills live kernels).
   local attempt convid response
   for attempt in 1 2 3; do
-    convid="spreadsheetbench-deepseek-health-$RUN_TAG-$BASHPID-$attempt-$(date +%s%N)"
+    convid="${CONV_ID_PREFIX}-health-$RUN_TAG-$BASHPID-$attempt-$(date +%s%N)"
     response=$(curl -s -m 60 -X POST "$EXEC_URL" -H 'Content-Type: application/json' \
       -d "{\"convid\":\"$convid\",\"code\":\"print(1)\"}" || true)
     curl -s -m 15 -X POST "${EXEC_URL%/execute}/cleanup" \
@@ -121,15 +135,15 @@ exec_healthy() {
 # Clean up on every exit path: a run that refuses to score used to leave one
 # live container per task behind, and the pile-up is what degrades the service.
 cleanup_kernels() {
-  docker ps -aq --filter 'name=conv-spreadsheetbench-deepseek' | xargs -r docker rm -f >/dev/null 2>&1 || true
+  docker ps -aq --filter "name=conv-${CONV_ID_PREFIX}" | xargs -r docker rm -f >/dev/null 2>&1 || true
 }
 trap cleanup_kernels EXIT
 
 # Start from a clean host and a live kernel service.
-docker ps -aq --filter 'name=conv-spreadsheetbench-deepseek' | xargs -r docker rm -f >/dev/null 2>&1 || true
+docker ps -aq --filter "name=conv-${CONV_ID_PREFIX}" | xargs -r docker rm -f >/dev/null 2>&1 || true
 if ! exec_healthy; then
   echo "kernel service unhealthy before start; restarting it once" | tee -a "$LOG"
-  docker restart layerevo-spreadsheetbench-api >/dev/null 2>&1 || true
+  docker restart "$EXEC_API_CONTAINER" >/dev/null 2>&1 || true
   sleep 20
   exec_healthy || { echo "ABORT: kernel service still unhealthy" | tee -a "$LOG"; exit 3; }
 fi
@@ -200,7 +214,7 @@ for cycle in $(seq 1 "$MAX_SERVICE_REPAIR_CYCLES"); do
       --model "$MODEL" --provider "$PROVIDER" --base_url "$BASE_URL" \
       --setting react_exec --dataset "$DATASET" \
       --input-name "$INPUT_NAME" --test-cases "$TEST_CASES" \
-      --code_exec_url "$EXEC_URL" --conv_id spreadsheetbench-deepseek \
+      --code_exec_url "$EXEC_URL" --conv_id "$CONV_ID_PREFIX" \
       --max_turn_num 5 --max_tokens "$MAX_TOKENS" --concurrency "$CONCURRENCY" --resume \
       $([ "$DISABLE_THINKING" = "1" ] && echo --disable_thinking) \
       $([ "$PROVIDER" = "openai" ] && echo --api_key "${API_KEY:-EMPTY}") \
@@ -245,7 +259,7 @@ PYEOF
   # The API keeps a conversation-to-kernel map in memory. Its containers may
   # already be gone after a failed request or cleanup, so retries under the
   # same conversation IDs need a fresh API process to clear stale entries.
-  docker restart layerevo-spreadsheetbench-api >/dev/null
+  docker restart "$EXEC_API_CONTAINER" >/dev/null
   sleep 10
   exec_healthy || { echo "ABORT: kernel service unhealthy after restart" | tee -a "$LOG"; exit 3; }
 done
@@ -256,5 +270,5 @@ done
 # held-out evaluation kernels, but generation kernels stay alive, so a
 # 184-task pool leaves one running container per task behind and a long
 # evolution line accumulates them until the host runs out of resources.
-docker ps -aq --filter 'name=conv-spreadsheetbench-deepseek' | xargs -r docker rm -f >/dev/null 2>&1 || true
-echo "leftover kernels: $(docker ps -aq --filter 'name=conv-spreadsheetbench-deepseek' | wc -l) | disk: $(df -h / | tail -1 | awk '{print $4}') free" | tee -a "$LOG"
+docker ps -aq --filter "name=conv-${CONV_ID_PREFIX}" | xargs -r docker rm -f >/dev/null 2>&1 || true
+echo "leftover kernels: $(docker ps -aq --filter "name=conv-${CONV_ID_PREFIX}" | wc -l) | disk: $(df -h / | tail -1 | awk '{print $4}') free" | tee -a "$LOG"
