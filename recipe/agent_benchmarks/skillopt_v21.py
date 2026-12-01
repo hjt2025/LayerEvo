@@ -14,6 +14,7 @@ from recipe.docvqa import v17 as docvqa
 from recipe.livemathematicianbench import v17 as livemath
 from recipe.math_evolution.dual_backend import DualBackend
 from recipe.officeqa import v17 as office
+from recipe.searchqa import v17 as searchqa
 from recipe.spreadsheet_evolution import v17 as sheet
 
 ADAPTERS = {
@@ -21,11 +22,13 @@ ADAPTERS = {
     'officeqa': office,
     'docvqa': docvqa,
     'livemathematicianbench': livemath,
+    'searchqa': searchqa,
 }
 DEFAULT_SOURCES = {
     **SOURCES,
     'docvqa': docvqa.ROOT,
     'livemathematicianbench': livemath.ROOT,
+    'searchqa': searchqa.ROOT,
 }
 
 
