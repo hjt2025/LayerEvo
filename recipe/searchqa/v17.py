@@ -119,7 +119,7 @@ def _estimate_prompt_tokens(messages: list[dict]) -> int:
 
 async def episode(client, item: dict, state: dict, sample: int) -> dict:
     extra_suffix = ''
-    if state.get('_case_memory_file') and not state.get('_case_memory_dynamic'):
+    if state.get('_case_memory_file'):
         from recipe.agent_benchmarks.case_retrieval import for_task
         extra_suffix = for_task(state, item['id'])
     messages = public_messages(item, state, extra_user_suffix=extra_suffix)

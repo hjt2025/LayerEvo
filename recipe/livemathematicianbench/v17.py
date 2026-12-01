@@ -57,17 +57,18 @@ def public_messages(item, state, extra_user_suffix=''):
 async def episode(client, item, state, sample, seed):
     shuffled = offline.ChoiceShuffler()._shuffle_item_choices(item,seed)
     extra_suffix = ''
-    if state.get('_case_memory_file') and not state.get('_case_memory_dynamic'):
+    if state.get('_case_memory_file'):
         from recipe.agent_benchmarks.case_retrieval import for_task
         extra_suffix = for_task(state, item['id'])
     messages = public_messages(shuffled,state,extra_user_suffix=extra_suffix)
     tokens = len(tokenizer().apply_chat_template(messages,tokenize=True,
         return_dict=False,add_generation_prompt=True,enable_thinking=False))
-    if tokens+16384+512 > 32768:
-        raise ValueError('Math prompt cannot reserve the requested 16384 output tokens in 32K context')
+    output_budget = min(16384, 32768 - tokens - 512)
+    if output_budget < 512:
+        raise ValueError(f'Math prompt exceeds 32K context budget (prompt_tokens={tokens})')
     response = await client.chat.completions.create(
         model='qwen3.5-4b' if state.get('adapter') else 'qwen35-raw',messages=messages,
-        max_completion_tokens=16384,temperature=1.,top_p=1.,presence_penalty=2.,
+        max_completion_tokens=output_budget,temperature=1.,top_p=1.,presence_penalty=2.,
         extra_body={'top_k':40,'chat_template_kwargs':{'enable_thinking':False}})
     choice = response.choices[0];text = choice.message.content or ''
     verdict = evaluate(text,shuffled['correct_choice'],shuffled['choices'])
