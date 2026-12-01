@@ -1,41 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" fill="none">
   <defs>
     <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#7C3AED"/>
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
     </linearGradient>
-    <linearGradient id="hex-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="layer-top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="layer-mid" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#2563EB"/>
-      <stop offset="50%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="layer-bot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5"/>
       <stop offset="100%" stop-color="#7C3AED"/>
     </linearGradient>
   </defs>
 
-  <!-- Hexagonal composable symbol -->
-  <g transform="translate(36, 60)">
-    <!-- Central hexagon -->
-    <polygon points="0,-22 19,-11 19,11 0,22 -19,11 -19,-11"
-             fill="none" stroke="url(#hex-grad)" stroke-width="2.5"/>
-    <!-- Three connection nodes -->
-    <circle cx="-26" cy="-15" r="3.5" fill="#2563EB"/>
-    <circle cx="26"  cy="-15" r="3.5" fill="#6D28D9"/>
-    <circle cx="0"   cy="28"  r="3.5" fill="#7C3AED"/>
-    <!-- Connection lines (dashed) -->
-    <line x1="-22" y1="-13" x2="-19" y2="-11" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="2,2"/>
-    <line x1="22"  y1="-13" x2="19"  y2="-11" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="2,2"/>
-    <line x1="0"   y1="25"  x2="0"   y2="22"  stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="2,2"/>
-    <!-- Inner dot -->
-    <circle cx="0" cy="0" r="4" fill="url(#hex-grad)" opacity="0.8"/>
+  <!-- Three stacked isometric layers (L1 / L2 / L3) -->
+  <g transform="translate(38, 60)">
+    <polygon points="0,4 26,17 0,30 -26,17" fill="url(#layer-bot)" opacity="0.85"/>
+    <polygon points="0,-10 26,3 0,16 -26,3" fill="url(#layer-mid)" opacity="0.92"/>
+    <polygon points="0,-24 26,-11 0,2 -26,-11" fill="url(#layer-top)"/>
   </g>
 
-  <!-- Text: "Runtime" (light) + "X" (bold) -->
-  <text x="76" y="76" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="52">
-    <tspan fill="url(#grad)" font-weight="300" letter-spacing="-1">Runtime</tspan><tspan fill="url(#grad)" font-weight="700" letter-spacing="-2">X</tspan>
+  <!-- Text: "Layer" + "Evo" -->
+  <text x="80" y="72" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="50">
+    <tspan fill="#1E293B" font-weight="700" letter-spacing="-1">Layer</tspan><tspan fill="#0EA5E9" font-weight="800" letter-spacing="-1">Evo</tspan>
   </text>
 
   <!-- Subtle tagline -->
-  <text x="78" y="100" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif"
-        font-size="13" fill="#64748B" letter-spacing="0.5" font-weight="400">
-    composable · observable · trainable
+  <text x="82" y="96" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif"
+        font-size="13" fill="#64748B" letter-spacing="0.5" font-weight="500">
+    Profile · Probe · Search · Promote
   </text>
 </svg>
