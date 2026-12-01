@@ -189,7 +189,7 @@ class RequestAdmission:
         if self.config:
             try:
                 value = json.loads(self.config.read_text())['limit']
-                if type(value) is int and 1 <= value <= 64:
+                if type(value) is int and 1 <= value <= 512:
                     self.limit = value
             except (OSError, ValueError, KeyError):
                 pass

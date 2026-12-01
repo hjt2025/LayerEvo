@@ -12,9 +12,9 @@ import urllib.request
 
 from recipe.math_evolution.run_experiment import read, write
 
-REPO = Path('/home/tsinghua/LayerEvo')
+REPO = Path(os.environ.get('LAYEREVO_REPO', str(Path(__file__).resolve().parents[2])))
 REMOTE = 'tsinghua@219.223.185.205'
-ENV = Path('/home/tsinghua/.venvs/layerevo-verl')
+ENV = Path(os.environ.get('LAYEREVO_VERL_ENV', str(Path.home() / '.venvs/layerevo-verl')))
 
 
 def command(argv, **kwargs):
@@ -98,8 +98,14 @@ class DualBackend:
 
     def ensure_sync(self, adapter=None):
         adapter = str(Path(adapter).resolve()) if adapter else ''
-        self.ensure_helpers()
         state = self.root / 'backend_state.json'
+        if os.environ.get('LAYEREVO_EXTERNAL_BACKEND') == '1':
+            if not health(18092):
+                raise RuntimeError('LAYEREVO_EXTERNAL_BACKEND=1 set, but http://127.0.0.1:18092/v1/models is not healthy')
+            write(state, {'adapter': adapter, 'gpus': int(os.environ.get('LAYEREVO_GPU_COUNT', '8')),
+                          'tool_calling': self.tool_calling, 'external': True, 'ready_at': time.time()})
+            return
+        self.ensure_helpers()
         outage_path = REPO / 'runs/inference_device_outage.json'
         if outage_path.exists() and not adapter and self.tool_calling:
             outage = read(outage_path)

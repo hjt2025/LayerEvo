@@ -15,7 +15,7 @@ from layerevo.providers._utils import to_openai_content, to_openai_tools
 from recipe.agent_benchmarks.training import template_messages
 
 CAPTURE = ContextVar('benchmark_call_directory', default=None)
-MODEL = '/home/tsinghua/LayerEvo/.models/Qwen3.5-4B'
+MODEL = os.environ.get('LAYEREVO_MODEL_PATH', str(Path(__file__).resolve().parents[2] / '.models/Qwen3.5-4B'))
 _TOKENIZER_LOCK = Lock()
 
 

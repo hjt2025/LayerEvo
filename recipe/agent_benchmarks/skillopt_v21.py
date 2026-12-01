@@ -10,6 +10,7 @@ import shutil
 from recipe.agent_benchmarks import isolated_l1, skillopt_v20
 from recipe.agent_benchmarks.run_suite import read, write
 from recipe.agent_benchmarks.skillopt_followups import RUNS, SOURCES, wait_for
+from recipe.alfworld import v21_adapter as alfworld
 from recipe.docvqa import v17 as docvqa
 from recipe.livemathematicianbench import v17 as livemath
 from recipe.math_evolution.dual_backend import DualBackend
@@ -17,6 +18,7 @@ from recipe.officeqa import v17 as office
 from recipe.spreadsheet_evolution import v17 as sheet
 
 ADAPTERS = {
+    'alfworld': alfworld,
     'spreadsheetbench': sheet,
     'officeqa': office,
     'docvqa': docvqa,
@@ -24,6 +26,7 @@ ADAPTERS = {
 }
 DEFAULT_SOURCES = {
     **SOURCES,
+    'alfworld': alfworld.ROOT,
     'docvqa': docvqa.ROOT,
     'livemathematicianbench': livemath.ROOT,
 }

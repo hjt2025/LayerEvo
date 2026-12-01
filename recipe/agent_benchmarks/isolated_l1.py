@@ -102,6 +102,13 @@ def operation_views(rows):
                     kept.append({'action': '\n\n'.join(blocks), 'observation': step['observation']})
                     indices.append(index)
                     observed_operations += 1
+                elif (step.get('environment_action') and str(step.get('action') or '').strip()
+                        and not step.get('format_error')
+                        and str(step.get('observation') or '').strip().lower() != 'nothing happens.'):
+                    # Executed text-environment actions (e.g. ALFWorld admissible commands).
+                    kept.append({'action': str(step['action']).strip(), 'observation': str(step['observation'])})
+                    indices.append(index)
+                    observed_operations += 1
                 elif (len(row['steps']) == 1 and not str(step.get('observation') or '').strip()
                         and re.search(r'<answer>.*?</answer>', str(step['action']), re.I | re.S)):
                     # Single-turn no-tool reasoning benchmarks (e.g. DocVQA, LiveMathematicianBench).
