@@ -20,6 +20,7 @@ from .task import (
 )
 from .config import RLConfigSpec
 from .builder import build_rl_runtime_config
+from .grpo import GRPOEnvironment, GRPOPolicy, GRPOTrainingConfig, MultiTurnGRPORollout
 from layerevo.plugins.dimensions.rl import RLControlPlugin
 
 __all__ = [
@@ -32,4 +33,8 @@ __all__ = [
     "RLConfigSpec",
     "build_rl_runtime_config",
     "RLControlPlugin",
+    "GRPOEnvironment",
+    "GRPOPolicy",
+    "GRPOTrainingConfig",
+    "MultiTurnGRPORollout",
 ]

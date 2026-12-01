@@ -947,6 +947,8 @@ def _validate_messages(
 
 def _estimate_cost(usage: object) -> float:
     """Rough cost estimate: $3/M input, $15/M output (Claude Sonnet pricing)."""
+    if (cost := getattr(usage, "cost_usd", None)) is not None:
+        return cost
     return (usage.input_tokens * 3.0 + usage.output_tokens * 15.0) / 1_000_000
 
 

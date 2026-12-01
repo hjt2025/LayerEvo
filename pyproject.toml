@@ -76,6 +76,17 @@ alfworld = ["alfworld>=0.3.5"]
 # setup script, and add its root to PYTHONPATH; this extra pulls adapter dependencies only.
 webshop = ["gym>=0.21", "beautifulsoup4>=4.11", "rank-bm25>=0.2.2"]
 math = ["datasets>=3.0"]
+grpo = [
+    "torch==2.13.0",
+    "transformers==5.17.0",
+    "trl==1.14.1",
+    "peft==0.21.1",
+    "accelerate==1.15.0",
+    "bitsandbytes==0.49.2",
+    "datasets==5.0.1",
+    "flash-linear-attention==0.5.2",
+    "liger-kernel==0.8.4",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

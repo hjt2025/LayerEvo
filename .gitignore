@@ -23,6 +23,8 @@ env/
 .cuda-toolkit/
 .toolchain/
 .external/
+.tools/
+outputs/
 
 # Environment / secrets
 .env
@@ -97,8 +99,7 @@ sessions/
 
 # Dataset files (downloaded by data_prep scripts, not committed)
 .cache/huggingface/
-data/slime/
-data/locomo/
+data/
 *.bin
 results/
 *.pickle

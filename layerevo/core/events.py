@@ -54,6 +54,8 @@ class Usage:
     output_tokens: int = 0
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    # Explicit provider cost; None retains the legacy estimate for older providers.
+    cost_usd: float | None = None
 
     @property
     def total_tokens(self) -> int:
