@@ -233,30 +233,30 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 <a id="benchmarks"></a>
 ## 📊 基准测试
 
-我们基于 **`Qwen3.5-4B Instruct`** 在 **5 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（无手工提示词种子）** 出发，与 **SkillOpt** 官方公开 Skill checkpoint 进行同协议对比，覆盖 L1（技能/记忆演化）、L2（环境/组织结构适配）与 L3（GRPO 参数协同演化）。目前 **3 个基准已有完整评测结果**，**2 个基准已完成数据准备与 Preflight，待启动**。
+我们基于 **`Qwen3.5-4B Instruct`** 在 **5 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（纯自演化，仅使用 `Qwen3.5-4B` 自身、无外部前沿教师模型）** 出发，并与本地同协议评测的 **SkillOpt** 公开 checkpoint，以及 [arXiv:2605.23904](https://arxiv.org/abs/2605.23904)（Table 1，使用独立 GPT-5.5 教师/优化器）中报告的 **Trace2Skill** 和 **SkillOpt** `Qwen3.5-4B` 结果对照展示。目前 **3 个基准已有完整评测结果**，**2 个基准已完成数据准备与 Preflight，待启动**。
 
 ### Qwen3.5-4B 五基准测试套件（3/5 已评测，2/5 待启动）
 
 <p align="center">
-  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的多基准评测及与 SkillOpt 对比" width="880"/>
+  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的五基准评测及与 Trace2Skill、SkillOpt 对比" width="900"/>
 </p>
 
-| 基准测试 | 划分（演化 / 测试） | 状态 | 无 Skill 基线 | SkillOpt（公开 Skill）¹ | LayerEvo L1（最佳） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | 较基线提升 |
-|----------|---------------------|:----:|--------------:|------------------------:|--------------------:|--------------------:|-------------------------:|-----------:|
-| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/134` (25.37%) | *待补测*² | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | **+34.33 pp** |
-| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | **+7.14 pp** |
-| **OfficeQA**（24 轮） | 74 / 172 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%) | **`25/172` (14.53%)** | — | *规划中* | **+1.74 pp** |
-| **OfficeQA**（40 轮） | 74 / 172 | ![ongoing](https://img.shields.io/badge/-持续推进-3b82f6?style=flat-square) | `22/172` (12.79%) | — | **`29/172` (16.86%)**³ | — | *规划中* | **+4.07 pp** |
-| **DocVQA**（10% Val） | 160 / 374 | ![upcoming](https://img.shields.io/badge/-待启动-64748b?style=flat-square) | *已过 Preflight* | *待启动* | *待启动* | — | *规划中* | — |
-| **LiveMathematicianBench** | 52 / 125 | ![upcoming](https://img.shields.io/badge/-待启动-64748b?style=flat-square) | *已过 Preflight* | *待启动* | *待启动* | — | *规划中* | — |
+| 基准测试 | 划分（演化 / 测试） | 状态 | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo L1（自演化） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | Trace2Skill*（论文²） | SkillOpt*（论文²） |
+|----------|---------------------|:----:|------------------:|---------------------:|----------------------:|--------------------:|-------------------------:|----------------------:|-------------------:|
+| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | 64.9% *(+34.3)* | 81.3% *(+50.7)* |
+| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | 19.3% *(+10.0)* | 23.9% *(+14.6)* |
+| **OfficeQA**（24 轮） | 74 / 172 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%) | **`25/172` (14.53%)** | — | *规划中* | 16.3% *(+1.8)* | 29.7% *(+15.2)* |
+| **OfficeQA**（40 轮） | 74 / 172 | ![ongoing](https://img.shields.io/badge/-持续推进-3b82f6?style=flat-square) | `22/172` (12.79%) | — | **`29/172` (16.86%)**⁴ | — | *规划中* | 16.3% *(+1.8)* | 29.7% *(+15.2)* |
+| **DocVQA**（10% Val） | 160 / 374 | ![upcoming](https://img.shields.io/badge/-待启动-64748b?style=flat-square) | *已过 Preflight* | *待启动* | *待启动* | — | *规划中* | 88.0% *(+1.1)* | 89.0% *(+2.1)* |
+| **LiveMathematicianBench** | 52 / 125 | ![upcoming](https://img.shields.io/badge/-待启动-64748b?style=flat-square) | *已过 Preflight* | *待启动* | *待启动* | — | *规划中* | 27.2% *(+4.8)* | 52.0% *(+29.6)* |
 
 已评测 `Qwen3.5-4B` 实验的核心结论：
 
-- **ALFWorld** —— 从零初始技能出发，LayerEvo L1 将 `Qwen3.5-4B` 从 **25.37%** 提升至 **47.76%**（+22.39 pp），L2 / L2→L1 达到 **41.04% / 44.03%**；叠加 **L1 + L3 GRPO（6 epochs）** 后进一步跃升至 **59.70%**（`80/134`，**+34.33 pp**），无需人工编写种子即超过 SkillOpt 官方手工初始技能 `initial.md` 在同协议下的成绩（`70/134`，52.24%）。
-- **SpreadsheetBench Verified 400** —— LayerEvo L1 达到 **24.29%**（`68/280`，较基线 **+7.14 pp**），相比直接迁移 SkillOpt 公开的 GPT-5.5 Skill（`59/280`，21.07%）高出 **+3.21 pp**。
-- **OfficeQA** —— 前沿大模型生成的 SkillOpt 公开技能在 `Qwen3.5-4B` 上出现明显负迁移（24 轮下 **12.79% → 7.56%**，−5.23 pp）；而 LayerEvo L1 演化出的小模型对齐技能在 24 轮下达到 **14.53%**（较基线 +1.74 pp，较 SkillOpt +6.98 pp），在 40 轮预算下进一步提升至 **16.86%**（`29/172`，**+4.07 pp**）。
+- **ALFWorld** —— 从零初始技能且无外部教师出发，LayerEvo L1 将 `Qwen3.5-4B` 从 **25.37%** 提升至 **47.76%**（+22.39 pp），L2 / L2→L1 达到 **41.04% / 44.03%**；叠加 **L1 + L3 GRPO（6 epochs）** 后进一步跃升至 **59.70%**（`80/134`，**+34.33 pp**），超过 SkillOpt 官方手工初始技能 `initial.md` 在同协议下的成绩（`70/134`，52.24%）。
+- **SpreadsheetBench Verified 400** —— LayerEvo L1 纯自演化达到 **24.29%**（`68/280`，较本地基线 **+7.14 pp**），不仅超过本地零样本迁移的 SkillOpt 公开 GPT-5.5 Skill（`59/280`，21.07%），也在绝对分数上超过论文中由 GPT-5.5 教师优化得到的 **Trace2Skill***（19.3%）与 **SkillOpt***（23.9%）。
+- **OfficeQA** —— 前沿大模型生成的 SkillOpt 公开技能零样本迁移到 `Qwen3.5-4B` 上出现明显负迁移（24 轮下 **12.79% → 7.56%**，−5.23 pp）；而 LayerEvo L1 演化出的小模型对齐技能在 24 轮下达到 **14.53%**，在 40 轮预算下达到 **16.86%**（`29/172`，**+4.07 pp**，超过论文报告的 Trace2Skill* 16.3%）。
 
-<sub>¹ SkillOpt（公开 Skill）列为在完全相同的 `Qwen3.5-4B` 评测协议下直接评估 SkillOpt 官方公开的 `ckpt/<benchmark>/gpt5.5_skill.md` checkpoint。 &nbsp; ² ALFWorld 上尚未同协议评测 `ckpt/alfworld/gpt5.5_skill.md`（图中点划线参考值 `52.24%` 为 SkillOpt 官方手工初始技能 `initial.md` 在同协议下测得的 `70/134`；此前内部无门控的 SkillOpt-style 简化消融为 `34/134`，25.37%，不代表上游完整方法）。 &nbsp; ³ OfficeQA 40 轮结果为已完成的第 1 轮评测结果（`officeqa_l1_v24_40rounds`）；DocVQA 与 LiveMathematicianBench 已完成数据切分与在线冒烟预检，尚未启动正式全量实验。L1 / L3-GRPO 峰值包含探索性逐轮测试集门控选择（测试轨迹不反馈给生成器）。</sub>
+<sub>¹ 本地同协议直接评估 SkillOpt 官方公开的 `ckpt/<benchmark>/gpt5.5_skill.md`。 &nbsp; ² 引自 SkillOpt 论文 Table 1（[arXiv:2605.23904](https://arxiv.org/abs/2605.23904)）的 `Qwen3.5-4B` 结果，表中 Trace2Skill 与 SkillOpt 均使用独立前沿教师/优化器（GPT-5.5），其论文无 Skill 基线分别为 ALFWorld 30.6%、SpreadsheetBench 9.3%、OfficeQA 14.5%、DocVQA 86.9%、LiveMathematicianBench 22.4%（注：Trace2Skill 原论文 [arXiv:2603.25158](https://arxiv.org/abs/2603.25158) 仅评测了 Qwen3.5-35B/122B，未评测 4B）。 &nbsp; ³ ALFWorld 尚未同协议评测 `ckpt/alfworld/gpt5.5_skill.md`（图中点划线 `52.24%` 为 SkillOpt 官方手工初始技能 `initial.md` 的同协议结果 `70/134`；此前内部无门控的 SkillOpt-style 简化消融为 `34/134`，25.37%）。 &nbsp; ⁴ OfficeQA 40 轮结果为已完成的第 1 轮评测结果（`officeqa_l1_v24_40rounds`）；DocVQA 与 LiveMathematicianBench 已完成数据切分与在线冒烟预检，尚未启动正式全量实验。L1 / L3-GRPO 峰值包含探索性逐轮测试集门控选择（测试轨迹不反馈给生成器）。</sub>
 
 ### 基准适配器与实验配方
 
