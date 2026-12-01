@@ -84,6 +84,24 @@ def test_sft_masks_prompt_and_does_not_truncate_answers():
     assert encode_example(Tokenizer(),record,4) is None
 
 
+def test_sft_preserves_generation_prefix_when_template_reinterprets_thinking():
+    class Tokenizer:
+        eos_token='<end>'
+
+        def apply_chat_template(self,messages,**kwargs):
+            return [1,2,3] if kwargs['add_generation_prompt'] else [1,2,99,4]
+
+        def encode(self,text,**kwargs):
+            return [5] if text=='<end>\n' else [7,8,9]
+
+    record={'messages':[{'role':'user','content':'question'},
+                        {'role':'assistant','content':'work </think> verified answer'}]}
+    tokens,labels=encode_example(Tokenizer(),record,7)
+    assert tokens==[1,2,3,7,8,9,5]
+    assert labels==[-100,-100,-100,7,8,9,5]
+    assert encode_example(Tokenizer(),record,6) is None
+
+
 def test_chunked_assistant_loss_matches_full_causal_loss_and_gradients():
     import torch
     from recipe.math_evolution.train_lora import assistant_loss
