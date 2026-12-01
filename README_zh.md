@@ -233,30 +233,30 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 <a id="benchmarks"></a>
 ## 📊 基准测试
 
-我们基于 **`Qwen3.5-4B Instruct`** 在 **5 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（无手工提示词种子）** 出发，与 **SkillOpt**（复现 L1 演化及公开前沿模型生成的 Skill）进行同协议对比，覆盖 L1（技能/记忆演化）、L2（环境/组织结构适配）与 L3（GRPO 参数协同演化）。目前 **3 个基准已完成评测**，**2 个基准正在运行中**。
+我们基于 **`Qwen3.5-4B Instruct`** 在 **5 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（无手工提示词种子）** 出发，与 **SkillOpt** 官方公开 Skill checkpoint 进行同协议对比，覆盖 L1（技能/记忆演化）、L2（环境/组织结构适配）与 L3（GRPO 参数协同演化）。目前 **3 个基准已有完整评测结果**，**2 个基准已完成数据准备与 Preflight，待启动**。
 
-### Qwen3.5-4B 五基准测试套件（3/5 已完成，2/5 进行中）
+### Qwen3.5-4B 五基准测试套件（3/5 已评测，2/5 待启动）
 
 <p align="center">
   <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的多基准评测及与 SkillOpt 对比" width="880"/>
 </p>
 
-| 基准测试 | 划分（演化 / 测试） | 状态 | 无 Skill 基线 | SkillOpt¹ | LayerEvo L1（最佳） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | 较基线提升 |
-|----------|---------------------|:----:|--------------:|----------:|--------------------:|--------------------:|-------------------------:|-----------:|
-| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已完成-22c55e?style=flat-square) | `34/134` (25.37%) | `34/134` (25.37%) | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | **+34.33 pp** |
-| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已完成-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | **+7.14 pp** |
-| **OfficeQA**（24 轮） | 74 / 172 | ![done](https://img.shields.io/badge/-已完成-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%) | **`25/172` (14.53%)** | — | *规划中* | **+1.74 pp** |
-| **OfficeQA**（40 轮） | 74 / 172 | ![ongoing](https://img.shields.io/badge/-持续推进-3b82f6?style=flat-square) | `22/172` (12.79%) | — | **`29/172` (16.86%)**² | — | *规划中* | **+4.07 pp** |
-| **DocVQA**（10% Val） | 160 / 374 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) | *运行中* | *排队中* | *运行中* | — | *规划中* | — |
-| **LiveMathematicianBench** | 52 / 125 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) | *运行中* | *排队中* | *运行中* | — | *规划中* | — |
+| 基准测试 | 划分（演化 / 测试） | 状态 | 无 Skill 基线 | SkillOpt（公开 Skill）¹ | LayerEvo L1（最佳） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | 较基线提升 |
+|----------|---------------------|:----:|--------------:|------------------------:|--------------------:|--------------------:|-------------------------:|-----------:|
+| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/134` (25.37%) | *待补测*² | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | **+34.33 pp** |
+| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | **+7.14 pp** |
+| **OfficeQA**（24 轮） | 74 / 172 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%) | **`25/172` (14.53%)** | — | *规划中* | **+1.74 pp** |
+| **OfficeQA**（40 轮） | 74 / 172 | ![ongoing](https://img.shields.io/badge/-持续推进-3b82f6?style=flat-square) | `22/172` (12.79%) | — | **`29/172` (16.86%)**³ | — | *规划中* | **+4.07 pp** |
+| **DocVQA**（10% Val） | 160 / 374 | ![upcoming](https://img.shields.io/badge/-待启动-64748b?style=flat-square) | *已过 Preflight* | *待启动* | *待启动* | — | *规划中* | — |
+| **LiveMathematicianBench** | 52 / 125 | ![upcoming](https://img.shields.io/badge/-待启动-64748b?style=flat-square) | *已过 Preflight* | *待启动* | *待启动* | — | *规划中* | — |
 
-已完成 `Qwen3.5-4B` 实验的核心结论：
+已评测 `Qwen3.5-4B` 实验的核心结论：
 
-- **ALFWorld** —— 从零初始技能出发，LayerEvo L1 将 `Qwen3.5-4B` 从 **25.37%** 提升至 **47.76%**（+22.39 pp，复现 SkillOpt L1 为 25.37%），L2 / L2→L1 达到 **41.04% / 44.03%**；叠加 **L1 + L3 GRPO（6 epochs）** 后进一步跃升至 **59.70%**（`80/134`，**+34.33 pp**），无需任何人工编写种子即可追平并超越 SkillOpt 公开的专家技能（3 次均值 59.20%）。
+- **ALFWorld** —— 从零初始技能出发，LayerEvo L1 将 `Qwen3.5-4B` 从 **25.37%** 提升至 **47.76%**（+22.39 pp），L2 / L2→L1 达到 **41.04% / 44.03%**；叠加 **L1 + L3 GRPO（6 epochs）** 后进一步跃升至 **59.70%**（`80/134`，**+34.33 pp**），无需人工编写种子即超过 SkillOpt 官方手工初始技能 `initial.md` 在同协议下的成绩（`70/134`，52.24%）。
 - **SpreadsheetBench Verified 400** —— LayerEvo L1 达到 **24.29%**（`68/280`，较基线 **+7.14 pp**），相比直接迁移 SkillOpt 公开的 GPT-5.5 Skill（`59/280`，21.07%）高出 **+3.21 pp**。
 - **OfficeQA** —— 前沿大模型生成的 SkillOpt 公开技能在 `Qwen3.5-4B` 上出现明显负迁移（24 轮下 **12.79% → 7.56%**，−5.23 pp）；而 LayerEvo L1 演化出的小模型对齐技能在 24 轮下达到 **14.53%**（较基线 +1.74 pp，较 SkillOpt +6.98 pp），在 40 轮预算下进一步提升至 **16.86%**（`29/172`，**+4.07 pp**）。
 
-<sub>¹ SkillOpt 列说明：ALFWorld 为同协议复现的零初始技能 SkillOpt L1 演化（`skillopt_v2`，`34/134`，25.37%）；SpreadsheetBench 与 OfficeQA 为在完全相同的 `Qwen3.5-4B` 评测协议下直接评估 SkillOpt 官方公开的 `gpt5.5_skill.md` checkpoint。 &nbsp; ² OfficeQA 40 轮结果为已完成的第 1 轮评测结果（`officeqa_l1_v24_40rounds`）；多轮次演化及 DocVQA / LiveMathematicianBench 套件正在运行中。L1 / L3-GRPO 峰值包含探索性逐轮测试集门控选择（测试轨迹不反馈给生成器）。</sub>
+<sub>¹ SkillOpt（公开 Skill）列为在完全相同的 `Qwen3.5-4B` 评测协议下直接评估 SkillOpt 官方公开的 `ckpt/<benchmark>/gpt5.5_skill.md` checkpoint。 &nbsp; ² ALFWorld 上尚未同协议评测 `ckpt/alfworld/gpt5.5_skill.md`（图中点划线参考值 `52.24%` 为 SkillOpt 官方手工初始技能 `initial.md` 在同协议下测得的 `70/134`；此前内部无门控的 SkillOpt-style 简化消融为 `34/134`，25.37%，不代表上游完整方法）。 &nbsp; ³ OfficeQA 40 轮结果为已完成的第 1 轮评测结果（`officeqa_l1_v24_40rounds`）；DocVQA 与 LiveMathematicianBench 已完成数据切分与在线冒烟预检，尚未启动正式全量实验。L1 / L3-GRPO 峰值包含探索性逐轮测试集门控选择（测试轨迹不反馈给生成器）。</sub>
 
 ### 基准适配器与实验配方
 
@@ -344,7 +344,7 @@ LayerEvo/
 |:----:|------|:----:|
 | **1** | 可组合运行时：处理器流水线、多提供商、SFT/RL 桥接、Lab UI | ![done](https://img.shields.io/badge/-完成-22c55e?style=flat-square) |
 | **2** | 进化引擎：画像、探测、跨层搜索、门控、归档 | ![current](https://img.shields.io/badge/-当前-22c55e?style=flat-square) |
-| **3** | 实验：Qwen3.5-4B 五基准套件（已完成 3/5，进行中 2/5）与 SkillOpt 对比 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
+| **3** | 实验：Qwen3.5-4B 五基准套件（已评测 3/5，待启动 2/5）与 SkillOpt 对比 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
 | **4** | 生态：跨宿主部署、社区 Bundle 注册表 | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
 
 ### 仓库内实现
