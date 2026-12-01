@@ -306,6 +306,15 @@ runtime = model.agentic(make_my_bench_runtime())
 
 ## Constraints and rules
 
+### GPU scheduling preference
+
+Use both the local and remote GPU by default for training and inference, as
+requested by the user. Training should use the distributed backend across both
+machines. Inference should run identical model replicas on both machines and
+distribute tasks between them. Preserve completed experiment results when changing
+scheduling and resume pending tasks. Use a single GPU only when the user explicitly
+requests it or a concrete resource conflict prevents using both; report the conflict.
+
 1. **Core never imports third-party benchmark libs.** Benchmark adapters belong in
    `recipe/<name>/`. Core (`layerevo/`) may only import from stdlib and its own package.
 
