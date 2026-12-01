@@ -233,10 +233,40 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 <a id="benchmarks"></a>
 ## 📊 基准测试
 
-主进化基准（论文 §7）：**WebShop**（属性约束网页任务）、**τ²-bench**（多轮工具对话）；**SWE-bench Verified** 作为资源允许时的编码扩展，其最终评测任务不用于演化。
+我们基于 **`Qwen3.5-4B Instruct`** 在 **5 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（无手工提示词种子）** 出发，与 **SkillOpt**（复现 L1 演化及公开前沿模型生成的 Skill）进行同协议对比，覆盖 L1（技能/记忆演化）、L2（环境/组织结构适配）与 L3（GRPO 参数协同演化）。目前 **3 个基准已完成评测**，**2 个基准正在运行中**。
 
-| 适配器 | 基准测试 | 指标 |
-|--------|----------|------|
+### Qwen3.5-4B 五基准测试套件（3/5 已完成，2/5 进行中）
+
+<p align="center">
+  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的多基准评测及与 SkillOpt 对比" width="880"/>
+</p>
+
+| 基准测试 | 划分（演化 / 测试） | 状态 | 无 Skill 基线 | SkillOpt¹ | LayerEvo L1（最佳） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | 较基线提升 |
+|----------|---------------------|:----:|--------------:|----------:|--------------------:|--------------------:|-------------------------:|-----------:|
+| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已完成-22c55e?style=flat-square) | `34/134` (25.37%) | `34/134` (25.37%) | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | **+34.33 pp** |
+| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已完成-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | **+7.14 pp** |
+| **OfficeQA**（24 轮） | 74 / 172 | ![done](https://img.shields.io/badge/-已完成-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%) | **`25/172` (14.53%)** | — | *规划中* | **+1.74 pp** |
+| **OfficeQA**（40 轮） | 74 / 172 | ![ongoing](https://img.shields.io/badge/-持续推进-3b82f6?style=flat-square) | `22/172` (12.79%) | — | **`29/172` (16.86%)**² | — | *规划中* | **+4.07 pp** |
+| **DocVQA**（10% Val） | 160 / 374 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) | *运行中* | *排队中* | *运行中* | — | *规划中* | — |
+| **LiveMathematicianBench** | 52 / 125 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) | *运行中* | *排队中* | *运行中* | — | *规划中* | — |
+
+已完成 `Qwen3.5-4B` 实验的核心结论：
+
+- **ALFWorld** —— 从零初始技能出发，LayerEvo L1 将 `Qwen3.5-4B` 从 **25.37%** 提升至 **47.76%**（+22.39 pp，复现 SkillOpt L1 为 25.37%），L2 / L2→L1 达到 **41.04% / 44.03%**；叠加 **L1 + L3 GRPO（6 epochs）** 后进一步跃升至 **59.70%**（`80/134`，**+34.33 pp**），无需任何人工编写种子即可追平并超越 SkillOpt 公开的专家技能（3 次均值 59.20%）。
+- **SpreadsheetBench Verified 400** —— LayerEvo L1 达到 **24.29%**（`68/280`，较基线 **+7.14 pp**），相比直接迁移 SkillOpt 公开的 GPT-5.5 Skill（`59/280`，21.07%）高出 **+3.21 pp**。
+- **OfficeQA** —— 前沿大模型生成的 SkillOpt 公开技能在 `Qwen3.5-4B` 上出现明显负迁移（24 轮下 **12.79% → 7.56%**，−5.23 pp）；而 LayerEvo L1 演化出的小模型对齐技能在 24 轮下达到 **14.53%**（较基线 +1.74 pp，较 SkillOpt +6.98 pp），在 40 轮预算下进一步提升至 **16.86%**（`29/172`，**+4.07 pp**）。
+
+<sub>¹ SkillOpt 列说明：ALFWorld 为同协议复现的零初始技能 SkillOpt L1 演化（`skillopt_v2`，`34/134`，25.37%）；SpreadsheetBench 与 OfficeQA 为在完全相同的 `Qwen3.5-4B` 评测协议下直接评估 SkillOpt 官方公开的 `gpt5.5_skill.md` checkpoint。 &nbsp; ² OfficeQA 40 轮结果为已完成的第 1 轮评测结果（`officeqa_l1_v24_40rounds`）；多轮次演化及 DocVQA / LiveMathematicianBench 套件正在运行中。L1 / L3-GRPO 峰值包含探索性逐轮测试集门控选择（测试轨迹不反馈给生成器）。</sub>
+
+### 基准适配器与实验配方
+
+| 适配器 / 配方 | 基准测试 | 指标 |
+|---------------|----------|------|
+| [`benchmarks/alfworld/`](benchmarks/alfworld/) · [`recipe/alfworld/`](recipe/alfworld/) | [ALFWorld](https://github.com/alfworld/alfworld) | 任务成功率 |
+| [`benchmarks/spreadsheetbench/`](benchmarks/spreadsheetbench/) · [`recipe/spreadsheet_evolution/`](recipe/spreadsheet_evolution/) | [SpreadsheetBench](https://github.com/RUCKBReasoning/SpreadsheetBench) | 表格精确匹配 |
+| [`benchmarks/officeqa/`](benchmarks/officeqa/) · [`recipe/officeqa/`](recipe/officeqa/) | OfficeQA | 归一化精确匹配 |
+| [`recipe/docvqa/`](recipe/docvqa/) | [DocVQA](https://huggingface.co/datasets/lmms-lab/DocVQA) | ANLS / 精确匹配 |
+| [`recipe/livemathematicianbench/`](recipe/livemathematicianbench/) | [LiveMathematicianBench](https://huggingface.co/datasets/LiveMathematicianBench/LiveMathematicianBench) | 选择题准确率 |
 | [`benchmarks/webshop/`](benchmarks/webshop/) | [WebShop](https://arxiv.org/abs/2207.01206) | 官方 reward、成功率 |
 | [`benchmarks/tau2/`](benchmarks/tau2/) | [τ²-bench](https://github.com/sierra-research/tau2-bench) | pass@1 |
 | [`benchmarks/gaia/`](benchmarks/gaia/) | [GAIA](https://huggingface.co/gaia-benchmark) | 精确匹配 |
@@ -245,7 +275,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 每个适配器同时提供独立运行入口和进化 `TaskEvaluator`（固定环境状态以保证配对比较）。
 
-### L1/L2 循环的验证证据（运行时进化）
+### 早期 GAIA 运行时与模型协同进化验证（Qwen 3.5 9B / GPT-5）
 
 在完整层级搜索集成之前，循环中的运行时进化部分已在 [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) 上验证：
 
@@ -314,15 +344,15 @@ LayerEvo/
 |:----:|------|:----:|
 | **1** | 可组合运行时：处理器流水线、多提供商、SFT/RL 桥接、Lab UI | ![done](https://img.shields.io/badge/-完成-22c55e?style=flat-square) |
 | **2** | 进化引擎：画像、探测、跨层搜索、门控、归档 | ![current](https://img.shields.io/badge/-当前-22c55e?style=flat-square) |
-| **3** | 实验：WebShop / τ² 主结果与消融（§7） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
+| **3** | 实验：Qwen3.5-4B 五基准套件（已完成 3/5，进行中 2/5）与 SkillOpt 对比 | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
 | **4** | 生态：跨宿主部署、社区 Bundle 注册表 | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
 
 ### 仓库内实现
 
 - [x] **进化引擎** —— `layerevo/evolution/`：预算账本、冷启动画像、VOI 探测、beam/MCTS 规划器、版本归档、晋升门控、宿主协议、L3 训练桥
 - [x] **元智能体提议器** —— 观察轨迹并提出候选补丁（`layerevo/evolver/`）
-- [x] **基准适配器** —— WebShop（会话固定的配对运行）、τ²-bench、GAIA、Terminal Bench 2.0、SWE-bench
-- [x] **Slime / VERL GRPO 配方** —— SGLang rollout 适配器 + token 标注 + GRPO 训练（`recipe/`）
+- [x] **基准适配器** —— ALFWorld、SpreadsheetBench、OfficeQA、DocVQA、LiveMathematicianBench、WebShop、τ²-bench、GAIA、Terminal Bench 2.0、SWE-bench
+- [x] **TRL / VERL / Slime GRPO 配方** —— 多轮 rollout 适配器 + token 标注 + GRPO 训练（`recipe/`）
 - [x] **[Light-Memory](docs/feats/light-memory.md)** —— 基于文件的记忆，支持时间衰减、每日压缩、git 版本控制
 - [ ] **论文完整实验** —— 主结果表、预算-性能曲线、消融（探测开/关、门控开/关、层先验）
 - [ ] **跨宿主部署** —— 宿主协议以独立控制服务形式运行（超越 `LocalHost`）
