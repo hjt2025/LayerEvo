@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/microsoft/SkillOpt",
+  "revision": "e2edfa9721ce41c98e50fa129da87cf1f53c2f7f",
+  "path": "skillopt/envs/alfworld/skills/initial.md",
+  "sha256": "01bd29e825b81715e7b592e135a9a9d6d0f812a5e84dcd56b51cc1075247f941",
+  "license": "MIT",
+  "integration": "Use the skill verbatim with XML action tags and the native current admissible-command list; no expert plan."
+}

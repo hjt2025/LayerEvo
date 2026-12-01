@@ -1,0 +1,53 @@
+diff --git a/verl/utils/tensordict_utils.py b/verl/utils/tensordict_utils.py
+index 91d82b1..edb263c 100644
+--- a/verl/utils/tensordict_utils.py
++++ b/verl/utils/tensordict_utils.py
+@@ -177,9 +177,7 @@ def nested_tensor_from_tensor_list(tensors: list[torch.Tensor], ragged_idx: int
+     offsets = torch.zeros(len(tensors) + 1, dtype=torch.long, device=values.device)
+     torch.cumsum(lengths, dim=0, out=offsets[1:])
+ 
+-    nested_tensor = torch.nested.nested_tensor_from_jagged(values=values, offsets=offsets)
+-    nested_tensor._ragged_idx = ragged_idx
+-    return nested_tensor
++    return torch.nested.nested_tensor_from_jagged(values=values, offsets=offsets, jagged_dim=ragged_idx)
+ 
+ 
+ def concat_nested_tensors(tensors: list[torch.Tensor]) -> torch.Tensor:
+@@ -912,7 +910,23 @@ def maybe_fix_3d_position_ids(data: TensorDict):
+     # will incur indexing error for ragged tensor. This only happens when using 3D position ids in VLMs.
+     # This is likely a bug in tensordict. As a workaround, we manually set _ragged_index.
+     if "position_ids" in data.keys() and data["position_ids"].dim() == 3 and data["position_ids"].is_nested:
+-        data["position_ids"]._ragged_idx = 2
++        tensor = data["position_ids"]
++        values, offsets = tensor.values(), tensor.offsets()
++        end = int(offsets[-1])
++        if values.shape[1] == end:
++            # Rebuild shape/stride metadata as well as the ragged-axis attribute.
++            data["position_ids"] = torch.nested.nested_tensor_from_jagged(
++                values=values, offsets=offsets, lengths=tensor.lengths(), jagged_dim=2
++            )
++        elif values.shape[0] == end:
++            # Uniform [channels, tokens] rows may be serialized with channels
++            # as the jagged axis. Changing _ragged_idx alone corrupts that layout.
++            lengths = tensor.lengths()
++            sizes = lengths.tolist() if lengths is not None else offsets.diff().tolist()
++            rows = [values.narrow(0, int(start), int(size)) for start, size in zip(offsets[:-1], sizes)]
++            data["position_ids"] = nested_tensor_from_tensor_list(rows, ragged_idx=2)
++        else:
++            raise ValueError("Position-id offsets do not match either storage dimension")
+ 
+ 
+ def list_of_dict_to_tensordict(list_of_dicts: list[dict[str, Any]]) -> TensorDict:
+diff --git a/verl/workers/utils/padding.py b/verl/workers/utils/padding.py
+index f45d74a..459db1e 100644
+--- a/verl/workers/utils/padding.py
++++ b/verl/workers/utils/padding.py
+@@ -64,7 +64,7 @@ def left_right_2_no_padding(data: TensorDict) -> TensorDict:
+         else:  # (4, seq_len)
+             valid_ids = curr_pos_ids[:, curr_mask]
+         position_ids_list.append(valid_ids)
+-    position_ids_nested = torch.nested.as_nested_tensor(position_ids_list, layout=torch.jagged)
++    position_ids_nested = tu.nested_tensor_from_tensor_list(position_ids_list)
+ 
+     data["input_ids"] = input_ids_nested
+     data["position_ids"] = position_ids_nested

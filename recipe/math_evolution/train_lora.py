@@ -16,7 +16,15 @@ def encode_example(tokenizer, record, max_length):
     tokens=tokenizer.apply_chat_template(messages,tokenize=True,add_generation_prompt=False,
         enable_thinking=False,return_dict=False)
     if tokens[:len(prefix)]!=prefix:
-        raise ValueError('Chat template prefix mismatch: cannot mask prompt tokens correctly')
+        # Qwen can reinterpret a literal </think> inside a recorded answer as
+        # reasoning when serializing a completed assistant turn. Preserve the
+        # actual inference prefix and public completion instead of changing the
+        # prompt or supervising the template's inferred reasoning field.
+        if not hasattr(tokenizer,'encode') or not getattr(tokenizer,'eos_token',None):
+            raise ValueError('Chat template prefix mismatch: cannot mask prompt tokens correctly')
+        completion=tokenizer.encode(messages[-1]['content'],add_special_tokens=False)
+        ending=tokenizer.encode(tokenizer.eos_token+'\n',add_special_tokens=False)
+        tokens=list(prefix)+list(completion)+list(ending)
     if len(tokens)>max_length:
         return None
     labels=[-100]*len(prefix)+tokens[len(prefix):]
@@ -61,6 +69,8 @@ def main(args):
     import torch
     from peft import LoraConfig, TaskType, get_peft_model
     from transformers import AutoTokenizer, Qwen3_5ForConditionalGeneration
+    from recipe.math_evolution.lora import target_modules
+    targets=target_modules(args.output, getattr(args,'target_modules',None))
     torch.manual_seed(args.seed)
     random.seed(args.seed)
     if args.device=='cpu':
@@ -96,7 +106,7 @@ def main(args):
         'gradient_accumulation':args.gradient_accumulation,'max_length':args.max_length,'seed':args.seed,
         'training_ids':[key for key,_ in examples],'overlength_exclusions':excluded,
         'loss_mask':'Assistant-generated tokens only; system and user labels=-100',
-        'device':args.device,'target_modules':['q_proj','v_proj']}
+        'device':args.device,'target_modules':targets}
     if args.batch_size!=1:manifest['batch_size']=args.batch_size
     if args.epochs!=1:manifest['epochs']=args.epochs
     if args.preserve_data_order:manifest['preserve_data_order']=True
@@ -117,7 +127,8 @@ def main(args):
     model=Qwen3_5ForConditionalGeneration.from_pretrained(args.model,local_files_only=True,
         dtype=torch.bfloat16,attn_implementation='sdpa')
     model=get_peft_model(model,LoraConfig(task_type=TaskType.CAUSAL_LM,
-        r=args.rank,lora_alpha=args.rank*2,lora_dropout=0.0,target_modules=['q_proj','v_proj'],bias='none'))
+        r=args.rank,lora_alpha=args.rank*2,lora_dropout=0.0,target_modules=targets,
+        exclude_modules='.*visual.*' if targets=='all-linear' else None,bias='none'))
     model.to(args.device)
     model.config.use_cache=False
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant':False})
@@ -222,6 +233,7 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--device',default='cuda')
     parser.add_argument('--rank',type=int,default=16)
+    parser.add_argument('--target-modules',type=lambda value: 'all-linear' if value=='all-linear' else value.split(','))
     parser.add_argument('--learning-rate',type=float,default=5e-5)
     parser.add_argument('--max-length',type=int,default=4096)
     parser.add_argument('--max-samples',type=int,default=1024)

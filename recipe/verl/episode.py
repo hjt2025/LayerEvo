@@ -1,0 +1,112 @@
+"""Async environment interaction shared by verl task adapters."""
+
+import asyncio
+import json
+import math
+from pathlib import Path
+import time
+import uuid
+
+from layerevo.rl.grpo.rollout import continuation_ids
+
+
+async def run_episode(messages, tokenizer, generate, environment_factory, output,
+                      max_context=8192, max_action_tokens=4096, max_rounds=5,
+                      max_response_tokens=8192, enable_thinking=False):
+    environment = await asyncio.to_thread(environment_factory, messages)
+    if getattr(environment, 'windowed_rollout', False):
+        from recipe.verl.windowed_episode import run_windowed_episode
+        return await run_windowed_episode(messages, tokenizer, generate, environment, output,
+                                          max_context, max_action_tokens, max_rounds)
+    conversation = list(messages)
+    identifier = uuid.uuid4().hex
+    metrics = {'generate_sequences': 0.0, 'tool_calls': 0.0, 'compute_score': 0.0}
+    rounds = 0
+    versions = []
+    termination_reason = 'max_rounds'
+    try:
+        tools = getattr(environment, 'tools', None)
+        template = {'tools': tools} if tools else {}
+        initial = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+                                                enable_thinking=enable_thinking, **template)
+        initial = list(getattr(initial, 'input_ids', initial))
+        if not initial or len(initial) >= max_context:
+            raise ValueError('Prompt exceeds context; refusing silent truncation')
+        sequence, mask, logprobs = list(initial), [], []
+        for _ in range(max_rounds):
+            budget = min(max_action_tokens, max_context - len(sequence), max_response_tokens - len(mask))
+            if budget <= 0:
+                termination_reason = 'context_limit' if len(sequence) >= max_context else 'response_limit'
+                break
+            started = time.monotonic()
+            result = await generate(sequence, budget, identifier)
+            extra = getattr(result, 'extra_fields', {})
+            version = extra.get('global_steps')
+            if version is not None:
+                versions.append(int(version))
+            metrics['generate_sequences'] += time.monotonic() - started
+            ids = list(result.token_ids)
+            probabilities = result.log_probs
+            if not ids or len(ids) > budget or probabilities is None or len(probabilities) != len(ids):
+                raise RuntimeError('Missing or invalid sampled tokens/log probabilities')
+            if any(not math.isfinite(p) for p in probabilities):
+                raise RuntimeError('Nonfinite rollout log probabilities')
+            sequence.extend(ids)
+            mask.extend([1] * len(ids))
+            logprobs.extend(probabilities)
+            observe = getattr(environment, 'observe_generation', None)
+            if observe:
+                observe(ids, budget, tokenizer.eos_token_id, getattr(result, 'stop_reason', None))
+            response = tokenizer.decode(ids, skip_special_tokens=True)
+            conversation.append({'role': 'assistant', 'content': response})
+            started = time.monotonic()
+            step = await asyncio.to_thread(environment.step, response)
+            metrics['tool_calls'] += time.monotonic() - started
+            rounds += 1
+            if step['done']:
+                termination_reason = 'environment_done'
+                break
+            if rounds == max_rounds:
+                break
+            updated, suffix = continuation_ids(tokenizer, conversation, step['observation'],
+                                                sequence, enable_thinking, tools=tools)
+            if (len(sequence) + len(suffix) >= max_context
+                    or len(mask) + len(suffix) >= max_response_tokens):
+                termination_reason = ('context_limit' if len(sequence) + len(suffix) >= max_context
+                                      else 'response_limit')
+                break
+            conversation = updated
+            sequence.extend(suffix)
+            mask.extend([0] * len(suffix))
+            logprobs.extend([0.0] * len(suffix))
+        mark_truncated = getattr(environment, 'mark_truncated', None)
+        if mark_truncated and termination_reason in {'context_limit', 'response_limit'}:
+            mark_truncated(termination_reason)
+        started = time.monotonic()
+        score = await asyncio.to_thread(environment.score)
+        metrics['compute_score'] += time.monotonic() - started
+        reward = score.get('reward')
+        if not isinstance(reward, (int, float)) or not math.isfinite(reward):
+            raise RuntimeError('Missing or nonfinite environment reward')
+        record = {'rollout_id': identifier, 'task_id': getattr(environment, 'task_id', identifier),
+                  'conversation': getattr(environment, 'conversation', conversation), 'score': score,
+                  'generated_tokens': sum(mask), 'external_tokens': len(mask) - sum(mask),
+                  'rounds': rounds, 'thinking': enable_thinking, 'metrics': metrics,
+                  'termination_reason': termination_reason,
+                  'limits': {'max_context': max_context, 'max_response_tokens': max_response_tokens,
+                             'max_action_tokens': max_action_tokens, 'max_rounds': max_rounds},
+                  'policy_steps': sorted(set(versions)),
+                  'history_tokenization': 'preserve_sampled_ids; append masked template suffix only'}
+        directory = Path(output)
+        directory.mkdir(parents=True, exist_ok=True)
+        temporary = directory / f'{identifier}.tmp'
+        temporary.write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n')
+        temporary.replace(directory / f'{identifier}.json')
+        return {'prompt_ids': initial, 'response_ids': sequence[len(initial):],
+                'response_mask': mask, 'response_logprobs': logprobs, 'reward_score': reward,
+                'num_turns': rounds * 2, 'metrics': metrics,
+                'extra_fields': {'rollout_id': identifier,
+                                 'min_global_steps': min(versions) if versions else None,
+                                 'max_global_steps': max(versions) if versions else None}}
+    finally:
+        await asyncio.to_thread(environment.close)

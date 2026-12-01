@@ -1,0 +1,11 @@
+{
+  "revision": "22c1ed85d20bf09476373c4a1b10965284873e3d",
+  "extraction": "Pinned normalization, deterministic choice shuffle and prompt builders; no model transport changes in vendored helpers",
+  "sha256": {
+    "offline.py": "2d897f963732ab9872829b4f6d0d090c4d8cc13f28196b9e9203db2e6c7d0a94",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "LICENSE": "9515a04280cf50ce154eb3ab8fa375c7cc5e6b45ea5cb23b7ff3830737020c15",
+    "rollout_system.txt": "506702528eabd178a7f4e3f4a44339175a712cec8d6d68e4c3c7032e9f6c3df6",
+    "evaluator.py": "141e59fccb31267080cdd440d516d344f863ee5c33c2c354eacfda0dbd16a494"
+  }
+}

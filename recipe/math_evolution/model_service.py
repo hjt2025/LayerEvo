@@ -9,10 +9,11 @@ import urllib.request
 
 
 class ModelService:
-    def __init__(self, root, model):
+    def __init__(self, root, model, port=8000):
         self.root=root
         self.base=model.resolve()
         self.state=root/'model_service_state.json'
+        self.port=port
 
     def running(self):
         for proc in Path('/proc').iterdir():
@@ -21,7 +22,7 @@ class ModelService:
                 argv=[part.decode() for part in (proc/'cmdline').read_bytes().split(b'\0') if part]
                 if ('serve' in argv and '--served-model-name' in argv and
                     argv[argv.index('--served-model-name')+1]=='qwen3.5-4b' and
-                    '--port' in argv and argv[argv.index('--port')+1]=='8000'):
+                    '--port' in argv and argv[argv.index('--port')+1]==str(self.port)):
                     return int(proc.name),Path(argv[argv.index('serve')+1]).resolve()
             except (OSError,ValueError,IndexError):pass
         return None,None
@@ -65,7 +66,7 @@ class ModelService:
             while time.time()<deadline:
                 try:
                     def health():
-                        return json.loads(urllib.request.urlopen('http://127.0.0.1:8000/v1/models',timeout=3).read())
+                        return json.loads(urllib.request.urlopen(f'http://127.0.0.1:{self.port}/v1/models',timeout=3).read())
                     result=await asyncio.to_thread(health)
                     if any(Path(row['root']).resolve()==model for row in result['data']):return
                 except (OSError,ValueError,KeyError):pass
@@ -74,7 +75,7 @@ class ModelService:
         await self.stop()
         repo=Path(__file__).resolve().parents[2]
         command=[str(repo/'.venv/bin/vllm'),'serve',str(model),'--served-model-name','qwen3.5-4b',
-            '--host','127.0.0.1','--port','8000','--dtype','bfloat16','--max-model-len','32768',
+            '--host','127.0.0.1','--port',str(self.port),'--dtype','bfloat16','--max-model-len','32768',
             '--enforce-eager','--reasoning-parser','qwen3','--enable-auto-tool-choice',
             '--tool-call-parser','qwen3_xml','--gpu-memory-utilization','0.85','--max-num-seqs','64']
         # Match the working local service environment in scripts/start_vllm_qwen.sh.
@@ -92,7 +93,7 @@ class ModelService:
                 raise RuntimeError(f'Model service exited {child.returncode}; inspect model_service.log')
             try:
                 def health():
-                    return json.loads(urllib.request.urlopen('http://127.0.0.1:8000/v1/models',timeout=3).read())
+                    return json.loads(urllib.request.urlopen(f'http://127.0.0.1:{self.port}/v1/models',timeout=3).read())
                 result=await asyncio.to_thread(health)
                 if any(Path(row['root']).resolve()==model for row in result['data']):
                     self.state.write_text(json.dumps({'state':'serving','model':str(model),'pid':child.pid,

@@ -1,0 +1,12 @@
+{
+  "revision": "22c1ed85d20bf09476373c4a1b10965284873e3d",
+  "rollout_extraction": "Unmodified offline prompt builders, tool schemas and answer extraction from pinned rollout.py",
+  "sha256": {
+    "tool_runtime.py": "c94510816a4e8afdb1b1abd6c65a800d294f9c4b7bf2eb966f831b502227a4f4",
+    "offline.py": "5a7510d1d9e91061de804d4632fe2cdbb8b3016533ba5da3bf5adf7fa87077c3",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "LICENSE": "9515a04280cf50ce154eb3ab8fa375c7cc5e6b45ea5cb23b7ff3830737020c15",
+    "rollout_system.txt": "dccf88db96ad91011c1ffd49339b3312db30c7e5f26d92dd2123f81cd5ba49f0",
+    "evaluator.py": "97cd14238553f1ea23d715396e655fbbf7a14ad4f015dcece30186b1b55d64ee"
+  }
+}
