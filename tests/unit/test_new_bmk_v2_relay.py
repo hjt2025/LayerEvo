@@ -96,3 +96,57 @@ def test_relay_isolates_failed_variant_and_falls_back_to_v21_seed(tmp_path, monk
     # v2.7 and v2.7.1 cleanly fell back to v2.1's experience_memory.json!
     assert 'v21_relay' in calls[3][1]['livemathematicianbench']
     assert 'v21_relay' in calls[4][1]['livemathematicianbench']
+
+
+def test_parse_lane_concurrency():
+    assert relay.parse_lane_concurrency('') == {}
+    assert relay.parse_lane_concurrency('docvqa=2, searchqa=2, livemathematicianbench=1') == {
+        'docvqa': 2,
+        'searchqa': 2,
+        'livemathematicianbench': 1,
+    }
+
+
+def test_relay_lane_concurrency_runs_independent_variants_in_parallel(tmp_path, monkeypatch):
+    source = _make_ready_source(tmp_path, 'searchqa_v17')
+    monkeypatch.setattr(relay, 'RUNS', tmp_path)
+    active = 0
+    peak_active = 0
+    events = []
+
+    async def fake_run(controller_root, after, *, reuse_from=None, sources=None, variant='v2.1',
+                       benchmarks=None, child_label=None, case_seeds=None, backend_ready=None):
+        nonlocal active, peak_active
+        active += 1
+        peak_active = max(peak_active, active)
+        events.append(('start', variant, case_seeds))
+        await asyncio.sleep(0.02)
+        child = tmp_path / f'{benchmarks[0]}_l1_{child_label}'
+        mem = child / 'epoch03' / 'task001' / 'experience_memory.json'
+        mem.parent.mkdir(parents=True, exist_ok=True)
+        mem.write_text('[{"source_task_id": "t1"}]')
+        events.append(('end', variant))
+        active -= 1
+        return {'state': 'complete', 'results': {benchmarks[0]: {'selected_test_score': 90}}}
+
+    monkeypatch.setattr(skillopt_v21, 'run', fake_run)
+
+    summary = asyncio.run(relay.run(
+        relay_root=tmp_path / 'relay',
+        benchmarks=('searchqa',),
+        variants=('v2.1', 'v2.6', 'v2.4', 'v2.7', 'v2.7.1'),
+        sources={'searchqa': source},
+        poll_seconds=0.01,
+        lane_concurrency={'searchqa': 2},
+    ))
+    assert summary['state'] == 'complete'
+    assert peak_active == 2
+    starts = [e[1] for e in events if e[0] == 'start']
+    assert starts[:2] == ['v2.1', 'v2.6']
+    # Phase 2 starts only after Phase 1 finishes, with v2.6 seed wired to both v2.7 and v2.7.1.
+    phase1_ends = [i for i, e in enumerate(events) if e[0] == 'end' and e[1] in {'v2.1', 'v2.6', 'v2.4'}]
+    phase2_starts = [i for i, e in enumerate(events) if e[0] == 'start' and e[1] in {'v2.7', 'v2.7.1'}]
+    assert max(phase1_ends) < min(phase2_starts)
+    for e in events:
+        if e[0] == 'start' and e[1] in {'v2.7', 'v2.7.1'}:
+            assert 'v26_relay' in e[2]['searchqa']

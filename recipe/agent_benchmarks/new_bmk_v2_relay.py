@@ -89,6 +89,25 @@ async def wait_ready(markers: list[Path], on_tick=None, poll_seconds: float = 30
         await asyncio.sleep(poll_seconds)
 
 
+def parse_lane_concurrency(spec: str | None) -> dict[str, int]:
+    """Parse 'docvqa=2,searchqa=2,livemathematicianbench=1' into a mapping."""
+    result: dict[str, int] = {}
+    if not spec:
+        return result
+    for part in spec.split(','):
+        part = part.strip()
+        if not part:
+            continue
+        if '=' not in part:
+            raise ValueError(f'Invalid lane concurrency entry {part!r}; expected benchmark=int')
+        name, raw = part.split('=', 1)
+        val = int(raw.strip())
+        if val < 1:
+            raise ValueError(f'Lane concurrency for {name!r} must be >= 1, got {val}')
+        result[name.strip()] = val
+    return result
+
+
 async def run_lane(
     relay_root: Path,
     benchmark: str,
@@ -99,12 +118,17 @@ async def run_lane(
     *,
     tag_date: str = '20261202',
     poll_seconds: float = 30.0,
+    concurrency: int = 1,
 ) -> dict:
+    concurrency = max(1, int(concurrency))
     baseline_marker = source_root / 'baseline' / 'summary.json'
     e1_train_marker = source_root / 'epoch01' / 'train' / 'summary.json'
     lane_state[benchmark] = {
         'state': 'waiting_e1_train',
+        'concurrency': concurrency,
         'waiting_for': [str(baseline_marker), str(e1_train_marker)],
+        'active_variants': [],
+        'active_outputs': {},
         'completed_variants': [],
         'failed_variants': {},
         'updated_at': time.time(),
@@ -119,12 +143,27 @@ async def run_lane(
     completed_roots: dict[str, Path] = {}
     results: dict[str, dict] = {}
     failed_variants: dict[str, str] = {}
+    active_outputs: dict[str, str] = {}
     backend_state_file = source_root / 'backend_state.json'
     backend_ready = read(backend_state_file) if backend_state_file.exists() else {
         'adapter': '', 'gpus': 2, 'tool_calling': True, 'ready_at': time.time(),
     }
 
-    for variant in variants:
+    def sync_active() -> None:
+        active = list(active_outputs)
+        lane_state[benchmark].update(
+            state=('running_' + '+'.join(active)) if active else lane_state[benchmark].get('state', 'running'),
+            active_variants=active,
+            active_outputs=dict(active_outputs),
+            current_variant=active[0] if active else None,
+            current_output=active_outputs[active[0]] if active else None,
+            updated_at=time.time(),
+        )
+        flush_status()
+
+    sem = asyncio.Semaphore(concurrency)
+
+    async def run_one(variant: str) -> None:
         slug = variant_slug(variant)
         child_label = f'{slug}_relay_{tag_date}'
         controller_root = relay_root / f'{benchmark}_{slug}'
@@ -140,57 +179,70 @@ async def run_lane(
                 'selected_test_score': existing.get('selected_test_score'),
                 'test_selected_exploratory': True,
             }
-            lane_state[benchmark]['completed_variants'].append(variant)
+            if variant not in lane_state[benchmark]['completed_variants']:
+                lane_state[benchmark]['completed_variants'].append(variant)
             lane_state[benchmark].update(results=results, updated_at=time.time())
             flush_status()
-            continue
+            return
 
-        lane_state[benchmark].update(
-            state=f'running_{variant}',
-            current_variant=variant,
-            current_output=str(child_output),
-            updated_at=time.time(),
-        )
-        flush_status()
+        async with sem:
+            active_outputs[variant] = str(child_output)
+            sync_active()
+            try:
+                case_seeds = None
+                reuse_from = None
+                if variant in CASE_MEMORY_VARIANTS:
+                    seed_path = resolve_case_seed(benchmark, completed_roots)
+                    case_seeds = {benchmark: str(seed_path)}
+                    write(controller_root / 'case_seeds.json', case_seeds)
+                else:
+                    reuse_from = source_root
 
-        try:
-            case_seeds = None
-            reuse_from = None
-            if variant in CASE_MEMORY_VARIANTS:
-                seed_path = resolve_case_seed(benchmark, completed_roots)
-                case_seeds = {benchmark: str(seed_path)}
-                write(controller_root / 'case_seeds.json', case_seeds)
-            else:
-                reuse_from = source_root
+                summary = await skillopt_v21.run(
+                    controller_root,
+                    e1_train_marker,
+                    reuse_from=reuse_from,
+                    sources={benchmark: source_root},
+                    variant=variant,
+                    benchmarks=[benchmark],
+                    child_label=child_label,
+                    case_seeds=case_seeds,
+                    backend_ready=backend_ready,
+                )
+                completed_roots[variant] = child_output
+                results[variant] = summary.get('results', {}).get(benchmark, summary)
+                if variant not in lane_state[benchmark]['completed_variants']:
+                    lane_state[benchmark]['completed_variants'].append(variant)
+                lane_state[benchmark].update(results=results, updated_at=time.time())
+            except Exception as exc:
+                err_msg = f'{type(exc).__name__}: {exc}'
+                failed_variants[variant] = err_msg
+                lane_state[benchmark]['failed_variants'] = dict(failed_variants)
+                print(f'[relay:{benchmark}] variant {variant} failed; continuing to next variant: {err_msg}', flush=True)
+                traceback.print_exc()
+            finally:
+                active_outputs.pop(variant, None)
+                sync_active()
 
-            summary = await skillopt_v21.run(
-                controller_root,
-                e1_train_marker,
-                reuse_from=reuse_from,
-                sources={benchmark: source_root},
-                variant=variant,
-                benchmarks=[benchmark],
-                child_label=child_label,
-                case_seeds=case_seeds,
-                backend_ready=backend_ready,
-            )
-            completed_roots[variant] = child_output
-            results[variant] = summary.get('results', {}).get(benchmark, summary)
-            lane_state[benchmark]['completed_variants'].append(variant)
-            lane_state[benchmark].update(results=results, updated_at=time.time())
-            flush_status()
-        except Exception as exc:
-            err_msg = f'{type(exc).__name__}: {exc}'
-            failed_variants[variant] = err_msg
-            lane_state[benchmark]['failed_variants'] = dict(failed_variants)
-            lane_state[benchmark].update(updated_at=time.time())
-            flush_status()
-            print(f'[relay:{benchmark}] variant {variant} failed; continuing to next variant: {err_msg}', flush=True)
-            traceback.print_exc()
+    if concurrency <= 1:
+        for variant in variants:
+            await run_one(variant)
+    else:
+        # Phase 1: independent variants reusing v1.7 baseline + epoch01/train.
+        # Phase 2: case-memory variants (v2.7/v2.7.1) needing v2.6/v2.1 seeds.
+        independent = [v for v in variants if v not in CASE_MEMORY_VARIANTS]
+        case_dependent = [v for v in variants if v in CASE_MEMORY_VARIANTS]
+        if independent:
+            await asyncio.gather(*(run_one(v) for v in independent))
+        if case_dependent:
+            await asyncio.gather(*(run_one(v) for v in case_dependent))
 
     lane_state[benchmark].update(
         state='complete_with_errors' if failed_variants else 'complete',
+        active_variants=[],
+        active_outputs={},
         current_variant=None,
+        current_output=None,
         updated_at=time.time(),
     )
     flush_status()
@@ -203,16 +255,19 @@ async def run(
     variants: tuple[str, ...] = DEFAULT_VARIANTS,
     sources: dict[str, Path] | None = None,
     poll_seconds: float = 30.0,
+    lane_concurrency: dict[str, int] | None = None,
 ) -> dict:
     relay_root = relay_root.resolve()
     relay_root.mkdir(parents=True, exist_ok=True)
     src_map = {k: Path(v).resolve() for k, v in (sources or DEFAULT_SOURCES).items()}
+    conc_map = {bmk: max(1, int((lane_concurrency or {}).get(bmk, 1))) for bmk in benchmarks}
     write(relay_root / 'manifest.json', {
         'relay': 'new_bmk_v2_relay',
         'benchmarks': list(benchmarks),
         'variants': list(variants),
+        'lane_concurrency': conc_map,
         'sources': {k: str(src_map[k]) for k in benchmarks},
-        'schedule': 'per-benchmark sequential relay once v1.7 baseline + epoch01/train are complete (per-variant fault isolation)',
+        'schedule': 'per-benchmark relay with configurable lane concurrency once v1.7 baseline + epoch01/train are complete (per-variant fault isolation)',
         'reuse_policy': 'v2.1/v2.6/v2.4 reuse v1.7 baseline + epoch01/train; v2.7/v2.7.1 reuse v1.7 baseline + auto case_seeds from v2.6/v2.1',
     })
 
@@ -227,8 +282,16 @@ async def run(
         })
 
     outcomes = await asyncio.gather(
-        *(run_lane(relay_root, bmk, src_map[bmk], variants, lane_state, flush_status, poll_seconds=poll_seconds)
-          for bmk in benchmarks),
+        *(run_lane(
+            relay_root,
+            bmk,
+            src_map[bmk],
+            variants,
+            lane_state,
+            flush_status,
+            poll_seconds=poll_seconds,
+            concurrency=conc_map[bmk],
+        ) for bmk in benchmarks),
         return_exceptions=True,
     )
     summary_lanes = {}
@@ -261,12 +324,27 @@ def main():
     parser.add_argument('--benchmarks', nargs='+', default=list(DEFAULT_SOURCES))
     parser.add_argument('--variants', nargs='+', default=list(DEFAULT_VARIANTS))
     parser.add_argument('--poll-seconds', type=float, default=30.0)
+    parser.add_argument(
+        '--lane-concurrency',
+        type=str,
+        default='',
+        help='Comma-separated per-benchmark concurrency overrides, e.g. docvqa=2,searchqa=2',
+    )
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
     lock = (root / 'queue.lock').open('w')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    asyncio.run(run(root, tuple(args.benchmarks), tuple(args.variants), poll_seconds=args.poll_seconds))
+    lane_concurrency = parse_lane_concurrency(args.lane_concurrency)
+    asyncio.run(
+        run(
+            root,
+            tuple(args.benchmarks),
+            tuple(args.variants),
+            poll_seconds=args.poll_seconds,
+            lane_concurrency=lane_concurrency,
+        )
+    )
 
 
 if __name__ == '__main__':
