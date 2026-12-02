@@ -1,9 +1,18 @@
 import asyncio
 import json
-from pathlib import Path
 
 from recipe.agent_benchmarks import new_bmk_v2_relay as relay
 from recipe.agent_benchmarks import skillopt_v21
+
+
+def _make_ready_source(tmp_path, name='docvqa_v17'):
+    source = tmp_path / name
+    (source / 'baseline').mkdir(parents=True)
+    (source / 'epoch01' / 'train').mkdir(parents=True)
+    (source / 'baseline' / 'summary.json').write_text(json.dumps({'state': 'complete'}))
+    (source / 'epoch01' / 'train' / 'summary.json').write_text(json.dumps({'state': 'complete'}))
+    (source / 'backend_state.json').write_text(json.dumps({'adapter': '', 'gpus': 2, 'tool_calling': True}))
+    return source
 
 
 def test_find_latest_experience_memory_and_seed_resolution(tmp_path):
@@ -19,11 +28,7 @@ def test_find_latest_experience_memory_and_seed_resolution(tmp_path):
 
 
 def test_relay_lane_sequence_and_auto_seed_wiring(tmp_path, monkeypatch):
-    source = tmp_path / 'docvqa_v17'
-    source.mkdir()
-    (source / 'summary.json').write_text(json.dumps({'state': 'complete'}))
-    (source / 'backend_state.json').write_text(json.dumps({'adapter': '', 'gpus': 2, 'tool_calling': True}))
-
+    source = _make_ready_source(tmp_path)
     monkeypatch.setattr(relay, 'RUNS', tmp_path)
     calls = []
 
@@ -58,3 +63,36 @@ def test_relay_lane_sequence_and_auto_seed_wiring(tmp_path, monkeypatch):
     assert calls[2]['reuse_from'] == source and calls[2]['case_seeds'] is None
     assert calls[3]['reuse_from'] is None and 'v26_relay' in calls[3]['case_seeds']['docvqa']
     assert calls[4]['reuse_from'] is None and 'v26_relay' in calls[4]['case_seeds']['docvqa']
+
+
+def test_relay_isolates_failed_variant_and_falls_back_to_v21_seed(tmp_path, monkeypatch):
+    source = _make_ready_source(tmp_path, 'livemath_v17')
+    monkeypatch.setattr(relay, 'RUNS', tmp_path)
+    calls = []
+
+    async def fake_run(controller_root, after, *, reuse_from=None, sources=None, variant='v2.1',
+                       benchmarks=None, child_label=None, case_seeds=None, backend_ready=None):
+        calls.append((variant, case_seeds))
+        if variant == 'v2.6':
+            raise ValueError('Outline missing record_ids')
+        child = tmp_path / f'{benchmarks[0]}_l1_{child_label}'
+        mem = child / 'epoch03' / 'task001' / 'experience_memory.json'
+        mem.parent.mkdir(parents=True, exist_ok=True)
+        mem.write_text('[{"source_task_id": "t1"}]')
+        return {'state': 'complete', 'results': {benchmarks[0]: {'selected_test_score': 35}}}
+
+    monkeypatch.setattr(skillopt_v21, 'run', fake_run)
+
+    summary = asyncio.run(relay.run(
+        relay_root=tmp_path / 'relay',
+        benchmarks=('livemathematicianbench',),
+        variants=('v2.1', 'v2.6', 'v2.4', 'v2.7', 'v2.7.1'),
+        sources={'livemathematicianbench': source},
+        poll_seconds=0.01,
+    ))
+    assert summary['state'] == 'complete_with_errors'
+    assert [v for v, _ in calls] == ['v2.1', 'v2.6', 'v2.4', 'v2.7', 'v2.7.1']
+    assert 'v2.6' in summary['errors']['livemathematicianbench']
+    # v2.7 and v2.7.1 cleanly fell back to v2.1's experience_memory.json!
+    assert 'v21_relay' in calls[3][1]['livemathematicianbench']
+    assert 'v21_relay' in calls[4][1]['livemathematicianbench']

@@ -141,7 +141,7 @@ def balance_cloud(hosts, previous=None):
 
 
 def run(root, long_admission, interval=30):
-    initial = {'reflection': 8, 'officeqa': 16, 'spreadsheetbench': 32, 'long_reflection': 2}
+    initial = {'reflection': 8, 'officeqa': 16, 'spreadsheetbench': 32, 'long_reflection': 4}
     policy_path = CONFIG/'concurrency.json'; admission_path = CONFIG/'inference_admission.json'
     if not policy_path.exists(): write(policy_path, initial)
     if not admission_path.exists(): write(admission_path, {'limit': 24})
@@ -164,7 +164,7 @@ def run(root, long_admission, interval=30):
         if long_admission.exists():
             long_limit = read(long_admission)['limit']
             new_long = (max(1, long_limit-1) if stats['shared_pressure'] or stats['preemptions_since_last_sample']
-                        else min(3, long_limit+1) if stats['max_kv_usage'] < .65 else long_limit)
+                        else min(6, long_limit+1) if stats['max_kv_usage'] < .72 else long_limit)
             if new_long != long_limit: write(long_admission, {'limit': new_long})
         elapsed = max(1, time.time()-last_time)
         old = {h['host']: h for h in previous}

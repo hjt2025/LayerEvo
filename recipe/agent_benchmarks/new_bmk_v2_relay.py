@@ -1,12 +1,15 @@
 """Automatic per-benchmark relay queue for DocVQA, LiveMathematicianBench, and SearchQA.
 
-Each benchmark lane waits for its own v1.7 L1 run to finish (`summary.json` with
-`state == 'complete'`), then sequentially runs the selected v2.x variants:
+Each benchmark lane waits until its v1.7 baseline and epoch01/train rollouts are
+complete (`baseline/summary.json` + `epoch01/train/summary.json` with `state == 'complete'`),
+then sequentially runs the selected v2.x variants:
     v2.1 -> v2.6 -> v2.4 -> v2.7 -> v2.7.1
 
 - v2.1 / v2.6 / v2.4 reuse v1.7's baseline and epoch01/train rollouts (`--reuse-from`).
 - v2.7 / v2.7.1 reuse v1.7's baseline and automatically extract `case_seeds` from the
   completed v2.6 (fallback v2.1) `experience_memory.json` for that benchmark.
+- Per-variant error isolation: if one variant fails, the error is recorded and the
+  lane automatically proceeds to the remaining variants rather than stalling.
 - Passes the active `backend_state.json` so DualBackend never restarts running vLLM servers.
 """
 
@@ -18,6 +21,7 @@ import fcntl
 import json
 from pathlib import Path
 import time
+import traceback
 
 from recipe.agent_benchmarks import skillopt_v21
 from recipe.agent_benchmarks.run_suite import read, write
@@ -67,14 +71,19 @@ def resolve_case_seed(benchmark: str, completed_roots: dict[str, Path]) -> Path:
     )
 
 
-async def wait_complete(marker: Path, on_tick=None, poll_seconds: float = 30.0) -> None:
+def _is_complete(marker: Path) -> bool:
+    if not marker.exists():
+        return False
+    try:
+        return read(marker).get('state') == 'complete'
+    except (OSError, ValueError):
+        return False
+
+
+async def wait_ready(markers: list[Path], on_tick=None, poll_seconds: float = 30.0) -> None:
     while True:
-        if marker.exists():
-            try:
-                if read(marker).get('state') == 'complete':
-                    return
-            except (OSError, ValueError):
-                pass
+        if all(_is_complete(m) for m in markers):
+            return
         if on_tick is not None:
             on_tick()
         await asyncio.sleep(poll_seconds)
@@ -91,22 +100,25 @@ async def run_lane(
     tag_date: str = '20261202',
     poll_seconds: float = 30.0,
 ) -> dict:
-    v17_summary = source_root / 'summary.json'
+    baseline_marker = source_root / 'baseline' / 'summary.json'
+    e1_train_marker = source_root / 'epoch01' / 'train' / 'summary.json'
     lane_state[benchmark] = {
-        'state': 'waiting_v17',
-        'waiting_for': str(v17_summary),
+        'state': 'waiting_e1_train',
+        'waiting_for': [str(baseline_marker), str(e1_train_marker)],
         'completed_variants': [],
+        'failed_variants': {},
         'updated_at': time.time(),
     }
     flush_status()
-    await wait_complete(
-        v17_summary,
+    await wait_ready(
+        [baseline_marker, e1_train_marker],
         on_tick=lambda: (lane_state[benchmark].update(updated_at=time.time()), flush_status()),
         poll_seconds=poll_seconds,
     )
 
     completed_roots: dict[str, Path] = {}
     results: dict[str, dict] = {}
+    failed_variants: dict[str, str] = {}
     backend_state_file = source_root / 'backend_state.json'
     backend_ready = read(backend_state_file) if backend_state_file.exists() else {
         'adapter': '', 'gpus': 2, 'tool_calling': True, 'ready_at': time.time(),
@@ -118,6 +130,21 @@ async def run_lane(
         controller_root = relay_root / f'{benchmark}_{slug}'
         child_output = RUNS / f'{benchmark}_l1_{child_label}'
 
+        # Fast-skip variants already completed in a previous relay execution.
+        if _is_complete(child_output / 'summary.json'):
+            existing = read(child_output / 'summary.json')
+            completed_roots[variant] = child_output
+            results[variant] = {
+                'root': str(child_output),
+                'baseline': existing.get('baseline'),
+                'selected_test_score': existing.get('selected_test_score'),
+                'test_selected_exploratory': True,
+            }
+            lane_state[benchmark]['completed_variants'].append(variant)
+            lane_state[benchmark].update(results=results, updated_at=time.time())
+            flush_status()
+            continue
+
         lane_state[benchmark].update(
             state=f'running_{variant}',
             current_variant=variant,
@@ -126,35 +153,48 @@ async def run_lane(
         )
         flush_status()
 
-        case_seeds = None
-        reuse_from = None
-        if variant in CASE_MEMORY_VARIANTS:
-            seed_path = resolve_case_seed(benchmark, completed_roots)
-            case_seeds = {benchmark: str(seed_path)}
-            write(controller_root / 'case_seeds.json', case_seeds)
-        else:
-            reuse_from = source_root
+        try:
+            case_seeds = None
+            reuse_from = None
+            if variant in CASE_MEMORY_VARIANTS:
+                seed_path = resolve_case_seed(benchmark, completed_roots)
+                case_seeds = {benchmark: str(seed_path)}
+                write(controller_root / 'case_seeds.json', case_seeds)
+            else:
+                reuse_from = source_root
 
-        summary = await skillopt_v21.run(
-            controller_root,
-            v17_summary,
-            reuse_from=reuse_from,
-            sources={benchmark: source_root},
-            variant=variant,
-            benchmarks=[benchmark],
-            child_label=child_label,
-            case_seeds=case_seeds,
-            backend_ready=backend_ready,
-        )
-        completed_roots[variant] = child_output
-        results[variant] = summary.get('results', {}).get(benchmark, summary)
-        lane_state[benchmark]['completed_variants'].append(variant)
-        lane_state[benchmark].update(results=results, updated_at=time.time())
-        flush_status()
+            summary = await skillopt_v21.run(
+                controller_root,
+                e1_train_marker,
+                reuse_from=reuse_from,
+                sources={benchmark: source_root},
+                variant=variant,
+                benchmarks=[benchmark],
+                child_label=child_label,
+                case_seeds=case_seeds,
+                backend_ready=backend_ready,
+            )
+            completed_roots[variant] = child_output
+            results[variant] = summary.get('results', {}).get(benchmark, summary)
+            lane_state[benchmark]['completed_variants'].append(variant)
+            lane_state[benchmark].update(results=results, updated_at=time.time())
+            flush_status()
+        except Exception as exc:
+            err_msg = f'{type(exc).__name__}: {exc}'
+            failed_variants[variant] = err_msg
+            lane_state[benchmark]['failed_variants'] = dict(failed_variants)
+            lane_state[benchmark].update(updated_at=time.time())
+            flush_status()
+            print(f'[relay:{benchmark}] variant {variant} failed; continuing to next variant: {err_msg}', flush=True)
+            traceback.print_exc()
 
-    lane_state[benchmark].update(state='complete', current_variant=None, updated_at=time.time())
+    lane_state[benchmark].update(
+        state='complete_with_errors' if failed_variants else 'complete',
+        current_variant=None,
+        updated_at=time.time(),
+    )
     flush_status()
-    return results
+    return {'results': results, 'failed_variants': failed_variants}
 
 
 async def run(
@@ -172,15 +212,16 @@ async def run(
         'benchmarks': list(benchmarks),
         'variants': list(variants),
         'sources': {k: str(src_map[k]) for k in benchmarks},
-        'schedule': 'per-benchmark sequential relay after each benchmark v1.7 summary.json completes',
+        'schedule': 'per-benchmark sequential relay once v1.7 baseline + epoch01/train are complete (per-variant fault isolation)',
         'reuse_policy': 'v2.1/v2.6/v2.4 reuse v1.7 baseline + epoch01/train; v2.7/v2.7.1 reuse v1.7 baseline + auto case_seeds from v2.6/v2.1',
     })
 
     lane_state: dict[str, dict] = {}
 
     def flush_status():
+        done_states = {'complete', 'complete_with_errors', 'failed'}
         write(relay_root / 'status.json', {
-            'state': 'complete' if lane_state and all(v.get('state') == 'complete' for v in lane_state.values()) else 'running',
+            'state': 'complete' if lane_state and all(v.get('state') in done_states for v in lane_state.values()) else 'running',
             'lanes': lane_state,
             'updated_at': time.time(),
         })
@@ -198,10 +239,12 @@ async def run(
             lane_state.setdefault(bmk, {})['state'] = 'failed'
             lane_state[bmk]['error'] = errors[bmk]
         else:
-            summary_lanes[bmk] = res
+            summary_lanes[bmk] = res['results']
+            if res['failed_variants']:
+                errors[bmk] = res['failed_variants']
     flush_status()
     summary = {
-        'state': 'failed' if errors else 'complete',
+        'state': 'complete_with_errors' if errors else 'complete',
         'benchmarks': list(benchmarks),
         'variants': list(variants),
         'results': summary_lanes,
@@ -209,8 +252,6 @@ async def run(
         'updated_at': time.time(),
     }
     write(relay_root / 'summary.json', summary)
-    if errors:
-        raise RuntimeError(f'Relay queue encountered lane errors: {json.dumps(errors, ensure_ascii=False)}')
     return summary
 
 
