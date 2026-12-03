@@ -162,6 +162,26 @@ async def run_lane(
         flush_status()
 
     sem = asyncio.Semaphore(concurrency)
+    seed_producers = [v for v in ('v2.6', 'v2.1', 'v2.5') if v in variants]
+    finished_seed_producers: set[str] = set()
+    seed_ready = asyncio.Event()
+
+    def check_seed_ready() -> None:
+        if seed_ready.is_set():
+            return
+        # Prefer v2.6 whenever present; release as soon as v2.6 finishes,
+        # or if v2.6 failed (or is absent) once any fallback seed producer finishes,
+        # or once all seed producers have terminated.
+        if 'v2.6' in completed_roots:
+            seed_ready.set()
+        elif ('v2.6' not in seed_producers or 'v2.6' in failed_variants) and any(
+            v in completed_roots for v in seed_producers
+        ):
+            seed_ready.set()
+        elif seed_producers and all(v in finished_seed_producers for v in seed_producers):
+            seed_ready.set()
+        elif not seed_producers:
+            seed_ready.set()
 
     async def run_one(variant: str) -> None:
         slug = variant_slug(variant)
@@ -183,7 +203,13 @@ async def run_lane(
                 lane_state[benchmark]['completed_variants'].append(variant)
             lane_state[benchmark].update(results=results, updated_at=time.time())
             flush_status()
+            if variant in seed_producers:
+                finished_seed_producers.add(variant)
+                check_seed_ready()
             return
+
+        if variant in CASE_MEMORY_VARIANTS:
+            await seed_ready.wait()
 
         async with sem:
             active_outputs[variant] = str(child_output)
@@ -222,20 +248,18 @@ async def run_lane(
                 traceback.print_exc()
             finally:
                 active_outputs.pop(variant, None)
+                if variant in seed_producers:
+                    finished_seed_producers.add(variant)
+                    check_seed_ready()
                 sync_active()
 
     if concurrency <= 1:
+        check_seed_ready()
         for variant in variants:
             await run_one(variant)
     else:
-        # Phase 1: independent variants reusing v1.7 baseline + epoch01/train.
-        # Phase 2: case-memory variants (v2.7/v2.7.1) needing v2.6/v2.1 seeds.
-        independent = [v for v in variants if v not in CASE_MEMORY_VARIANTS]
-        case_dependent = [v for v in variants if v in CASE_MEMORY_VARIANTS]
-        if independent:
-            await asyncio.gather(*(run_one(v) for v in independent))
-        if case_dependent:
-            await asyncio.gather(*(run_one(v) for v in case_dependent))
+        check_seed_ready()
+        await asyncio.gather(*(run_one(v) for v in variants))
 
     lane_state[benchmark].update(
         state='complete_with_errors' if failed_variants else 'complete',

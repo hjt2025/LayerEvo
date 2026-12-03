@@ -120,7 +120,8 @@ def test_relay_lane_concurrency_runs_independent_variants_in_parallel(tmp_path, 
         active += 1
         peak_active = max(peak_active, active)
         events.append(('start', variant, case_seeds))
-        await asyncio.sleep(0.02)
+        # Make v2.4 slower than v2.6 so we verify v2.7/v2.7.1 start right after v2.6 without waiting for v2.4.
+        await asyncio.sleep(0.06 if variant == 'v2.4' else 0.015)
         child = tmp_path / f'{benchmarks[0]}_l1_{child_label}'
         mem = child / 'epoch03' / 'task001' / 'experience_memory.json'
         mem.parent.mkdir(parents=True, exist_ok=True)
@@ -137,16 +138,17 @@ def test_relay_lane_concurrency_runs_independent_variants_in_parallel(tmp_path, 
         variants=('v2.1', 'v2.6', 'v2.4', 'v2.7', 'v2.7.1'),
         sources={'searchqa': source},
         poll_seconds=0.01,
-        lane_concurrency={'searchqa': 2},
+        lane_concurrency={'searchqa': 3},
     ))
     assert summary['state'] == 'complete'
-    assert peak_active == 2
+    assert peak_active == 3
     starts = [e[1] for e in events if e[0] == 'start']
-    assert starts[:2] == ['v2.1', 'v2.6']
-    # Phase 2 starts only after Phase 1 finishes, with v2.6 seed wired to both v2.7 and v2.7.1.
-    phase1_ends = [i for i, e in enumerate(events) if e[0] == 'end' and e[1] in {'v2.1', 'v2.6', 'v2.4'}]
+    assert starts[:3] == ['v2.1', 'v2.6', 'v2.4']
+    # v2.7 and v2.7.1 start right after v2.6 finishes (before slow v2.4 ends), wired to v2.6 seed.
+    v26_end = next(i for i, e in enumerate(events) if e[0] == 'end' and e[1] == 'v2.6')
+    v24_end = next(i for i, e in enumerate(events) if e[0] == 'end' and e[1] == 'v2.4')
     phase2_starts = [i for i, e in enumerate(events) if e[0] == 'start' and e[1] in {'v2.7', 'v2.7.1'}]
-    assert max(phase1_ends) < min(phase2_starts)
+    assert v26_end < min(phase2_starts) < v24_end
     for e in events:
         if e[0] == 'start' and e[1] in {'v2.7', 'v2.7.1'}:
             assert 'v26_relay' in e[2]['searchqa']
