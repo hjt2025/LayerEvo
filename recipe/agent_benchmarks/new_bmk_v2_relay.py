@@ -41,11 +41,13 @@ def variant_slug(variant: str) -> str:
     return variant.replace('.', '')
 
 
-def find_latest_experience_memory(run_dir: Path) -> Path | None:
-    """Return the latest non-empty experience_memory.json from a completed L1 run."""
+def find_latest_experience_memory(run_dir: Path, *, max_epoch: int | None = None) -> Path | None:
+    """Return the latest non-empty experience_memory.json from an L1 run (optionally capped at max_epoch)."""
     candidates: list[tuple[int, int, Path]] = []
     for epoch_dir in sorted(run_dir.glob('epoch*')):
         ep_num = int(epoch_dir.name.removeprefix('epoch')) if epoch_dir.name.removeprefix('epoch').isdigit() else 0
+        if max_epoch is not None and ep_num > max_epoch:
+            continue
         for task_dir in sorted(epoch_dir.glob('task*')):
             t_num = int(task_dir.name.removeprefix('task')) if task_dir.name.removeprefix('task').isdigit() else 0
             mem = task_dir / 'experience_memory.json'
@@ -57,8 +59,39 @@ def find_latest_experience_memory(run_dir: Path) -> Path | None:
     return candidates[-1][2]
 
 
-def resolve_case_seed(benchmark: str, completed_roots: dict[str, Path]) -> Path:
+def pinned_case_seed(child_output: Path) -> Path | None:
+    """Return already-pinned case seed path if a case-memory run is resuming."""
+    pin = child_output / 'case_memory_policy.json'
+    if not pin.exists():
+        return None
+    try:
+        seed = read(pin).get('seed')
+        if seed and Path(seed).exists():
+            return Path(seed)
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def finalized_epoch2_seed(run_dir: Path) -> Path | None:
+    """Return finalized epoch02 experience_memory.json once epoch02/test is complete."""
+    if not _is_complete(run_dir / 'epoch02' / 'test' / 'summary.json'):
+        return None
+    return find_latest_experience_memory(run_dir, max_epoch=2)
+
+
+def resolve_case_seed(
+    benchmark: str,
+    completed_roots: dict[str, Path],
+    *,
+    allow_epoch2_roots: dict[str, Path] | None = None,
+    child_output: Path | None = None,
+) -> Path:
     """Resolve a training-only experience_memory.json seed for v2.7/v2.7.1."""
+    if child_output is not None:
+        existing = pinned_case_seed(child_output)
+        if existing is not None:
+            return existing
     for pref in ('v2.6', 'v2.1', 'v2.5'):
         root = completed_roots.get(pref)
         if root is None:
@@ -66,6 +99,14 @@ def resolve_case_seed(benchmark: str, completed_roots: dict[str, Path]) -> Path:
         mem = find_latest_experience_memory(root)
         if mem is not None:
             return mem
+    if allow_epoch2_roots:
+        for pref in ('v2.6', 'v2.1', 'v2.5'):
+            root = allow_epoch2_roots.get(pref)
+            if root is None:
+                continue
+            mem = finalized_epoch2_seed(root)
+            if mem is not None:
+                return mem
     raise FileNotFoundError(
         f'No experience_memory.json seed found for {benchmark} in completed roots: {completed_roots}'
     )
@@ -119,6 +160,7 @@ async def run_lane(
     tag_date: str = '20261202',
     poll_seconds: float = 30.0,
     concurrency: int = 1,
+    allow_epoch2_seed: bool = False,
 ) -> dict:
     concurrency = max(1, int(concurrency))
     baseline_marker = source_root / 'baseline' / 'summary.json'
@@ -163,16 +205,23 @@ async def run_lane(
 
     sem = asyncio.Semaphore(concurrency)
     seed_producers = [v for v in ('v2.6', 'v2.1', 'v2.5') if v in variants]
+    producer_roots = {
+        v: RUNS / f'{benchmark}_l1_{variant_slug(v)}_relay_{tag_date}'
+        for v in seed_producers
+    }
     finished_seed_producers: set[str] = set()
     seed_ready = asyncio.Event()
 
     def check_seed_ready() -> None:
         if seed_ready.is_set():
             return
-        # Prefer v2.6 whenever present; release as soon as v2.6 finishes,
+        # Prefer v2.6 whenever present; release as soon as v2.6 finishes (or its
+        # epoch02 finalized seed is ready when allow_epoch2_seed is enabled),
         # or if v2.6 failed (or is absent) once any fallback seed producer finishes,
         # or once all seed producers have terminated.
         if 'v2.6' in completed_roots:
+            seed_ready.set()
+        elif allow_epoch2_seed and 'v2.6' in producer_roots and finalized_epoch2_seed(producer_roots['v2.6']) is not None:
             seed_ready.set()
         elif ('v2.6' not in seed_producers or 'v2.6' in failed_variants) and any(
             v in completed_roots for v in seed_producers
@@ -218,7 +267,12 @@ async def run_lane(
                 case_seeds = None
                 reuse_from = None
                 if variant in CASE_MEMORY_VARIANTS:
-                    seed_path = resolve_case_seed(benchmark, completed_roots)
+                    seed_path = resolve_case_seed(
+                        benchmark,
+                        completed_roots,
+                        allow_epoch2_roots=producer_roots if allow_epoch2_seed else None,
+                        child_output=child_output,
+                    )
                     case_seeds = {benchmark: str(seed_path)}
                     write(controller_root / 'case_seeds.json', case_seeds)
                 else:
@@ -280,6 +334,7 @@ async def run(
     sources: dict[str, Path] | None = None,
     poll_seconds: float = 30.0,
     lane_concurrency: dict[str, int] | None = None,
+    allow_epoch2_seed: bool = False,
 ) -> dict:
     relay_root = relay_root.resolve()
     relay_root.mkdir(parents=True, exist_ok=True)
@@ -315,6 +370,7 @@ async def run(
             flush_status,
             poll_seconds=poll_seconds,
             concurrency=conc_map[bmk],
+            allow_epoch2_seed=allow_epoch2_seed,
         ) for bmk in benchmarks),
         return_exceptions=True,
     )
@@ -354,6 +410,11 @@ def main():
         default='',
         help='Comma-separated per-benchmark concurrency overrides, e.g. docvqa=2,searchqa=2',
     )
+    parser.add_argument(
+        '--allow-epoch2-seed',
+        action='store_true',
+        help='Allow v2.7/v2.7.1 to launch using finalized v2.6 epoch02 experience_memory.json before epoch03 finishes',
+    )
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -367,6 +428,7 @@ def main():
             tuple(args.variants),
             poll_seconds=args.poll_seconds,
             lane_concurrency=lane_concurrency,
+            allow_epoch2_seed=args.allow_epoch2_seed,
         )
     )
 

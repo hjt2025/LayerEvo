@@ -152,3 +152,25 @@ def test_relay_lane_concurrency_runs_independent_variants_in_parallel(tmp_path, 
     for e in events:
         if e[0] == 'start' and e[1] in {'v2.7', 'v2.7.1'}:
             assert 'v26_relay' in e[2]['searchqa']
+
+
+def test_allow_epoch2_seed_and_pinned_seed_resume(tmp_path):
+    v26_root = tmp_path / 'searchqa_l1_v26_relay_20261202'
+    (v26_root / 'epoch02' / 'task600').mkdir(parents=True)
+    (v26_root / 'epoch02' / 'test').mkdir(parents=True)
+    e2_mem = v26_root / 'epoch02' / 'task600' / 'experience_memory.json'
+    e2_mem.write_text('[{"id": 1}]')
+    (v26_root / 'epoch02' / 'test' / 'summary.json').write_text(json.dumps({'state': 'complete'}))
+    # Even if epoch03 has in-progress files, finalized_epoch2_seed strictly picks epoch02.
+    (v26_root / 'epoch03' / 'task050').mkdir(parents=True)
+    (v26_root / 'epoch03' / 'task050' / 'experience_memory.json').write_text('[{"id": 2}]')
+
+    assert relay.finalized_epoch2_seed(v26_root) == e2_mem
+    resolved = relay.resolve_case_seed('searchqa', {}, allow_epoch2_roots={'v2.6': v26_root})
+    assert resolved == e2_mem
+
+    # Once pinned in case_memory_policy.json, resume always preserves the pinned seed even after v2.6 completes E3.
+    child = tmp_path / 'searchqa_l1_v27_relay_20261202'
+    child.mkdir()
+    (child / 'case_memory_policy.json').write_text(json.dumps({'seed': str(e2_mem)}))
+    assert relay.resolve_case_seed('searchqa', {'v2.6': v26_root}, child_output=child) == e2_mem

@@ -42,6 +42,7 @@ async def run_v28_job(
     *,
     tag_date: str = '20261202',
     poll_seconds: float = 30.0,
+    allow_epoch2_seed: bool = False,
 ) -> dict:
     key = f'{benchmark}_v2.8'
     child_label = f'v28_relay_{tag_date}'
@@ -67,15 +68,24 @@ async def run_v28_job(
         'updated_at': time.time(),
     }
     flush_status()
-    await relay.wait_ready(
-        [seed_marker],
-        on_tick=lambda: (state[key].update(updated_at=time.time()), flush_status()),
-        poll_seconds=poll_seconds,
-    )
 
-    seed_path = relay.find_latest_experience_memory(seed_run_root)
-    if seed_path is None:
-        raise FileNotFoundError(f'No experience_memory.json found in {seed_run_root}')
+    def resolve_seed_now() -> Path | None:
+        pinned = relay.pinned_case_seed(child_output)
+        if pinned is not None:
+            return pinned
+        if relay._is_complete(seed_marker):
+            return relay.find_latest_experience_memory(seed_run_root)
+        if allow_epoch2_seed:
+            return relay.finalized_epoch2_seed(seed_run_root)
+        return None
+
+    seed_path = resolve_seed_now()
+    while seed_path is None:
+        state[key].update(updated_at=time.time())
+        flush_status()
+        await asyncio.sleep(poll_seconds)
+        seed_path = resolve_seed_now()
+
     case_seeds = {benchmark: str(seed_path)}
     write(controller_root / 'case_seeds.json', case_seeds)
 
@@ -107,7 +117,11 @@ async def run_v28_job(
     return state[key]
 
 
-async def run(queue_root: Path = DEFAULT_ROOT, poll_seconds: float = 30.0) -> dict:
+async def run(
+    queue_root: Path = DEFAULT_ROOT,
+    poll_seconds: float = 30.0,
+    allow_epoch2_seed: bool = False,
+) -> dict:
     queue_root = queue_root.resolve()
     queue_root.mkdir(parents=True, exist_ok=True)
     state: dict[str, dict] = {}
@@ -129,6 +143,7 @@ async def run(queue_root: Path = DEFAULT_ROOT, poll_seconds: float = 30.0) -> di
             state,
             flush_status,
             poll_seconds=poll_seconds,
+            allow_epoch2_seed=allow_epoch2_seed,
         ),
         run_v28_job(
             queue_root,
@@ -138,6 +153,7 @@ async def run(queue_root: Path = DEFAULT_ROOT, poll_seconds: float = 30.0) -> di
             state,
             flush_status,
             poll_seconds=poll_seconds,
+            allow_epoch2_seed=allow_epoch2_seed,
         ),
         run_v28_job(
             queue_root,
@@ -147,6 +163,7 @@ async def run(queue_root: Path = DEFAULT_ROOT, poll_seconds: float = 30.0) -> di
             state,
             flush_status,
             poll_seconds=poll_seconds,
+            allow_epoch2_seed=allow_epoch2_seed,
         ),
     )
     flush_status()
@@ -159,12 +176,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=DEFAULT_ROOT)
     parser.add_argument('--poll-seconds', type=float, default=30.0)
+    parser.add_argument('--allow-epoch2-seed', action='store_true')
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
     lock = (root / 'queue.lock').open('w')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    asyncio.run(run(root, poll_seconds=args.poll_seconds))
+    asyncio.run(run(root, poll_seconds=args.poll_seconds, allow_epoch2_seed=args.allow_epoch2_seed))
 
 
 if __name__ == '__main__':
