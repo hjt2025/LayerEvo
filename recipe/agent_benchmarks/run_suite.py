@@ -27,7 +27,8 @@ def write(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.tmp')
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+    payload = (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode('utf-8', errors='replace')
+    temporary.write_bytes(payload)
     temporary.replace(path)
 
 
