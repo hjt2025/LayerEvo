@@ -18,9 +18,17 @@ def prepare(config_path, output):
     rows = adapter.load_training_rows(source)
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
-    data = [{'prompt': r['prompt'], 'data_source': source['adapter_module'],
-             'agent_name': 'layerevo', 'reward_model': {'style': 'rule', 'ground_truth': ''},
-             'extra_info': {'task_id': r['task_id']}} for r in rows]
+    data = [
+        {
+            'prompt': r['prompt'],
+            'data_source': source['adapter_module'],
+            'agent_name': 'layerevo',
+            'reward_model': {'style': 'rule', 'ground_truth': ''},
+            'extra_info': {'task_id': r['task_id']},
+            **({'images': r['images']} if 'images' in r else {}),
+        }
+        for r in rows
+    ]
     pq.write_table(pa.Table.from_pylist(data), output / 'train.parquet')
     world_size = int(source.get('world_size', 2))
     # One distinct prompt per rank, each expanded into the same eight-member GRPO group.
