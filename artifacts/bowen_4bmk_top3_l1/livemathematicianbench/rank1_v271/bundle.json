@@ -1,0 +1,25 @@
+{
+  "benchmark": "livemathematicianbench",
+  "rank": 1,
+  "variant": "v2.7.1",
+  "source_run": "livemathematicianbench_l1_v271_relay_20261202",
+  "source_epoch": 3,
+  "baseline_passed": 34,
+  "baseline_total": 125,
+  "baseline_anls": null,
+  "l1_passed": 48,
+  "l1_total": 125,
+  "l1_anls": null,
+  "l1_f1": null,
+  "primary_score": 48,
+  "uses_case_memory": true,
+  "case_memory_policy_summary": {
+    "embedding": "Qwen3-Embedding-0.6B",
+    "retrieval": "cosine + BM25 RRF",
+    "top_k": 2,
+    "injection": "per-model-call replacement; skill persistent"
+  },
+  "skill_chars": 13171,
+  "officeqa_max_tool_turns": null,
+  "reward": "native_success"
+}

@@ -1,0 +1,12 @@
+## Locate evidence
+- In extract operations, treat '[no matches]' as a failure mode indicating tool limitations rather than data absence; attempt alternate literal phrasing (e.g., '@Month' vs 'February') before searching other files. Verify numeric operands against column headers in the same retrieval window; do not invent totals from truncated reads.}
+
+## Verify and compute
+- Before any calculation, verify every operand comes from the exact reporting period defined by the task, distinguishing Bulletin issuance date from data cycle dates. If grep fails due to literal mismatch, try varied literal forms (e.g., '@Feb' or full filenames) rather than changing file paths based on assumed publication months.
+- Explicitly cross-check row labels against two criteria: (1) Exact Month+Year alignment (e.g., 'March 2024' vs 'Q1 2025') and (2) Specific section context (exclusion of Revolving Funds/Social Security tables unless labeled as General Government expenditure). Reject any value used in computation originating from unrelated sections where labels differ or time periods are misaligned.
+- Do not perform arithmetic calculations until every operand is extracted from the document context and verified against column headers. Explicitly confirm time periods (fiscal vs calendar) and whether figures represent interim rates or closing balances based on header definitions or immediate text labels. Reject any value used in computation that originates from an unrelated section or unverified assumption about data alignment across years.
+- A failed search indicates tool limitation, not data absence when exact file paths are unknown; but if candidate files exist via glob patterns, retry using literal filenames and varied keyword spellings before concluding the data is missing.
+- Verify exact date presence: If the retrieved text lacks the requested 'Day/Month/Year' label (e.g., January 1948 vs end-of-fiscal-year summaries), do not infer that value exists for that specific mid-month date; treat it as absent data and stop calculation.
+- Before accepting numeric values as totals for a specific calendar period (e.g., October 1938 Federal Receipts), explicitly confirm that retrieved snippets explicitly label rows with the requested date (Month + Year) AND describe the metric as total receipts/cash income within that same snippet's context. Reject values pulled from summary sections labeled 'Fiscal Year' unless the text explicitly states they correspond to a specific calendar month.
+
+## Submit the answer or artifact

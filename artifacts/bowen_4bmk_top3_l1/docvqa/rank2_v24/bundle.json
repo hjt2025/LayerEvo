@@ -1,0 +1,20 @@
+{
+  "benchmark": "docvqa",
+  "rank": 2,
+  "variant": "v2.4",
+  "source_run": "docvqa_l1_v24_relay_20261202",
+  "source_epoch": 3,
+  "baseline_passed": 299,
+  "baseline_total": 374,
+  "baseline_anls": 0.8694725234048432,
+  "l1_passed": 308,
+  "l1_total": 374,
+  "l1_anls": 0.9017769766205519,
+  "l1_f1": null,
+  "primary_score": 0.9017769766205519,
+  "uses_case_memory": false,
+  "case_memory_policy_summary": null,
+  "skill_chars": 3666,
+  "officeqa_max_tool_turns": null,
+  "reward": "docvqa_anls"
+}

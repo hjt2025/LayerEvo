@@ -1,0 +1,25 @@
+{
+  "benchmark": "docvqa",
+  "rank": 3,
+  "variant": "v2.7.1",
+  "source_run": "docvqa_l1_v271_relay_20261202",
+  "source_epoch": 1,
+  "baseline_passed": 299,
+  "baseline_total": 374,
+  "baseline_anls": 0.8694725234048432,
+  "l1_passed": 307,
+  "l1_total": 374,
+  "l1_anls": 0.89693433990214,
+  "l1_f1": null,
+  "primary_score": 0.89693433990214,
+  "uses_case_memory": true,
+  "case_memory_policy_summary": {
+    "embedding": "Qwen3-Embedding-0.6B",
+    "retrieval": "cosine + BM25 RRF",
+    "top_k": 2,
+    "injection": "per-model-call replacement; skill persistent"
+  },
+  "skill_chars": 21872,
+  "officeqa_max_tool_turns": null,
+  "reward": "docvqa_anls"
+}

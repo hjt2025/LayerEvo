@@ -1,0 +1,20 @@
+{
+  "benchmark": "officeqa",
+  "rank": 3,
+  "variant": "v2.3",
+  "source_run": "officeqa_l1_v23_40rounds_20261125",
+  "source_epoch": 2,
+  "baseline_passed": 22,
+  "baseline_total": 172,
+  "baseline_anls": null,
+  "l1_passed": 25,
+  "l1_total": 172,
+  "l1_anls": null,
+  "l1_f1": null,
+  "primary_score": 25,
+  "uses_case_memory": false,
+  "case_memory_policy_summary": null,
+  "skill_chars": 8175,
+  "officeqa_max_tool_turns": 40,
+  "reward": "native_success"
+}

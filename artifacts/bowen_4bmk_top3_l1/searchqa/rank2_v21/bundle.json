@@ -1,0 +1,20 @@
+{
+  "benchmark": "searchqa",
+  "rank": 2,
+  "variant": "v2.1",
+  "source_run": "searchqa_l1_v21_relay_20261202",
+  "source_epoch": 2,
+  "baseline_passed": 922,
+  "baseline_total": 1400,
+  "baseline_anls": null,
+  "l1_passed": 922,
+  "l1_total": 1400,
+  "l1_anls": null,
+  "l1_f1": 0.7323707451535997,
+  "primary_score": 922,
+  "uses_case_memory": false,
+  "case_memory_policy_summary": null,
+  "skill_chars": 19708,
+  "officeqa_max_tool_turns": null,
+  "reward": "native_success"
+}

@@ -20,9 +20,26 @@ def load_training_rows(config):
         raise ValueError('Training catalog includes held-out identities')
     if len(rows) != len(catalog) or {r['task_id'] for r in rows} != set(catalog):
         raise ValueError('RL must contain exactly the merged training identities')
+    benchmark = env.get('benchmark')
     for row in rows:
-        if set(row) != {'task_id', 'prompt'} or row['prompt'] != catalog[row['task_id']]['prompt']:
+        allowed = {'task_id', 'prompt', 'images'} if 'images' in row else {'task_id', 'prompt'}
+        if set(row) != allowed or row['prompt'] != catalog[row['task_id']]['prompt']:
             raise ValueError('Training rows differ from private training catalog')
+        if benchmark == 'docvqa' and 'images' not in row:
+            import io, math
+            from PIL import Image
+            file_path = Path(catalog[row['task_id']]['image_path'])
+            with Image.open(file_path) as img:
+                w, h = img.size
+                if w * h > 1_048_576:
+                    scale = math.sqrt(1_048_576 / (w * h))
+                    resized = img.convert('RGB').resize((max(32, int(w * scale)), max(32, int(h * scale))), Image.Resampling.LANCZOS)
+                    buf = io.BytesIO()
+                    resized.save(buf, format='PNG', optimize=True)
+                    raw_bytes = buf.getvalue()
+                else:
+                    raw_bytes = file_path.read_bytes()
+            row['images'] = [{'bytes': raw_bytes}]
     return rows
 
 
@@ -41,6 +58,7 @@ class OfficeEnvironment(BudgetTracking):
         self.tools = offline._TOOL_SCHEMAS
         self.conversation = list(messages)
         self.docs = [config['docs_dir']]
+        self.max_rounds = int(config.get('max_rounds', 24))
         self.rounds = 0; self.done = False; self.answer = ''; self.truncated = False
 
     def mark_truncated(self, reason):
@@ -67,7 +85,7 @@ class OfficeEnvironment(BudgetTracking):
             if '<answer>' in response.lower():
                 self.answer = offline._extract_answer(response)
             self.done = True
-        self.done |= self.rounds >= 24
+        self.done |= self.rounds >= self.max_rounds
         self.conversation.extend(feedback)
         return {'done': self.done, 'observation': feedback}
 
@@ -134,14 +152,137 @@ class SheetEnvironment(BudgetTracking):
         self.inner.close()
 
 
+class LiveMathEnvironment(BudgetTracking):
+    def __init__(self, messages, config):
+        self.item = read(Path(config['catalog_path']))[config['task_id']]
+        if messages != self.item['prompt']:
+            raise ValueError('LiveMath RL prompt mismatch')
+        self.task_id = config['task_id']
+        self.conversation = list(messages)
+        self.response = ''
+        self.done = False
+        self.truncated = False
+
+    def mark_truncated(self, reason):
+        self.truncated = True
+
+    def step(self, response):
+        self.response = response or ''
+        self.conversation.append({'role': 'assistant', 'content': self.response})
+        self.done = True
+        return {'done': True, 'observation': []}
+
+    def score(self):
+        from recipe.livemathematicianbench.vendor.evaluator import evaluate as eval_math
+        verdict = eval_math(self.response, self.item['correct_choice'], self.item['choices'])
+        passed = bool(verdict['em']) and not self.truncated
+        return {
+            'reward': float(passed),
+            'passed': passed,
+            'prediction': verdict.get('predicted_label', ''),
+            'truncated': self.truncated,
+            'reason': 'SkillOpt shuffled-choice exact match',
+        }
+
+    def close(self):
+        pass
+
+
+class SearchQAEnvironment(BudgetTracking):
+    def __init__(self, messages, config):
+        self.item = read(Path(config['catalog_path']))[config['task_id']]
+        if messages != self.item['prompt']:
+            raise ValueError('SearchQA RL prompt mismatch')
+        self.task_id = config['task_id']
+        self.conversation = list(messages)
+        self.response = ''
+        self.done = False
+        self.truncated = False
+
+    def mark_truncated(self, reason):
+        self.truncated = True
+
+    def step(self, response):
+        self.response = response or ''
+        self.conversation.append({'role': 'assistant', 'content': self.response})
+        self.done = True
+        return {'done': True, 'observation': []}
+
+    def score(self):
+        from recipe.searchqa.evaluator import evaluate as eval_searchqa
+        verdict = eval_searchqa(self.response, self.item.get('answers', []))
+        passed = bool(float(verdict['em']) >= 1.0) and not self.truncated
+        return {
+            'reward': float(passed),
+            'passed': passed,
+            'em': float(verdict['em']),
+            'f1': float(verdict['f1']),
+            'prediction': verdict.get('predicted_answer', ''),
+            'truncated': self.truncated,
+            'reason': 'SQuAD normalized EM 0/1 reward',
+        }
+
+    def close(self):
+        pass
+
+
+class DocVQAEnvironment(BudgetTracking):
+    def __init__(self, messages, config):
+        self.item = read(Path(config['catalog_path']))[config['task_id']]
+        self.task_id = config['task_id']
+        self.conversation = list(messages)
+        self.response = ''
+        self.done = False
+        self.truncated = False
+
+    def mark_truncated(self, reason):
+        self.truncated = True
+
+    def step(self, response):
+        self.response = response or ''
+        self.conversation.append({'role': 'assistant', 'content': self.response})
+        self.done = True
+        return {'done': True, 'observation': []}
+
+    def score(self):
+        from recipe.docvqa.evaluator import evaluate as eval_docvqa
+        verdict = eval_docvqa(self.response, self.item.get('answers', []))
+        anls = 0.0 if self.truncated else float(verdict['anls'])
+        passed = bool(anls >= 0.999)
+        return {
+            'reward': anls,
+            'anls': anls,
+            'passed': passed,
+            'prediction': verdict.get('predicted_answer', ''),
+            'truncated': self.truncated,
+            'reason': 'DocVQA continuous ANLS reward',
+        }
+
+    def close(self):
+        pass
+
+
 def create_environment(messages, config):
-    if config['benchmark'] == 'officeqa':
+    benchmark = config['benchmark']
+    if benchmark == 'officeqa':
         return OfficeEnvironment(messages, config)
+    if benchmark == 'livemathematicianbench':
+        return LiveMathEnvironment(messages, config)
+    if benchmark == 'searchqa':
+        return SearchQAEnvironment(messages, config)
+    if benchmark == 'docvqa':
+        return DocVQAEnvironment(messages, config)
     return SheetEnvironment(messages, config)
 
 
 def training_metadata(config):
-    return {'heldout_used': False, 'reward': 'native terminal correctness: 1 or 0',
+    bmk = config['environment_config']['benchmark']
+    reward_desc = (
+        'continuous DocVQA ANLS in [0, 1]'
+        if bmk == 'docvqa'
+        else 'native terminal correctness: 1 or 0'
+    )
+    return {'heldout_used': False, 'reward': reward_desc,
             'fixed_skill': True, 'tool_observations_supervised': False,
             'sampling': 'fresh on-policy eight trajectories per optimizer update',
-            'benchmark': config['environment_config']['benchmark']}
+            'benchmark': bmk}

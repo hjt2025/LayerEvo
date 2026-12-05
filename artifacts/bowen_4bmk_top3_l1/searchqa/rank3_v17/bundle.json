@@ -1,0 +1,20 @@
+{
+  "benchmark": "searchqa",
+  "rank": 3,
+  "variant": "v1.7",
+  "source_run": "searchqa_v17_skillopt_20261201",
+  "source_epoch": 2,
+  "baseline_passed": 922,
+  "baseline_total": 1400,
+  "baseline_anls": null,
+  "l1_passed": 916,
+  "l1_total": 1400,
+  "l1_anls": null,
+  "l1_f1": 0.7306532955164198,
+  "primary_score": 916,
+  "uses_case_memory": false,
+  "case_memory_policy_summary": null,
+  "skill_chars": 8254,
+  "officeqa_max_tool_turns": null,
+  "reward": "native_success"
+}
