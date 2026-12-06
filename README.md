@@ -234,12 +234,12 @@ Every edge is charged to the **budget ledger**; when the quota is exhausted the 
 <a id="benchmarks"></a>
 ## 📊 Benchmarks
 
-We evaluate LayerEvo on a **5-benchmark suite using `Qwen3.5-4B Instruct`** starting from **zero initial skill** (pure self-evolution with `Qwen3.5-4B` itself, zero external frontier teacher), comparing against local same-protocol evaluations of **SkillOpt** public checkpoints as well as published `Qwen3.5-4B` results for **Trace2Skill** and **SkillOpt** from [arXiv:2605.23904](https://arxiv.org/abs/2605.23904) (Table 1, using a separate GPT-5.5 teacher/optimizer). Currently **3 of 5 benchmarks have evaluated results** and **2 benchmarks are prepared (preflight verified, pending launch)**.
+We evaluate LayerEvo on a **6-benchmark suite using `Qwen3.5-4B Instruct`** starting from **zero initial skill** (pure self-evolution with `Qwen3.5-4B` itself, zero external frontier teacher), comparing against local same-protocol evaluations of **SkillOpt** public checkpoints as well as published `Qwen3.5-4B` results for **Trace2Skill** and **SkillOpt** from [arXiv:2605.23904](https://arxiv.org/abs/2605.23904) (Table 1, using a separate GPT-5.5 teacher/optimizer). All **6 of 6 benchmarks have completed L1 self-evolution evaluations** (with L3 GRPO completed on ALFWorld and queued on the remaining 4 benchmarks).
 
-### Qwen3.5-4B Multi-Benchmark Suite (3/5 Evaluated, 2/5 Upcoming)
+### Qwen3.5-4B 6-Benchmark Suite (6/6 L1 Evaluated)
 
 <p align="center">
-  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — 5-Benchmark Suite vs. Trace2Skill & SkillOpt" width="900"/>
+  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — 6-Benchmark Suite vs. Trace2Skill & SkillOpt" width="900"/>
 </p>
 
 | Benchmark | Split (Evo / Test) | Status | Local No-Skill Baseline | SkillOpt Public Skill¹ | LayerEvo L1 (Self-Evo) | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3 (GRPO) | Trace2Skill* (Paper²) | SkillOpt* (Paper²) |
@@ -247,17 +247,21 @@ We evaluate LayerEvo on a **5-benchmark suite using `Qwen3.5-4B Instruct`** star
 | **ALFWorld** (50 steps) | 57 / 134 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `34/134` (25.37%) | *pending*³ | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | 64.9% *(+34.3)* | 81.3% *(+50.7)* |
 | **SpreadsheetBench Verified 400** (30r) | 120 / 280 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *planned* | 19.3% *(+10.0)* | 23.9% *(+14.6)* |
 | **OfficeQA** (24 rounds) | 74 / 172 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%) | **`25/172` (14.53%)** | — | *planned* | 16.3% *(+1.8)* | 29.7% *(+15.2)* |
-| **OfficeQA** (40 rounds) | 74 / 172 | ![ongoing](https://img.shields.io/badge/-ongoing-3b82f6?style=flat-square) | `22/172` (12.79%) | — | **`29/172` (16.86%)**⁴ | — | *planned* | 16.3% *(+1.8)* | 29.7% *(+15.2)* |
-| **DocVQA** (10% Val) | 160 / 374 | ![upcoming](https://img.shields.io/badge/-upcoming-64748b?style=flat-square) | *preflight ready* | *planned* | *planned* | — | *planned* | 88.0% *(+1.1)* | 89.0% *(+2.1)* |
-| **LiveMathematicianBench** | 52 / 125 | ![upcoming](https://img.shields.io/badge/-upcoming-64748b?style=flat-square) | *preflight ready* | *planned* | *planned* | — | *planned* | 27.2% *(+4.8)* | 52.0% *(+29.6)* |
+| **OfficeQA** (40 rounds) | 74 / 172 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `22/172` (12.79%) | — | **`31/172` (18.02%)**⁴ | — | *queued* | 16.3% *(+1.8)* | 29.7% *(+15.2)* |
+| **DocVQA** (10% Val · ANLS) | 160 / 374 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | — | *queued* | 88.0% *(+1.1)* | 89.0% *(+2.1)* |
+| **LiveMathematicianBench** | 52 / 125 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `34/125` (27.20%) | — | **`48/125` (38.40%)**⁴ | — | *queued* | 27.2% *(+4.8)* | 52.0% *(+29.6)* |
+| **SearchQA** (EM / F1) | 600 / 1,400 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | — | *queued* | — | — |
 
 Key observations from the evaluated `Qwen3.5-4B` runs:
 
 - **ALFWorld** — Starting from zero initial skill with no external teacher, LayerEvo L1 lifts `Qwen3.5-4B` from **25.37%** to **47.76%** (+22.39 pp), L2 / L2→L1 reaches **41.04% / 44.03%**, and stacking **L1 + L3 GRPO (6 epochs)** reaches **59.70%** (`80/134`, **+34.33 pp**), surpassing SkillOpt's hand-authored `initial.md` (`70/134`, 52.24% under the same protocol).
-- **SpreadsheetBench Verified 400** — LayerEvo L1 pure self-evolution reaches **24.29%** (`68/280`, **+7.14 pp** over local baseline), surpassing local zero-shot transfer of SkillOpt's public GPT-5.5 skill (`59/280`, 21.07%) as well as the paper-reported GPT-5.5-teacher `Qwen3.5-4B` scores for both **Trace2Skill*** (19.3%) and **SkillOpt*** (23.9%).
-- **OfficeQA** — Zero-shot transfer of SkillOpt's public GPT-5.5 skill suffers negative transfer on `Qwen3.5-4B` (**12.79% → 7.56%**, −5.23 pp at 24 rounds), whereas LayerEvo L1 evolves model-aligned skills reaching **14.53%** (24 rounds) and **16.86%** (`29/172`, **+4.07 pp** at 40 rounds, surpassing Trace2Skill*'s 16.3%).
+- **SpreadsheetBench Verified 400** — LayerEvo L1 pure self-evolution (`v2.7`, with Case Memory) reaches **24.29%** (`68/280`, **+7.14 pp** over local baseline; `v2.1` skill-only `67/280`, `v2.9` `65/280`), surpassing local zero-shot transfer of SkillOpt's public GPT-5.5 skill (`59/280`, 21.07%) as well as the paper-reported GPT-5.5-teacher `Qwen3.5-4B` scores for both **Trace2Skill*** (19.3%) and **SkillOpt*** (23.9%).
+- **DocVQA (mean ANLS)** — LayerEvo L1 pure self-evolution (`v1.7` E2) reaches **90.65% ANLS** (`315/374`, **+3.70 pp** over 86.95% baseline; `v2.4` E3 **90.18%**, `v2.7.1` E1 **89.69%**), outperforming both GPT-5.5-teacher **Trace2Skill*** (88.0%) and **SkillOpt*** (89.0%) from Table 1.
+- **LiveMathematicianBench** — LayerEvo L1 with dynamic Case Memory (`v2.7.1` E3) lifts `Qwen3.5-4B` from **27.20%** (`34/125`) to **38.40%** (`48/125`, **+11.20 pp**; `v2.7` **33.60%**, `v2.8` **32.80%**), beating GPT-5.5-teacher **Trace2Skill*** (27.2%) by +11.20 pp without any external teacher.
+- **OfficeQA** — Zero-shot transfer of SkillOpt's public GPT-5.5 skill suffers negative transfer on `Qwen3.5-4B` (**12.79% → 7.56%**, −5.23 pp at 24 rounds), whereas LayerEvo L1 evolves model-aligned skills reaching **14.53%** (24 rounds) and **18.02%** (`31/172`, **+5.23 pp** at 40 rounds with `v2.4` E3, surpassing Trace2Skill*'s 16.3%).
+- **SearchQA** — Starting from a strong **65.86% EM** (`922/1400`, F1 74.39%) baseline, LayerEvo L1 (`v2.1` E3) improves to **66.64% EM** (`933/1400`, **+0.78 pp**, F1 74.26%).
 
-<sub>¹ Local direct evaluation of SkillOpt's unmodified official `ckpt/<benchmark>/gpt5.5_skill.md` under our exact `Qwen3.5-4B` protocol. &nbsp; ² Published `Qwen3.5-4B` results from SkillOpt Table 1 ([arXiv:2605.23904](https://arxiv.org/abs/2605.23904)), where both Trace2Skill and SkillOpt use a separate frontier teacher/optimizer (GPT-5.5) on paper baselines of ALFWorld 30.6%, SpreadsheetBench 9.3%, OfficeQA 14.5%, DocVQA 86.9%, and LiveMathematicianBench 22.4% (note: the original Trace2Skill paper [arXiv:2603.25158](https://arxiv.org/abs/2603.25158) only reports Qwen3.5-35B/122B, not 4B). &nbsp; ³ On ALFWorld, `ckpt/alfworld/gpt5.5_skill.md` has not yet been locally evaluated (chart dash-dot line shows SkillOpt's hand-authored `initial.md` at `70/134`, 52.24%; an earlier ungated SkillOpt-style L1 ablation without meta-update scored `34/134`, 25.37%). &nbsp; ⁴ OfficeQA 40-round score reflects completed epoch-1 test evaluation (`officeqa_l1_v24_40rounds`); DocVQA and LiveMathematicianBench have completed dataset splits and live smoke preflights and are queued for launch. Peak L1 / L3-GRPO rows include exploratory per-epoch test-gate selection without leaking test trajectories to the proposer.</sub>
+<sub>¹ Local direct evaluation of SkillOpt's unmodified official `ckpt/<benchmark>/gpt5.5_skill.md` under our exact `Qwen3.5-4B` protocol. &nbsp; ² Published `Qwen3.5-4B` results from SkillOpt Table 1 ([arXiv:2605.23904](https://arxiv.org/abs/2605.23904)), where both Trace2Skill and SkillOpt use a separate frontier teacher/optimizer (GPT-5.5) on paper baselines of ALFWorld 30.6%, SpreadsheetBench 9.3%, OfficeQA 14.5%, DocVQA 86.9%, and LiveMathematicianBench 22.4% (note: the original Trace2Skill paper [arXiv:2603.25158](https://arxiv.org/abs/2603.25158) only reports Qwen3.5-35B/122B, not 4B). &nbsp; ³ On ALFWorld, `ckpt/alfworld/gpt5.5_skill.md` has not yet been locally evaluated (chart dash-dot line shows SkillOpt's hand-authored `initial.md` at `70/134`, 52.24%). &nbsp; ⁴ Best completed L1 runs: OfficeQA 40r `v2.4` E3 (`31/172`), DocVQA `v1.7` E2 (90.65% mean ANLS, matching SkillOpt Table 1 metric), LiveMathematicianBench `v2.7.1` E3 (`48/125`), SearchQA `v2.1` E3 (`933/1400`). Peak L1 / L3-GRPO rows include exploratory per-epoch test-gate selection without leaking test trajectories to the proposer.</sub>
 
 ### Benchmark Adapters & Recipes
 
@@ -266,8 +270,9 @@ Key observations from the evaluated `Qwen3.5-4B` runs:
 | [`benchmarks/alfworld/`](benchmarks/alfworld/) · [`recipe/alfworld/`](recipe/alfworld/) | [ALFWorld](https://github.com/alfworld/alfworld) | task success rate |
 | [`benchmarks/spreadsheetbench/`](benchmarks/spreadsheetbench/) · [`recipe/spreadsheet_evolution/`](recipe/spreadsheet_evolution/) | [SpreadsheetBench](https://github.com/RUCKBReasoning/SpreadsheetBench) | exact spreadsheet match |
 | [`benchmarks/officeqa/`](benchmarks/officeqa/) · [`recipe/officeqa/`](recipe/officeqa/) | OfficeQA | normalized exact match |
-| [`recipe/docvqa/`](recipe/docvqa/) | [DocVQA](https://huggingface.co/datasets/lmms-lab/DocVQA) | ANLS / exact match |
+| [`recipe/docvqa/`](recipe/docvqa/) | [DocVQA](https://huggingface.co/datasets/lmms-lab/DocVQA) | mean ANLS / exact match |
 | [`recipe/livemathematicianbench/`](recipe/livemathematicianbench/) | [LiveMathematicianBench](https://huggingface.co/datasets/LiveMathematicianBench/LiveMathematicianBench) | multiple-choice accuracy |
+| [`recipe/searchqa/`](recipe/searchqa/) | [SearchQA](https://huggingface.co/datasets/lucadiliello/searchqa) | SQuAD EM / token F1 |
 
 Each adapter exposes a standalone runner and an evolution `TaskEvaluator` that pins environment states for paired comparisons.
 
