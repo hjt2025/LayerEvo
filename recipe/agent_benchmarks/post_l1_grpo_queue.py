@@ -46,7 +46,7 @@ from recipe.searchqa import v17 as searchqa_mod
 from recipe.spreadsheet_evolution import v17 as sheet_mod
 
 DEFAULT_ROOT = RUNS / 'post_l1_grpo_queue_20261205'
-DEFAULT_BENCHMARKS = ('livemathematicianbench', 'docvqa', 'searchqa', 'officeqa', 'spreadsheetbench')
+DEFAULT_BENCHMARKS = ('searchqa', 'spreadsheetbench', 'officeqa', 'livemathematicianbench', 'docvqa')
 DEFAULT_WAIT_MARKERS = (
     RUNS / 'officeqa_l1_v271_40rounds_20261203' / 'summary.json',
     RUNS / 'searchqa_l1_v21_relay_20261202' / 'summary.json',
