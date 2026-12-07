@@ -87,7 +87,7 @@ def extract_action(raw, xml_only=False):
     return ''
 
 
-async def run_one(task, provider, folder, skills=''):
+async def run_one(task, provider, folder, skills='', case_memory_suffix=''):
     saved = folder / 'result.json'
     if saved.exists():
         return read(saved)
@@ -108,7 +108,10 @@ async def run_one(task, provider, folder, skills=''):
         write(folder / 'attempt.json', attempt)
         observation = await asyncio.to_thread(session.reset)
         prompt = system_prompt(include_initial_skill=not getattr(provider, 'omit_initial_skill', False)) + (f'\nEvolved reusable rules:\n{skills}\n' if skills else '')
-        messages = [Message('system', prompt), Message('user', public_observation(session, observation))]
+        user_obs = public_observation(session, observation)
+        if case_memory_suffix:
+            user_obs += case_memory_suffix
+        messages = [Message('system', prompt), Message('user', user_obs)]
         write(folder / 'initial_observation.json', {'observation': public_observation(session, observation),
                                                      'native_observation': observation})
         organization = getattr(provider, 'organization', None)
@@ -212,8 +215,14 @@ async def evaluate(root, concurrency=CONCURRENCY, train_check=False, shared=Fals
         if samples_per_task > 1:
             folder /= f'sample{sample + 1:02d}'
         async with semaphore:
-            if state['skills']:
-                result = await run_one(task, providers[sample], folder, skills=state['skills'])
+            case_suffix = ''
+            if state.get('_case_memory_file'):
+                from recipe.agent_benchmarks.case_retrieval import for_task
+                case_suffix = for_task(state, task.task_id)
+            if state.get('skills') or case_suffix:
+                result = await run_one(task, providers[sample], folder,
+                                       skills=state.get('skills', ''),
+                                       case_memory_suffix=case_suffix)
             else:
                 result = await run_one(task, providers[sample], folder)
             result = {**result, 'sample_index': sample + 1, 'sampling_seed': seed + sample}

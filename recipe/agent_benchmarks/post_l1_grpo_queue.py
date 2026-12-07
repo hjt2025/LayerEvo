@@ -533,7 +533,7 @@ async def run_benchmark_rl(
     })
 
     await sync_training(benchmark)
-    backend = DualBackend(root, tool_calling=(benchmark == 'officeqa'))
+    backend = DualBackend(root, tool_calling=(benchmark in {'officeqa', 'docvqa'}))
     records = []
     adapter_mod = ADAPTERS[benchmark]
 
