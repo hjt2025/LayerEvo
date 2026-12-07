@@ -94,6 +94,20 @@ def test_select_global_best_prefers_anls_for_docvqa_and_passed_for_others(tmp_pa
     assert '_internal' not in lm_winner['policy']
     assert lm_winner['case_memory_policy'] == {'seed': '/tmp/seed.json'}
 
+    # SpreadsheetBench: v2.7 E2 (68) beats v2.1 E1 (67)
+    for name, ep, passed in [
+        ('spreadsheetbench_l1_v21_20261122', 1, 67),
+        ('spreadsheetbench_l1_v27_20261126', 2, 68),
+    ]:
+        tdir = tmp_path / name / f'epoch{ep:02d}' / 'test'
+        tdir.mkdir(parents=True)
+        (tdir / 'summary.json').write_text(json.dumps({'state': 'complete', 'total': 280, 'passed': passed}))
+        (tdir / 'input.json').write_text(json.dumps({'policy': {'skills': f'skill-{name}'}}))
+    sb_winner = grpo_q.select_global_best('spreadsheetbench', runs_root=tmp_path)
+    assert sb_winner['run_name'] == 'spreadsheetbench_l1_v27_20261126'
+    assert sb_winner['epoch'] == 2
+    assert sb_winner['primary_score'] == 68
+
 
 def test_post_l1_grpo_queue_waits_for_markers_then_runs_sequentially(tmp_path, monkeypatch):
     m1 = tmp_path / 'm1.json'

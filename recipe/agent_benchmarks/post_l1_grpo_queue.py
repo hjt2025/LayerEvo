@@ -43,9 +43,10 @@ from recipe.math_evolution.dual_backend import DualBackend
 from recipe.officeqa import v17 as office_mod
 from recipe.officeqa.vendor.skillopt import offline as office_offline, tool_runtime
 from recipe.searchqa import v17 as searchqa_mod
+from recipe.spreadsheet_evolution import v17 as sheet_mod
 
 DEFAULT_ROOT = RUNS / 'post_l1_grpo_queue_20261205'
-DEFAULT_BENCHMARKS = ('livemathematicianbench', 'docvqa', 'searchqa', 'officeqa')
+DEFAULT_BENCHMARKS = ('livemathematicianbench', 'docvqa', 'searchqa', 'officeqa', 'spreadsheetbench')
 DEFAULT_WAIT_MARKERS = (
     RUNS / 'officeqa_l1_v271_40rounds_20261203' / 'summary.json',
     RUNS / 'searchqa_l1_v21_relay_20261202' / 'summary.json',
@@ -92,6 +93,20 @@ CANDIDATE_RUNS = {
         'officeqa_l1_v28_40rounds_20261129',
         'officeqa_l1_v29_40rounds_20261130',
     ],
+    'spreadsheetbench': [
+        'spreadsheetbench_v17_skillopt400_20261118',
+        'spreadsheetbench_l1_v20_20261121',
+        'spreadsheetbench_l1_v21_20261122',
+        'spreadsheetbench_l1_v22_20261122',
+        'spreadsheetbench_l1_v23_20261122',
+        'spreadsheetbench_l1_v24_20261123',
+        'spreadsheetbench_l1_v25_20261123',
+        'spreadsheetbench_l1_v26_20261128',
+        'spreadsheetbench_l1_v27_20261126',
+        'spreadsheetbench_l1_v271_20261127',
+        'spreadsheetbench_l1_v28_20261128',
+        'spreadsheetbench_l1_v29_20261203',
+    ],
 }
 
 ADAPTERS = {
@@ -99,6 +114,7 @@ ADAPTERS = {
     'docvqa': docvqa_mod,
     'searchqa': searchqa_mod,
     'officeqa': office_mod,
+    'spreadsheetbench': sheet_mod,
 }
 
 
@@ -196,11 +212,20 @@ async def _prepare_case_state(folder: Path, ids: list[str], state: dict, winner:
         return dict(state)
     from recipe.agent_benchmarks.case_retrieval import prepare_lookup
     benchmark = winner['benchmark']
-    adapter = ADAPTERS[benchmark]
-    all_items = adapter.items()
+    if benchmark == 'spreadsheetbench':
+        all_items = {
+            str(r['id']): r
+            for r in read(sheet_mod.BENCH / 'data/spreadsheetbench_verified_400/dataset.json')
+        }
 
-    def query(task_id: str) -> str:
-        return all_items[task_id]['question']
+        def query(task_id: str) -> str:
+            return all_items[task_id]['instruction']
+    else:
+        adapter = ADAPTERS[benchmark]
+        all_items = adapter.items()
+
+        def query(task_id: str) -> str:
+            return all_items[task_id]['question']
 
     seed = Path(case_policy['seed'])
     compact = case_policy.get('selection_mode') == 'contrastive-compact-v28'
@@ -241,7 +266,14 @@ async def prepare_rl(root: Path, benchmark: str, winner: dict) -> tuple[dict, di
     catalog: dict[str, dict] = {}
     rows: list[dict] = []
     adapter = ADAPTERS[benchmark]
-    all_items = adapter.items()
+    all_items = (
+        {
+            str(r['id']): r
+            for r in read(sheet_mod.BENCH / 'data/spreadsheetbench_verified_400/dataset.json')
+        }
+        if benchmark == 'spreadsheetbench'
+        else adapter.items()
+    )
 
     if benchmark == 'livemathematicianbench':
         for task_id in ids:
@@ -329,6 +361,24 @@ async def prepare_rl(root: Path, benchmark: str, winner: dict) -> tuple[dict, di
             'max_context': 49152, 'max_action_tokens': 16384, 'max_rounds': max_turns,
             'max_prompt_length': 16384, 'max_response_length': 32768,
         }
+    elif benchmark == 'spreadsheetbench':
+        evidence = read(run_dir / 'epoch01/train/sample01.json')
+        by_id = {r['task_id']: r for r in evidence}
+        for task_id in ids:
+            prompt = by_id[task_id]['initial_observation'].split(
+                '\n\n### Frozen execution strategy for this experiment\n',
+            )[0]
+            if state.get('skills'):
+                prompt += '\n\n### Frozen execution strategy for this experiment\n' + state['skills']
+            if extra_suffix_for.get(task_id):
+                prompt += extra_suffix_for[task_id]
+            messages = [{'role': 'user', 'content': prompt}]
+            catalog[task_id] = {'prompt': messages, 'task': all_items[task_id]}
+            rows.append({'task_id': task_id, 'prompt': messages})
+        rl_limits = {
+            'max_context': 49152, 'max_action_tokens': 4096, 'max_rounds': 30,
+            'max_prompt_length': 16384, 'max_response_length': 32768,
+        }
     else:
         raise ValueError(f'Unsupported RL benchmark: {benchmark}')
 
@@ -396,6 +446,15 @@ async def sync_training(benchmark: str) -> None:
         folders += ['recipe/searchqa', 'data/searchqa']
     elif benchmark == 'officeqa':
         folders += ['recipe/officeqa', 'benchmarks/officeqa', 'data/officeqa']
+    elif benchmark == 'spreadsheetbench':
+        folders += [
+            'recipe/spreadsheet_evolution',
+            'benchmarks/spreadsheetbench',
+            '.external/SpreadsheetBench/inference',
+            '.external/SpreadsheetBench/evaluation',
+            '.external/SpreadsheetBench/data/spreadsheetbench_verified_400',
+            '.external/SpreadsheetBench/data/spreadsheetbench_verified_400_gt',
+        ]
     for folder in folders:
         src = REPO / folder
         if src.exists():
@@ -560,6 +619,27 @@ async def run_benchmark_rl(
     return summary
 
 
+async def _wait_markers_ready(wait_markers: list[Path], on_tick, poll_seconds: float) -> None:
+    while True:
+        ready = True
+        for marker in wait_markers:
+            if not marker.exists():
+                ready = False
+                break
+            try:
+                payload = read(marker)
+            except Exception:
+                ready = False
+                break
+            if payload.get('state') not in {'complete', 'complete_with_errors'}:
+                ready = False
+                break
+        if ready:
+            return
+        on_tick()
+        await asyncio.sleep(poll_seconds)
+
+
 async def run(
     queue_root: Path = DEFAULT_ROOT,
     benchmarks: tuple[str, ...] = DEFAULT_BENCHMARKS,
@@ -587,7 +667,7 @@ async def run(
         })
 
     flush_status()
-    await relay.wait_ready(list(wait_markers), on_tick=flush_status, poll_seconds=poll_seconds)
+    await _wait_markers_ready(list(wait_markers), on_tick=flush_status, poll_seconds=poll_seconds)
 
     phase['stage'] = 'running'
     flush_status()
@@ -621,13 +701,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=DEFAULT_ROOT)
     parser.add_argument('--benchmarks', nargs='+', default=list(DEFAULT_BENCHMARKS))
+    parser.add_argument('--wait-for', nargs='*', type=Path, default=None)
     parser.add_argument('--poll-seconds', type=float, default=30.0)
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
     lock = (root / 'queue.lock').open('w')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    asyncio.run(run(root, tuple(args.benchmarks), poll_seconds=args.poll_seconds))
+    wait_markers = tuple(args.wait_for) if args.wait_for is not None else DEFAULT_WAIT_MARKERS
+    asyncio.run(run(root, tuple(args.benchmarks), wait_markers=wait_markers, poll_seconds=args.poll_seconds))
 
 
 if __name__ == '__main__':

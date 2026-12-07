@@ -76,6 +76,16 @@ class LayerEvoAgentLoop(AgentLoopBase):
             response_ids = merge_result.token_ids[-len(response_mask):] if response_mask else []
             prompt_ids = merge_result.token_ids[:len(merge_result.token_ids) - len(response_mask)]
             resp_len = int(self.rollout_config.response_length)
+            out_extra = dict(getattr(output, 'extra_fields', None) or {})
+            version = out_extra.get('global_steps')
+            step_val = int(version) if version is not None else 0
+            extra_fields = {
+                **out_extra,
+                'turn_scores': [],
+                'tool_rewards': [],
+                'min_global_steps': step_val,
+                'max_global_steps': step_val,
+            }
             return AgentLoopOutput(
                 prompt_ids=prompt_ids,
                 response_ids=response_ids[:resp_len],
@@ -85,7 +95,7 @@ class LayerEvoAgentLoop(AgentLoopBase):
                 reward_score=float(verdict['reward']),
                 num_turns=2,
                 metrics={},
-                extra_fields={'turn_scores': [], 'tool_rewards': []},
+                extra_fields=extra_fields,
             )
 
         result = await run_episode(
