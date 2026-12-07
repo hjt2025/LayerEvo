@@ -233,22 +233,22 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 <a id="benchmarks"></a>
 ## 📊 基准测试
 
-我们基于 **`Qwen3.5-4B Instruct`** 在 **6 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（纯自演化，推理与优化器均仅使用 `Qwen3.5-4B` 自身、无外部前沿教师模型）** 出发。每个基准**仅保留单一最优 LayerEvo 结果**，并与本地同协议评测的 **SkillOpt** 公开 checkpoint 以及公开论文中的 `Qwen3.5-4B` **Trace2Skill / SkillOpt** 复现结果对照展示，遵循严格优先级：**优先选用同协议纯 `Qwen3.5-4B` 自演化复现**（[WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1）；尚无同协议纯 4B 复现的基准（`OfficeQA`、`DocVQA`、`SearchQA`），则展示**同协议最低公开异构教师复现值**（[SkillOpt `2605.23904`](https://arxiv.org/abs/2605.23904) Table 1、[EvoMoSkill `2611.35621`](https://arxiv.org/abs/2611.35621) Table 2）并明确标注教师模型。**全部 6 个基准的 L1 自演化评测均已完成**（ALFWorld 已完成 L3 GRPO，其余 4 个仅完成 L1 的基准已接入 L3 GRPO 队列）。
+我们基于 **`Qwen3.5-4B Instruct`** 在 **6 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（`S₀ = ∅`，纯自演化，推理与优化器均仅使用 `Qwen3.5-4B` 自身、无外部前沿教师模型）** 出发。每个基准**仅保留单一最优 LayerEvo 结果**，并与本地同协议评测的 **SkillOpt** 公开 checkpoint 以及公开论文中的 `Qwen3.5-4B` **Trace2Skill / SkillOpt / WikiSkill** 复现结果对照展示，遵循严格优先级：**优先选用同协议、从无 Skill（`S₀ = ∅`）出发的纯 `Qwen3.5-4B` 自演化复现**（[WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1，所有方法均从空技能集出发）；尚无同协议纯 4B 零初始复现的基准（`OfficeQA`、`DocVQA`、`SearchQA`），则展示**同协议最低公开异构教师复现值**（[SkillOpt `2605.23904`](https://arxiv.org/abs/2605.23904) Table 1、[EvoMoSkill `2611.35621`](https://arxiv.org/abs/2611.35621) Table 2）并明确标注教师模型。**全部 6 个基准的 L1 自演化评测均已完成**（ALFWorld 已完成 L3 GRPO，其余 4 个仅完成 L1 的基准已接入 L3 GRPO 队列）。
 
-### Qwen3.5-4B 六基准测试套件（纯 `Qwen3.5-4B` 优先对照）
+### Qwen3.5-4B 六基准测试套件（纯 `Qwen3.5-4B` 零初始技能优先对照）
 
 <p align="center">
-  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准纯 4B 优先对照图" width="900"/>
+  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准纯 4B 零初始优先对照图" width="900"/>
 </p>
 
-| 基准测试 | 划分（演化 / 测试） | 状态 | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo L1（最优） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | Trace2Skill（论文²） | SkillOpt（论文²） |
-|----------|---------------------|:----:|------------------:|---------------------:|--------------------:|--------------------:|-------------------------:|---------------------:|------------------:|
-| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | 42.8% *(纯 4B · WikiSkill)* | 45.3% *(纯 4B · WikiSkill)* |
-| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | 17.5% *(纯 4B · WikiSkill)* | 14.0% *(纯 4B · WikiSkill)* |
-| **OfficeQA** | 74 / 172 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | — | *排队中* | 16.3%\* *(GPT-5.5 教师 · SkillOpt)* | 29.7%\* *(GPT-5.5 教师 · SkillOpt)* |
-| **DocVQA**（10% Val · ANLS） | 160 / 374 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | — | *排队中* | 88.0%\* *(GPT-5.5 教师 · SkillOpt)* | 89.0%\* *(GPT-5.5 教师 · SkillOpt)* |
-| **LiveMathematicianBench** | 52 / 125 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/125` (27.20%) | — | **`48/125` (38.40%)**⁴ | — | *排队中* | 31.5% *(纯 4B · WikiSkill)* | 48.7% *(纯 4B · WikiSkill)* |
-| **SearchQA**（EM / F1） | 600 / 1,400 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | — | *排队中* | 61.9%\* *(GPT-5.6-Sol 教师 · EvoMoSkill)* | 71.2%\* *(GPT-5.5 教师 · SkillOpt)* |
+| 基准测试 | 划分（演化 / 测试） | 状态 | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo L1（最优） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | Trace2Skill（论文²） | SkillOpt（论文²） | WikiSkill（纯 4B · ∅²） |
+|----------|---------------------|:----:|------------------:|---------------------:|--------------------:|--------------------:|-------------------------:|---------------------:|------------------:|------------------------:|
+| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | 42.8% *(纯 4B · ∅)* | 45.3% *(纯 4B · ∅)* | 53.7% *(纯 4B · ∅)* |
+| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | 17.5% *(纯 4B · ∅)* | 14.0% *(纯 4B · ∅)* | 21.1% *(纯 4B · ∅)* |
+| **OfficeQA** | 74 / 172 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | — | *排队中* | 16.3%\* *(GPT-5.5 教师 · SkillOpt)* | 29.7%\* *(GPT-5.5 教师 · SkillOpt)* | — *(不同框架²)* |
+| **DocVQA**（10% Val · ANLS） | 160 / 374 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | — | *排队中* | 88.0%\* *(GPT-5.5 教师 · SkillOpt)* | 89.0%\* *(GPT-5.5 教师 · SkillOpt)* | — |
+| **LiveMathematicianBench** | 52 / 125 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/125` (27.20%) | — | **`48/125` (38.40%)**⁴ | — | *排队中* | 31.5% *(纯 4B · ∅)* | 48.7% *(纯 4B · ∅)* | 49.7% *(纯 4B · ∅)* |
+| **SearchQA**（EM / F1） | 600 / 1,400 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | — | *排队中* | 61.9%\* *(GPT-5.6-Sol 教师 · EvoMoSkill)* | 71.2%\* *(GPT-5.5 教师 · SkillOpt)* | — |
 
 各基准最优 `Qwen3.5-4B` 实验核心结论：
 
