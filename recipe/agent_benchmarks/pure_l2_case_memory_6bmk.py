@@ -3,7 +3,7 @@ and post-SearchQA orchestrator.
 
 Architecture (LayerEvo updated taxonomy):
 - L1 (Static Semantic Layer): cross-task plain-text skills — DISABLED here (`skills=""`).
-- L2-Episodic (Dynamic Memory & Workflow Layer): dynamic `case_memory` retrieval
+- L2 (Dynamic Episodic Memory Layer): dynamic `case_memory` retrieval
   reusing each benchmark's best existing case-memory experience bank.
 - L3 (Parametric Consolidation Layer): 3-epoch GRPO RL queue after Pure-L2 finishes.
 

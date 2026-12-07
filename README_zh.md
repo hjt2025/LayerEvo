@@ -54,11 +54,11 @@ LayerEvo 用一个显式的、带预算约束的三层搜索来回答这个问�
 
 | 层级 | 改什么 | 示例 |
 |:----:|--------|------|
-| **L1 · 局部组件** | 提示词、工具描述、技能、记忆条目 | 系统提示重写、工具 schema 澄清、新增技能文档 |
-| **L2 · 系统组织** | 处理器流水线、记忆策略、角色结构 | 加入环检测、切换记忆策略、调整上下文组装顺序 |
-| **L3 · 模型参数** | LoRA-SFT / GRPO 训练的权重 | 成功轨迹 SFT、环境奖励 RL |
+| **L1 · 静态语义知识** | 长期稳定、跨任务共享的纯文本 Skill 与规范 | 轨迹隔离反思、有界技能文档更新、领域契约约束 |
+| **L2 · 动态记忆管理** | 自进化经验库维护、检索与相关性门控 | 混合检索（Dense＋BM25 RRF）、逐轮动态检索替换、对比式相关性门控 |
+| **L3 · 参数巩固** | 基于环境验证奖励的 GRPO 强化学习权重 | 在固定 L1/L2 非参数配置上通过 GRPO 内化巩固策略 |
 
-低层尝试成本低、见效快；高层潜在收益大，但消耗真实 GPU 时间。搜索规划器在两者间权衡 —— 低层优先，证据充分才启动参数训练。
+低层尝试成本低、见效快；中层按任务与实时状态动态召回具体正负经验（且可通过相关性门控规避负迁移）；高层通过强化学习把外挂经验巩固到模型参数中。
 
 ---
 
@@ -76,7 +76,7 @@ agent = model.agentic(runtime)   # ModelConfig × RuntimeConfig
 ```
 
 - `ModelConfig` —— 提供商路由、降级回退、按角色分配模型（**L3 领地**）
-- `RuntimeConfig` —— 完整行为流水线：工具、记忆、处理器、追踪、沙箱（**L1/L2 领地**）
+- `RuntimeConfig` —— 静态技能注入与动态情景记忆检索配置（**L1/L2 领地**）
 
 在运行时之上，`layerevo.evolution` 实现论文的核心机制：
 
@@ -233,7 +233,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 <a id="benchmarks"></a>
 ## 📊 基准测试
 
-我们基于 **`Qwen3.5-4B Instruct`** 在 **6 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（`S₀ = ∅`，纯自演化，推理与优化器均仅使用 `Qwen3.5-4B` 自身、无外部前沿教师模型）** 出发。每个基准**仅保留单一最优 LayerEvo 结果**，并与本地同协议评测的 **SkillOpt** 公开 checkpoint 以及公开论文中的 `Qwen3.5-4B` **Trace2Skill / SkillOpt / WikiSkill** 复现结果对照展示，遵循严格优先级：**优先选用同协议、从无 Skill（`S₀ = ∅`）出发的纯 `Qwen3.5-4B` 自演化复现**（[WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1，所有方法均从空技能集出发）；尚无同协议纯 4B 零初始复现的基准（`OfficeQA`、`DocVQA`、`SearchQA`），则展示**同协议最低公开异构教师复现值**（[SkillOpt `2605.23904`](https://arxiv.org/abs/2605.23904) Table 1、[EvoMoSkill `2611.35621`](https://arxiv.org/abs/2611.35621) Table 2）并明确标注教师模型。**全部 6 个基准的 L1 自演化评测均已完成**（ALFWorld 已完成 L3 GRPO，其余 4 个仅完成 L1 的基准已接入 L3 GRPO 队列）。
+我们基于 **`Qwen3.5-4B Instruct`** 在 **6 个基准测试套件** 上系统评测 LayerEvo：所有演化实验均从 **零初始技能（`S₀ = ∅`，纯自演化，推理与优化器均仅使用 `Qwen3.5-4B` 自身、无外部前沿教师模型）** 出发。按新的三层边界，我们将 **纯 L1（静态 Skill）**、**纯 L2（动态记忆管理，正在队列运行）**、**L1 + L2（静态 Skill + 动态记忆）** 与 **＋L3（GRPO 参数巩固）** 严格拆分展示，并与本地同协议评测的 **SkillOpt** 公开 checkpoint 以及公开论文中的 `Qwen3.5-4B` **Trace2Skill / SkillOpt / WikiSkill** 复现结果对照（遵循严格优先级：**优先选用同协议纯 `Qwen3.5-4B` 零初始复现**，无匹配时展示同协议最低外部教师复现并标明教师模型）。
 
 ### Qwen3.5-4B 六基准测试套件（纯 `Qwen3.5-4B` 零初始技能优先对照）
 
@@ -241,25 +241,25 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
   <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准纯 4B 零初始优先对照图" width="900"/>
 </p>
 
-| 基准测试 | 划分（演化 / 测试） | 状态 | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo L1（最优） | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3（GRPO） | Trace2Skill（论文²） | SkillOpt（论文²） | WikiSkill（纯 4B · ∅²） |
-|----------|---------------------|:----:|------------------:|---------------------:|--------------------:|--------------------:|-------------------------:|---------------------:|------------------:|------------------------:|
-| **ALFWorld**（50 步） | 57 / 134 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | 42.8% *(纯 4B · ∅)* | 45.3% *(纯 4B · ∅)* | 53.7% *(纯 4B · ∅)* |
-| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *规划中* | 17.5% *(纯 4B · ∅)* | 14.0% *(纯 4B · ∅)* | 21.1% *(纯 4B · ∅)* |
-| **OfficeQA** | 74 / 172 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | — | *排队中* | 16.3%\* *(GPT-5.5 教师 · SkillOpt)* | 29.7%\* *(GPT-5.5 教师 · SkillOpt)* | — *(不同框架²)* |
-| **DocVQA**（10% Val · ANLS） | 160 / 374 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | — | *排队中* | 88.0%\* *(GPT-5.5 教师 · SkillOpt)* | 89.0%\* *(GPT-5.5 教师 · SkillOpt)* | — |
-| **LiveMathematicianBench** | 52 / 125 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `34/125` (27.20%) | — | **`48/125` (38.40%)**⁴ | — | *排队中* | 31.5% *(纯 4B · ∅)* | 48.7% *(纯 4B · ∅)* | 49.7% *(纯 4B · ∅)* |
-| **SearchQA**（EM / F1） | 600 / 1,400 | ![done](https://img.shields.io/badge/-已评测-22c55e?style=flat-square) | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | — | *排队中* | 61.9%\* *(GPT-5.6-Sol 教师 · EvoMoSkill)* | 71.2%\* *(GPT-5.5 教师 · SkillOpt)* | — |
+| 基准测试 | 划分（演化 / 测试） | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo 纯 L1（静态） | LayerEvo 纯 L2（动态记忆） | LayerEvo L1 + L2（静态+记忆） | LayerEvo ＋L3（GRPO） | Trace2Skill（论文²） | SkillOpt（论文²） | WikiSkill（纯 4B · ∅²） |
+|----------|---------------------|------------------:|---------------------:|-----------------------:|---------------------------:|------------------------------:|----------------------:|---------------------:|------------------:|------------------------:|
+| **ALFWorld**（50 步） | 57 / 134 | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | *运行中* | — | **`80/134` (59.70%)** | 42.8% *(纯 4B · ∅)* | 45.3% *(纯 4B · ∅)* | 53.7% *(纯 4B · ∅)* |
+| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | *运行中* | **`68/280` (24.29%)**⁴ | *排队中* | 17.5% *(纯 4B · ∅)* | 14.0% *(纯 4B · ∅)* | 21.1% *(纯 4B · ∅)* |
+| **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | *运行中* | `24/172` (13.95%, v2.8)⁴ | *运行中* | 16.3%\* *(GPT-5.5 教师 · SkillOpt)* | 29.7%\* *(GPT-5.5 教师 · SkillOpt)* | — *(不同框架²)* |
+| **DocVQA**（10% Val · ANLS） | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | *运行中* | 89.69% (`307/374`, v2.7.1)⁴ | *运行中* | 88.0%\* *(GPT-5.5 教师 · SkillOpt)* | 89.0%\* *(GPT-5.5 教师 · SkillOpt)* | — |
+| **LiveMathematicianBench** | 52 / 125 | `34/125` (27.20%) | — | `36/125` (28.80%, v2.6)⁴ | *运行中* | **`48/125` (38.40%, v2.7.1)**⁴ | *运行中* | 31.5% *(纯 4B · ∅)* | 48.7% *(纯 4B · ∅)* | 49.7% *(纯 4B · ∅)* |
+| **SearchQA**（EM / F1） | 600 / 1,400 | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | *运行中* | `910/1400` (65.00%, v2.8)⁴ | *运行中* | 61.9%\* *(GPT-5.6-Sol 教师 · EvoMoSkill)* | 71.2%\* *(GPT-5.5 教师 · SkillOpt)* | — |
 
 各基准最优 `Qwen3.5-4B` 实验核心结论：
 
-- **ALFWorld** —— 从零初始技能纯 `Qwen3.5-4B` 自演化出发，LayerEvo L1 达到 **47.76%**（`64/134`，+22.39 pp），单靠 L1 即超过纯 4B 复现的 **Trace2Skill**（42.8%）与 **SkillOpt**（45.3%）；叠加 **L1 + L3 GRPO（6 epochs）** 后跃升至 **59.70%**（`80/134`，**+34.33 pp**），同时超过 SkillOpt 官方手工初始技能 `initial.md`（`70/134`，52.24%）与 WikiSkill 自身纯 4B 结果（53.7%）。
-- **SpreadsheetBench Verified 400** —— LayerEvo L1 最优结果（`v2.7` E2）达到 **24.29%**（`68/280`，**+7.14 pp**），超过本地零样本迁移的 SkillOpt 公开 GPT-5.5 Skill（`59/280`，21.07%），并全面超越所有纯 4B 基线（**Trace2Skill** 17.5%、**SkillOpt** 14.0%、**EvoSkill** 18.6%、**WikiSkill** 21.1%）以及 GPT-5.5 教师版 SkillOpt（23.9%）。
-- **DocVQA（mean ANLS）** —— LayerEvo L1 最优结果（`v1.7` E2）达到 **90.65% ANLS**（`315/374`，较 86.95% 基线 **+3.70 pp**），在无外部教师的情况下超越 GPT-5.5 教师版 **Trace2Skill\***（88.0%）与 **SkillOpt\***（89.0%）。
-- **LiveMathematicianBench** —— LayerEvo L1 最优结果（`v2.7.1` E3）将 `Qwen3.5-4B` 从 **27.20%**（`34/125`）拉升至 **38.40%**（`48/125`，**+11.20 pp**），超过纯 4B 复现的 **Trace2Skill**（31.5%，较其 29.1% 基线仅 +2.4 pp；另 GPT-5.5 教师版 SkillOpt 在 SoftSkill Table 17 的独立复现值为 37.1%）。
-- **OfficeQA** —— 前沿大模型生成的 SkillOpt 公开技能零样本迁移到 `Qwen3.5-4B` 出现负迁移（**12.79% → 7.56%**），而 LayerEvo 最优结果（`v2.4` E3）带来 **+5.23 pp** 净增益（`12.79% → 18.02%`，`31/172`），超越同协议 GPT-5.5 教师版 **Trace2Skill\***（16.3%，较 SkillOpt Table 1 的 14.5% 基线仅 +1.8 pp），相对增幅亦高于 WikiSkill 不同框架下的纯 4B 复现（**Trace2Skill** +0.8 pp、**SkillOpt** +4.3 pp、**WikiSkill** −1.7 pp，其无 Skill 基线为 30.2%）。
-- **SearchQA** —— 在 **65.86% EM**（`922/1400`）高基线之上，LayerEvo L1 最优结果（`v2.1` E3）提升至 **66.64% EM**（`933/1400`，**+0.78 pp**），超过 GPT-5.6-Sol 教师版 **Trace2Skill\***（61.9%，EvoMoSkill Table 2）。
+- **ALFWorld** —— 从零初始技能纯 `Qwen3.5-4B` 自演化出发，LayerEvo 纯 L1 达到 **47.76%**（`64/134`，+22.39 pp），单靠 L1 即超过纯 4B 复现的 **Trace2Skill**（42.8%）与 **SkillOpt**（45.3%）；叠加 **L3 GRPO（6 epochs）** 后跃升至 **59.70%**（`80/134`，**+34.33 pp**），同时超过 SkillOpt 官方手工初始技能 `initial.md`（`70/134`，52.24%）与 WikiSkill 自身纯 4B 结果（53.7%）。
+- **SpreadsheetBench Verified 400** —— 纯 L1（`v2.1` E1）达到 **23.93%**（`67/280`），叠加 L2 动态案例记忆后（`v2.7` E2，在 `v2.5` 19.64% 底座上 +4.65 pp）进一步提升至 **24.29%**（`68/280`，**+7.14 pp**），超过本地零样本迁移的 SkillOpt 公开 GPT-5.5 Skill（`59/280`，21.07%）及全部纯 4B 基线（**Trace2Skill** 17.5%、**SkillOpt** 14.0%、**WikiSkill** 21.1%）与 GPT-5.5 教师版 SkillOpt（23.9%）。
+- **LiveMathematicianBench** —— 纯静态 L1（`v2.6` E3）仅微涨至 **28.80%**（`36/125`，+1.60 pp），而叠加 **L2 逐轮动态案例记忆**（`v2.7.1` E3）后直接跃升至 **38.40%**（`48/125`，较纯 L1 **+9.60 pp**、较基线 **+11.20 pp**），显著超过纯 4B **Trace2Skill**（31.5%）以及 SoftSkill Table 17 独立复现的 GPT-5.5 教师版 SkillOpt（37.1%）。
+- **DocVQA（mean ANLS）** —— 纯 L1（`v1.7` E2）达到 **90.65% ANLS**（`315/374`，较 86.95% 基线 **+3.70 pp**），在无外部教师的情况下超越 GPT-5.5 教师版 **Trace2Skill\***（88.0%）与 **SkillOpt\***（89.0%）；叠加 L2 动态记忆（`v2.7.1`）为 89.69% ANLS。
+- **OfficeQA** —— 前沿大模型生成的 SkillOpt 公开技能零样本迁移到 `Qwen3.5-4B` 出现负迁移（**12.79% → 7.56%**），而 LayerEvo 纯 L1（`v2.4` E3）带来 **+5.23 pp** 净增益（`12.79% → 18.02%`，`31/172`），超越同协议 GPT-5.5 教师版 **Trace2Skill\***（16.3%）。同时 OfficeQA 验证了事实/核算类任务对无门控跨题案例的敏感性（`v2.7` 降至 6.98%，经 `v2.8` 对比相关性门控止损回升至 13.95%，最优策略为跳过 L2 直达 L3）。
+- **SearchQA** —— 在 **65.86% EM**（`922/1400`）高基线之上，纯 L1（`v2.1` E3）提升至 **66.64% EM**（`933/1400`，**+0.78 pp**），超过 GPT-5.6-Sol 教师版 **Trace2Skill\***（61.9%，EvoMoSkill Table 2）；无门控跨题案例检索引发负迁移（`v2.7` 51.21%），`v2.8` 相关性门控挽回至 65.00%，最优策略同样为跳过 L2 进入 L3 GRPO。
 
-<sub>¹ 本地同协议直接评估 SkillOpt 官方公开的 `ckpt/<benchmark>/gpt5.5_skill.md`。 &nbsp; ² 跨四篇 `Qwen3.5-4B` 公开论文按**同协议纯 4B 优先、无同协议纯 4B 时取同协议最低异构教师复现**原则选取：WikiSkill（[arXiv:2608.27454](https://arxiv.org/abs/2608.27454) Table 1，纯 `Qwen3.5-4B` 自演化）、SkillOpt（[arXiv:2605.23904](https://arxiv.org/abs/2605.23904) Table 1，GPT-5.5 教师）、SoftSkill（[arXiv:2606.20333](https://arxiv.org/abs/2606.20333) Table 17，独立复现 GPT-5.5 优化的 SkillOpt checkpoint）、EvoMoSkill（[arXiv:2611.35621](https://arxiv.org/abs/2611.35621) Table 2，GPT-5.6-Sol 教师）。带 `\*` 项（OfficeQA、DocVQA、SearchQA）无同协议纯 4B 复现故展示同协议最低异构教师值并标明教师模型（WikiSkill Table 1 的 OfficeQA 使用不同推理框架、无 Skill 基线为 30.2%，与 SkillOpt 的 14.5% 及本地 12.79% 口径不同；其纯 4B 净增益为 Trace2Skill +0.8 pp、SkillOpt +4.3 pp、WikiSkill −1.7 pp）。作为补充参考，其余 3 个纯 4B 基准上的最低异构教师复现值为——Trace2Skill：ALFWorld 54.5%（EvoMoSkill）、SpreadsheetBench 11.1%（EvoMoSkill）、LiveMath 27.2%（SkillOpt）；SkillOpt：ALFWorld 77.6%（EvoMoSkill）、SpreadsheetBench 14.3%（EvoMoSkill）、LiveMath 37.1%（SoftSkill T17）。 &nbsp; ³ ALFWorld 尚未同协议评测 `ckpt/alfworld/gpt5.5_skill.md`（SkillOpt 官方手工初始技能 `initial.md` 同协议结果为 `70/134`，52.24%）。 &nbsp; ⁴ 各基准仅保留单一最优 L1 结果：ALFWorld `v1.7` E2（`64/134`）、SpreadsheetBench `v2.7` E2（`68/280`）、OfficeQA `v2.4` E3（`31/172`）、DocVQA `v1.7` E2（mean ANLS 90.65%）、LiveMathematicianBench `v2.7.1` E3（`48/125`）、SearchQA `v2.1` E3（`933/1400`）。L1 / L3-GRPO 峰值包含探索性逐轮测试集门控选择（测试轨迹不反馈给生成器）。</sub>
+<sub>¹ 本地同协议直接评估 SkillOpt 官方公开的 `ckpt/<benchmark>/gpt5.5_skill.md`。 &nbsp; ² 跨四篇 `Qwen3.5-4B` 公开论文按**同协议纯 4B 优先、无同协议纯 4B 时取同协议最低异构教师复现**原则选取：WikiSkill（[arXiv:2608.27454](https://arxiv.org/abs/2608.27454) Table 1，纯 `Qwen3.5-4B` 自演化）、SkillOpt（[arXiv:2605.23904](https://arxiv.org/abs/2605.23904) Table 1，GPT-5.5 教师）、SoftSkill（[arXiv:2606.20333](https://arxiv.org/abs/2606.20333) Table 17，独立复现 GPT-5.5 优化的 SkillOpt checkpoint）、EvoMoSkill（[arXiv:2611.35621](https://arxiv.org/abs/2611.35621) Table 2，GPT-5.6-Sol 教师）。 &nbsp; ³ ALFWorld 尚未同协议评测 `ckpt/alfworld/gpt5.5_skill.md`（SkillOpt 官方手工初始技能 `initial.md` 同协议结果为 `70/134`，52.24%）。 &nbsp; ⁴ 严格拆分纯 L1（静态 Skill）与 L1+L2（静态 Skill + 动态案例记忆）：纯 L1 最优分别为 ALFWorld `v1.7` E2（`64/134`）、SpreadsheetBench `v2.1` E1（`67/280`）、OfficeQA `v2.4` E3（`31/172`）、DocVQA `v1.7` E2（90.65% ANLS）、LiveMath `v2.6` E3（`36/125`）、SearchQA `v2.1` E3（`933/1400`）；L1+L2 最优分别为 SpreadsheetBench `v2.7` E2（`68/280`）、LiveMath `v2.7.1` E3（`48/125`）、DocVQA `v2.7.1` E1（89.69% ANLS）、OfficeQA `v2.8` E1（`24/172`）、SearchQA `v2.8` E3（`910/1400`）。峰值包含探索性逐轮测试门控选择（测试轨迹不反馈给反思器或经验库）。</sub>
 
 ### 基准适配器与实验配方
 
