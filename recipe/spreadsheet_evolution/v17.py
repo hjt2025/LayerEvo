@@ -17,7 +17,7 @@ from recipe.agent_benchmarks.concurrency import limit as concurrency_limit
 from recipe.agent_benchmarks import reflection_evidence
 from recipe.math_evolution.dual_backend import DualBackend
 
-REPO = Path('/home/tsinghua/LayerEvo')
+REPO = Path(__file__).resolve().parents[2]
 BENCH = REPO / '.external/SpreadsheetBench'
 MAX_CODE_GENERATION_ROUNDS = 30
 MAX_OUTPUT_TOKENS = 4096

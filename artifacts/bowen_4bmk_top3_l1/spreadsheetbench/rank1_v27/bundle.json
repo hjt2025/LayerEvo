@@ -1,0 +1,25 @@
+{
+  "benchmark": "spreadsheetbench",
+  "rank": 1,
+  "variant": "v2.7",
+  "source_run": "spreadsheetbench_l1_v27_20261126",
+  "source_epoch": 2,
+  "baseline_passed": 48,
+  "baseline_total": 280,
+  "baseline_anls": null,
+  "l1_passed": 68,
+  "l1_total": 280,
+  "l1_anls": null,
+  "l1_f1": null,
+  "primary_score": 68,
+  "uses_case_memory": true,
+  "case_memory_policy_summary": {
+    "embedding": "Qwen3-Embedding-0.6B",
+    "retrieval": "cosine + BM25 RRF",
+    "top_k": 2
+  },
+  "skill_chars": 20275,
+  "officeqa_max_tool_turns": null,
+  "reward": "native_success",
+  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank1_v27"
+}

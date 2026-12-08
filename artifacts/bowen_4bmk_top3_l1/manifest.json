@@ -279,5 +279,74 @@
       "reward": "native_success",
       "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank3_v23"
     }
+  ],
+  "spreadsheetbench": [
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 1,
+      "variant": "v2.7",
+      "source_run": "spreadsheetbench_l1_v27_20261126",
+      "source_epoch": 2,
+      "baseline_passed": 48,
+      "baseline_total": 280,
+      "baseline_anls": null,
+      "l1_passed": 68,
+      "l1_total": 280,
+      "l1_anls": null,
+      "l1_f1": null,
+      "primary_score": 68,
+      "uses_case_memory": true,
+      "case_memory_policy_summary": {
+        "embedding": "Qwen3-Embedding-0.6B",
+        "retrieval": "cosine + BM25 RRF",
+        "top_k": 2
+      },
+      "skill_chars": 20275,
+      "officeqa_max_tool_turns": null,
+      "reward": "native_success",
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank1_v27"
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 2,
+      "variant": "v2.1",
+      "source_run": "spreadsheetbench_l1_v21_20261122",
+      "source_epoch": 1,
+      "baseline_passed": 48,
+      "baseline_total": 280,
+      "baseline_anls": null,
+      "l1_passed": 67,
+      "l1_total": 280,
+      "l1_anls": null,
+      "l1_f1": null,
+      "primary_score": 67,
+      "uses_case_memory": false,
+      "case_memory_policy_summary": null,
+      "skill_chars": 21557,
+      "officeqa_max_tool_turns": null,
+      "reward": "native_success",
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank2_v21"
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 3,
+      "variant": "v2.9",
+      "source_run": "spreadsheetbench_l1_v29_20261203",
+      "source_epoch": 3,
+      "baseline_passed": 48,
+      "baseline_total": 280,
+      "baseline_anls": null,
+      "l1_passed": 65,
+      "l1_total": 280,
+      "l1_anls": null,
+      "l1_f1": null,
+      "primary_score": 65,
+      "uses_case_memory": false,
+      "case_memory_policy_summary": null,
+      "skill_chars": 22277,
+      "officeqa_max_tool_turns": null,
+      "reward": "native_success",
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank3_v29"
+    }
   ]
 }

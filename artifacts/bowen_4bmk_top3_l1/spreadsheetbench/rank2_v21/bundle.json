@@ -1,0 +1,21 @@
+{
+  "benchmark": "spreadsheetbench",
+  "rank": 2,
+  "variant": "v2.1",
+  "source_run": "spreadsheetbench_l1_v21_20261122",
+  "source_epoch": 1,
+  "baseline_passed": 48,
+  "baseline_total": 280,
+  "baseline_anls": null,
+  "l1_passed": 67,
+  "l1_total": 280,
+  "l1_anls": null,
+  "l1_f1": null,
+  "primary_score": 67,
+  "uses_case_memory": false,
+  "case_memory_policy_summary": null,
+  "skill_chars": 21557,
+  "officeqa_max_tool_turns": null,
+  "reward": "native_success",
+  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank2_v21"
+}

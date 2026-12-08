@@ -52,16 +52,18 @@ from recipe.livemathematicianbench.vendor import offline as livemath_offline
 from recipe.officeqa import v17 as office_mod
 from recipe.officeqa.vendor.skillopt import offline as office_offline, tool_runtime
 from recipe.searchqa import v17 as searchqa_mod
+from recipe.spreadsheet_evolution import v17 as sheet_mod
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = REPO / 'artifacts' / 'bowen_4bmk_top3_l1' / 'manifest.json'
-DEFAULT_BENCHMARKS = ('livemathematicianbench', 'docvqa', 'searchqa', 'officeqa')
+DEFAULT_BENCHMARKS = ('livemathematicianbench', 'docvqa', 'searchqa', 'officeqa', 'spreadsheetbench')
 
 ADAPTERS = {
     'livemathematicianbench': livemath_mod,
     'docvqa': docvqa_mod,
     'searchqa': searchqa_mod,
     'officeqa': office_mod,
+    'spreadsheetbench': sheet_mod,
 }
 
 
@@ -116,7 +118,14 @@ def build_training_job(arm_root: Path, bundle_dir: Path, meta: dict, gpus: int, 
     job = arm_root / 'train'
     job.mkdir(parents=True, exist_ok=True)
     adapter = ADAPTERS[benchmark]
-    all_items = adapter.items()
+    all_items = (
+        {
+            str(r['id']): r
+            for r in read(sheet_mod.BENCH / 'data/spreadsheetbench_verified_400/dataset.json')
+        }
+        if benchmark == 'spreadsheetbench'
+        else adapter.items()
+    )
     catalog: dict[str, dict] = {}
     rows: list[dict] = []
 
@@ -193,6 +202,21 @@ def build_training_job(arm_root: Path, bundle_dir: Path, meta: dict, gpus: int, 
             rows.append({'task_id': tid, 'prompt': messages})
         rl_limits = {
             'max_context': 49152, 'max_action_tokens': 16384, 'max_rounds': max_turns,
+            'max_prompt_length': 16384, 'max_response_length': 32768,
+        }
+    elif benchmark == 'spreadsheetbench':
+        initial_prompts = read(bundle_dir / 'initial_prompts_train.json')
+        for tid in train_ids:
+            prompt = initial_prompts[str(tid)]
+            if skills:
+                prompt += '\n\n### Frozen execution strategy for this experiment\n' + skills
+            if train_cases.get(tid):
+                prompt += train_cases[tid]
+            messages = [{'role': 'user', 'content': prompt}]
+            catalog[tid] = {'prompt': messages, 'task': all_items[str(tid)]}
+            rows.append({'task_id': tid, 'prompt': messages})
+        rl_limits = {
+            'max_context': 49152, 'max_action_tokens': 4096, 'max_rounds': 30,
             'max_prompt_length': 16384, 'max_response_length': 32768,
         }
     else:

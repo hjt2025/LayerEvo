@@ -1,10 +1,10 @@
-# BoWen 8×H100/A100 帮跑指南：4 Benchmark Top-3 L1 → 3-Epoch L3 GRPO
+# BoWen 8×H100/A100 帮跑指南：5 Benchmark Top-3 L1 → 3-Epoch L3 GRPO
 
-本分支已打包好 **4 个 Benchmark（LiveMath、DocVQA、SearchQA、OfficeQA 40r）** 各自全局指标 **Top-3 的已进化 L1 策略包**（共 12 组），并已预计算好 Case Memory 检索结果，可直接单机 8 卡启动 **3-Epoch L3 GRPO** 训练与 held-out test 评测（**无需启动 Embedding 服务、无需拷贝原机 `runs/` 目录**）。
+本分支已打包好 **5 个 Benchmark（LiveMath、DocVQA、SearchQA、OfficeQA 40r、SpreadsheetBench）** 各自全局指标 **Top-3 的已进化 L1 策略包**（共 15 组），并已预计算好 Case Memory 检索结果与 SpreadsheetBench 初始 prompt，可直接单机 8 卡启动 **3-Epoch L3 GRPO** 训练与 held-out test 评测（**无需启动 Embedding 服务、无需拷贝原机 `runs/` 目录**）。
 
 ---
 
-## 1. 已导出的 12 组 Top-3 L1 策略包（`artifacts/bowen_4bmk_top3_l1/`）
+## 1. 已导出的 15 组 Top-3 L1 策略包（`artifacts/bowen_4bmk_top3_l1/`）
 
 | Benchmark | Rank | L1 版本 & Epoch | Baseline | L1 成绩 | 策略形态 | L3 GRPO 奖励 |
 | :--- | :---: | :--- | :---: | :---: | :--- | :--- |
@@ -20,6 +20,9 @@
 | **OfficeQA 40r** (`50/24/172`) | #1 | `v2.4` 40r E3 | `22/172` (`12.79%`) | **`31/172` (`18.02%`)** | 纯 Skill（40 轮工具） | `0/1` EM (`max_rounds=40`) |
 | | #2 | `v2.6` 40r E1 | `22/172` (`12.79%`) | **`29/172` (`16.86%`)** | 纯 Skill（40 轮工具） | `0/1` EM (`max_rounds=40`) |
 | | #3 | `v2.3` 40r E2 | `22/172` (`12.79%`) | **`25/172` (`14.53%`)** | 纯 Skill（40 轮工具） | `0/1` EM (`max_rounds=40`) |
+| **SpreadsheetBench** (`80/40/280`) | #1 | `v2.7` E2 | `48/280` (`17.14%`) | **`68/280` (`24.29%`)** | Skill + Case Memory（已预检索） | `0/1` Excel 精确比对 (`max_rounds=30`) |
+| | #2 | `v2.1` E1 | `48/280` (`17.14%`) | **`67/280` (`23.93%`)** | 纯 Skill | `0/1` Excel 精确比对 (`max_rounds=30`) |
+| | #3 | `v2.9` E3 | `48/280` (`17.14%`) | **`65/280` (`23.21%`)** | 纯 Skill | `0/1` Excel 精确比对 (`max_rounds=30`) |
 
 ---
 
@@ -32,14 +35,16 @@ git checkout BoWen && git pull origin BoWen
 # 若缺少 SearchQA 数据（约 2 分钟，国内可加 HF_ENDPOINT=https://hf-mirror.com）：
 HF_ENDPOINT=https://hf-mirror.com .venv/bin/python -u -m recipe.searchqa.prepare_data
 
-# DocVQA / LiveMath / OfficeQA 数据路径：
+# DocVQA / LiveMath / OfficeQA / SpreadsheetBench 数据路径：
 # - data/livemathematicianbench/items.json
 # - data/docvqa/items.json + data/docvqa/images/
 # - data/searchqa/items.json
 # - data/officeqa/ (含 treasury docs)
+# - .external/SpreadsheetBench/data/spreadsheetbench_verified_400{,_gt}/
+#   （跑 SpreadsheetBench 需安装 libreoffice 及启动执行容器 layerevo-spreadsheetbench-api）
 ```
 
-### 全量 4 Benchmark × Top-3 × 3 Epoch L3 GRPO 一键开跑
+### 全量 5 Benchmark × Top-3 × 3 Epoch L3 GRPO 一键开跑
 ```bash
 nohup .venv/bin/python -u scripts/bowen_8gpu/run_4bmk_top3_l3_3ep.py \
     --output runs/bowen_4bmk_top3_l3_3ep \
@@ -48,8 +53,13 @@ nohup .venv/bin/python -u scripts/bowen_8gpu/run_4bmk_top3_l3_3ep.py \
     > runs/bowen_4bmk_top3_l3_3ep.log 2>&1 &
 ```
 
-### 按需分批跑（例如先跑最快的 LiveMath + DocVQA，或只跑 Rank 1）
+### 按需分批跑（例如单独跑 SpreadsheetBench 或先跑 LiveMath + DocVQA）
 ```bash
+# 单独跑 SpreadsheetBench Top-3：
+.venv/bin/python -u scripts/bowen_8gpu/run_4bmk_top3_l3_3ep.py \
+    --benchmarks spreadsheetbench \
+    --ranks 1 2 3 --epochs 3 --gpus 8
+
 # 只跑 LiveMath 和 DocVQA 的 Top-3：
 .venv/bin/python -u scripts/bowen_8gpu/run_4bmk_top3_l3_3ep.py \
     --benchmarks livemathematicianbench docvqa \

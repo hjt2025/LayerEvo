@@ -10,14 +10,15 @@
 set -euo pipefail
 
 RUN_TAG=${1:?usage: score_spreadsheetbench_run.sh <run-tag> [task-ids-json]}
-SPLITS=${2:-/home/tsinghua/LayerEvo/runs/spreadsheetbench_deepseek_v3_verified/splits.json}
+REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+SPLITS=${2:-$REPO/runs/spreadsheetbench_deepseek_v3_verified/splits.json}
 # Dataset layout differs between releases; these default to
 # SpreadsheetBench-Verified (one init/golden case per problem).
 DATASET=${DATASET:-spreadsheetbench_verified_400}
 GOLDEN_NAME=${GOLDEN_NAME:-'{idx}_{id}_golden.xlsx,golden.xlsx'}
 TEST_CASES=${TEST_CASES:-1}
-BASE=/home/tsinghua/LayerEvo/.external/SpreadsheetBench
-PY=/home/tsinghua/LayerEvo/.venv/bin/python
+BASE=$REPO/.external/SpreadsheetBench
+PY=$REPO/.venv/bin/python
 SRC=$BASE/data/$DATASET/outputs/multi_react_exec_$RUN_TAG
 
 IDS=$($PY -c "import json;d=json.load(open('$SPLITS'));print(','.join(map(str,d['evolve'])))")
