@@ -14,6 +14,11 @@ def test_load_pure_l2_sources_all_have_empty_l1_skills_and_valid_banks():
         assert src['policy']['adapter'] is None
         seed = Path(src['case_memory_policy']['seed'])
         assert seed.exists(), f'Missing case_memory seed for {bmk}: {seed}'
+    for bmk in ('spreadsheetbench', 'officeqa', 'alfworld'):
+        src = pure_l2.load_pure_l2_source(bmk, dynamic=True)
+        assert src['dynamic'] is True
+        assert src['policy']['skills'] == ''
+        assert Path(src['case_memory_policy']['seed']).exists()
 
 
 def test_build_alfworld_cases_from_real_experience_memory():

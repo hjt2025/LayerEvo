@@ -170,7 +170,8 @@ async def phase(root, ids, state, samples, label):
         return read(root / 'summary.json')
     all_items = items(); semaphore = Slots('officeqa', int(os.environ.get('OFFICEQA_CONCURRENCY', '8')), maximum=32)
     completed = 0; passed = 0
-    async with AsyncOpenAI(base_url='http://127.0.0.1:18092/v1', api_key='EMPTY', timeout=1200, max_retries=2) as client:
+    base_url = os.environ.get('LAYEREVO_INFERENCE_BASE_URL', 'http://127.0.0.1:18092/v1')
+    async with AsyncOpenAI(base_url=base_url, api_key='EMPTY', timeout=1200, max_retries=2) as client:
         for sample in range(1, samples+1):
             async def one(task):
                 nonlocal completed, passed

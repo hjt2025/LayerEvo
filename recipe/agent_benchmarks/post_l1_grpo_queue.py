@@ -230,7 +230,7 @@ async def _prepare_case_state(folder: Path, ids: list[str], state: dict, winner:
     seed = Path(case_policy['seed'])
     compact = case_policy.get('selection_mode') == 'contrastive-compact-v28'
     min_sem = float(case_policy.get('min_semantic', 0.48))
-    dynamic = bool(case_policy.get('injection')) and benchmark == 'officeqa'
+    dynamic = bool(case_policy.get('injection')) and benchmark in {'officeqa', 'spreadsheetbench'}
     augmented = await prepare_lookup(
         folder,
         ids,

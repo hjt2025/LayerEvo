@@ -91,6 +91,24 @@ BEST_CASE_MEMORY_SOURCES = {
     },
 }
 
+# Per-turn dynamic retrieval (v2.7.1) sources for multi-turn benchmarks.
+DYNAMIC_CASE_MEMORY_SOURCES = {
+    'spreadsheetbench': {
+        'run_name': 'spreadsheetbench_l1_v271_20261127',
+        'epoch': 3,
+    },
+    'officeqa': {
+        'run_name': 'officeqa_l1_v271_40rounds_20261203',
+        'epoch': 2,
+    },
+}
+
+
+def _parse_benchmark_spec(spec: str) -> tuple[str, bool]:
+    if spec.endswith(':dynamic'):
+        return spec[:-len(':dynamic')], True
+    return spec, False
+
 
 def build_alfworld_cases(memory_path: Path, train_ids: list[str]) -> list[dict]:
     """Build ALFWorld case-memory entries from existing L1 experience_memory.json."""
@@ -125,15 +143,20 @@ def build_alfworld_cases(memory_path: Path, train_ids: list[str]) -> list[dict]:
             f'Experience notes (model-generated; may be imperfect): '
             f'{clipped(json.dumps(abstract, ensure_ascii=False), 1400)}'
         )
+        query_text = clipped(
+            f'{obs_text}\n{record.get("applicability", "")}\n{record.get("task_pattern", "")}',
+            2000,
+        )
         case_id = f'{task_id}-{int(passed)}'
         cases_by_id[case_id] = {
             'case_id': case_id,
             'task_id': task_id,
             'passed': passed,
-            'query_text': clipped(
-                f'{obs_text}\n{record.get("applicability", "")}\n{record.get("task_pattern", "")}',
-                2000,
-            ),
+            'source_phase': str(phase),
+            'sample': 1,
+            'excerpted': False,
+            'search_text': query_text,
+            'query_text': query_text,
             'context': context,
             'applicability': str(record.get('applicability') or ''),
         }
@@ -142,7 +165,9 @@ def build_alfworld_cases(memory_path: Path, train_ids: list[str]) -> list[dict]:
     return list(cases_by_id.values())
 
 
-async def prepare_alfworld_case_memory(folder: Path, test_tasks: list, train_ids: list[str]) -> dict:
+async def prepare_alfworld_case_memory(
+    folder: Path, test_tasks: list, train_ids: list[str], *, dynamic: bool = False,
+) -> dict:
     """Retrieve top-2 hybrid (cosine + BM25 RRF) cases for each ALFWorld test task."""
     from recipe.alfworld.official_session import OfficialSession
     from recipe.alfworld.text_baseline import public_observation
@@ -161,32 +186,50 @@ async def prepare_alfworld_case_memory(folder: Path, test_tasks: list, train_ids
                     sess.close()
         queries[task.task_id] = await asyncio.to_thread(_reset)
 
-    doc_texts = [c['query_text'] for c in cases]
-    doc_vecs = await embed(doc_texts, EMBEDDING_CACHE, '')
-    for case, vec in zip(cases, doc_vecs):
-        case['embedding'] = vec
-    q_ids = [t.task_id for t in test_tasks]
-    q_vecs = await embed([queries[tid] for tid in q_ids], EMBEDDING_CACHE, QUERY_INSTRUCTION)
+    EMBEDDING_CACHE.mkdir(parents=True, exist_ok=True)
+    doc_vecs = []
+    for start in range(0, len(cases), 16):
+        batch = cases[start:start + 16]
+        paths = [
+            EMBEDDING_CACHE / (hashlib.sha256(c['search_text'].encode()).hexdigest() + '.json')
+            for c in batch
+        ]
+        missing = [i for i, p in enumerate(paths) if not p.exists()]
+        if missing:
+            generated = await asyncio.to_thread(embed, [batch[i]['search_text'] for i in missing])
+            for i, vec in zip(missing, generated):
+                write(paths[i], vec)
+        doc_vecs.extend(read(p) for p in paths)
 
-    entries = {}
+    q_ids = [t.task_id for t in test_tasks]
+    q_vecs = []
+    for start in range(0, len(q_ids), 16):
+        batch_texts = [f'Instruct: {QUERY_INSTRUCTION}\nQuery: {queries[tid]}' for tid in q_ids[start:start + 16]]
+        q_vecs.extend(await asyncio.to_thread(embed, batch_texts))
+
+    lookup, audit = {}, {}
     for tid, q_vec in zip(q_ids, q_vecs):
-        picked = hybrid_search(queries[tid], q_vec, cases, top_k=2, exclude_task_id=tid)
-        entries[tid] = {
-            'case_ids': [c['case_id'] for c in picked],
-            'text': render_cases(picked),
-        }
+        found = hybrid_search(queries[tid], q_vec, cases, doc_vecs, exclude_task=tid)
+        lookup[tid] = render_cases(found)
+        audit[tid] = [
+            {k: row[k] for k in ['case_id', 'task_id', 'passed', 'source_phase',
+                                 'sample', 'rrf_score', 'semantic_score', 'bm25_score', 'excerpted']}
+            for row in found
+        ]
+
     out_file = folder / 'retrieved_cases.json'
     write(out_file, {
-        'embedding': 'Qwen3-Embedding-0.6B',
-        'retrieval': 'cosine + BM25 RRF',
+        'lookup': lookup,
+        'audit': audit,
         'top_k': 2,
+        'fusion': 'BM25 + cosine, reciprocal rank fusion k=60',
+        'seed_memory': str(ALFWORLD_MEMORY_PATH),
+        'case_count': len(cases),
+        'training_identities_only': True,
         'same_task_excluded': True,
-        'test_cases_indexed': False,
-        'source_memory': str(ALFWORLD_MEMORY_PATH),
-        'entries': entries,
     })
     digest = hashlib.sha256(out_file.read_bytes()).hexdigest()
-    return {
+    state = {
         'skills': '',
         'workflow': {},
         'adapter': None,
@@ -194,14 +237,27 @@ async def prepare_alfworld_case_memory(folder: Path, test_tasks: list, train_ids
         '_case_memory_file': str(out_file),
         '_case_memory_sha256': digest,
     }
+    if dynamic:
+        idx_file = folder / 'case_memory_index.json'
+        write(idx_file, {
+            'cases': cases,
+            'embeddings': doc_vecs,
+            'queries': queries,
+            'initial_lookup': str(out_file),
+        })
+        state['_case_memory_dynamic'] = True
+        state['_case_memory_index'] = str(idx_file)
+        state['_case_memory_index_sha256'] = hashlib.sha256(idx_file.read_bytes()).hexdigest()
+    return state
 
 
-def load_pure_l2_source(benchmark: str, runs_root: Path | None = None) -> dict:
+def load_pure_l2_source(benchmark: str, runs_root: Path | None = None, *, dynamic: bool = False) -> dict:
     """Load the best existing case_memory bank for benchmark with skills strictly emptied."""
     base_runs = runs_root or RUNS
     if benchmark == 'alfworld':
         return {
             'benchmark': 'alfworld',
+            'dynamic': dynamic,
             'run_name': 'alfworld_l1_catalog_guide_test_gate_v193_20261114',
             'epoch': 3,
             'memory_path': str(ALFWORLD_MEMORY_PATH),
@@ -209,10 +265,12 @@ def load_pure_l2_source(benchmark: str, runs_root: Path | None = None) -> dict:
             'case_memory_policy': {
                 'seed': str(ALFWORLD_MEMORY_PATH),
                 'retrieval': 'cosine + BM25 RRF',
+                'injection': 'per-model-call replacement; skill persistent' if dynamic else None,
                 'top_k': 2,
             },
         }
-    spec = BEST_CASE_MEMORY_SOURCES[benchmark]
+    source_table = DYNAMIC_CASE_MEMORY_SOURCES if dynamic else BEST_CASE_MEMORY_SOURCES
+    spec = source_table[benchmark]
     run_dir = base_runs / spec['run_name']
     ep = spec['epoch']
     input_data = read(run_dir / f'epoch{ep:02d}' / 'test' / 'input.json')
@@ -229,6 +287,7 @@ def load_pure_l2_source(benchmark: str, runs_root: Path | None = None) -> dict:
     }
     return {
         'benchmark': benchmark,
+        'dynamic': dynamic,
         'run_name': spec['run_name'],
         'run_dir': str(run_dir.resolve()),
         'epoch': ep,
@@ -237,9 +296,11 @@ def load_pure_l2_source(benchmark: str, runs_root: Path | None = None) -> dict:
     }
 
 
-async def run_pure_l2_benchmark(output_root: Path, benchmark: str, *, api_base: str | None = None) -> dict:
+async def run_pure_l2_benchmark(output_root: Path, benchmark_spec: str, *, api_base: str | None = None) -> dict:
     """Run Pure L2-Episodic (case_memory only, skills='') inference on benchmark's test split."""
-    bmk_dir = output_root / benchmark
+    benchmark, dynamic = _parse_benchmark_spec(benchmark_spec)
+    dir_name = f'{benchmark}_dynamic' if dynamic else benchmark
+    bmk_dir = output_root / dir_name
     bmk_dir.mkdir(parents=True, exist_ok=True)
     summary_path = bmk_dir / 'summary.json'
     if summary_path.exists():
@@ -247,7 +308,7 @@ async def run_pure_l2_benchmark(output_root: Path, benchmark: str, *, api_base: 
         if existing.get('state') == 'complete':
             return existing
 
-    src = load_pure_l2_source(benchmark)
+    src = load_pure_l2_source(benchmark, dynamic=dynamic)
     assert src['policy']['skills'] == '', 'Pure L2 ablation must have empty L1 skills'
     write(bmk_dir / 'source_spec.json', src)
 
@@ -267,7 +328,7 @@ async def run_pure_l2_benchmark(output_root: Path, benchmark: str, *, api_base: 
         train_tasks = load_benchmark_tasks('train')
         test_tasks = load_benchmark_tasks('test')
         eval_state = await prepare_alfworld_case_memory(
-            bmk_dir / 'case_memory', test_tasks, [t.task_id for t in train_tasks],
+            bmk_dir / 'case_memory', test_tasks, [t.task_id for t in train_tasks], dynamic=dynamic,
         )
         test_summary = await alf_arms.sample(bmk_dir / 'test', 'test', eval_state, 1)
     else:
@@ -279,16 +340,20 @@ async def run_pure_l2_benchmark(output_root: Path, benchmark: str, *, api_base: 
             bmk_dir / 'test', test_ids, dict(src['policy']), src, train_ids,
         )
         assert eval_state.get('skills', '') == '', 'L1 skills must remain empty after case lookup'
+        if dynamic:
+            assert eval_state.get('_case_memory_dynamic'), f'Expected dynamic retrieval for {benchmark_spec}'
         adapter_mod = grpo_q.ADAPTERS[benchmark]
         phase_kwargs = {'api_base': api_base} if (api_base and benchmark == 'spreadsheetbench') else {}
+        label = f'pure-l2-dyn-{benchmark}' if dynamic else f'pure-l2-{benchmark}'
         test_summary = await adapter_mod.phase(
-            bmk_dir / 'test', test_ids, eval_state, 1, f'pure-l2-{benchmark}', **phase_kwargs,
+            bmk_dir / 'test', test_ids, eval_state, 1, label, **phase_kwargs,
         )
 
     result = {
         'state': 'complete',
         'benchmark': benchmark,
-        'ablation': 'pure_l2_case_memory_only',
+        'dynamic': dynamic,
+        'ablation': 'pure_l2_case_memory_dynamic' if dynamic else 'pure_l2_case_memory_only',
         'l1_skills_empty': True,
         'source_run': src['run_name'],
         'source_epoch': src['epoch'],
@@ -336,8 +401,9 @@ async def run_pipeline(
     flush()
     if wait_searchqa_summary is not None:
         await grpo_q._wait_markers_ready([wait_searchqa_summary], on_tick=flush, poll_seconds=poll_seconds)
-        stop_legacy_grpo_queue()
-        await asyncio.sleep(5.0)
+        if grpo_benchmarks:
+            stop_legacy_grpo_queue()
+            await asyncio.sleep(5.0)
 
     # Phase A: Pure L2-Episodic (case_memory only, skills="") across all 6 benchmarks
     status['state'] = 'running_pure_l2'
