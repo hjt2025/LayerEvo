@@ -44,13 +44,6 @@ Large language model (LLM) agents solve complex multi-step tasks through tool us
 
 Recent self-evolving agent research has advanced along three largely separate tracks: (1) static prompt/skill evolution such as GEPA~\citep{agrawal2025gepa}, ACE~\citep{ace2025}, Trace2Skill~\citep{ni2026trace2skill}, SkillOpt~\citep{yang2026skillopt}, and WikiSkill~\citep{wikiskill2026}; (2) non-parametric episodic memory evolution such as MemRL~\citep{zhang2026memrl} and MemSkill~\citep{memskill2026}; and (3) joint scaffold--weight optimization such as E-SPL~\citep{espl2026}, Co-Harness~\citep{chen2026coharness}, and MemRSI~\citep{liu2026memrsi}. However, unifying these paradigms exposes two fundamental tensions:
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/out/fig1_pyramid_teaser.pdf}
-  \caption{\textbf{Overview of LayerEvo.} Starting from a cold-start \texttt{Qwen3.5-4B} agent $A_0 = (\emptyset, \emptyset, \theta_0)$ with zero initial skill, LayerEvo progressively evolves Static Semantic Knowledge (L1, $S$), Dynamic Memory Management (L2, $M$), and Parametric Consolidation (L3, $\theta$) into $A^* = (S^*, M^*, \theta^*)$ evaluated across six heterogeneous benchmarks.}
-  \label{fig:teaser}
-\end{figure*}
-
 \paragraph{Conflation of static knowledge and dynamic memory.}
 Joint optimization methods often bundle all non-parametric components into a black-box harness. Yet editing a global static skill and tuning runtime episodic case retrieval exhibit sharply different risk profiles: procedural and mathematical reasoning tasks quickly hit a static-rule ceiling and benefit dramatically from dynamic instance-level examples, whereas fact-extraction and financial QA tasks suffer severe negative transfer from ungated cross-task numeric/entity contamination.
 
@@ -58,7 +51,7 @@ Joint optimization methods often bundle all non-parametric components into a bla
 Prior 4B-scale skill frameworks~\citep{yang2026skillopt,evomoskill2026} assume small models cannot self-evolve high-quality skills and rely on GPT-5.5/5.6 teachers. We show empirically that frontier-authored skills can violate a 4B model's execution boundary and induce severe negative transfer (e.g., dropping OfficeQA from 12.79\% to 7.56\%), whereas pure \texttt{Qwen3.5-4B} self-evolution yields consistent positive gains across all six benchmarks.
 
 \paragraph{Contributions.}
-(1) \textbf{Experience-bank-centered three-layer decoupling:} We formulate an agent as $A=(S,M,\theta)$ anchored by a shared structured Case Bank $\mathcal{D}_{\mathrm{mem}}$ that feeds both L1 static skill distillation and L2 dynamic runtime retrieval before L3 GRPO consolidation (Figures~\ref{fig:teaser} and~\ref{fig:arch}).
+(1) \textbf{Experience-bank-centered three-layer decoupling:} We formulate an agent as $A=(S,M,\theta)$ anchored by a shared structured Case Bank $\mathcal{D}_{\mathrm{mem}}$ that feeds both L1 static skill distillation and L2 dynamic runtime retrieval before L3 GRPO consolidation (Figure~\ref{fig:arch}).
 (2) \textbf{Zero-teacher \texttt{Qwen3.5-4B} evaluation across six benchmarks:} Starting strictly from $S_0 = \emptyset$, LayerEvo ranks \#1 on 5/6 benchmarks against same-protocol \texttt{Qwen3.5-4B} reproductions of Trace2Skill, SkillOpt, and WikiSkill.
 (3) \textbf{Mechanistic dissection of L2 positive/negative transfer:} Across five benchmarks, we isolate hybrid retrieval, per-turn dynamic replacement, and contrastive relevance gating, quantifying when dynamic memory amplifies reasoning (+9.60 pp on LiveMath) versus when gating is required to prevent negative transfer (+13.79 pp recovery on SearchQA).
 
@@ -67,7 +60,7 @@ We represent an evolving agent as a triple $A = (S, M, \theta)$, where $S$ denot
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/out/fig2_architecture.pdf}
+  \includegraphics[width=\textwidth]{figures/out/fig1_architecture.pdf}
   \caption{\textbf{LayerEvo Method Architecture.} Online rollouts on $\mathcal{D}_{\mathrm{evo}}$ ($N=8$ rollouts/task) undergo 3-way trajectory reflection (Pass-Only, Fail-Only, Pass+Fail) and are upserted into the structured Shared Case Bank $\mathcal{D}_{\mathrm{mem}}$ with Dense+BM25 indexing. $\mathcal{D}_{\mathrm{mem}}$ simultaneously drives L1 skill distillation ($S^*$) and L2 dynamic case memory retrieval ($M^*$). Freezing $(S^*, M^*)$ ensures exact train--eval parity for L3 multi-round GRPO ($\theta^*$). The test split $\mathcal{D}_{\mathrm{test}}$ is strictly isolated.}
   \label{fig:arch}
 \end{figure*}

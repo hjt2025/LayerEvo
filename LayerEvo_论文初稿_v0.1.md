@@ -150,15 +150,11 @@ $$
 
 ### 4.1 总体架构与演进闭环
 
-图 1 展示 LayerEvo 的三层金字塔自进化总览，图 2 展示以**共享经验库 $\mathcal{D}_{\mathrm{mem}}$** 为中枢的端到端三层架构流程。整个流程坚持**同底座自演化（Self-Evolution）**：执行推理、三分支轨迹反思、技能提炼与参数训练均由同一 `Qwen3.5-4B` 底座完成，不引入外部更强教师模型；数据集严格划分为演化集与测试集（无验证集），测试集轨迹绝不回流至反思器、经验库或强化学习训练缓冲池。
+图 1 展示以**共享经验库 $\mathcal{D}_{\mathrm{mem}}$** 为中枢的端到端三层架构流程。整个流程坚持**同底座自演化（Self-Evolution）**：执行推理、三分支轨迹反思、技能提炼与参数训练均由同一 `Qwen3.5-4B` 底座完成，不引入外部更强教师模型；数据集严格划分为演化集与测试集（无验证集），测试集轨迹绝不回流至反思器、经验库或强化学习训练缓冲池。
 
-![LayerEvo 三层自进化总览](paper/figures/out/fig1_pyramid_teaser_zh.png)
+![LayerEvo 以共享经验库为中枢的三层架构](paper/figures/out/fig1_architecture_zh.png)
 
-**图 1 LayerEvo 三层自进化总览。** 从零初始技能 $A_0 = (\emptyset, \emptyset, \theta_0)$ 出发，沿 L1 静态语义知识、L2 动态记忆管理与 L3 参数巩固逐层跃升至 $A^* = (S^*, M^*, \theta^*)$。
-
-![LayerEvo 以共享经验库为中枢的三层架构](paper/figures/out/fig2_architecture_zh.png)
-
-**图 2 LayerEvo 总体架构流程。** 演化集在线采样（每样本 $N=8$ 次）经三分支轨迹反思（仅成功 / 仅失败 / 成功+失败对比）写入结构化知识库 $\mathcal{D}_{\mathrm{mem}}$ 并构建 Dense + BM25 索引；$\mathcal{D}_{\mathrm{mem}}$ 同时支撑 L1 静态技能提炼 ($S$) 与 L2 情景记忆动态检索 ($M$)，随后冻结 $(S^*, M^*)$ 进入 L3 多轮 GRPO 参数巩固 ($\theta \to \theta^*$)，最终在严格隔离的测试集 $\mathcal{D}_{\mathrm{test}}$ 上完成评测。
+**图 1 LayerEvo 总体架构流程。** 演化集在线采样（每样本 $N=8$ 次）经三分支轨迹反思（仅成功 / 仅失败 / 成功+失败对比）写入结构化知识库 $\mathcal{D}_{\mathrm{mem}}$ 并构建 Dense + BM25 索引；$\mathcal{D}_{\mathrm{mem}}$ 同时支撑 L1 静态技能提炼 ($S$) 与 L2 情景记忆动态检索 ($M$)，随后冻结 $(S^*, M^*)$ 进入 L3 多轮 GRPO 参数巩固 ($\theta \to \theta^*$)，最终在严格隔离的测试集 $\mathcal{D}_{\mathrm{test}}$ 上完成评测。
 
 ### 4.2 L1：静态语义知识演化
 
@@ -280,7 +276,7 @@ LayerEvo 通过最小宿主适配接口（`capabilities`、`snapshot`、`run`、
 
 ![Qwen3.5-4B 六基准零初始自进化主对比](docs/assets/qwen35_4b_benchmarks.png)
 
-**图 3 六基准 100% `Qwen3.5-4B` 零初始（`S₀ = ∅`）主对比结果。** LayerEvo 在 5/6 个基准排名第一、6/6 个基准超越 Trace2Skill。
+**图 2 六基准 100% `Qwen3.5-4B` 零初始（`S₀ = ∅`）主对比结果。** LayerEvo 在 5/6 个基准排名第一、6/6 个基准超越 Trace2Skill。
 
 由表 4 可得出三个核心实证结论：
 
