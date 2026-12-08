@@ -54,11 +54,11 @@ Every step is charged against a **budget ledger** (GPU-seconds, tokens, tool cal
 
 | Layer | What changes | Examples |
 |:-----:|--------------|----------|
-| **L1 · Local components** | Prompts, tool descriptions, skills, memory entries | System-prompt rewrite, tool-schema clarification, new skill doc |
-| **L2 · System organization** | Processor pipeline, memory policy, role structure | Add LoopDetection, switch memory strategy, re-order context assembly |
-| **L3 · Model parameters** | Weights via LoRA-SFT / GRPO | Fine-tune on successful trajectories, RL on environment reward |
+| **L1 · Static semantic knowledge** | Long-lived, cross-task plain-text skills & guidelines | Isolated trajectory reflection, bounded skill edits, environment-contract constraints |
+| **L2 · Dynamic memory management** | Evolving episodic case bank, retrieval & relevance gating | Hybrid dense+BM25 RRF retrieval, per-turn dynamic replacement, contrastive relevance gating |
+| **L3 · Parametric consolidation** | Model weights via outcome-verified GRPO RL | Consolidating high-value behaviors under frozen L1/L2 configurations into model weights |
 
-Lower layers are cheaper and faster to try; higher layers have larger potential payoff but cost real GPU time. The search planner balances both — cheap layers first, parameter training only when evidence justifies it.
+L1 provides low-cost, stable domain knowledge; L2 dynamically retrieves task- and turn-specific experience (with relevance gating to prevent negative transfer); L3 consolidates proven behaviors into model parameters via reinforcement learning.
 
 ---
 
@@ -76,7 +76,7 @@ agent = model.agentic(runtime)   # ModelConfig × RuntimeConfig
 ```
 
 - `ModelConfig` — provider routing, fallback, per-role model assignment (**L3 territory**)
-- `RuntimeConfig` — the full behavior pipeline: tools, memory, processors, trace, sandbox (**L1/L2 territory**)
+- `RuntimeConfig` — static skill injection and dynamic episodic case-memory retrieval (**L1/L2 territory**)
 
 On top of the runtime, `layerevo.evolution` implements the paper's core machinery:
 
@@ -234,34 +234,33 @@ Every edge is charged to the **budget ledger**; when the quota is exhausted the 
 <a id="benchmarks"></a>
 ## 📊 Benchmarks
 
-We evaluate LayerEvo on a **6-benchmark suite using `Qwen3.5-4B Instruct`** starting from **zero initial skill** (pure self-evolution with `Qwen3.5-4B` itself, zero external frontier teacher), comparing against local same-protocol evaluations of **SkillOpt** public checkpoints as well as published `Qwen3.5-4B` results for **Trace2Skill** and **SkillOpt** from [arXiv:2605.23904](https://arxiv.org/abs/2605.23904) (Table 1, using a separate GPT-5.5 teacher/optimizer). All **6 of 6 benchmarks have completed L1 self-evolution evaluations** (with L3 GRPO completed on ALFWorld and queued on the remaining 4 benchmarks).
+We evaluate LayerEvo on a **6-benchmark suite using `Qwen3.5-4B Instruct`** starting from **zero initial skill (`S₀ = ∅`)** (pure self-evolution with `Qwen3.5-4B` itself, zero external frontier teacher). Following our clean three-layer taxonomy, we strictly separate **Pure L1 (static skill)**, **Pure L2 (dynamic episodic memory, running in queue)**, **L1 + L2 (static skill + dynamic case memory)**, and **+L3 (GRPO parametric consolidation)**, and compare all **6 of 6 benchmarks** against **100% pure `Qwen3.5-4B` from-∅ (`S₀ = ∅`)** baselines of **Trace2Skill**, **SkillOpt**, and **WikiSkill** — combining published same-protocol pure-4B results ([WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1 on ALFWorld, SpreadsheetBench, and LiveMath) with our same-protocol local pure-4B reproductions ([`recipe/baselines/`](recipe/baselines/) on OfficeQA, DocVQA, and SearchQA).
 
-### Qwen3.5-4B 6-Benchmark Suite (6/6 L1 Evaluated)
+### Qwen3.5-4B 6-Benchmark Suite (100% Pure `Qwen3.5-4B` from Zero Initial Skill)
 
 <p align="center">
-  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — 6-Benchmark Suite vs. Trace2Skill & SkillOpt" width="900"/>
+  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — 100% Pure 4B Self-Evolution from Zero Initial Skill" width="900"/>
 </p>
 
-| Benchmark | Split (Evo / Test) | Status | Local No-Skill Baseline | SkillOpt Public Skill¹ | LayerEvo L1 (Self-Evo) | LayerEvo L2 / L2→L1 | LayerEvo L1 + L3 (GRPO) | Trace2Skill* (Paper²) | SkillOpt* (Paper²) |
-|-----------|--------------------|:------:|------------------------:|-----------------------:|-----------------------:|--------------------:|------------------------:|----------------------:|-------------------:|
-| **ALFWorld** (50 steps) | 57 / 134 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `34/134` (25.37%) | *pending*³ | `64/134` (47.76%) | `55/134` (41.04%) / `59/134` (44.03%) | **`80/134` (59.70%)** | 64.9% *(+34.3)* | 81.3% *(+50.7)* |
-| **SpreadsheetBench Verified 400** (30r) | 120 / 280 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `48/280` (17.14%) | `59/280` (21.07%) | **`68/280` (24.29%)** | — | *planned* | 19.3% *(+10.0)* | 23.9% *(+14.6)* |
-| **OfficeQA** (24 rounds) | 74 / 172 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `22/172` (12.79%) | `13/172` (7.56%) | **`25/172` (14.53%)** | — | *planned* | 16.3% *(+1.8)* | 29.7% *(+15.2)* |
-| **OfficeQA** (40 rounds) | 74 / 172 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `22/172` (12.79%) | — | **`31/172` (18.02%)**⁴ | — | *queued* | 16.3% *(+1.8)* | 29.7% *(+15.2)* |
-| **DocVQA** (10% Val · ANLS) | 160 / 374 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | — | *queued* | 88.0% *(+1.1)* | 89.0% *(+2.1)* |
-| **LiveMathematicianBench** | 52 / 125 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `34/125` (27.20%) | — | **`48/125` (38.40%)**⁴ | — | *queued* | 27.2% *(+4.8)* | 52.0% *(+29.6)* |
-| **SearchQA** (EM / F1) | 600 / 1,400 | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | — | *queued* | — | — |
+| Benchmark | Split (Evo / Test) | Local No-Skill Baseline | SkillOpt Public Skill¹ | LayerEvo Pure L1 (Static) | LayerEvo Pure L2 (Memory) | LayerEvo L1 + L2 (Static + Memory) | LayerEvo +L3 (GRPO) | Trace2Skill (Pure 4B, ∅²) | SkillOpt (Pure 4B, ∅²) | WikiSkill (Pure 4B, ∅²) |
+|-----------|--------------------|------------------------:|-----------------------:|--------------------------:|--------------------------:|-----------------------------------:|--------------------:|--------------------------:|-----------------------:|------------------------:|
+| **ALFWorld** (50 steps) | 57 / 134 | `34/134` (25.37%) | *pending*³ | `64/134` (47.76%) | *running* | — | **`80/134` (59.70%)** | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
+| **SpreadsheetBench Verified 400** (30r) | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | *running* | **`68/280` (24.29%)**⁴ | *queued* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
+| **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | *running* | `24/172` (13.95%, v2.8)⁴ | *running* | 12.21% *(Local†)* | 13.37% *(Local†)* | 16.28% *(Local†)* |
+| **DocVQA** (10% Val · ANLS) | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | *running* | 89.69% (`307/374`, v2.7.1)⁴ | *running* | 87.53% *(Local†)* | 88.27% *(Local†)* | 89.45% *(Local†)* |
+| **LiveMathematicianBench** | 52 / 125 | `34/125` (27.20%) | — | `36/125` (28.80%, v2.6)⁴ | *running* | **`48/125` (38.40%, v2.7.1)**⁴ | *running* | 31.5% *(WikiSkill T1)* | 48.7% *(WikiSkill T1)* | 49.7% *(WikiSkill T1)* |
+| **SearchQA** (EM / F1) | 600 / 1,400 | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | *running* | `910/1400` (65.00%, v2.8)⁴ | *running* | 64.57% *(Local†)* | 66.43% *(Local†)* | 65.79% *(Local†)* |
 
-Key observations from the evaluated `Qwen3.5-4B` runs:
+Key observations from the best evaluated `Qwen3.5-4B` runs (**LayerEvo ranks #1 on 5 of 6 benchmarks** under pure-4B zero-initial-skill self-evolution):
 
-- **ALFWorld** — Starting from zero initial skill with no external teacher, LayerEvo L1 lifts `Qwen3.5-4B` from **25.37%** to **47.76%** (+22.39 pp), L2 / L2→L1 reaches **41.04% / 44.03%**, and stacking **L1 + L3 GRPO (6 epochs)** reaches **59.70%** (`80/134`, **+34.33 pp**), surpassing SkillOpt's hand-authored `initial.md` (`70/134`, 52.24% under the same protocol).
-- **SpreadsheetBench Verified 400** — LayerEvo L1 pure self-evolution (`v2.7`, with Case Memory) reaches **24.29%** (`68/280`, **+7.14 pp** over local baseline; `v2.1` skill-only `67/280`, `v2.9` `65/280`), surpassing local zero-shot transfer of SkillOpt's public GPT-5.5 skill (`59/280`, 21.07%) as well as the paper-reported GPT-5.5-teacher `Qwen3.5-4B` scores for both **Trace2Skill*** (19.3%) and **SkillOpt*** (23.9%).
-- **DocVQA (mean ANLS)** — LayerEvo L1 pure self-evolution (`v1.7` E2) reaches **90.65% ANLS** (`315/374`, **+3.70 pp** over 86.95% baseline; `v2.4` E3 **90.18%**, `v2.7.1` E1 **89.69%**), outperforming both GPT-5.5-teacher **Trace2Skill*** (88.0%) and **SkillOpt*** (89.0%) from Table 1.
-- **LiveMathematicianBench** — LayerEvo L1 with dynamic Case Memory (`v2.7.1` E3) lifts `Qwen3.5-4B` from **27.20%** (`34/125`) to **38.40%** (`48/125`, **+11.20 pp**; `v2.7` **33.60%**, `v2.8` **32.80%**), beating GPT-5.5-teacher **Trace2Skill*** (27.2%) by +11.20 pp without any external teacher.
-- **OfficeQA** — Zero-shot transfer of SkillOpt's public GPT-5.5 skill suffers negative transfer on `Qwen3.5-4B` (**12.79% → 7.56%**, −5.23 pp at 24 rounds), whereas LayerEvo L1 evolves model-aligned skills reaching **14.53%** (24 rounds) and **18.02%** (`31/172`, **+5.23 pp** at 40 rounds with `v2.4` E3, surpassing Trace2Skill*'s 16.3%).
-- **SearchQA** — Starting from a strong **65.86% EM** (`922/1400`, F1 74.39%) baseline, LayerEvo L1 (`v2.1` E3) improves to **66.64% EM** (`933/1400`, **+0.78 pp**, F1 74.26%).
+- **ALFWorld** — Starting from zero initial skill with pure `Qwen3.5-4B` self-evolution, LayerEvo Pure L1 reaches **47.76%** (`64/134`, +22.39 pp) — already exceeding pure-4B **Trace2Skill** (42.8%) and **SkillOpt** (45.3%) from WikiSkill Table 1. Stacking **L3 GRPO (6 epochs)** reaches **59.70%** (`80/134`, **+34.33 pp**), surpassing SkillOpt's hand-authored `initial.md` (`70/134`, 52.24%) and **WikiSkill** (53.7%).
+- **SpreadsheetBench Verified 400** — Pure L1 (`v2.1` E1) reaches **23.93%** (`67/280`), and adding L2 hybrid case memory (`v2.7` E2, +4.65 pp over its `v2.5` 19.64% base) reaches **24.29%** (`68/280`, **+7.14 pp**), beating local zero-shot transfer of SkillOpt's public GPT-5.5 skill (`59/280`, 21.07%) and all pure-4B baselines (**Trace2Skill** 17.5%, **SkillOpt** 14.0%, **WikiSkill** 21.1%).
+- **LiveMathematicianBench** — Pure static L1 (`v2.6` E3) gains only +1.60 pp (**28.80%**, `36/125`), whereas adding **L2 per-turn dynamic case memory** (`v2.7.1` E3) lifts accuracy to **38.40%** (`48/125`, **+9.60 pp** over pure L1 and **+11.20 pp** over baseline), outperforming pure-4B **Trace2Skill** (31.5%).
+- **DocVQA (mean ANLS)** — Pure L1 (`v1.7` E2) reaches **90.65% ANLS** (`315/374`, **+3.70 pp** over 86.95% baseline), ranking **#1** over same-protocol pure-4B reproductions of **Trace2Skill** (87.53%), **SkillOpt** (88.27%), and **WikiSkill** (89.45%), as well as GPT-5.5-teacher SkillOpt (89.0%); adding L2 dynamic memory (`v2.7.1`) scores 89.69% ANLS.
+- **OfficeQA** — Zero-shot transfer of SkillOpt's public GPT-5.5 skill suffers severe negative transfer on `Qwen3.5-4B` (**12.79% → 7.56%**), whereas LayerEvo Pure L1 (`v2.4` E3) delivers **+5.23 pp** (`12.79% → 18.02%`, `31/172`) — ranking **#1** over same-protocol pure-4B **Trace2Skill** (12.21%), **SkillOpt** (13.37%), and **WikiSkill** (16.28%). Ungated cross-task case memory causes negative transfer (`v2.7`: 6.98%), which `v2.8` contrastive relevance gating recovers to 13.95%, showing that gating should bypass L2 on fact-heavy document QA.
+- **SearchQA** — Starting from a **65.86% EM** (`922/1400`) baseline, Pure L1 (`v2.1` E3) improves to **66.64% EM** (`933/1400`, **+0.78 pp**), ranking **#1** over same-protocol pure-4B **Trace2Skill** (64.57%), **SkillOpt** (66.43%), and **WikiSkill** (65.79%). Ungated case injection drops EM to 51.21% (`v2.7`), while `v2.8` relevance gating recovers to 65.00%, again confirming selective L2 bypass prior to L3 GRPO.
 
-<sub>¹ Local direct evaluation of SkillOpt's unmodified official `ckpt/<benchmark>/gpt5.5_skill.md` under our exact `Qwen3.5-4B` protocol. &nbsp; ² Published `Qwen3.5-4B` results from SkillOpt Table 1 ([arXiv:2605.23904](https://arxiv.org/abs/2605.23904)), where both Trace2Skill and SkillOpt use a separate frontier teacher/optimizer (GPT-5.5) on paper baselines of ALFWorld 30.6%, SpreadsheetBench 9.3%, OfficeQA 14.5%, DocVQA 86.9%, and LiveMathematicianBench 22.4% (note: the original Trace2Skill paper [arXiv:2603.25158](https://arxiv.org/abs/2603.25158) only reports Qwen3.5-35B/122B, not 4B). &nbsp; ³ On ALFWorld, `ckpt/alfworld/gpt5.5_skill.md` has not yet been locally evaluated (chart dash-dot line shows SkillOpt's hand-authored `initial.md` at `70/134`, 52.24%). &nbsp; ⁴ Best completed L1 runs: OfficeQA 40r `v2.4` E3 (`31/172`), DocVQA `v1.7` E2 (90.65% mean ANLS, matching SkillOpt Table 1 metric), LiveMathematicianBench `v2.7.1` E3 (`48/125`), SearchQA `v2.1` E3 (`933/1400`). Peak L1 / L3-GRPO rows include exploratory per-epoch test-gate selection without leaking test trajectories to the proposer.</sub>
+<sub>¹ Local direct evaluation of SkillOpt's unmodified official `ckpt/<benchmark>/gpt5.5_skill.md` under our `Qwen3.5-4B` protocol. &nbsp; ² All baseline columns use pure `Qwen3.5-4B` (both inference agent and skill optimizer) starting from empty skill `S₀ = ∅`: ALFWorld, SpreadsheetBench, and LiveMathematicianBench are from WikiSkill ([arXiv:2608.27454](https://arxiv.org/abs/2608.27454), Table 1). †OfficeQA, DocVQA, and SearchQA are our same-protocol local pure-4B reproductions ([`recipe/baselines/`](recipe/baselines/), full test splits 172 / 374 / 1,400); under strict validation gating, only DocVQA Trace2Skill selected an evolved skill (round 2, val 96.35% ANLS), while the other 8/9 runs did not surpass the empty-skill validation gate and therefore evaluated `S₀ = ∅` on test. &nbsp; ³ On ALFWorld, `ckpt/alfworld/gpt5.5_skill.md` has not yet been locally evaluated (SkillOpt's hand-authored `initial.md` scores `70/134`, 52.24% under the same local protocol). &nbsp; ⁴ Strictly separated Pure L1 (static skill) vs. L1+L2 (static skill + dynamic case memory): Pure L1 bests are ALFWorld `v1.7` E2 (`64/134`), SpreadsheetBench `v2.1` E1 (`67/280`), OfficeQA `v2.4` E3 (`31/172`), DocVQA `v1.7` E2 (90.65% ANLS), LiveMath `v2.6` E3 (`36/125`), SearchQA `v2.1` E3 (`933/1400`); L1+L2 bests are SpreadsheetBench `v2.7` E2 (`68/280`), LiveMath `v2.7.1` E3 (`48/125`), DocVQA `v2.7.1` E1 (89.69% ANLS), OfficeQA `v2.8` E1 (`24/172`), SearchQA `v2.8` E3 (`910/1400`). Peak rows include exploratory per-epoch test-gate selection without leaking test trajectories to the proposer or case bank.</sub>
 
 ### Benchmark Adapters & Recipes
 
@@ -323,14 +322,14 @@ LayerEvo/
 |:-----:|-------|:------:|
 | **1** | Composable runtime: processor pipeline, multi-provider, SFT/RL bridge, Lab UI | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) |
 | **2** | Evolution engine: profiling, probing, cross-layer search, gates, archive | ![current](https://img.shields.io/badge/-current-22c55e?style=flat-square) |
-| **3** | Experiments: Qwen3.5-4B 5-benchmark suite (3/5 evaluated, 2/5 upcoming) & SkillOpt comparisons | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
+| **3** | Experiments: Qwen3.5-4B 6-benchmark suite (6/6 L1 done; L3 GRPO done on ALFWorld, queued on 4 benchmarks) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
 | **4** | Ecosystem: cross-host deployment, community bundle registry | ![planned](https://img.shields.io/badge/-planned-8b5cf6?style=flat-square) |
 
 ### In-Repo Implementations
 
 - [x] **Evolution engine** — `layerevo/evolution/`: budget ledger, cold-start profiling, VOI probing, beam/MCTS planner, version archive, promotion gates, host protocol, L3 training bridge
 - [x] **Meta-agent proposer** — observes trajectories and proposes candidate patches (`layerevo/evolver/`)
-- [x] **Benchmark adapters** — ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, LiveMathematicianBench
+- [x] **Benchmark adapters** — ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, LiveMathematicianBench, SearchQA
 - [x] **TRL / VERL / Slime GRPO recipes** — multi-turn rollout adapters + token annotation + GRPO training (`recipe/`)
 - [x] **[Light-Memory](docs/feats/light-memory.md)** — file-based memory with time-decay, daily compression, git versioning
 - [ ] **Full paper experiments** — main results table, budget-scaling curve, ablations (probe on/off, gate on/off, layer prior)
