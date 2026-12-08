@@ -237,7 +237,7 @@ def load_pure_l2_source(benchmark: str, runs_root: Path | None = None) -> dict:
     }
 
 
-async def run_pure_l2_benchmark(output_root: Path, benchmark: str) -> dict:
+async def run_pure_l2_benchmark(output_root: Path, benchmark: str, *, api_base: str | None = None) -> dict:
     """Run Pure L2-Episodic (case_memory only, skills='') inference on benchmark's test split."""
     bmk_dir = output_root / benchmark
     bmk_dir.mkdir(parents=True, exist_ok=True)
@@ -254,19 +254,22 @@ async def run_pure_l2_benchmark(output_root: Path, benchmark: str) -> dict:
     if benchmark == 'officeqa':
         os.environ['OFFICEQA_MAX_TOOL_TURNS'] = '40'
 
-    backend = DualBackend(output_root, tool_calling=(benchmark in {'officeqa', 'docvqa'}))
-    await backend.ensure(None)
+    if api_base:
+        os.environ['LAYEREVO_INFERENCE_BASE_URL'] = api_base
+    else:
+        backend = DualBackend(output_root, tool_calling=(benchmark in {'officeqa', 'docvqa'}))
+        await backend.ensure(None)
 
     if benchmark == 'alfworld':
         from benchmarks.alfworld.task import load_benchmark_tasks
         from recipe.alfworld import arms as alf_arms
 
         train_tasks = load_benchmark_tasks('train')
-        test_tasks = load_benchmark_tasks('eval_out_of_distribution')
+        test_tasks = load_benchmark_tasks('test')
         eval_state = await prepare_alfworld_case_memory(
             bmk_dir / 'case_memory', test_tasks, [t.task_id for t in train_tasks],
         )
-        test_summary = await alf_arms.sample(bmk_dir / 'test', 'eval_out_of_distribution', eval_state, 1)
+        test_summary = await alf_arms.sample(bmk_dir / 'test', 'test', eval_state, 1)
     else:
         run_dir = Path(src['run_dir'])
         splits = read(run_dir / 'splits.json')
@@ -277,8 +280,9 @@ async def run_pure_l2_benchmark(output_root: Path, benchmark: str) -> dict:
         )
         assert eval_state.get('skills', '') == '', 'L1 skills must remain empty after case lookup'
         adapter_mod = grpo_q.ADAPTERS[benchmark]
+        phase_kwargs = {'api_base': api_base} if (api_base and benchmark == 'spreadsheetbench') else {}
         test_summary = await adapter_mod.phase(
-            bmk_dir / 'test', test_ids, eval_state, 1, f'pure-l2-{benchmark}',
+            bmk_dir / 'test', test_ids, eval_state, 1, f'pure-l2-{benchmark}', **phase_kwargs,
         )
 
     result = {
@@ -311,6 +315,7 @@ async def run_pipeline(
     pure_l2_benchmarks: tuple[str, ...] = PURE_L2_BENCHMARKS,
     grpo_benchmarks: tuple[str, ...] = REMAINING_GRPO_BENCHMARKS,
     poll_seconds: float = 30.0,
+    api_base: str | None = None,
 ) -> dict:
     output_root = output_root.resolve()
     output_root.mkdir(parents=True, exist_ok=True)
@@ -342,7 +347,7 @@ async def run_pipeline(
         status['pure_l2'][bmk] = {'state': 'running', 'updated_at': time.time()}
         flush()
         try:
-            res = await run_pure_l2_benchmark(output_root, bmk)
+            res = await run_pure_l2_benchmark(output_root, bmk, api_base=api_base) if api_base else await run_pure_l2_benchmark(output_root, bmk)
             status['pure_l2'][bmk] = {
                 'state': 'complete',
                 'source_run': res['source_run'],
@@ -359,8 +364,10 @@ async def run_pipeline(
             traceback.print_exc()
 
     # Ensure inference vLLM replicas on both GPUs are stopped before Phase B GRPO starts.
-    await DualBackend(output_root).stop()
-    await asyncio.sleep(5.0)
+    if grpo_benchmarks:
+        if not api_base:
+            await DualBackend(output_root).stop()
+            await asyncio.sleep(5.0)
 
     # Phase B: Remaining 4 GRPO RL benchmarks (3 epochs each, from best L1)
     status['state'] = 'running_grpo'
@@ -398,7 +405,8 @@ def main() -> None:
     parser.add_argument('--wait-searchqa', type=Path, default=DEFAULT_SEARCHQA_SUMMARY)
     parser.add_argument('--no-wait', action='store_true')
     parser.add_argument('--pure-l2-benchmarks', nargs='+', default=list(PURE_L2_BENCHMARKS))
-    parser.add_argument('--grpo-benchmarks', nargs='+', default=list(REMAINING_GRPO_BENCHMARKS))
+    parser.add_argument('--grpo-benchmarks', nargs='*', default=list(REMAINING_GRPO_BENCHMARKS))
+    parser.add_argument('--api-base', type=str, default=None)
     parser.add_argument('--poll-seconds', type=float, default=30.0)
     args = parser.parse_args()
     root = args.output.resolve()
@@ -412,6 +420,7 @@ def main() -> None:
         pure_l2_benchmarks=tuple(args.pure_l2_benchmarks),
         grpo_benchmarks=tuple(args.grpo_benchmarks),
         poll_seconds=args.poll_seconds,
+        api_base=args.api_base,
     ))
 
 

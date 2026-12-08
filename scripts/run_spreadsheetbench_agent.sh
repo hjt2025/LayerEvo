@@ -15,6 +15,7 @@
 # execution error, so the run silently loses output workbooks and its score
 # measures the outage rather than the agent.
 set -euo pipefail
+export PATH="$PATH:/home/tsinghua/anaconda3/bin:/usr/local/bin:/usr/bin:/bin"
 
 RUN_TAG=${1:?usage: run_spreadsheetbench_agent.sh <run-tag> [extra inference args...]}
 shift
