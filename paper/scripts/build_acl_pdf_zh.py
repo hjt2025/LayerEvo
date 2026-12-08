@@ -172,7 +172,7 @@ def build():
     )
 
     # 模板 2：顶部通栏大图 + 下方双栏
-    top_h2 = 98 * mm
+    top_h2 = 92 * mm
     col_h2 = body_h - top_h2 - 3.5 * mm
     t_topfig = PageTemplate(
         id="TopFig",
@@ -184,28 +184,15 @@ def build():
         onPage=draw_page_number,
     )
 
-    # 模板 3a：顶部通栏表 1（58mm）+ 下方双栏（第 3 页）
-    top_h3a = 58 * mm
-    col_h3a = body_h - top_h3a - 3.5 * mm
+    # 模板 3：顶部通栏主表 + 下方双栏
+    top_ht = 62 * mm
+    col_ht = body_h - top_ht - 3.5 * mm
     t_toptable = PageTemplate(
         id="TopTable",
         frames=[
-            Frame(MARGIN_X, MARGIN_BOT + col_h3a + 3.5 * mm, FULL_W, top_h3a, id="top_tbl", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h3a, id="c3a_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h3a, id="c3a_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-        ],
-        onPage=draw_page_number,
-    )
-
-    # 模板 3b：顶部通栏图 2 主对比图（104mm）+ 下方双栏（第 4 页）
-    top_h3b = 104 * mm
-    col_h3b = body_h - top_h3b - 3.5 * mm
-    t_topchart = PageTemplate(
-        id="TopChart",
-        frames=[
-            Frame(MARGIN_X, MARGIN_BOT + col_h3b + 3.5 * mm, FULL_W, top_h3b, id="top_cht", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h3b, id="c3b_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h3b, id="c3b_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT + col_ht + 3.5 * mm, FULL_W, top_ht, id="top_tbl", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_ht, id="ct_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_ht, id="ct_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
         ],
         onPage=draw_page_number,
     )
@@ -220,7 +207,7 @@ def build():
         onPage=draw_page_number,
     )
 
-    doc.addPageTemplates([t_first, t_topfig, t_toptable, t_topchart, t_two])
+    doc.addPageTemplates([t_first, t_topfig, t_toptable, t_two])
 
     story = []
 
@@ -299,7 +286,7 @@ def build():
     story.append(NextPageTemplate("TopFig"))
     story.append(PageBreak())
     story.append(NextPageTemplate("TwoCol"))
-    story.append(scaled_image(ROOT / "paper/figures/out/fig1_architecture_zh.png", FULL_W, 84 * mm))
+    story.append(scaled_image(ROOT / "paper/figures/out/fig2_architecture_zh.png", FULL_W, 82 * mm))
     story.append(P(
         "<font name='ZHSans'>图 1：</font>LayerEvo 以共享经验库为中枢的三层架构流程。演化集在线采样（每样本 N = 8 次）经三分支轨迹反思写入结构化知识库 D_mem 并构建索引；"
         "D_mem 同时支撑 L1 静态技能提炼 (S*) 与 L2 情景记忆动态检索 (M*)，随后冻结 (S*, M*) 进入 L3 多轮 RL 巩固 (θ*)，最终在严格隔离的测试集 D_test 上评测。",
@@ -365,7 +352,7 @@ def build():
         st["body_noindent"]
     ))
 
-    # ── 第 3 页：顶部通栏表 1 + 第 4、5 节（实验设置与 L2 消融） ────────────────
+    # ── 第 3 页：表 1（主实验表通栏） + 第 4、5、6 节 ──────────────────────────
     story.append(NextPageTemplate("TopTable"))
     story.append(PageBreak())
     story.append(NextPageTemplate("TwoCol"))
@@ -415,7 +402,6 @@ def build():
         st["body"]
     ))
 
-    story.append(FrameBreak())
     story.append(P("5  L2 动态记忆策略消融", st["h1"]))
     story.append(P(
         "表 2 对比了五项基准上三种 L2 记忆策略相对无技能基线与静态 L1 的完整表现。",
@@ -445,18 +431,6 @@ def build():
         st["body"]
     ))
 
-    # ── 第 4 页：顶部通栏图 2（六基准主结果） + 主结论与参考文献 ────────────────
-    story.append(NextPageTemplate("TopChart"))
-    story.append(PageBreak())
-    story.append(NextPageTemplate("TwoCol"))
-
-    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 90 * mm))
-    story.append(P(
-        "<font name='ZHSans'>图 2：</font>六基准 100% Qwen3.5-4B 零初始（S0 = ∅）主对比图。LayerEvo 在 ALFWorld、SpreadsheetBench、OfficeQA、DocVQA 与 SearchQA 五项基准取得第一。",
-        st["caption"]
-    ))
-    story.append(FrameBreak())
-
     story.append(P("6  主实验结果与核心发现", st["h1"]))
     story.append(P(
         "<font name='ZHSans'>（1）小模型自演化优于强教师经验迁移。</font>仅靠 L1 静态技能演化，LayerEvo 即在全部 6 个基准上稳定超越基线（+0.78 至 +22.39 pp）。"
@@ -469,6 +443,17 @@ def build():
         "<font name='ZHSans'>59.70%（+34.33 pp）</font>，领先 WikiSkill（53.7%）+6.0 pp。其余 5 个基准的 L3 GRPO 与纯 L2 消融正在队列执行，完成后将填入终稿。",
         st["body"]
     ))
+
+    # ── 第 4 页：图 2（六基准主对比图通栏） + 结论与参考文献 ────────────────────
+    story.append(NextPageTemplate("TopFig"))
+    story.append(PageBreak())
+    story.append(NextPageTemplate("TwoCol"))
+    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 78 * mm))
+    story.append(P(
+        "<font name='ZHSans'>图 2：</font>六基准 100% Qwen3.5-4B 零初始（S0 = ∅）主对比图。LayerEvo 在 ALFWorld、SpreadsheetBench、OfficeQA、DocVQA 与 SearchQA 五项基准取得第一。",
+        st["caption"]
+    ))
+    story.append(FrameBreak())
 
     story.append(P("7  结论", st["h1"]))
     story.append(P(

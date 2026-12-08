@@ -60,7 +60,7 @@ We represent an evolving agent as a triple $A = (S, M, \theta)$, where $S$ denot
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/out/fig1_architecture.pdf}
+  \includegraphics[width=\textwidth]{figures/out/fig2_architecture.pdf}
   \caption{\textbf{LayerEvo Method Architecture.} Online rollouts on $\mathcal{D}_{\mathrm{evo}}$ ($N=8$ rollouts/task) undergo 3-way trajectory reflection (Pass-Only, Fail-Only, Pass+Fail) and are upserted into the structured Shared Case Bank $\mathcal{D}_{\mathrm{mem}}$ with Dense+BM25 indexing. $\mathcal{D}_{\mathrm{mem}}$ simultaneously drives L1 skill distillation ($S^*$) and L2 dynamic case memory retrieval ($M^*$). Freezing $(S^*, M^*)$ ensures exact train--eval parity for L3 multi-round GRPO ($\theta^*$). The test split $\mathcal{D}_{\mathrm{test}}$ is strictly isolated.}
   \label{fig:arch}
 \end{figure*}

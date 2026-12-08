@@ -157,8 +157,8 @@ def build():
         onPage=draw_page_number,
     )
 
-    # Template 2: Top double-column figure* (100mm) + 2 columns below
-    top_h2 = 100 * mm
+    # Template 2: Top double-column figure* (92mm) + 2 columns below
+    top_h2 = 92 * mm
     col_h2 = body_h - top_h2 - 3.5 * mm
     t_topfig = PageTemplate(
         id="TopFig",
@@ -170,28 +170,15 @@ def build():
         onPage=draw_page_number,
     )
 
-    # Template 3a: Top wide Table 1 (58mm) + 2 columns below (Page 3)
-    top_h3a = 58 * mm
-    col_h3a = body_h - top_h3a - 3.5 * mm
+    # Template 3: Top wide table* (62mm) + 2 columns below
+    top_ht = 62 * mm
+    col_ht = body_h - top_ht - 3.5 * mm
     t_toptable = PageTemplate(
         id="TopTable",
         frames=[
-            Frame(MARGIN_X, MARGIN_BOT + col_h3a + 3.5 * mm, FULL_W, top_h3a, id="top_tbl", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h3a, id="c3a_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h3a, id="c3a_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-        ],
-        onPage=draw_page_number,
-    )
-
-    # Template 3b: Top wide Figure 2 chart (104mm) + 2 columns below (Page 4)
-    top_h3b = 104 * mm
-    col_h3b = body_h - top_h3b - 3.5 * mm
-    t_topchart = PageTemplate(
-        id="TopChart",
-        frames=[
-            Frame(MARGIN_X, MARGIN_BOT + col_h3b + 3.5 * mm, FULL_W, top_h3b, id="top_cht", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h3b, id="c3b_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
-            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h3b, id="c3b_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT + col_ht + 3.5 * mm, FULL_W, top_ht, id="top_tbl", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_ht, id="ct_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_ht, id="ct_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
         ],
         onPage=draw_page_number,
     )
@@ -206,7 +193,7 @@ def build():
         onPage=draw_page_number,
     )
 
-    doc.addPageTemplates([t_first, t_topfig, t_toptable, t_topchart, t_two])
+    doc.addPageTemplates([t_first, t_topfig, t_toptable, t_two])
 
     story = []
 
@@ -293,11 +280,11 @@ def build():
         "transfer (+13.79 pp recovery on SearchQA).", st["bullet"]
     ))
 
-    # ── PAGE 2: Figure 1 (TopFig) + Section 2 & Section 3 (Method Overview) ────
+    # ── PAGE 2: Figure 1 (Architecture, TopFig) + Section 2 & Section 3 ────────
     story.append(NextPageTemplate("TopFig"))
     story.append(PageBreak())
     story.append(NextPageTemplate("TwoCol"))
-    story.append(scaled_image(ROOT / "paper/figures/out/fig1_architecture.png", FULL_W, 84 * mm))
+    story.append(scaled_image(ROOT / "paper/figures/out/fig2_architecture.png", FULL_W, 82 * mm))
     story.append(Paragraph(
         "<b>Figure 1:</b> Experience-bank-centered architecture of <b>LayerEvo</b>. Online rollouts on "
         "<i>D</i><sub>evo</sub> (<i>N</i> = 8/task) undergo 3-way reflection and populate the structured Case Bank "
@@ -375,7 +362,7 @@ def build():
         "rewards and internalizes high-value habits directly into Qwen3.5-4B weights θ*.", st["body_noindent"]
     ))
 
-    # ── PAGE 3: TopTable (Table 1) + Section 4 & Section 5 (L2 Ablation) ───────
+    # ── PAGE 3: TopTable (Table 1) + Sections 4, 5, 6 ──────────────────────────
     story.append(NextPageTemplate("TopTable"))
     story.append(PageBreak())
     story.append(NextPageTemplate("TwoCol"))
@@ -430,7 +417,6 @@ def build():
     ))
 
     # Table 2 (compact single-column L2 ablation preview)
-    story.append(FrameBreak())
     story.append(Paragraph("5  L2 Dynamic Memory Ablation", st["h1"]))
     story.append(Paragraph(
         "Table 2 dissects the three L2 memory policies across five benchmarks relative to no-skill Base and Static L1.",
@@ -462,19 +448,6 @@ def build():
         st["body"]
     ))
 
-    # ── PAGE 4: TopChart (Figure 2) + Analysis + Conclusion + Refs ─────────────
-    story.append(NextPageTemplate("TopChart"))
-    story.append(PageBreak())
-    story.append(NextPageTemplate("TwoCol"))
-
-    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 90 * mm))
-    story.append(Paragraph(
-        "<b>Figure 2:</b> Six-benchmark comparison under 100% Qwen3.5-4B self-evolution from zero initial skill "
-        "(<i>S</i><sub>0</sub> = ∅). LayerEvo achieves #1 on ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, and SearchQA.",
-        st["caption"]
-    ))
-    story.append(FrameBreak())
-
     story.append(Paragraph("6  Main Results &amp; Key Findings", st["h1"]))
     story.append(Paragraph(
         "<b>(1) Self-evolution beats frontier-teacher transfer.</b> Static L1 alone improves over Base on all 6 benchmarks "
@@ -488,6 +461,18 @@ def build():
         "pushes test pass rate to <b>59.70% (+34.33 pp)</b>, surpassing pure-4B WikiSkill (53.7%) by +6.0 pp. Remaining "
         "pure-L2 and 5-benchmark L3 GRPO runs are executing in queue and will populate the final camera-ready tables.", st["body"]
     ))
+
+    # ── PAGE 4: TopFig (Figure 2 Benchmark Chart) + Conclusion + References ───
+    story.append(NextPageTemplate("TopFig"))
+    story.append(PageBreak())
+    story.append(NextPageTemplate("TwoCol"))
+    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 78 * mm))
+    story.append(Paragraph(
+        "<b>Figure 2:</b> Six-benchmark comparison under 100% Qwen3.5-4B self-evolution from zero initial skill "
+        "(<i>S</i><sub>0</sub> = ∅). LayerEvo achieves #1 on ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, and SearchQA.",
+        st["caption"]
+    ))
+    story.append(FrameBreak())
 
     story.append(Paragraph("7  Conclusion", st["h1"]))
     story.append(Paragraph(
