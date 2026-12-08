@@ -66,7 +66,7 @@ LayerEvo 用一个显式的、带预算约束的三层搜索来回答这个问�
 ## 🏗️ 架构
 
 <p align="center">
-  <img src="docs/assets/layerevo_architecture.png" alt="LayerEvo Architecture" width="800"/>
+  <img src="docs/assets/layerevo_architecture_zh.png" alt="LayerEvo 架构" width="800"/>
 </p>
 
 运行时将配置拆分为两个独立对象 —— 进化引擎所编辑的接缝：
