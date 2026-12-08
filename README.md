@@ -66,7 +66,7 @@ L1 provides low-cost, stable domain knowledge; L2 dynamically retrieves task- an
 ## 🏗️ Architecture
 
 <p align="center">
-  <img src="docs/assets/layerevo_architecture.png" alt="LayerEvo Architecture" width="800"/>
+  <img src="docs/assets/layerevo_teaser.png" alt="LayerEvo Architecture" width="800"/>
 </p>
 
 The runtime splits configuration into two independent objects — the seam the evolution engine edits:
