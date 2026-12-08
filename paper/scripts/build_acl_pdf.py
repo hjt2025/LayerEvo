@@ -157,8 +157,8 @@ def build():
         onPage=draw_page_number,
     )
 
-    # Template 2: Top double-column figure* (100mm) + 2 columns below
-    top_h2 = 100 * mm
+    # Template 2: Top double-column figure* (86mm) + 2 columns below
+    top_h2 = 86 * mm
     col_h2 = body_h - top_h2 - 3.5 * mm
     t_topfig = PageTemplate(
         id="TopFig",
@@ -170,20 +170,33 @@ def build():
         onPage=draw_page_number,
     )
 
-    # Template 3: Top wide table* + chart* (138mm) + 2 columns below
-    top_h3 = 138 * mm
-    col_h3 = body_h - top_h3 - 3.0 * mm
-    t_topresults = PageTemplate(
-        id="TopResults",
+    # Template 3: Top wide table* (62mm) + 2 columns below (Page 3)
+    top_h3 = 62 * mm
+    col_h3 = body_h - top_h3 - 3.5 * mm
+    t_toptable = PageTemplate(
+        id="TopTable",
         frames=[
-            Frame(MARGIN_X, MARGIN_BOT + col_h3 + 3.5 * mm, FULL_W, top_h3, id="top_res", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT + col_h3 + 3.5 * mm, FULL_W, top_h3, id="top_tbl", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
             Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h3, id="c3_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
             Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h3, id="c3_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
         ],
         onPage=draw_page_number,
     )
 
-    # Template 4: Standard pure 2-column ACL page
+    # Template 4: Top wide chart* (100mm) + 2 columns below (Page 4)
+    top_h4 = 100 * mm
+    col_h4 = body_h - top_h4 - 4.0 * mm
+    t_topchart = PageTemplate(
+        id="TopChart",
+        frames=[
+            Frame(MARGIN_X, MARGIN_BOT + col_h4 + 4.0 * mm, FULL_W, top_h4, id="top_cht", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h4, id="c4_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h4, id="c4_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+        ],
+        onPage=draw_page_number,
+    )
+
+    # Template 5: Standard pure 2-column ACL page
     t_two = PageTemplate(
         id="TwoCol",
         frames=[
@@ -193,7 +206,7 @@ def build():
         onPage=draw_page_number,
     )
 
-    doc.addPageTemplates([t_first, t_topfig, t_topresults, t_two])
+    doc.addPageTemplates([t_first, t_topfig, t_toptable, t_topchart, t_two])
 
     story = []
 
@@ -280,11 +293,11 @@ def build():
         "transfer (+13.79 pp recovery on SearchQA).", st["bullet"]
     ))
 
-    # ── PAGE 2: Figure 1 (TopFig: Architecture) + Section 2 & Section 3 ────────
+    # ── PAGE 2: Figure 1 (TopFig: Shared Case Bank Architecture) + Sec 2–5 ─────
     story.append(NextPageTemplate("TopFig"))
     story.append(PageBreak())
     story.append(NextPageTemplate("TwoCol"))
-    story.append(scaled_image(ROOT / "paper/figures/out/fig2_architecture.png", FULL_W, 82 * mm))
+    story.append(scaled_image(ROOT / "paper/figures/out/fig2_architecture.png", FULL_W, 69 * mm))
     story.append(Paragraph(
         "<b>Figure 1:</b> Experience-bank-centered architecture of <b>LayerEvo</b>. Online rollouts on "
         "<i>D</i><sub>evo</sub> (<i>N</i> = 8/task) undergo 3-way reflection and populate the structured Case Bank "
@@ -362,7 +375,35 @@ def build():
         "rewards and internalizes high-value habits directly into Qwen3.5-4B weights θ*.", st["body_noindent"]
     ))
 
-    # ── Section 4 (Experimental Setup) continues smoothly in TwoCol ────────────
+    # ── PAGE 3: TopTable (Table 1) + Section 4, 5 (Table 2), 6 ───────────────
+    story.append(NextPageTemplate("TopTable"))
+    story.append(PageBreak())
+    story.append(NextPageTemplate("TwoCol"))
+
+    t1_headers = ["Benchmark", "Base", "L1 (Static)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "Rank"]
+    t1_rows = [
+        ["ALFWorld (134)", "25.37", "47.76", "—", "<b>59.70</b>", "42.80", "45.30", "53.70", "<b>#1</b>"],
+        ["Spreadsheet (280)", "17.14", "23.93", "<b>24.29</b>", "<i>running</i>", "17.50", "14.00", "21.10", "<b>#1</b>"],
+        ["OfficeQA (172)", "12.79", "<b>18.02</b>", "13.95", "<i>running</i>", "12.21†", "13.37†", "16.28†", "<b>#1</b>"],
+        ["DocVQA (374, ANLS)", "86.95", "<b>90.65</b>", "89.69", "<i>running</i>", "87.53†", "88.27†", "89.45†", "<b>#1</b>"],
+        ["LiveMath (125)", "27.20", "28.80", "<b>38.40</b>", "<i>running</i>", "31.50", "48.70", "49.70", "&gt; T2S"],
+        ["SearchQA (1400, EM)", "65.86", "<b>66.64</b>", "65.00", "<i>running</i>", "64.57†", "66.43†", "65.79†", "<b>#1</b>"],
+    ]
+    t1_data = [[Paragraph(h, st["tbl_hdr"]) for h in t1_headers]]
+    for row in t1_rows:
+        t1_data.append([Paragraph(row[0], st["tbl_left"])] + [Paragraph(c, st["tbl_cell"]) for c in row[1:]])
+    t1 = Table(t1_data, colWidths=[31 * mm, 14 * mm, 18 * mm, 15 * mm, 19 * mm, 18 * mm, 17 * mm, 18 * mm, 13 * mm])
+    t1.setStyle(acl_table_style())
+    story.append(t1)
+    story.append(Paragraph(
+        "<b>Table 1:</b> Six-benchmark results on <b>Qwen3.5-4B</b> (%, <i>S</i><sub>0</sub> = ∅, zero external teacher). "
+        "†Same-protocol local Qwen3.5-4B reproductions (<font face='Courier' size='7.5'>recipe/baselines/</font>); under strict "
+        "validation gating, only DocVQA Trace2Skill selected an evolved skill (round 2), while the remaining 8/9 retained "
+        "<i>S</i><sub>0</sub> = ∅. LayerEvo ranks <b>#1 on 5/6 benchmarks</b> and beats Trace2Skill on 6/6.",
+        st["caption"]
+    ))
+    story.append(FrameBreak())
+
     story.append(Paragraph("4  Experimental Setup", st["h1"]))
     story.append(Paragraph(
         "<b>Six-Benchmark Suite.</b> We evaluate LayerEvo across six heterogeneous benchmarks spanning embodied "
@@ -420,41 +461,6 @@ def build():
         st["body"]
     ))
 
-    # ── PAGE 4: TopResults (Table 1 + Figure 3) + Analysis + Conclusion + Refs ─
-    story.append(NextPageTemplate("TopResults"))
-    story.append(PageBreak())
-    story.append(NextPageTemplate("TwoCol"))
-
-    t1_headers = ["Benchmark", "Base", "L1 (Static)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "Rank"]
-    t1_rows = [
-        ["ALFWorld (134)", "25.37", "47.76", "—", "<b>59.70</b>", "42.80", "45.30", "53.70", "<b>#1</b>"],
-        ["Spreadsheet (280)", "17.14", "23.93", "<b>24.29</b>", "<i>running</i>", "17.50", "14.00", "21.10", "<b>#1</b>"],
-        ["OfficeQA (172)", "12.79", "<b>18.02</b>", "13.95", "<i>running</i>", "12.21†", "13.37†", "16.28†", "<b>#1</b>"],
-        ["DocVQA (374, ANLS)", "86.95", "<b>90.65</b>", "89.69", "<i>running</i>", "87.53†", "88.27†", "89.45†", "<b>#1</b>"],
-        ["LiveMath (125)", "27.20", "28.80", "<b>38.40</b>", "<i>running</i>", "31.50", "48.70", "49.70", "&gt; T2S"],
-        ["SearchQA (1400, EM)", "65.86", "<b>66.64</b>", "65.00", "<i>running</i>", "64.57†", "66.43†", "65.79†", "<b>#1</b>"],
-    ]
-    t1_data = [[Paragraph(h, st["tbl_hdr"]) for h in t1_headers]]
-    for row in t1_rows:
-        t1_data.append([Paragraph(row[0], st["tbl_left"])] + [Paragraph(c, st["tbl_cell"]) for c in row[1:]])
-    t1 = Table(t1_data, colWidths=[31 * mm, 14 * mm, 18 * mm, 15 * mm, 19 * mm, 18 * mm, 17 * mm, 18 * mm, 13 * mm])
-    t1.setStyle(acl_table_style())
-    story.append(t1)
-    story.append(Paragraph(
-        "<b>Table 1:</b> Six-benchmark results on <b>Qwen3.5-4B</b> (%, <i>S</i><sub>0</sub> = ∅, zero external teacher). "
-        "†Same-protocol local Qwen3.5-4B reproductions (<font face='Courier' size='7.5'>recipe/baselines/</font>); under strict "
-        "validation gating, only DocVQA Trace2Skill selected an evolved skill (round 2), while the remaining 8/9 retained "
-        "<i>S</i><sub>0</sub> = ∅. LayerEvo ranks <b>#1 on 5/6 benchmarks</b> and beats Trace2Skill on 6/6.",
-        st["caption"]
-    ))
-    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 69 * mm))
-    story.append(Paragraph(
-        "<b>Figure 2:</b> Six-benchmark comparison under 100% Qwen3.5-4B self-evolution from zero initial skill "
-        "(<i>S</i><sub>0</sub> = ∅). LayerEvo achieves #1 on ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, and SearchQA.",
-        st["caption"]
-    ))
-    story.append(FrameBreak())
-
     story.append(Paragraph("6  Main Results &amp; Key Findings", st["h1"]))
     story.append(Paragraph(
         "<b>(1) Self-evolution beats frontier-teacher transfer.</b> Static L1 alone improves over Base on all 6 benchmarks "
@@ -469,6 +475,18 @@ def build():
         "pure-L2 and 5-benchmark L3 GRPO runs are executing in queue and will populate the final camera-ready tables.", st["body"]
     ))
 
+    # ── PAGE 4: TopChart (Figure 2) + Section 7 (Conclusion) + References ────
+    story.append(NextPageTemplate("TopChart"))
+    story.append(PageBreak())
+    story.append(NextPageTemplate("TwoCol"))
+    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 86 * mm))
+    story.append(Paragraph(
+        "<b>Figure 2:</b> Six-benchmark comparison under 100% Qwen3.5-4B self-evolution from zero initial skill "
+        "(<i>S</i><sub>0</sub> = ∅). LayerEvo achieves #1 on ALFWorld, SpreadsheetBench, OfficeQA, DocVQA, and SearchQA.",
+        st["caption"]
+    ))
+    story.append(FrameBreak())
+
     story.append(Paragraph("7  Conclusion", st["h1"]))
     story.append(Paragraph(
         "We presented <b>LayerEvo</b>, a plug-and-play hierarchical self-evolution framework anchored by a Shared Case Bank "
@@ -476,6 +494,14 @@ def build():
         "Consolidation (L3). Evaluated on six diverse benchmarks with Qwen3.5-4B from zero initial skill, LayerEvo "
         "ranks #1 on 5 of 6 benchmarks and establishes clear design principles for small-model self-evolution.", st["body_noindent"]
     ))
+    story.append(Paragraph("Limitations", st["h1"]))
+    story.append(Paragraph(
+        "Our current evaluations focus on Qwen3.5-4B Instruct; extending LayerEvo to 8B–32B backbones and multi-agent "
+        "hierarchies remains future work. Complete L3 GRPO consolidation runs across the remaining five benchmarks "
+        "(SpreadsheetBench, OfficeQA, DocVQA, LiveMath, and SearchQA) are currently executing in our 8-GPU queue "
+        "and will be incorporated into the final camera-ready tables.", st["body_noindent"]
+    ))
+    story.append(FrameBreak())
 
     story.append(Paragraph("References", st["h1"]))
     refs = [

@@ -171,8 +171,8 @@ def build():
         onPage=draw_page_number,
     )
 
-    # 模板 2：顶部通栏大图 + 下方双栏
-    top_h2 = 98 * mm
+    # 模板 2：顶部通栏大图（86mm） + 下方双栏
+    top_h2 = 86 * mm
     col_h2 = body_h - top_h2 - 3.5 * mm
     t_topfig = PageTemplate(
         id="TopFig",
@@ -184,20 +184,33 @@ def build():
         onPage=draw_page_number,
     )
 
-    # 模板 3：顶部通栏主表 + 主对比图 + 下方双栏
-    top_h3 = 142 * mm
-    col_h3 = body_h - top_h3 - 3.0 * mm
-    t_topresults = PageTemplate(
-        id="TopResults",
+    # 模板 3：第 3 页顶部通栏主表（62mm） + 下方双栏
+    top_h3 = 62 * mm
+    col_h3 = body_h - top_h3 - 3.5 * mm
+    t_toptable = PageTemplate(
+        id="TopTable",
         frames=[
-            Frame(MARGIN_X, MARGIN_BOT + col_h3 + 3.0 * mm, FULL_W, top_h3, id="top_res", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT + col_h3 + 3.5 * mm, FULL_W, top_h3, id="top_tbl", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
             Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h3, id="c3_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
             Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h3, id="c3_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
         ],
         onPage=draw_page_number,
     )
 
-    # 模板 4：标准双栏
+    # 模板 4：第 4 页顶部通栏大对比图（100mm） + 下方双栏
+    top_h4 = 100 * mm
+    col_h4 = body_h - top_h4 - 4.0 * mm
+    t_topchart = PageTemplate(
+        id="TopChart",
+        frames=[
+            Frame(MARGIN_X, MARGIN_BOT + col_h4 + 4.0 * mm, FULL_W, top_h4, id="top_cht", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X, MARGIN_BOT, COL_W, col_h4, id="c4_l", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+            Frame(MARGIN_X + COL_W + GUTTER, MARGIN_BOT, COL_W, col_h4, id="c4_r", topPadding=0, bottomPadding=0, leftPadding=0, rightPadding=0),
+        ],
+        onPage=draw_page_number,
+    )
+
+    # 模板 5：标准双栏
     t_two = PageTemplate(
         id="TwoCol",
         frames=[
@@ -207,7 +220,7 @@ def build():
         onPage=draw_page_number,
     )
 
-    doc.addPageTemplates([t_first, t_topfig, t_topresults, t_two])
+    doc.addPageTemplates([t_first, t_topfig, t_toptable, t_topchart, t_two])
 
     story = []
 
@@ -282,11 +295,11 @@ def build():
         st["bullet"]
     ))
 
-    # ── 第 2 页：图 1（共享经验库架构） + 第 2、3 节 ────────────────────────────
+    # ── 第 2 页：图 1（共享经验库架构） + 第 2、3、4、5 节 ──────────────────────
     story.append(NextPageTemplate("TopFig"))
     story.append(PageBreak())
     story.append(NextPageTemplate("TwoCol"))
-    story.append(scaled_image(ROOT / "paper/figures/out/fig2_architecture_zh.png", FULL_W, 82 * mm))
+    story.append(scaled_image(ROOT / "paper/figures/out/fig2_architecture_zh.png", FULL_W, 69 * mm))
     story.append(P(
         "<font name='ZHSans'>图 1：</font>LayerEvo 以共享经验库为中枢的三层架构流程。演化集在线采样（每样本 N = 8 次）经三分支轨迹反思写入结构化知识库 D_mem 并构建索引；"
         "D_mem 同时支撑 L1 静态技能提炼 (S*) 与 L2 情景记忆动态检索 (M*)，随后冻结 (S*, M*) 进入 L3 多轮 RL 巩固 (θ*)，最终在严格隔离的测试集 D_test 上评测。",
@@ -352,7 +365,33 @@ def build():
         st["body_noindent"]
     ))
 
-    # ── 第 4、5 节自然承接双栏排版 ────────────────────────────────────────────
+    # ── 第 3 页：表 1（通栏主表） + 第 4、5、6 节 ────────────────────────────────
+    story.append(NextPageTemplate("TopTable"))
+    story.append(PageBreak())
+    story.append(NextPageTemplate("TwoCol"))
+
+    t1_headers = ["基准测试", "基线", "L1 (静态)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "排名"]
+    t1_rows = [
+        ["ALFWorld (134)", "25.37", "47.76", "—", "<font name='ZHSans'>59.70</font>", "42.80", "45.30", "53.70", "<font name='ZHSans'>#1</font>"],
+        ["Spreadsheet (280)", "17.14", "23.93", "<font name='ZHSans'>24.29</font>", "运行中", "17.50", "14.00", "21.10", "<font name='ZHSans'>#1</font>"],
+        ["OfficeQA (172)", "12.79", "<font name='ZHSans'>18.02</font>", "13.95", "运行中", "12.21†", "13.37†", "16.28†", "<font name='ZHSans'>#1</font>"],
+        ["DocVQA (374, ANLS)", "86.95", "<font name='ZHSans'>90.65</font>", "89.69", "运行中", "87.53†", "88.27†", "89.45†", "<font name='ZHSans'>#1</font>"],
+        ["LiveMath (125)", "27.20", "28.80", "<font name='ZHSans'>38.40</font>", "运行中", "31.50", "48.70", "49.70", "&gt; T2S"],
+        ["SearchQA (1400, EM)", "65.86", "<font name='ZHSans'>66.64</font>", "65.00", "运行中", "64.57†", "66.43†", "65.79†", "<font name='ZHSans'>#1</font>"],
+    ]
+    t1_data = [[P(h, st["tbl_hdr"]) for h in t1_headers]]
+    for row in t1_rows:
+        t1_data.append([P(row[0], st["tbl_left"])] + [P(c, st["tbl_cell"]) for c in row[1:]])
+    t1 = Table(t1_data, colWidths=[31 * mm, 14 * mm, 18 * mm, 15 * mm, 19 * mm, 18 * mm, 17 * mm, 18 * mm, 13 * mm])
+    t1.setStyle(acl_table_style())
+    story.append(t1)
+    story.append(P(
+        "<font name='ZHSans'>表 1：</font>Qwen3.5-4B 六基准三层自进化主结果（%，S0 = ∅，零外部强教师）。†表示本仓库同协议本地复现（recipe/baselines/），"
+        "严格验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组回退至 S0 = ∅。LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>、6/6 超越 Trace2Skill。",
+        st["caption"]
+    ))
+    story.append(FrameBreak())
+
     story.append(P("4  实验设置", st["h1"]))
     story.append(P(
         "<font name='ZHSans'>六基准评测套件。</font>我们在六个异构基准上开展系统评测，覆盖具身交互、表格编程、金融长文档核算、多模态文档理解、数学推理与开放域问答："
@@ -405,38 +444,6 @@ def build():
         st["body"]
     ))
 
-    # ── 第 4 页：表 1 + 图 3（六基准主结果） + 主结论与参考文献 ──────────────────
-    story.append(NextPageTemplate("TopResults"))
-    story.append(PageBreak())
-    story.append(NextPageTemplate("TwoCol"))
-
-    t1_headers = ["基准测试", "基线", "L1 (静态)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "排名"]
-    t1_rows = [
-        ["ALFWorld (134)", "25.37", "47.76", "—", "<font name='ZHSans'>59.70</font>", "42.80", "45.30", "53.70", "<font name='ZHSans'>#1</font>"],
-        ["Spreadsheet (280)", "17.14", "23.93", "<font name='ZHSans'>24.29</font>", "运行中", "17.50", "14.00", "21.10", "<font name='ZHSans'>#1</font>"],
-        ["OfficeQA (172)", "12.79", "<font name='ZHSans'>18.02</font>", "13.95", "运行中", "12.21†", "13.37†", "16.28†", "<font name='ZHSans'>#1</font>"],
-        ["DocVQA (374, ANLS)", "86.95", "<font name='ZHSans'>90.65</font>", "89.69", "运行中", "87.53†", "88.27†", "89.45†", "<font name='ZHSans'>#1</font>"],
-        ["LiveMath (125)", "27.20", "28.80", "<font name='ZHSans'>38.40</font>", "运行中", "31.50", "48.70", "49.70", "&gt; T2S"],
-        ["SearchQA (1400, EM)", "65.86", "<font name='ZHSans'>66.64</font>", "65.00", "运行中", "64.57†", "66.43†", "65.79†", "<font name='ZHSans'>#1</font>"],
-    ]
-    t1_data = [[P(h, st["tbl_hdr"]) for h in t1_headers]]
-    for row in t1_rows:
-        t1_data.append([P(row[0], st["tbl_left"])] + [P(c, st["tbl_cell"]) for c in row[1:]])
-    t1 = Table(t1_data, colWidths=[31 * mm, 14 * mm, 18 * mm, 15 * mm, 19 * mm, 18 * mm, 17 * mm, 18 * mm, 13 * mm])
-    t1.setStyle(acl_table_style())
-    story.append(t1)
-    story.append(P(
-        "<font name='ZHSans'>表 1：</font>Qwen3.5-4B 六基准三层自进化主结果（%，S0 = ∅，零外部强教师）。†表示本仓库同协议本地复现（recipe/baselines/），"
-        "严格验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组回退至 S0 = ∅。LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>、6/6 超越 Trace2Skill。",
-        st["caption"]
-    ))
-    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 63 * mm))
-    story.append(P(
-        "<font name='ZHSans'>图 2：</font>六基准 100% Qwen3.5-4B 零初始（S0 = ∅）主对比图。LayerEvo 在 ALFWorld、SpreadsheetBench、OfficeQA、DocVQA 与 SearchQA 五项基准取得第一。",
-        st["caption"]
-    ))
-    story.append(FrameBreak())
-
     story.append(P("6  主实验结果与核心发现", st["h1"]))
     story.append(P(
         "<font name='ZHSans'>（1）小模型自演化优于强教师经验迁移。</font>仅靠 L1 静态技能演化，LayerEvo 即在全部 6 个基准上稳定超越基线（+0.78 至 +22.39 pp）。"
@@ -450,12 +457,30 @@ def build():
         st["body"]
     ))
 
+    # ── 第 4 页：图 2（通栏六基准主对比图） + 结论 + 参考文献 ───────────────────
+    story.append(NextPageTemplate("TopChart"))
+    story.append(PageBreak())
+    story.append(NextPageTemplate("TwoCol"))
+    story.append(scaled_image(ROOT / "docs/assets/qwen35_4b_benchmarks.png", FULL_W, 86 * mm))
+    story.append(P(
+        "<font name='ZHSans'>图 2：</font>六基准 100% Qwen3.5-4B 零初始（S0 = ∅）主对比图。LayerEvo 在 ALFWorld、SpreadsheetBench、OfficeQA、DocVQA 与 SearchQA 五项基准取得第一。",
+        st["caption"]
+    ))
+    story.append(FrameBreak())
+
     story.append(P("7  结论", st["h1"]))
     story.append(P(
         "本文提出了以共享经验库为中枢的三层智能体自进化框架 <font name='ZHSans'>LayerEvo</font>，清晰解耦静态语义技能（L1）、动态记忆管理（L2）与参数强化学习巩固（L3）。"
         "在六个异构基准上的 Qwen3.5-4B 零初始无教师评测表明，LayerEvo 在 5/6 个基准排名第一，并系统揭示了静态知识、动态记忆门控与 RL 参数巩固的跨任务分工规律。",
         st["body_noindent"]
     ))
+    story.append(P("局限性", st["h1"]))
+    story.append(P(
+        "当前实验聚焦于 Qwen3.5-4B 底座；将 LayerEvo 扩展至 8B–32B 规模与多智能体协同仍留待后续探索。"
+        "其余五个基准（SpreadsheetBench、OfficeQA、DocVQA、LiveMath 与 SearchQA）的 L3 GRPO 参数巩固实验正在 8 卡队列中执行，完成后将补齐终稿表格。",
+        st["body_noindent"]
+    ))
+    story.append(FrameBreak())
 
     story.append(P("参考文献", st["h1"]))
     refs = [

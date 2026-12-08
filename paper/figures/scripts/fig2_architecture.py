@@ -1,324 +1,305 @@
-"""Generate Figure 1 (EN): Concise ACL-2026-style LayerEvo Architecture with custom flat-vector icons."""
+"""Generate Figure 2 (English, Main): Airy Pastel Flow Architecture (ReMe / Mem²Evolve ACL 2026 style).
 
-from pathlib import Path
-import matplotlib
-matplotlib.use("Agg")
+Dramatically reduced text density, clean badge headers, cohesive individual AI icons,
+and minimalist vector micro-diagrams. Strictly programmatic layout (NO whole-figure AI generation).
+"""
+
+from __future__ import annotations
+
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Circle
-from matplotlib.offsetbox import OffsetImage, AnnotationBbox
-import matplotlib.image as mpimg
+from matplotlib.patches import FancyBboxPatch
 
-from style import PALETTE, apply_acl_style
-
-ICON_DIR = Path(__file__).resolve().parents[1] / "icons"
-
-
-def add_icon(ax, name, x, y, zoom=0.14, zorder=6):
-    img = mpimg.imread(ICON_DIR / f"{name}.png")
-    oi = OffsetImage(img, zoom=zoom, interpolation="antialiased")
-    ab = AnnotationBbox(oi, (x, y), frameon=False, pad=0.0, zorder=zorder)
-    ax.add_artist(ab)
+from fig_primitives import (
+    C, setup_fonts, card, pill, badge_header, arrow, ortho_arrow,
+    place_icon, draw_rollout_fan, draw_case_stack, draw_grpo_curve, draw_snowflake_icon, save_fig,
+)
 
 
-def draw_box(ax, x, y, w, h, *, fc="#ffffff", ec="#cbd5e1", lw=1.2, ls="-", r=0.014, zorder=2):
-    patch = FancyBboxPatch(
-        (x, y), w, h,
-        boxstyle=f"round,pad=0.0,rounding_size={r}",
-        facecolor=fc, edgecolor=ec, linewidth=lw, linestyle=ls, zorder=zorder,
-    )
-    ax.add_patch(patch)
-    return patch
+def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = False) -> None:
+    setup_fonts(lang)
+    zh = (lang == "zh")
 
-
-def draw_arrow(ax, p1, p2, *, color="#475569", lw=1.6, ls="-", rad=0.0, zorder=5, ms=12.5):
-    arr = FancyArrowPatch(
-        p1, p2,
-        arrowstyle="-|>,head_length=0.55,head_width=0.32",
-        mutation_scale=ms,
-        color=color, linewidth=lw, linestyle=ls,
-        connectionstyle=f"arc3,rad={rad}",
-        zorder=zorder,
-    )
-    ax.add_patch(arr)
-    return arr
-
-
-def draw_header(ax, x, y, w, h, text, *, fc, fs=10.2, align="center", r=0.011, zorder=4):
-    draw_box(ax, x, y, w, h, fc=fc, ec="none", lw=0, r=r, zorder=zorder)
-    tx = (x + w / 2) if align == "center" else (x + 0.012)
-    ax.text(tx, y + h / 2, text, ha=align, va="center",
-            fontsize=fs, fontweight="bold", color="white", zorder=zorder + 1)
-
-
-def draw_rollout_fan(ax, x0, y_mid, x1, y_span):
-    """Draw a clean 1 -> 8 trajectory fan diagram (4 green pass, 4 red fail)."""
-    ax.scatter([x0], [y_mid], s=42, c="#334155", edgecolors="white", linewidths=0.9, zorder=6)
-    ys = [y_mid + y_span * (0.5 - i / 7.0) for i in range(8)]
-    colors = ["#10b981", "#10b981", "#10b981", "#10b981", "#ef4444", "#ef4444", "#ef4444", "#ef4444"]
-    for yy, col in zip(ys, colors):
-        ax.plot([x0 + 0.004, x1 - 0.004], [y_mid, yy], color=col, lw=1.35, alpha=0.85, zorder=4)
-        ax.scatter([x1], [yy], s=28, c=col, edgecolors="white", linewidths=0.7, zorder=6)
-
-
-def main():
-    apply_acl_style()
-    fig, ax = plt.subplots(figsize=(14.0, 6.2), dpi=300)
+    fig, ax = plt.subplots(figsize=(14.0, 5.55), dpi=300)
     fig.patch.set_facecolor("white")
     ax.set_facecolor("white")
     ax.set_xlim(0.0, 1.0)
     ax.set_ylim(0.0, 1.0)
     ax.axis("off")
 
-    COL_Y, COL_H = 0.035, 0.930
+    Y0, H = 0.04, 0.92
 
-    # ── Col 1: Cold-Start & Online Sampling ───────────────────────────────────
-    c1_x, c1_w = 0.010, 0.175
-    draw_box(ax, c1_x, COL_Y, c1_w, COL_H, fc="#f8fafc", ec="#cbd5e1", lw=1.25, r=0.016, zorder=1)
-    draw_header(ax, c1_x + 0.008, 0.902, c1_w - 0.016, 0.052, "0. Cold-Start & Sampling", fc="#334155", fs=8.6)
+    # ── COL 0: Cold-Start & N=8 Rollouts ───────────────────────────────────────
+    x0, w0 = 0.010, 0.170
+    card(ax, x0, Y0, w0, H, fc=C["neu_bg"], ec=C["neu_bd"], lw=1.25, r=0.018, zorder=1)
+    if legacy_icons:
+        badge_header(
+            ax, x0 + 0.012, 0.916, "0",
+            "冷启动与采样" if zh else "Cold-Start",
+            badge_fc=C["neu_ac"], fs_title=10.3 if zh else 10.6,
+        )
+    else:
+        ax.text(x0 + w0 / 2, 0.916, "冷启动与采样" if zh else "Cold-Start & Sampling",
+                ha="center", va="center", fontsize=10.2 if zh else 9.9, fontweight="bold", color=C["ink"], zorder=5)
 
-    # Robot card
-    draw_box(ax, c1_x + 0.011, 0.625, c1_w - 0.022, 0.258, fc="white", ec="#cbd5e1", lw=1.05, r=0.012, zorder=3)
-    add_icon(ax, "robot", c1_x + c1_w / 2, 0.818, zoom=0.17)
-    ax.text(c1_x + c1_w / 2, 0.728, r"$\mathbf{A_0}\;(S_0=\emptyset,\;M_0=\emptyset)$",
-            ha="center", va="center", fontsize=9.4, color=PALETTE["ink"], zorder=4)
-    ax.text(c1_x + c1_w / 2, 0.684, r"Qwen3.5-4B ($\theta_0$)",
-            ha="center", va="center", fontsize=8.8, fontweight="bold", color=PALETTE["l1_main"], zorder=4)
-    # Split pills
-    draw_box(ax, c1_x + 0.020, 0.636, 0.064, 0.032, fc="#eff6ff", ec="#93c5fd", lw=0.9, r=0.008, zorder=4)
-    ax.text(c1_x + 0.052, 0.652, r"$\mathcal{D}_{\mathrm{evo}}$", ha="center", va="center",
-            fontsize=8.6, fontweight="bold", color="#1d4ed8", zorder=5)
-    draw_box(ax, c1_x + 0.091, 0.636, 0.064, 0.032, fc="#ecfdf5", ec="#6ee7b7", lw=0.9, r=0.008, zorder=4)
-    ax.text(c1_x + 0.123, 0.652, r"$\mathcal{D}_{\mathrm{test}}$", ha="center", va="center",
-            fontsize=8.6, fontweight="bold", color="#047857", zorder=5)
+    # Top card: Agent A0
+    card(ax, x0 + 0.012, 0.545, w0 - 0.024, 0.325, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
+    place_icon(ax, "robot.png", x0 + w0 / 2, 0.780, zoom=0.145, zorder=5)
+    ax.text(x0 + w0 / 2, 0.678, r"$\mathbf{A_0}\;(\emptyset,\;\emptyset,\;\theta_0)$",
+            ha="center", va="center", fontsize=9.8, color=C["ink"], zorder=5)
+    ax.text(x0 + w0 / 2, 0.626, "Qwen3.5-4B",
+            ha="center", va="center", fontsize=8.8, fontweight="bold", color=C["l1_ac"], zorder=5)
+    pill(ax, x0 + 0.020, 0.562, 0.061, 0.042, "演化集" if zh else r"$\mathcal{D}_{\mathrm{evo}}$",
+         fc=C["l1_pill"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.0 if zh else 8.8)
+    pill(ax, x0 + 0.089, 0.562, 0.061, 0.042, "测试集" if zh else r"$\mathcal{D}_{\mathrm{test}}$",
+         fc=C["ev_pill"], ec=C["ev_bd"], tc=C["ev_ac"], fs=8.0 if zh else 8.8)
 
-    # Rollout fan card
-    draw_box(ax, c1_x + 0.011, 0.058, c1_w - 0.022, 0.515, fc="white", ec="#94a3b8", lw=1.1, r=0.012, zorder=3)
-    ax.text(c1_x + c1_w / 2, 0.538, "Online Sampling", ha="center", va="center",
-            fontsize=9.8, fontweight="bold", color=PALETTE["ink"], zorder=4)
-    draw_box(ax, c1_x + 0.028, 0.478, c1_w - 0.056, 0.038, fc="#eff6ff", ec="#bfdbfe", lw=0.9, r=0.009, zorder=4)
-    ax.text(c1_x + c1_w / 2, 0.497, "N = 8 Rollouts / Task", ha="center", va="center",
-            fontsize=8.4, fontweight="bold", color="#1d4ed8", zorder=5)
+    # Down arrow
+    arrow(ax, (x0 + w0 / 2, 0.542), (x0 + w0 / 2, 0.488), color=C["muted"], lw=1.7, ms=12)
 
-    draw_rollout_fan(ax, c1_x + 0.034, 0.305, c1_x + c1_w - 0.034, 0.270)
+    # Bottom card: N=8 Online Rollout Fan
+    card(ax, x0 + 0.012, 0.068, w0 - 0.024, 0.415, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
+    ax.text(x0 + w0 / 2, 0.448, "在线采样" if zh else "Online Rollouts",
+            ha="center", va="center", fontsize=9.6, fontweight="bold", color=C["ink"], zorder=5)
+    pill(ax, x0 + 0.036, 0.390, w0 - 0.072, 0.038, "N = 8 / 题" if zh else "N = 8 / task",
+         fc=C["l1_bg"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.0)
 
-    draw_box(ax, c1_x + 0.020, 0.082, 0.064, 0.050, fc="#ecfdf5", ec="#6ee7b7", lw=0.95, r=0.008, zorder=4)
-    ax.text(c1_x + 0.052, 0.107, "Pass\n(r = 1)", ha="center", va="center",
-            fontsize=7.8, fontweight="bold", color="#047857", linespacing=1.15, zorder=5)
-    draw_box(ax, c1_x + 0.091, 0.082, 0.064, 0.050, fc="#fef2f2", ec="#fca5a5", lw=0.95, r=0.008, zorder=4)
-    ax.text(c1_x + 0.123, 0.107, "Fail\n(r = 0)", ha="center", va="center",
-            fontsize=7.8, fontweight="bold", color="#b91c1c", linespacing=1.15, zorder=5)
+    draw_rollout_fan(ax, x0 + 0.030, 0.252, x0 + w0 - 0.030, 0.215, n_pass=4, n_fail=4, straight=not legacy_icons, zorder=5)
 
-    draw_arrow(ax, (c1_x + c1_w / 2, 0.625), (c1_x + c1_w / 2, 0.576), color="#475569", lw=1.6)
+    pill(ax, x0 + 0.020, 0.086, 0.061, 0.042, "✓ 成功" if zh else "✓ Pass",
+         fc=C["pass_bg"], ec=C["pass_bd"], tc=C["pass_ac"], fs=7.8)
+    pill(ax, x0 + 0.089, 0.086, 0.061, 0.042, "× 失败" if zh else "× Fail",
+         fc=C["fail_bg"], ec=C["fail_bd"], tc=C["fail_ac"], fs=7.8)
 
-    # ── Col 2: Shared Case Bank D_mem (Central Hub) ───────────────────────────
-    c2_x, c2_w = 0.212, 0.190
-    draw_box(ax, c2_x, COL_Y, c2_w, COL_H, fc="#f0f9ff", ec="#0284c7", lw=1.55, r=0.016, zorder=1)
-    draw_header(ax, c2_x + 0.008, 0.902, c2_w - 0.016, 0.052, "1. Shared Case Bank D_mem", fc="#0369a1", fs=8.6)
+    # ── COL 1: Shared Case Bank D_mem ──────────────────────────────────────────
+    x1, w1 = 0.210, 0.200
+    card(ax, x1, Y0, w1, H, fc=C["cb_bg"], ec=C["cb_bd"], lw=1.45, r=0.018, zorder=1)
+    if legacy_icons:
+        badge_header(
+            ax, x1 + 0.012, 0.916, "1",
+            "共享经验库" if zh else r"Case Bank $\mathcal{D}_{\mathrm{mem}}$",
+            badge_fc=C["cb_ac"], title_tc="#0c4a6e", fs_title=10.2 if zh else 10.0,
+        )
+        if zh:
+            ax.text(x1 + w1 - 0.014, 0.916, r"$\mathcal{D}_{\mathrm{mem}}$",
+                    ha="right", va="center", fontsize=10.0, fontweight="bold", color=C["cb_ac"], zorder=6)
+    else:
+        ax.text(x1 + w1 / 2, 0.916,
+                r"共享经验库 $\mathcal{D}_{\mathrm{mem}}$" if zh else r"Shared Case Bank $\mathcal{D}_{\mathrm{mem}}$",
+                ha="center", va="center", fontsize=10.2 if zh else 9.9, fontweight="bold", color="#0c4a6e", zorder=5)
 
-    # 3-Way Reflection
-    draw_box(ax, c2_x + 0.011, 0.562, c2_w - 0.022, 0.320, fc="white", ec="#7dd3fc", lw=1.1, r=0.012, zorder=3)
-    ax.text(c2_x + c2_w / 2, 0.852, "3-Way Reflection", ha="center", va="center",
-            fontsize=9.8, fontweight="bold", color="#0369a1", zorder=4)
+    # Top card: 3-Way Reflection (compact icon + 3 one-line pills)
+    card(ax, x1 + 0.012, 0.500, w1 - 0.024, 0.370, fc="white", ec="#bae6fd", lw=1.1, r=0.014, shadow=True, zorder=3)
+    place_icon(ax, "reflection.png", x1 + 0.040, 0.818, zoom=0.064, zorder=6)
+    ax.text(x1 + 0.066, 0.818, "三路轨迹反思" if zh else "3-Way Reflection",
+            ha="left", va="center", fontsize=9.2, fontweight="bold", color="#0c4a6e", zorder=5)
 
     ref_rows = [
-        (0.758, "#ecfdf5", "#6ee7b7", "#047857", "✓", "Success", "→  Procedure"),
-        (0.672, "#fef2f2", "#fca5a5", "#b91c1c", "✗", "Failure", "→  Pitfall"),
-        (0.586, "#eff6ff", "#93c5fd", "#1d4ed8", "⇄", "Both", "→  Contrast"),
+        ("✓  成功 → 复用流程" if zh else "✓  Pass → Procedure", C["pass_bg"], C["pass_bd"], C["pass_ac"]),
+        ("×  失败 → 错误归因" if zh else "×  Fail → Pitfall", C["fail_bg"], C["fail_bd"], C["fail_ac"]),
+        ("⇄  正负 → 对比结论" if zh else "⇄  Both → Contrast", C["con_bg"], C["con_bd"], C["con_ac"]),
     ]
-    for ry, fc, ec, tc, sym, k, v in ref_rows:
-        draw_box(ax, c2_x + 0.019, ry, c2_w - 0.038, 0.068, fc=fc, ec=ec, lw=0.95, r=0.009, zorder=4)
-        ax.text(c2_x + 0.032, ry + 0.034, sym, ha="center", va="center",
-                fontsize=10.5, fontweight="bold", color=tc, zorder=5)
-        ax.text(c2_x + 0.044, ry + 0.034, f"{k} {v}", ha="left", va="center",
-                fontsize=7.7, fontweight="bold", color=tc, zorder=5)
+    for idx, (txt, rfc, rec, rtc) in enumerate(ref_rows):
+        ry = 0.706 - idx * 0.088
+        pill(ax, x1 + 0.022, ry, w1 - 0.044, 0.064, txt, fc=rfc, ec=rec, tc=rtc, fs=8.4, r=0.011)
 
-    # Structured Schema + Database Icon
-    draw_box(ax, c2_x + 0.011, 0.058, c2_w - 0.022, 0.468, fc="white", ec="#7dd3fc", lw=1.1, r=0.012, zorder=3)
-    add_icon(ax, "database", c2_x + 0.045, 0.464, zoom=0.145)
-    ax.text(c2_x + 0.075, 0.476, "Case Schema", ha="left", va="center",
-            fontsize=9.6, fontweight="bold", color="#0369a1", zorder=4)
-    ax.text(c2_x + 0.075, 0.444, "Evo Split Only", ha="left", va="center",
-            fontsize=7.8, color=PALETTE["muted"], zorder=4)
+    arrow(ax, (x1 + w1 / 2, 0.496), (x1 + w1 / 2, 0.448), color=C["cb_ac"], lw=1.7, ms=12)
 
-    schema_fields = [
-        ("task_id", "dedup key"),
-        ("applicability", "when to use"),
-        ("procedure", "pass steps"),
-        ("pitfalls", "error causes"),
-        ("comparisons", "pass vs fail"),
-    ]
-    sy = 0.372
-    for idx, (fname, fdesc) in enumerate(schema_fields):
-        bg = "#f8fafc" if idx % 2 == 0 else "#ffffff"
-        draw_box(ax, c2_x + 0.019, sy, c2_w - 0.038, 0.044, fc=bg, ec="#e2e8f0", lw=0.75, r=0.005, zorder=4)
-        ax.text(c2_x + 0.025, sy + 0.022, fname, ha="left", va="center",
-                fontsize=7.2, fontweight="bold", family="monospace", color="#0369a1", zorder=5)
-        ax.text(c2_x + c2_w - 0.025, sy + 0.022, fdesc, ha="right", va="center",
-                fontsize=7.0, color=PALETTE["muted"], zorder=5)
-        sy -= 0.051
+    # Bottom card: Structured Index (icon + stacked card graphic + Dense+BM25 badge)
+    card(ax, x1 + 0.012, 0.068, w1 - 0.024, 0.376, fc="white", ec="#bae6fd", lw=1.1, r=0.014, shadow=True, zorder=3)
+    place_icon(ax, "database.png", x1 + 0.048, 0.340, zoom=0.132, zorder=6)
+    ax.text(x1 + 0.080, 0.372, "结构化卡片库" if zh else "Structured Cases",
+            ha="left", va="center", fontsize=8.9 if zh else 8.2, fontweight="bold", color="#0c4a6e", zorder=5)
+    ax.text(x1 + 0.080, 0.312, "仅索引演化集" if zh else "Evo Split Only",
+            ha="left", va="center", fontsize=7.8, color=C["muted"], zorder=5)
 
-    draw_box(ax, c2_x + 0.019, 0.076, c2_w - 0.038, 0.046, fc="#e0f2fe", ec="#38bdf8", lw=1.0, r=0.009, zorder=4)
-    ax.text(c2_x + c2_w / 2, 0.099, "Dense + BM25 Index", ha="center", va="center",
-            fontsize=8.4, fontweight="bold", color="#0369a1", zorder=5)
+    # Mini stacked cards graphic + ultra-short tags
+    draw_case_stack(ax, x1 + 0.024, 0.168, 0.072, 0.095, zorder=5)
+    tag_x = x1 + 0.104
+    for ti, (tk, tc) in enumerate([("proc", C["pass_ac"]), ("pitfall", C["fail_ac"]), ("contrast", C["con_ac"])]):
+        ty = 0.242 - ti * 0.032
+        ax.scatter([tag_x], [ty], s=18, color=tc, zorder=6)
+        ax.text(tag_x + 0.008, ty, tk, ha="left", va="center", fontsize=8.2,
+                fontfamily="DejaVu Sans Mono", fontweight="bold", color=C["slate"], zorder=6)
 
-    draw_arrow(ax, (c2_x + c2_w / 2, 0.562), (c2_x + c2_w / 2, 0.529), color="#0284c7", lw=1.6)
+    pill(ax, x1 + 0.022, 0.088, w1 - 0.044, 0.054,
+         "Dense + BM25 双路索引" if zh else "Dense + BM25 Index",
+         fc=C["cb_pill"], ec=C["cb_bd"], tc=C["cb_ac"], fs=8.3, r=0.011)
 
-    # ── Col 3: Three-Layer Evolution Stack (L1 / L2 / L3) ─────────────────────
-    c3_x, c3_w = 0.434, 0.362
+    # Arrow Col 0 -> Col 1 (clean horizontal straight arrow, centered between Col 0 and Col 1)
+    if legacy_icons:
+        arrow(ax, (x0 + w0 + 0.001, 0.34), (x1 - 0.002, 0.62), color=C["cb_ac"], lw=2.1, rad=-0.16, ms=14)
+    else:
+        arrow(ax, (x0 + w0 + 0.003, 0.500), (x1 - 0.003, 0.500), color=C["cb_ac"], lw=2.2, rad=0.0, ms=13.5)
 
-    # L1: Static Skill
-    l1_y, l1_h = 0.674, 0.291
-    draw_box(ax, c3_x, l1_y, c3_w, l1_h, fc="#eff6ff", ec="#2563eb", lw=1.4, r=0.015, zorder=2)
-    draw_header(ax, c3_x + 0.008, l1_y + l1_h - 0.056, c3_w - 0.016, 0.048,
-                "L1 · Static Skill (S)", fc="#2563eb", fs=9.8, align="left")
+    # ── COL 2: Three-Layer Hierarchical Evolution (L1 / L2 / L3) ───────────────
+    x2, w2 = 0.456, 0.372
 
-    add_icon(ax, "skill_scroll", c3_x + 0.046, l1_y + 0.116, zoom=0.175)
-    draw_box(ax, c3_x + 0.090, l1_y + 0.128, 0.176, 0.072, fc="white", ec="#93c5fd", lw=1.05, r=0.010, zorder=3)
-    ax.text(c3_x + 0.178, l1_y + 0.164, "Distill Skills from D_mem", ha="center", va="center",
-            fontsize=8.8, fontweight="bold", color="#1e40af", zorder=4)
-    draw_box(ax, c3_x + 0.090, l1_y + 0.036, 0.176, 0.072, fc="white", ec="#93c5fd", lw=1.05, r=0.010, zorder=3)
-    ax.text(c3_x + 0.178, l1_y + 0.072, "Long-Context Summary", ha="center", va="center",
-            fontsize=8.6, fontweight="bold", color="#3b82f6", zorder=4)
+    # --- L1: Static Skill (S) ---
+    l1_y, l1_h = 0.676, 0.284
+    card(ax, x2, l1_y, w2, l1_h, fc=C["l1_bg"], ec=C["l1_bd"], lw=1.45, r=0.016, shadow=True, zorder=2)
+    badge_header(ax, x2 + 0.012, l1_y + l1_h - 0.040, "L1",
+                 "静态技能提炼 (S)" if zh else "Static Skill (S)",
+                 badge_fc=C["l1_ac"], title_tc="#1e3a8a", badge_w=0.034, fs_title=10.3)
 
-    draw_box(ax, c3_x + 0.290, l1_y + 0.056, 0.058, 0.124, fc="#dbeafe", ec="#2563eb", lw=1.25, r=0.012, zorder=3)
-    ax.text(c3_x + 0.319, l1_y + 0.132, r"$\mathbf{S^*}$", ha="center", va="center",
-            fontsize=13.5, color="#1e3a8a", zorder=4)
-    ax.text(c3_x + 0.319, l1_y + 0.082, "Skill", ha="center", va="center",
-            fontsize=8.0, fontweight="bold", color="#1d4ed8", zorder=4)
-    draw_arrow(ax, (c3_x + 0.268, l1_y + 0.118), (c3_x + 0.289, l1_y + 0.118), color="#2563eb", lw=1.6)
+    place_icon(ax, "skill_playbook.png", x2 + 0.054, l1_y + 0.115, zoom=0.102, zorder=6)
+    pill(ax, x2 + 0.098, l1_y + 0.132, 0.178, 0.068,
+         r"从 $\mathcal{D}_{\mathrm{mem}}$ 提炼技能" if zh else r"Distill from $\mathcal{D}_{\mathrm{mem}}$",
+         fc="white", ec=C["l1_bd"], tc="#1e40af", fs=8.6, r=0.011)
+    pill(ax, x2 + 0.098, l1_y + 0.044, 0.178, 0.068,
+         "过长上下文自动摘要" if zh else "Long-Context Summary",
+         fc="white", ec=C["l1_bd"], tc="#1e40af", fs=8.5, r=0.011)
+    arrow(ax, (x2 + 0.279, l1_y + 0.120), (x2 + 0.300, l1_y + 0.120), color=C["l1_ac"], lw=1.9, ms=12)
+    card(ax, x2 + 0.302, l1_y + 0.048, 0.058, 0.148, fc="white", ec=C["l1_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
+    ax.text(x2 + 0.331, l1_y + 0.140, r"$\mathbf{S^*}$", ha="center", va="center", fontsize=14.5, color=C["l1_ac"], zorder=6)
+    ax.text(x2 + 0.331, l1_y + 0.078, "技能" if zh else "Skill", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
-    # L2: Dynamic Memory
-    l2_y, l2_h = 0.354, 0.291
-    draw_box(ax, c3_x, l2_y, c3_w, l2_h, fc="#f0fdfa", ec="#0d9488", lw=1.4, r=0.015, zorder=2)
-    draw_header(ax, c3_x + 0.008, l2_y + l2_h - 0.056, c3_w - 0.016, 0.048,
-                "L2 · Dynamic Memory (M)", fc="#0d9488", fs=9.8, align="left")
+    # --- L2: Dynamic Memory (M) ---
+    l2_y, l2_h = 0.358, 0.284
+    card(ax, x2, l2_y, w2, l2_h, fc=C["l2_bg"], ec=C["l2_bd"], lw=1.45, r=0.016, shadow=True, zorder=2)
+    badge_header(ax, x2 + 0.012, l2_y + l2_h - 0.040, "L2",
+                 "情景记忆动态检索 (M)" if zh else "Dynamic Memory (M)",
+                 badge_fc=C["l2_ac"], title_tc="#115e59", badge_w=0.034, fs_title=10.3)
 
-    add_icon(ax, "dynamic_memory", c3_x + 0.046, l2_y + 0.116, zoom=0.175)
-    draw_box(ax, c3_x + 0.090, l2_y + 0.128, 0.176, 0.072, fc="white", ec="#5eead4", lw=1.05, r=0.010, zorder=3)
-    ax.text(c3_x + 0.178, l2_y + 0.164, "Hybrid RRF  (1✓ + 1✗)", ha="center", va="center",
-            fontsize=8.8, fontweight="bold", color="#0f766e", zorder=4)
-    draw_box(ax, c3_x + 0.090, l2_y + 0.036, 0.176, 0.072, fc="white", ec="#5eead4", lw=1.05, r=0.010, zorder=3)
-    ax.text(c3_x + 0.178, l2_y + 0.072, "Per-Turn Retrieval + Gate", ha="center", va="center",
-            fontsize=8.6, fontweight="bold", color="#0d9488", zorder=4)
+    place_icon(ax, "memory_cards.png" if legacy_icons else "icon_l2_memory.png",
+               x2 + 0.054, l2_y + 0.115, zoom=0.100 if legacy_icons else 0.106, zorder=6)
+    pill(ax, x2 + 0.098, l2_y + 0.132, 0.178, 0.068,
+         "RRF 混合 (1 Pass + 1 Fail)" if zh else "Hybrid RRF (1 Pass + 1 Fail)",
+         fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.0 if zh else 8.1, r=0.011)
+    pill(ax, x2 + 0.098, l2_y + 0.044, 0.178, 0.068,
+         "逐轮动态重检 + 门控" if zh else "Per-Turn Retrieval + Gate",
+         fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.4, r=0.011)
+    arrow(ax, (x2 + 0.279, l2_y + 0.120), (x2 + 0.300, l2_y + 0.120), color=C["l2_ac"], lw=1.9, ms=12)
+    card(ax, x2 + 0.302, l2_y + 0.048, 0.058, 0.148, fc="white", ec=C["l2_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
+    ax.text(x2 + 0.331, l2_y + 0.140, r"$\mathbf{M^*}$", ha="center", va="center", fontsize=14.5, color=C["l2_ac"], zorder=6)
+    ax.text(x2 + 0.331, l2_y + 0.078, "记忆" if zh else "Memory", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
-    draw_box(ax, c3_x + 0.290, l2_y + 0.056, 0.058, 0.124, fc="#ccfbf1", ec="#0d9488", lw=1.25, r=0.012, zorder=3)
-    ax.text(c3_x + 0.319, l2_y + 0.132, r"$\mathbf{M^*}$", ha="center", va="center",
-            fontsize=13.5, color="#134e4a", zorder=4)
-    ax.text(c3_x + 0.319, l2_y + 0.082, "Memory", ha="center", va="center",
-            fontsize=7.8, fontweight="bold", color="#0f766e", zorder=4)
-    draw_arrow(ax, (c3_x + 0.268, l2_y + 0.118), (c3_x + 0.289, l2_y + 0.118), color="#0d9488", lw=1.6)
+    # --- L3: Multi-Turn RL (θ -> θ*) ---
+    l3_y, l3_h = 0.040, 0.284
+    card(ax, x2, l3_y, w2, l3_h, fc=C["l3_bg"], ec=C["l3_bd"], lw=1.45, r=0.016, shadow=True, zorder=2)
+    badge_header(ax, x2 + 0.012, l3_y + l3_h - 0.040, "L3",
+                 r"多轮 RL 巩固 ($\theta \to \theta^*$)" if zh else r"Multi-Turn RL ($\theta \to \theta^*$)",
+                 badge_fc=C["l3_ac"], title_tc="#4c1d95", badge_w=0.034, fs_title=10.3)
 
-    # L3: Multi-Turn RL
-    l3_y, l3_h = 0.035, 0.290
-    draw_box(ax, c3_x, l3_y, c3_w, l3_h, fc="#f5f3ff", ec="#7c3aed", lw=1.4, r=0.015, zorder=2)
-    draw_header(ax, c3_x + 0.008, l3_y + l3_h - 0.056, c3_w - 0.016, 0.048,
-                "L3 · Multi-Turn RL (θ → θ*)", fc="#7c3aed", fs=9.8, align="left")
+    if legacy_icons:
+        # Sub-box 1: Freeze Lock
+        card(ax, x2 + 0.014, l3_y + 0.034, 0.094, 0.172, fc="white", ec=C["l3_bd"], lw=1.0, r=0.012, zorder=4)
+        place_icon(ax, "freeze_padlock.png", x2 + 0.061, l3_y + 0.145, zoom=0.076, zorder=6)
+        ax.text(x2 + 0.061, l3_y + 0.066, "冻结 (S*, M*)" if zh else "Freeze (S*, M*)",
+                ha="center", va="center", fontsize=7.8, fontweight="bold", color="#5b21b6", zorder=6)
 
-    draw_box(ax, c3_x + 0.014, l3_y + 0.036, 0.098, 0.168, fc="white", ec="#c4b5fd", lw=1.05, r=0.010, zorder=3)
-    add_icon(ax, "freeze_lock", c3_x + 0.063, l3_y + 0.145, zoom=0.145)
-    ax.text(c3_x + 0.063, l3_y + 0.068, "Freeze\n(S*, M*)", ha="center", va="center",
-            fontsize=8.2, fontweight="bold", color="#5b21b6", linespacing=1.18, zorder=4)
+        arrow(ax, (x2 + 0.111, l3_y + 0.120), (x2 + 0.130, l3_y + 0.120), color=C["l3_ac"], lw=1.8, ms=11)
 
-    draw_box(ax, c3_x + 0.134, l3_y + 0.036, 0.128, 0.168, fc="white", ec="#c4b5fd", lw=1.05, r=0.010, zorder=3)
-    add_icon(ax, "reward_curve", c3_x + 0.198, l3_y + 0.146, zoom=0.145)
-    ax.text(c3_x + 0.198, l3_y + 0.068, "Multi-Turn GRPO\nDenser Reward", ha="center", va="center",
-            fontsize=8.0, fontweight="bold", color="#6d28d9", linespacing=1.18, zorder=4)
+        # Sub-box 2: GRPO Curve
+        draw_grpo_curve(ax, x2 + 0.132, l3_y + 0.082, 0.130, 0.124, zorder=4)
+        ax.text(x2 + 0.197, l3_y + 0.052, "多轮 GRPO · 稠密奖励" if zh else "GRPO · Denser Reward",
+                ha="center", va="center", fontsize=7.9, fontweight="bold", color="#5b21b6", zorder=6)
 
-    draw_box(ax, c3_x + 0.284, l3_y + 0.036, 0.064, 0.168, fc="#ede9fe", ec="#7c3aed", lw=1.25, r=0.012, zorder=3)
-    add_icon(ax, "neural_weights", c3_x + 0.316, l3_y + 0.146, zoom=0.140)
-    ax.text(c3_x + 0.316, l3_y + 0.068, r"$\mathbf{\theta^*}$ (4B)", ha="center", va="center",
-            fontsize=9.2, fontweight="bold", color="#4c1d95", zorder=4)
+        arrow(ax, (x2 + 0.264, l3_y + 0.120), (x2 + 0.284, l3_y + 0.120), color=C["l3_ac"], lw=1.8, ms=11)
 
-    draw_arrow(ax, (c3_x + 0.114, l3_y + 0.120), (c3_x + 0.132, l3_y + 0.120), color="#7c3aed", lw=1.5)
-    draw_arrow(ax, (c3_x + 0.264, l3_y + 0.120), (c3_x + 0.282, l3_y + 0.120), color="#7c3aed", lw=1.5)
+        # Sub-box 3: Brain θ*
+        card(ax, x2 + 0.286, l3_y + 0.034, 0.074, 0.172, fc="white", ec=C["l3_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
+        place_icon(ax, "brain_rl.png", x2 + 0.323, l3_y + 0.145, zoom=0.076, zorder=6)
+        ax.text(x2 + 0.323, l3_y + 0.065, r"$\mathbf{\theta^*}$ (4B)",
+                ha="center", va="center", fontsize=8.9, fontweight="bold", color=C["l3_ac"], zorder=6)
+    else:
+        # Left icon aligned with L1/L2 (x2 + 0.054): crisp custom flat-vector snowflake (Freeze S*, M*)
+        place_icon(ax, "icon_l3_snowflake.png", x2 + 0.054, l3_y + 0.138, zoom=0.095, zorder=6)
+        ax.text(x2 + 0.053, l3_y + 0.044, "冻结 (S*, M*)" if zh else "Freeze (S*, M*)",
+                ha="center", va="center", fontsize=7.6 if zh else 7.3, fontweight="bold", color="#5b21b6", zorder=6)
 
-    # ── Col 4: Test Evaluation (behind dashed red isolation barrier) ──────────
-    iso_x = 0.814
-    ax.plot([iso_x, iso_x], [COL_Y + 0.01, COL_Y + COL_H - 0.01],
-            color="#ef4444", lw=1.8, ls=(0, (5, 4)), zorder=4)
-    draw_box(ax, iso_x - 0.010, 0.048, 0.020, 0.165, fc="#fef2f2", ec="#fca5a5", lw=0.9, r=0.006, zorder=6)
-    ax.text(iso_x, 0.1305, "Test Isolation", ha="center", va="center", rotation=90,
-            fontsize=7.2, fontweight="bold", color="#b91c1c", zorder=7)
+        # Middle column aligned with L1/L2 (x2 + 0.098, w = 0.178): mini GRPO curve + compact pill
+        draw_grpo_curve(ax, x2 + 0.098, l3_y + 0.106, 0.178, 0.098, zorder=4)
+        pill(ax, x2 + 0.098, l3_y + 0.036, 0.178, 0.056,
+             "多轮 GRPO · 稠密奖励" if zh else "GRPO · Denser Reward",
+             fc="white", ec=C["l3_bd"], tc="#5b21b6", fs=8.3 if zh else 8.1, r=0.010)
 
-    c4_x, c4_w = 0.832, 0.158
-    draw_box(ax, c4_x, COL_Y, c4_w, COL_H, fc="#ecfdf5", ec="#10b981", lw=1.4, r=0.016, zorder=1)
-    draw_header(ax, c4_x + 0.008, 0.902, c4_w - 0.016, 0.052, "Test Evaluation", fc="#059669", fs=9.8)
+        # Arrow + Output badge θ* strictly aligned with S* and M* (x2 + 0.302, w = 0.058, h = 0.148)
+        arrow(ax, (x2 + 0.279, l3_y + 0.120), (x2 + 0.300, l3_y + 0.120), color=C["l3_ac"], lw=1.9, ms=12)
+        card(ax, x2 + 0.302, l3_y + 0.048, 0.058, 0.148, fc="white", ec=C["l3_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
+        ax.text(x2 + 0.331, l3_y + 0.140, r"$\mathbf{\theta^*}$", ha="center", va="center", fontsize=14.5, color=C["l3_ac"], zorder=6)
+        ax.text(x2 + 0.331, l3_y + 0.078, "权重" if zh else "Weights", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
-    # Assembled A* card
-    draw_box(ax, c4_x + 0.010, 0.656, c4_w - 0.020, 0.228, fc="white", ec="#6ee7b7", lw=1.1, r=0.012, zorder=3)
-    add_icon(ax, "eval_trophy", c4_x + c4_w / 2, 0.814, zoom=0.16)
-    ax.text(c4_x + c4_w / 2, 0.728, r"Frozen $\mathbf{A^*}$", ha="center", va="center",
-            fontsize=9.6, fontweight="bold", color="#065f46", zorder=4)
+    # Arrows Col 1 <-> Col 2
+    mid_12 = (x1 + w1 + x2) / 2
+    arrow(ax, (x1 + w1 + 0.004, 0.818), (x2 - 0.004, 0.818), color=C["l1_ac"], lw=2.0, ms=12.5)
+    ax.text(mid_12, 0.844, "提炼" if zh else "Distill", ha="center", va="center",
+            fontsize=7.8, fontweight="bold", color=C["l1_ac"], zorder=7)
+    arrow(ax, (x2 - 0.004, 0.768), (x1 + w1 + 0.004, 0.768), color=C["cb_ac"], lw=1.5, ls="--", ms=11)
+    ax.text(mid_12, 0.742, "更新" if zh else "Update", ha="center", va="center",
+            fontsize=7.4, color=C["cb_ac"], zorder=7)
 
-    for idx, (sym, fc, ec, tc) in enumerate([
-        (r"$\mathbf{S^*}$", "#dbeafe", "#2563eb", "#1e3a8a"),
-        (r"$\mathbf{M^*}$", "#ccfbf1", "#0d9488", "#134e4a"),
-        (r"$\mathbf{\theta^*}$", "#ede9fe", "#7c3aed", "#4c1d95"),
+    arrow(ax, (x1 + w1 + 0.004, 0.492), (x2 - 0.004, 0.492), color=C["l2_ac"], lw=2.0, ms=12.5)
+    ax.text(mid_12, 0.520, "检索" if zh else "Retrieve", ha="center", va="center",
+            fontsize=7.6, fontweight="bold", color=C["l2_ac"], zorder=7)
+
+    # Vertical progressive links S* -> M* -> L3
+    arrow(ax, (x2 + 0.331, l1_y - 0.002), (x2 + 0.331, l2_y + l2_h + 0.002), color=C["l1_ac"], lw=1.8, ms=11)
+    arrow(ax, (x2 + 0.331, l2_y - 0.002), (x2 + 0.331, l3_y + l3_h + 0.002), color=C["l3_ac"], lw=1.8, ms=11)
+
+    # ── Isolation Barrier (legacy only; removed in clean version) ──────────────
+    if legacy_icons:
+        iso_x = 0.840
+        ax.plot([iso_x, iso_x], [Y0 + 0.01, Y0 + H - 0.01], color=C["iso_ac"], lw=1.6, ls=(0, (5, 4)), alpha=0.80, zorder=3)
+        card(ax, iso_x - 0.010, 0.055, 0.020, 0.165, fc=C["iso_bg"], ec=C["iso_bd"], lw=0.9, r=0.007, zorder=8)
+        ax.text(iso_x, 0.1375, "测试隔离" if zh else "Isolation", ha="center", va="center",
+                rotation=90, fontsize=7.5, fontweight="bold", color=C["iso_ac"], zorder=9)
+
+    # ── COL 3: Isolated Test Evaluation ────────────────────────────────────────
+    x3, w3 = (0.858, 0.132) if legacy_icons else (0.858, 0.132)
+    card(ax, x3, Y0, w3, H, fc=C["ev_bg"], ec=C["ev_bd"], lw=1.45, r=0.018, zorder=1)
+    badge_header(
+        ax, x3 + 0.010, 0.916, "✓",
+        "测试评测" if zh else "Test Eval",
+        badge_fc=C["ev_ac"], title_tc="#065f46", badge_w=0.026, fs_title=10.0,
+    )
+
+    # Top card: Frozen A* (upgraded crowned robot mirroring cold-start A0!)
+    card(ax, x3 + 0.010, 0.560, w3 - 0.020, 0.310, fc="white", ec="#a7f3d0", lw=1.1, r=0.014, shadow=True, zorder=3)
+    if legacy_icons:
+        place_icon(ax, "eval_board.png", x3 + w3 / 2, 0.772, zoom=0.095, zorder=6)
+    else:
+        place_icon(ax, "robot_crown.png", x3 + w3 / 2, 0.778, zoom=0.105, zorder=6)
+    ax.text(x3 + w3 / 2, 0.654, "冻结 A*" if zh else r"Frozen $\mathbf{A^*}$",
+            ha="center", va="center", fontsize=9.6, fontweight="bold", color="#065f46", zorder=5)
+    bw = (w3 - 0.036) / 3
+    for bi, (bt, bfc, bec, btc) in enumerate([
+        ("S*", C["l1_pill"], C["l1_bd"], C["l1_ac"]),
+        ("M*", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
+        ("θ*", C["l3_pill"], C["l3_bd"], C["l3_ac"]),
     ]):
-        bx = c4_x + 0.018 + idx * 0.043
-        draw_box(ax, bx, 0.668, 0.036, 0.038, fc=fc, ec=ec, lw=1.0, r=0.007, zorder=4)
-        ax.text(bx + 0.018, 0.687, sym, ha="center", va="center", fontsize=8.8, color=tc, zorder=5)
+        pill(ax, x3 + 0.014 + bi * (bw + 0.004), 0.580, bw, 0.046, bt, fc=bfc, ec=bec, tc=btc, fs=8.4, r=0.007)
 
-    # 6 Benchmarks 2x3 grid
-    draw_box(ax, c4_x + 0.010, 0.058, c4_w - 0.020, 0.548, fc="white", ec="#6ee7b7", lw=1.1, r=0.012, zorder=3)
-    ax.text(c4_x + c4_w / 2, 0.574, "6 Benchmarks", ha="center", va="center",
-            fontsize=9.4, fontweight="bold", color="#065f46", zorder=4)
+    arrow(ax, (x3 + w3 / 2, 0.556), (x3 + w3 / 2, 0.506), color=C["ev_ac"], lw=1.7, ms=12)
+
+    # Bottom card: 6 Benchmarks compact pill stack
+    card(ax, x3 + 0.010, 0.068, w3 - 0.020, 0.434, fc="white", ec="#a7f3d0", lw=1.1, r=0.014, shadow=True, zorder=3)
+    ax.text(x3 + w3 / 2, 0.468, "6 基准" if zh else "6 Benchmarks",
+            ha="center", va="center", fontsize=9.2, fontweight="bold", color="#065f46", zorder=5)
 
     bmks = [
-        ("ALFWorld", "134"), ("Spreadsheet", "280"),
-        ("OfficeQA", "172"), ("DocVQA", "374"),
-        ("LiveMath", "125"), ("SearchQA", "1.4k"),
+        ("ALFWorld", "#eff6ff", "#bfdbfe", "#1d4ed8"),
+        ("Spreadsheet", "#f0fdfa", "#99f6e4", "#0f766e"),
+        ("OfficeQA", "#f5f3ff", "#ddd6fe", "#6d28d9"),
+        ("DocVQA", "#fffbeb", "#fde68a", "#b45309"),
+        ("LiveMath", "#fdf2f8", "#fbcfe8", "#be185d"),
+        ("SearchQA", "#f0f9ff", "#bae6fd", "#0369a1"),
     ]
-    bw, bh = 0.062, 0.128
-    for i, (bname, bcnt) in enumerate(bmks):
-        col = i % 2
-        row = i // 2
-        bx = c4_x + 0.016 + col * 0.066
-        by = 0.402 - row * 0.152
-        draw_box(ax, bx, by, bw, bh, fc="#f8fafc", ec="#cbd5e1", lw=0.9, r=0.009, zorder=4)
-        ax.text(bx + bw / 2, by + 0.082, bname, ha="center", va="center",
-                fontsize=6.7, fontweight="bold", color=PALETTE["ink"], zorder=5)
-        ax.text(bx + bw / 2, by + 0.036, f"({bcnt})", ha="center", va="center",
-                fontsize=7.4, color="#059669", fontweight="bold", zorder=5)
+    for bi, (bname, bfc, bec, btc) in enumerate(bmks):
+        by = 0.386 - bi * 0.059
+        pill(ax, x3 + 0.018, by, w3 - 0.036, 0.046, bname, fc=bfc, ec=bec, tc=btc, fs=8.0, r=0.008)
 
-    draw_arrow(ax, (c4_x + c4_w / 2, 0.656), (c4_x + c4_w / 2, 0.610), color="#059669", lw=1.6)
+    # Converging arrows L1 / L2 / L3 -> Test Eval (clean parallel straight horizontal arrows!)
+    if legacy_icons:
+        arrow(ax, (x2 + w2 + 0.002, 0.800), (x3 - 0.003, 0.785), color=C["l1_ac"], lw=1.8, rad=-0.04, ms=12)
+        arrow(ax, (x2 + w2 + 0.002, 0.495), (x3 - 0.003, 0.740), color=C["l2_ac"], lw=1.8, rad=0.14, ms=12)
+        arrow(ax, (x2 + w2 + 0.002, 0.255), (x3 - 0.003, 0.700), color=C["l3_ac"], lw=1.8, rad=0.14, ms=12)
+    else:
+        arrow(ax, (x2 + w2 + 0.003, l1_y + l1_h / 2), (x3 - 0.003, l1_y + l1_h / 2), color=C["l1_ac"], lw=2.1, rad=0.0, ms=13)
+        arrow(ax, (x2 + w2 + 0.003, l2_y + l2_h / 2), (x3 - 0.003, l2_y + l2_h / 2), color=C["l2_ac"], lw=2.1, rad=0.0, ms=13)
+        arrow(ax, (x2 + w2 + 0.003, l3_y + l3_h / 2), (x3 - 0.003, l3_y + l3_h / 2), color=C["l3_ac"], lw=2.1, rad=0.0, ms=13)
 
-    # ── Inter-Column Flow Arrows ──────────────────────────────────────────────
-    # Col 1 -> Col 2 (Rollouts -> Reflection)
-    draw_arrow(ax, (c1_x + c1_w + 0.001, 0.340), (c2_x - 0.002, 0.680), color="#0284c7", lw=1.9, rad=-0.10)
-
-    # Col 2 -> L1 (Distill) & L1 -> Col 2 (Write-back dashed)
-    draw_arrow(ax, (c2_x + c2_w + 0.001, 0.800), (c3_x - 0.002, 0.800), color="#2563eb", lw=1.7)
-    ax.text((c2_x + c2_w + c3_x) / 2, 0.822, "Distill", ha="center", va="bottom",
-            fontsize=7.6, fontweight="bold", color="#2563eb", zorder=6)
-    draw_arrow(ax, (c3_x - 0.002, 0.742), (c2_x + c2_w + 0.001, 0.742), color="#0284c7", lw=1.25, ls="--")
-    ax.text((c2_x + c2_w + c3_x) / 2, 0.722, "Update", ha="center", va="top",
-            fontsize=7.3, color="#0369a1", zorder=6)
-
-    # Col 2 -> L2 (Retrieve)
-    draw_arrow(ax, (c2_x + c2_w + 0.001, 0.485), (c3_x - 0.002, 0.485), color="#0d9488", lw=1.7)
-    ax.text((c2_x + c2_w + c3_x) / 2, 0.506, "Retrieve", ha="center", va="bottom",
-            fontsize=7.6, fontweight="bold", color="#0d9488", zorder=6)
-
-    # L1 -> L2 -> L3 (Freeze S*, M*)
-    draw_arrow(ax, (c3_x + 0.319, l1_y + 0.002), (c3_x + 0.319, l2_y + l2_h - 0.002), color="#2563eb", lw=1.35, ls="--")
-    draw_arrow(ax, (c3_x + 0.319, l2_y + 0.002), (c3_x + 0.319, l3_y + l3_h - 0.002), color="#7c3aed", lw=1.65)
-    ax.text(c3_x + 0.254, 0.339, "Freeze (S*, M*)", ha="center", va="center",
-            fontsize=7.6, fontweight="bold", color="#6d28d9", zorder=6)
-
-    # L1 / L2 / L3 -> Col 4 (Test Evaluation)
-    draw_arrow(ax, (c3_x + c3_w + 0.001, 0.792), (c4_x - 0.002, 0.792), color="#2563eb", lw=1.55)
-    draw_arrow(ax, (c3_x + c3_w + 0.001, 0.472), (c4_x - 0.002, 0.752), color="#0d9488", lw=1.55, rad=0.10)
-    draw_arrow(ax, (c3_x + c3_w + 0.001, 0.185), (c4_x - 0.002, 0.715), color="#7c3aed", lw=1.55, rad=0.12)
-
-    out_dir = Path(__file__).resolve().parents[1] / "out"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for ext in ("pdf", "png", "svg"):
-        out_path = out_dir / f"fig2_architecture.{ext}"
-        fig.savefig(out_path, dpi=300, bbox_inches="tight", pad_inches=0.06, facecolor="white")
-        print(f"Wrote {out_path}")
-    plt.close(fig)
+    save_fig(fig, stem or ("fig2_architecture_zh" if zh else "fig2_architecture"))
 
 
 if __name__ == "__main__":
-    main()
+    render("en", "fig2_architecture")
