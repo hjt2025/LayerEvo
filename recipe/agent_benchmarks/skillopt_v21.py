@@ -10,6 +10,7 @@ import shutil
 from recipe.agent_benchmarks import isolated_l1, skillopt_v20
 from recipe.agent_benchmarks.run_suite import read, write
 from recipe.agent_benchmarks.skillopt_followups import RUNS, SOURCES, wait_for
+from recipe.alfworld import v21_adapter as alfworld
 from recipe.docvqa import v17 as docvqa
 from recipe.livemathematicianbench import v17 as livemath
 from recipe.math_evolution.dual_backend import DualBackend
@@ -18,6 +19,7 @@ from recipe.searchqa import v17 as searchqa
 from recipe.spreadsheet_evolution import v17 as sheet
 
 ADAPTERS = {
+    'alfworld': alfworld,
     'spreadsheetbench': sheet,
     'officeqa': office,
     'docvqa': docvqa,
@@ -26,6 +28,7 @@ ADAPTERS = {
 }
 DEFAULT_SOURCES = {
     **SOURCES,
+    'alfworld': alfworld.ROOT,
     'docvqa': docvqa.ROOT,
     'livemathematicianbench': livemath.ROOT,
     'searchqa': searchqa.ROOT,
@@ -225,7 +228,8 @@ async def run(root, after, sources=None, reuse_from=None, variant='v2.1', backen
         return read(root/'summary.json')
     if backend_ready:
         write(root/'backend_state.json', backend_ready)
-    await DualBackend(root, tool_calling=True).ensure(None)
+    if os.environ.get('LAYEREVO_EXTERNAL_BACKEND') != '1':
+        await DualBackend(root, tool_calling=True).ensure(None)
     ready = read(root/'backend_state.json')
     write(root/'status.json', {'state': 'running', 'version': variant, 'epochs_per_benchmark': 3})
     async def reflect(model, phase, ids, output):
