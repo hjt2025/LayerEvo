@@ -224,19 +224,31 @@ async def run_suite(
         status['state'] = 'running_phase2'
         flush()
         source = await ensure_alfworld_source()
+        marker = source / 'baseline/summary.json'
+        first_run_root: Path | None = None
         for variant in phase2_variants:
             tag = variant.replace('.', '')
-            run_root = RUNS / f'alfworld_l1_{tag}_cloud_20261208'
+            label = f'{tag}_cloud_20261208'
+            run_root = RUNS / f'alfworld_l1_{label}'
+            ctrl_root = output_root / f'ctrl_{tag}'
+            ctrl_root.mkdir(parents=True, exist_ok=True)
             status['phase2'][variant] = {'state': 'running', 'output': str(run_root), 'updated_at': time.time()}
             flush()
             try:
-                res = await skillopt_v21.run_one(
-                    output_root / f'driver_{tag}',
-                    'alfworld',
-                    variant=variant,
-                    sources={'alfworld': source},
-                    output=run_root,
-                )
+                if not (run_root / 'summary.json').exists():
+                    reuse = {'alfworld': first_run_root} if (first_run_root and first_run_root != run_root) else None
+                    await skillopt_v21.run(
+                        ctrl_root,
+                        marker,
+                        sources={'alfworld': source},
+                        reuse_from=reuse,
+                        variant=variant,
+                        benchmarks=['alfworld'],
+                        child_label=label,
+                    )
+                res = read(run_root / 'summary.json')
+                if first_run_root is None:
+                    first_run_root = run_root
                 status['phase2'][variant] = {
                     'state': 'complete',
                     'output': str(run_root),
