@@ -232,6 +232,9 @@ async def run_suite(
             run_root = RUNS / f'alfworld_l1_{label}'
             ctrl_root = output_root / f'ctrl_{tag}'
             ctrl_root.mkdir(parents=True, exist_ok=True)
+            write(ctrl_root / 'backend_state.json', {
+                'adapter': '', 'tool_calling': True, 'external': True, 'api_base': api_base,
+            })
             status['phase2'][variant] = {'state': 'running', 'output': str(run_root), 'updated_at': time.time()}
             flush()
             try:
