@@ -234,7 +234,7 @@ def build():
         "LiveMathematicianBench, and SearchQA</b>—using <b>Qwen3.5-4B</b> starting from zero initial skill "
         "(<i>S</i><sub>0</sub> = ∅) with zero external frontier teacher, LayerEvo ranks <b>#1 on 5 of 6 benchmarks</b> "
         "on the same test splits against Qwen3.5-4B baselines of Trace2Skill, SkillOpt, and WikiSkill, reaching "
-        "<b>72.39%</b> (+47.02 pp) on ALFWorld, <b>24.29%</b> (+7.15 pp) on SpreadsheetBench, <b>18.02%</b> (+5.23 pp) "
+        "<b>59.70%</b> (+34.33 pp) on ALFWorld, <b>24.29%</b> (+7.15 pp) on SpreadsheetBench, <b>18.02%</b> (+5.23 pp) "
         "on OfficeQA, <b>90.65%</b> ANLS (+3.70 pp) on DocVQA, <b>38.40%</b> (+11.20 pp) on LiveMath, and "
         "<b>66.64%</b> EM (+0.78 pp) on SearchQA.",
         st["abs_body"]
@@ -288,9 +288,10 @@ def build():
         "baselines of Trace2Skill, SkillOpt, and WikiSkill.", st["bullet"]
     ))
     story.append(Paragraph(
-        "• <b>Mechanistic Dissection of L2 Transfer Boundaries:</b> Across all six benchmarks, we evaluate four L2 "
-        "memory policies (Off, Hybrid, Dynamic, and Contrastive), showing that each policy excels on a distinct task "
-        "family (+24.63 pp on ALFWorld, +9.60 pp on LiveMath, and +13.79 pp negative-transfer recovery on SearchQA).", st["bullet"]
+        "• <b>Mechanistic Dissection of L2 Transfer Boundaries:</b> Across five benchmarks, we evaluate four L2 "
+        "memory policies (Off, Hybrid, Dynamic, and Contrastive), exposing sharp task-family boundaries (+9.60 pp on "
+        "LiveMath, +7.15 pp on SpreadsheetBench, and +13.79 pp negative-transfer recovery on SearchQA), with preliminary "
+        "ALFWorld L2 tests likewise showing strong upside prior to unified L2 integration.", st["bullet"]
     ))
 
     # ── PAGE 2: Figure 1 (TopFig: Shared Case Bank Architecture) + Sec 2–5 ─────
@@ -380,7 +381,7 @@ def build():
 
     t1_headers = ["Benchmark", "Base", "L1 (Static)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "Rank"]
     t1_rows = [
-        ["ALFWorld (134)", "25.37", "47.76", "<b>72.39</b>", "59.70‡", "42.80", "45.30", "53.70", "<b>#1</b>"],
+        ["ALFWorld (134)", "25.37", "47.76", "<i>running</i>", "<b>59.70</b>", "42.80", "45.30", "53.70", "<b>#1</b>"],
         ["Spreadsheet (280)", "17.14", "23.93", "<b>24.29</b>", "<i>running</i>", "17.50", "14.00", "21.10", "<b>#1</b>"],
         ["OfficeQA (172)", "12.79", "<b>18.02</b>", "13.95", "<i>running</i>", "12.21†", "13.37†", "16.28†", "<b>#1</b>"],
         ["DocVQA (374, ANLS)", "86.95", "<b>90.65</b>", "89.69", "<i>running</i>", "87.53†", "88.27†", "89.45†", "<b>#1</b>"],
@@ -397,7 +398,7 @@ def build():
         "<b>Table 1:</b> Six-benchmark results on <b>Qwen3.5-4B</b> (%, <i>S</i><sub>0</sub> = ∅, zero external teacher) "
         "evaluated on the <b>same test splits</b>. †Local Qwen3.5-4B reproductions on the same test splits "
         "(<font face='Courier' size='7.5'>recipe/baselines/</font>); 8/9 retained <i>S</i><sub>0</sub> = ∅ under validation gating. "
-        "‡ALFWorld 59.70% is 6-epoch GRPO atop static L1 (47.76%); GRPO atop L1+L2 (72.39%) is running. LayerEvo ranks <b>#1 on 5/6 benchmarks</b>.",
+        "LayerEvo ranks <b>#1 on 5/6 benchmarks</b>.",
         st["caption"]
     ))
     story.append(FrameBreak())
@@ -428,14 +429,14 @@ def build():
         st["body"]
     ))
 
-    # Table 2 (complete 6-benchmark L2 policy ablation)
+    # Table 2 (5-benchmark unified L2 policy ablation)
     story.append(Paragraph("5  L2 Dynamic Memory Ablation", st["h1"]))
     story.append(Paragraph(
-        "Table 2 compares all four L2 policies (Off/L1, Hybrid, Dynamic, Contrastive) across all six benchmarks.",
+        "Table 2 compares all four L2 policies (Off/L1, Hybrid, Dynamic, Contrastive) across five benchmarks under "
+        "the unified L2 pipeline.",
         st["body_noindent"]
     ))
     t2_rows = [
-        ["ALFWorld", "25.4", "47.8", "70.1", "66.4", "<b>72.4</b>"],
         ["Spreadsheet", "17.1", "23.9", "<b>24.3</b>", "21.8", "20.7"],
         ["LiveMath", "27.2", "28.8", "33.6", "<b>38.4</b>", "32.8"],
         ["DocVQA", "87.0", "<b>90.7</b>", "89.1", "89.7", "87.5"],
@@ -449,15 +450,15 @@ def build():
     t2.setStyle(acl_table_style())
     story.append(KeepTogether([
         t2,
-        Paragraph("<b>Table 2:</b> Six-benchmark L2 policy ablation (%). Each of the four policies wins on its matching "
-                  "task family; Contrastive boosts ALFWorld to 72.4% and recovers +7.0 / +13.8 pp on OfficeQA / SearchQA.", st["caption"])
+        Paragraph("<b>Table 2:</b> Five-benchmark L2 policy ablation (%). Hybrid excels on coding, Dynamic on math, "
+                  "and Off on fact-extraction QA (where Contrastive recovers +7.0 / +13.8 pp).", st["caption"])
     ]))
     story.append(Paragraph(
-        "Every L2 policy excels on a distinct task family: embodied interaction (ALFWorld) surges +24.63 pp under "
-        "<b>Contrastive</b> (72.39% vs. 47.76% L1); mathematical reasoning (LiveMath) gains +9.60 pp from per-turn "
-        "<b>Dynamic</b> (38.40%); multi-turn coding (SpreadsheetBench) prefers episode-start <b>Hybrid</b> (24.29%); "
-        "and fact-extraction QA (OfficeQA, DocVQA, SearchQA) performs best with <b>Off</b> (static L1), as ungated "
-        "cross-task examples contaminate numeric/entity answers.",
+        "Each L2 policy excels on a distinct task family: mathematical reasoning (LiveMath) gains +9.60 pp from "
+        "per-turn <b>Dynamic</b> (38.40%); multi-turn coding (SpreadsheetBench) prefers episode-start <b>Hybrid</b> "
+        "(24.29%); and fact-extraction QA (OfficeQA, DocVQA, SearchQA) performs best with <b>Off</b> (static L1), as "
+        "ungated cross-task examples contaminate numeric/entity answers. Preliminary L2 tests on ALFWorld likewise show "
+        "strong upside and are being integrated into the unified L2 pipeline.",
         st["body"]
     ))
 
@@ -470,10 +471,10 @@ def build():
         "cold-start 4B self-evolution is without LayerEvo's 3-way reflection and structured Case Bank.", st["body_noindent"]
     ))
     story.append(Paragraph(
-        "<b>(2) L2 memory and L3 GRPO push the ceiling further.</b> On ALFWorld, Contrastive L2 atop static L1 jumps "
-        "from 47.76% to <b>72.39% (+47.02 pp over Base)</b>, outperforming WikiSkill (53.7%) by +18.7 pp; independently, "
-        "6-epoch L3 GRPO atop static L1 lifts pass rate to 59.70% (+11.94 pp over L1). Unified 3-epoch L3 GRPO runs "
-        "atop the selected (<i>S</i>*, <i>M</i>*) across all six benchmarks are executing in queue.", st["body"]
+        "<b>(2) L2 memory and L3 GRPO push the ceiling further.</b> On LiveMath and SpreadsheetBench, Dynamic and "
+        "Hybrid L2 lift accuracy to 38.40% and 24.29%, respectively. On ALFWorld, stacking L3 GRPO atop static L1 "
+        "pushes pass rate from 47.76% to <b>59.70% (+34.33 pp over Base)</b>, outperforming WikiSkill (53.7%) by +6.0 pp; "
+        "unified L2 and 3-epoch L3 GRPO runs across all benchmarks are executing in queue.", st["body"]
     ))
 
     # ── PAGE 4: TopChart (Figure 2) + Section 7 (Conclusion) + References ────

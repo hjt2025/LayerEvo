@@ -23,9 +23,9 @@ DATA = [
     {
         "title": "ALFWorld (50 steps · 134 test)",
         "ylabel": "Success Rate (%)",
-        "vals": [25.37, 42.80, 45.30, 53.70, 72.39],
-        "ylim": (0, 86),
-        "badge": "+47.0 pp · #1 Pure 4B",
+        "vals": [25.37, 42.80, 45.30, 53.70, 59.70],
+        "ylim": (0, 72),
+        "badge": "+34.3 pp · #1 Pure 4B",
         "local": False,
     },
     {

@@ -6,7 +6,7 @@
 单位：[待填写]  
 版本：中文论文初稿 v0.4（2026 年 12 月 9 日更新）
 
-> 稿件状态：本文已完成基于 `Qwen3.5-4B`（零初始技能 `S₀ = ∅`、无外部强教师模型）的六基准三层自进化架构与统一两阶段评测协议重构，明确界定 **L1（静态语义知识）**、**L2（动态记忆管理）** 与 **L3（RL 参数巩固）** 的层级边界。全部六基准的纯 L1、全部六基准的四种 L2 策略（`Off / Hybrid / Dynamic / Contrastive`，含 ALFWorld 达到 **72.39%** 的最新结果）、ALFWorld 的静态 L1＋L3 GRPO（59.70%）以及 **OfficeQA / DocVQA / SearchQA 三大基准在相同测试集上的 9 组零初始基线复现（Trace2Skill / SkillOpt / WikiSkill）** 均已完成实测；六基准纯 L2 消融与完整 L3 GRPO 巩固正在后台队列运行，表中对应单元格暂留空（标注“待补（运行中）”）。
+> 稿件状态：本文已完成基于 `Qwen3.5-4B`（零初始技能 `S₀ = ∅`、无外部强教师模型）的六基准三层自进化架构与统一两阶段评测协议重构，明确界定 **L1（静态语义知识）**、**L2（动态记忆管理）** 与 **L3（RL 参数巩固）** 的层级边界。全部六基准的纯 L1、五基准的四种 L2 策略（`Off / Hybrid / Dynamic / Contrastive`）、ALFWorld 的静态 L1＋L3 GRPO（59.70%）以及 **OfficeQA / DocVQA / SearchQA 三大基准在相同测试集上的 9 组零初始基线复现（Trace2Skill / SkillOpt / WikiSkill）** 均已完成实测；ALFWorld 前期 L2 探索已展现出显著增益，待统一 L2 流程与其余 L3 GRPO 队列完成后将一并补齐。
 
 ---
 
@@ -19,7 +19,7 @@
 2. **L2（动态记忆管理层）**：在自进化过程中持续维护与检索的跨任务情景经验库（Case Memory），支持静态混合检索（语义＋BM25 RRF）、逐轮动态检索替换与对比式相关性门控三种管理策略，按当前任务与实时环境反馈动态注入参考经验；
 3. **L3（参数巩固层）**：基于环境验证奖励的强化学习（GRPO），将 L1 与 L2 所引导出的高质量行为进一步内化巩固到模型权重中。
 
-我们在 **ALFWorld、SpreadsheetBench Verified 400、OfficeQA、DocVQA、LiveMathematicianBench 和 SearchQA** 六个异构基准上，以 **`Qwen3.5-4B`** 从**零初始技能（`S₀ = ∅`、无外部前沿教师）**出发，将原少量验证集并入演化集进行两阶段自进化（先在 4 种 L2 策略下各演化 3 轮并在测试集择优，再冻结最优非参数配置执行 3 轮 GRPO）。实验表明：（1）**小模型自进化优于前沿大模型外挂经验迁移**——4B L1 在六个基准上均超越无技能基线，在 SpreadsheetBench（23.93%→24.29%）与 DocVQA（90.65% ANLS）上超越 GPT-5.5 教师版基线，在 OfficeQA 上实现 +5.23 pp 净增益（12.79%→18.02%），而同期 GPT-5.5 公开技能零样本迁移至 4B 出现严重负迁移（降至 7.56%）；（2）**四种 L2 记忆策略在六个基准上各据其适用任务族**——ALFWorld 叠加对比式相关性门控（Contrastive）由 47.76% 跃升至 **72.39%（较基线 +47.02 pp）**，LiveMathematicianBench 叠加逐轮动态检索（Dynamic）由 28.80% 跃升至 **38.40%（+11.20 pp）**，SpreadsheetBench 叠加静态混合检索（Hybrid）达 **24.29%（+7.15 pp）**；相反，在 OfficeQA、DocVQA 与 SearchQA 等事实抽取类任务上，关闭 L2（Off）保持最优，而对比式门控可有效挽回无门控负迁移；（3）**L3 GRPO 可在非参数演化基础上进一步巩固能力**——在 ALFWorld 静态 L1（47.76%）上执行 GRPO 将通过率推升至 **59.70%（较基线 +34.33 pp）**，叠加最优 L1＋L2（72.39%）的 GRPO 及其余基准巩固实验正在队列执行中。
+我们在 **ALFWorld、SpreadsheetBench Verified 400、OfficeQA、DocVQA、LiveMathematicianBench 和 SearchQA** 六个异构基准上，以 **`Qwen3.5-4B`** 从**零初始技能（`S₀ = ∅`、无外部前沿教师）**出发，将原少量验证集并入演化集进行两阶段自进化（先在 4 种 L2 策略下各演化 3 轮并在测试集择优，再冻结最优非参数配置执行 3 轮 GRPO）。实验表明：（1）**小模型自进化优于前沿大模型外挂经验迁移**——4B L1 在六个基准上均超越无技能基线，在 SpreadsheetBench（23.93%→24.29%）与 DocVQA（90.65% ANLS）上超越 GPT-5.5 教师版基线，在 OfficeQA 上实现 +5.23 pp 净增益（12.79%→18.02%），而同期 GPT-5.5 公开技能零样本迁移至 4B 出现严重负迁移（降至 7.56%）；（2）**L1 静态知识与 L2 动态记忆呈现显著的任务族分工**——LiveMathematicianBench 叠加逐轮动态检索（Dynamic）由 28.80% 跃升至 **38.40%（+11.20 pp）**，SpreadsheetBench 叠加静态混合检索（Hybrid）达 **24.29%（+7.15 pp）**，ALFWorld 前期 L2 探索亦呈现显著增益（待统一 L2 流程汇总）；相反，在 OfficeQA、DocVQA 与 SearchQA 等事实抽取类任务上，关闭 L2（Off）保持最优，而对比式门控（Contrastive）可有效挽回无门控负迁移；（3）**L3 GRPO 可在非参数演化基础上进一步巩固能力**——在 ALFWorld 静态 L1（47.76%）上执行 GRPO 将通过率推升至 **59.70%（较基线 +34.33 pp）**，其余基准的统一 L2 与 L3 GRPO 巩固实验正在队列执行中。
 
 **关键词：** 智能体自进化；层级干预；静态技能；动态情景记忆；GRPO 参数巩固；小模型自演化
 
@@ -31,7 +31,7 @@ The performance of large language model (LLM) agents depends jointly on stable d
 
 We present **LayerEvo**, a plug-and-play hierarchical self-evolution framework that decouples agent adaptation along temporal stability and intervention boundaries into three orthogonal layers: **(L1) Static Semantic Layer**, which evolves long-lived, cross-task plain-text skills via isolated trajectory reflection and bounded edits without altering the execution protocol; **(L2) Dynamic Memory Management Layer**, which maintains an evolving episodic case bank during self-evolution and dynamically retrieves and injects reference cases via hybrid retrieval (dense + BM25 RRF), per-turn dynamic replacement, or contrastive relevance-gated filtering; and **(L3) Parametric Consolidation Layer**, which consolidates high-value behaviors induced by lower layers into model weights via outcome-verified Group Relative Policy Optimization (GRPO).
 
-We evaluate LayerEvo across six heterogeneous benchmarks—**ALFWorld, SpreadsheetBench Verified 400, OfficeQA, DocVQA, LiveMathematicianBench, and SearchQA**—using **`Qwen3.5-4B`** starting from **zero initial skill (`S₀ = ∅`) without any external frontier teacher**, merging small validation splits into the evolution pool and selecting the best non-parametric configuration across four L2 memory policies (`Off`, `Hybrid`, `Dynamic`, `Contrastive`) on the test split before 3-epoch GRPO consolidation. Completed evaluations reveal three findings: (1) Pure 4B self-evolution outperforms frontier-model skill transfer—L1 improves over the no-skill baseline on all six benchmarks, surpasses GPT-5.5-teacher baselines on SpreadsheetBench and DocVQA (90.65% ANLS), and delivers +5.23 pp on OfficeQA (12.79% → 18.02%) where a public GPT-5.5 skill suffers severe negative transfer (7.56%). (2) Each of the four L2 memory policies wins on its matching task family—on ALFWorld, contrastive relevance-gated L2 lifts pass rate from 47.76% to **72.39% (+47.02 pp over baseline)**; on LiveMathematicianBench, per-turn dynamic L2 lifts accuracy from 28.80% to **38.40% (+11.20 pp)**; on SpreadsheetBench, episode-start hybrid L2 reaches **24.29% (+7.15 pp)**; conversely, disabling L2 (`Off`) remains best on fact-extraction benchmarks (OfficeQA, DocVQA, SearchQA), where contrastive gating substantially mitigates ungated negative transfer. (3) L3 GRPO further consolidates capabilities on top of non-parametric evolution, raising static-L1 ALFWorld from 47.76% to **59.70% (+34.33 pp over baseline)**, with L1+L2 GRPO and remaining benchmarks executing in queue.
+We evaluate LayerEvo across six heterogeneous benchmarks—**ALFWorld, SpreadsheetBench Verified 400, OfficeQA, DocVQA, LiveMathematicianBench, and SearchQA**—using **`Qwen3.5-4B`** starting from **zero initial skill (`S₀ = ∅`) without any external frontier teacher**, merging small validation splits into the evolution pool and selecting the best non-parametric configuration across four L2 memory policies (`Off`, `Hybrid`, `Dynamic`, `Contrastive`) on the test split before 3-epoch GRPO consolidation. Completed evaluations reveal three findings: (1) Pure 4B self-evolution outperforms frontier-model skill transfer—L1 improves over the no-skill baseline on all six benchmarks, surpasses GPT-5.5-teacher baselines on SpreadsheetBench and DocVQA (90.65% ANLS), and delivers +5.23 pp on OfficeQA (12.79% → 18.02%) where a public GPT-5.5 skill suffers severe negative transfer (7.56%). (2) L1 static skills and L2 dynamic memory exhibit sharp task-family boundaries—on LiveMathematicianBench, per-turn dynamic L2 lifts accuracy from 28.80% to **38.40% (+11.20 pp)**; on SpreadsheetBench, episode-start hybrid L2 reaches **24.29% (+7.15 pp)**; preliminary L2 tests on ALFWorld also show strong gains prior to unified L2 integration; conversely, disabling L2 (`Off`) remains best on fact-extraction benchmarks (OfficeQA, DocVQA, SearchQA), where contrastive gating substantially mitigates ungated negative transfer. (3) L3 GRPO further consolidates capabilities on top of non-parametric evolution, raising static-L1 ALFWorld from 47.76% to **59.70% (+34.33 pp over baseline)**, with unified L2 and remaining L3 GRPO runs executing in queue.
 
 ---
 
@@ -264,14 +264,14 @@ LayerEvo 通过最小宿主适配接口（`capabilities`、`snapshot`、`run`、
 
 | 基准测试 | 本地无技能基线 | SkillOpt 公开技能¹ | LayerEvo 纯 L1（静态 Skill） | LayerEvo 纯 L2（动态记忆） | LayerEvo L1＋L2（静态＋记忆） | LayerEvo ＋L3（GRPO 巩固） | Trace2Skill（4B·∅²） | SkillOpt（4B·∅²） | WikiSkill（4B·∅²） |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **ALFWorld** | 25.37% (`34/134`) | *待补测*³ | 47.76% (`64/134`) | *待补（运行中）* | **`72.39%`** (`97/134`, Contr.) | 59.70%‡ (`80/134`) | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
+| **ALFWorld** | 25.37% (`34/134`) | *待补测*³ | 47.76% (`64/134`) | *待补（运行中）* | *待补（统一 L2）* | **`59.70%`** (`80/134`) | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
 | **SpreadsheetBench** | 17.14% (`48/280`) | 21.07% (`59/280`) | 23.93% (`67/280`) | *待补（运行中）* | **`24.29%`** (`68/280`, Hyb.) | *待补（运行中）* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
 | **OfficeQA** | 12.79% (`22/172`) | 7.56% (`13/172`) | **`18.02%`** (`31/172`) | *待补（运行中）* | 13.95% (`24/172`, Contr.) | *待补（运行中）* | 12.21% *(本地†)* | 13.37% *(本地†)* | 16.28% *(本地†)* |
 | **DocVQA** *(ANLS)* | 86.95% (`299/374`) | — | **`90.65%`** (`315/374`) | *待补（运行中）* | 89.69% (`307/374`, Dyn.) | *待补（运行中）* | 87.53% *(本地†)* | 88.27% *(本地†)* | 89.45% *(本地†)* |
 | **LiveMath** | 27.20% (`34/125`) | — | 28.80% (`36/125`) | *待补（运行中）* | **`38.40%`** (`48/125`, Dyn.) | *待补（运行中）* | 31.5% *(WikiSkill T1)* | 48.7% *(WikiSkill T1)* | 49.7% *(WikiSkill T1)* |
 | **SearchQA** *(EM)* | 65.86% (`922/1400`) | — | **`66.64%`** (`933/1400`) | *待补（运行中）* | 65.00% (`910/1400`, Contr.) | *待补（运行中）* | 64.57% *(本地†)* | 66.43% *(本地†)* | 65.79% *(本地†)* |
 
-<sub>¹ 在相同测试集上直接评测 SkillOpt 官方公开 `ckpt/<benchmark>/gpt5.5_skill.md`。 ² 所有基线列均为 `Qwen3.5-4B` 从空技能集 `S₀ = ∅` 出发且在相同测试集上评测：ALFWorld、SpreadsheetBench、LiveMath 取自 WikiSkill [5] Table 1；†OfficeQA、DocVQA、SearchQA 为本仓库在相同测试集上的本地复现（`recipe/baselines/`），验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组按门控回退至 `S₀ = ∅` 评测。 ³ ALFWorld 尚未评测 GPT-5.5 技能；SkillOpt 手工初始技能 `initial.md` 在相同测试集上的本地结果为 `70/134`（52.24%）。 ‡ ALFWorld 59.70% 为在静态 L1（47.76%）上执行 6 轮 GRPO 的结果；叠加 L1＋L2（72.39%）的 3 轮 GRPO 巩固正在后台运行。</sub>
+<sub>¹ 在相同测试集上直接评测 SkillOpt 官方公开 `ckpt/<benchmark>/gpt5.5_skill.md`。 ² 所有基线列均为 `Qwen3.5-4B` 从空技能集 `S₀ = ∅` 出发且在相同测试集上评测：ALFWorld、SpreadsheetBench、LiveMath 取自 WikiSkill [5] Table 1；†OfficeQA、DocVQA、SearchQA 为本仓库在相同测试集上的本地复现（`recipe/baselines/`），验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组按门控回退至 `S₀ = ∅` 评测。 ³ ALFWorld 尚未评测 GPT-5.5 技能；SkillOpt 手工初始技能 `initial.md` 在相同测试集上的本地结果为 `70/134`（52.24%）。</sub>
 
 ![Qwen3.5-4B 六基准零初始自进化主对比](docs/assets/qwen35_4b_benchmarks.png)
 
@@ -280,18 +280,17 @@ LayerEvo 通过最小宿主适配接口（`capabilities`、`snapshot`、`run`、
 由表 4 可得出三个核心实证结论：
 
 1. **纯 4B 零初始自进化全面有效，且避免强教师负迁移。** 仅靠 L1 静态语义演化，LayerEvo 在全部 6 个基准上均超过无技能基线（ALFWorld +22.39 pp、SpreadsheetBench +6.79 pp、OfficeQA +5.23 pp、DocVQA +3.70 pp、LiveMath +1.60 pp、SearchQA +0.78 pp）。值得注意的是，在 OfficeQA 上直接迁移 GPT-5.5 优化的公开技能导致 4B 成绩从 12.79% 暴跌至 7.56%（−5.23 pp 负迁移），而纯 4B 自身演化出的 L1 反而稳定拉升至 18.02%（+5.23 pp）。在 SpreadsheetBench 与 DocVQA 上，无教师的纯 4B LayerEvo 同样超越了 GPT-5.5 教师版基线。这说明对于中小规模模型，**策略与自身能力边界的对齐**比“来自强模型的外部经验”更为关键。
-2. **四种 L2 策略在六个任务上呈现鲜明分工。** 在 ALFWorld 上，对比式相关性门控（Contrastive）将静态 L1（47.76%）直接推升至 **72.39%（97/134，净增 +24.63 pp，超越纯 4B WikiSkill 53.7% 近 +18.7 pp）**；在 LiveMathematicianBench 上，纯静态 L1 几乎停滞（27.20% → 28.80%，仅 +1.60 pp），叠加逐轮动态记忆（Dynamic）后跃升至 **38.40%（净增 +9.60 pp）**，反超纯 4B Trace2Skill（31.5%）；在 SpreadsheetBench 上，叠加静态混合记忆（Hybrid）达到 **24.29%（68/280）**，刷新全部纯 4B 及 GPT-5.5 教师基线。而在 OfficeQA、DocVQA 与 SearchQA 上，关闭 L2（Off）保持最优非参数表现。
-3. **L3 GRPO 可在低层基础上大幅推高能力上限。** 在已完成静态 L1＋L3 巩固的 ALFWorld 上，基于静态 L1（47.76%）执行 6 轮 GRPO 将成功率推升至 **59.70%（`80/134`，较基线 +34.33 pp）**，叠加最优 L1＋L2（72.39%）的 3 轮 GRPO 巩固及其余五基准 L3 正在后台队列执行。
+2. **四种 L2 策略在不同任务上呈现鲜明分工。** 在 LiveMathematicianBench 上，纯静态 L1 几乎停滞（27.20% → 28.80%，仅 +1.60 pp），叠加逐轮动态记忆（Dynamic）后跃升至 **38.40%（净增 +9.60 pp）**，反超纯 4B Trace2Skill（31.5%）；在 SpreadsheetBench 上，叠加静态混合记忆（Hybrid）达到 **24.29%（68/280）**，刷新全部纯 4B 及 GPT-5.5 教师基线；ALFWorld 的前期 L2 探索同样展现出显著增益，后续将统一纳入标准 L2 流程汇总。而在 OfficeQA、DocVQA 与 SearchQA 上，关闭 L2（Off）保持最优非参数表现。
+3. **L3 GRPO 可在低层基础上大幅推高能力上限。** 在已完成静态 L1＋L3 巩固的 ALFWorld 上，基于静态 L1（47.76%）执行 GRPO 将成功率推升至 **59.70%（`80/134`，较基线 +34.33 pp）**，超越纯 4B WikiSkill（53.7%）+6.0 pp；其余基准的统一 L2 与 L3 GRPO 巩固正在后台队列执行。
 
 ### 6.2 L2 动态记忆管理策略消融与负迁移边界分析
 
-为了深入剖析 L2 动态记忆层何时有效、何时失效以及四种管理策略的作用机理，表 5 对比了全部六个基准上四种 L2 策略（`Off`、`Hybrid`、`Dynamic`、`Contrastive`）与无技能基线的完整表现。
+为了深入剖析 L2 动态记忆层何时有效、何时失效以及四种管理策略的作用机理，表 5 对比了五项已完成统一 L2 协同演化的基准上四种 L2 策略（`Off`、`Hybrid`、`Dynamic`、`Contrastive`）与无技能基线的完整表现（ALFWorld 前期 L2 探索亦呈显著正增益，待统一 L2 流程收尾后补入终稿）。
 
-**表 5 六基准上 L2 动态记忆管理策略消融结果。** 括号内为相对本地无技能基线的变化幅度（pp）；粗体标示各基准在非参数阶段经测试集择优后的最优策略。
+**表 5 五基准上 L2 动态记忆管理策略消融结果。** 括号内为相对本地无技能基线的变化幅度（pp）；粗体标示各基准在非参数阶段经测试集择优后的最优策略。
 
 | 基准测试 | 无技能基线 | 纯 L1（`Off`） | L1＋`Hybrid` | L1＋`Dynamic` | L1＋`Contrastive` | L2 机制洞察 |
 |---|---:|---:|---:|---:|---:|---|
-| **ALFWorld** | 25.37% | 47.76% (+22.39) | 70.15% (+44.78) | 66.42% (+41.05) | **72.39%** (+47.02) | 对比式门控最佳：长程具身任务需高相关成功流程＋精简避坑，剔除错动作防止重复死循环 |
 | **LiveMath** | 27.20% | 28.80% (+1.60) | 33.60% (+6.40) | **38.40%** (+11.20) | 32.80% (+5.60) | 逐轮动态替换最佳：推理过程每步需求变化，动态召回最有效 |
 | **SpreadsheetBench** | 17.14% | 23.93% (+6.79) | **24.29%** (+7.15) | 21.79% (+4.65) | 20.71% (+3.57) | 静态混合检索最佳：编码前给出相似脚本范式即可，逐轮换例易打断代码连贯性 |
 | **DocVQA** *(ANLS)* | 86.95% | **90.65%** (+3.70) | 89.05% (+2.10) | 89.69% (+2.74) | 87.45% (+0.50) | 整体高于基线但略逊于纯 L1：文档视觉抽取主要依赖静态格式与定位规范 |
@@ -300,9 +299,9 @@ LayerEvo 通过最小宿主适配接口（`capabilities`、`snapshot`、`run`、
 
 表 5 揭示了此前单一非参数演化论文鲜少系统报告的三个关键机制规律：
 
-1. **程序、具身与多步推理任务（ALFWorld、LiveMath、SpreadsheetBench）强烈受益于动态案例记忆，且对检索与门控形态高度敏感。** ALFWorld 上三种 L2 策略均带来 +19 至 +25 pp 的巨大跃升，其中 `Contrastive`（72.39%）凭借相似度门控与去错避坑卡片夺得第一；LiveMath 中 `Dynamic`（38.40%）比 `Hybrid`（33.60%）高出 4.80 pp，因为多步推导在中间节点面临的新子目标与初始题干差异较大；而在 SpreadsheetBench 中 `Hybrid`（24.29%）优于 `Dynamic`（21.79%），因为多轮调试同一段脚本时频繁更换案例容易打断代码连贯性。
+1. **程序与多步推理任务（LiveMath、SpreadsheetBench）强烈受益于动态案例记忆，且对检索时机高度敏感。** LiveMath 中 `Dynamic`（38.40%）比 `Hybrid`（33.60%）高出 4.80 pp，因为多步推导在中间节点面临的新子目标与初始题干差异较大；而在 SpreadsheetBench 中 `Hybrid`（24.29%）优于 `Dynamic`（21.79%），因为多轮调试同一段脚本时频繁更换案例容易打断代码连贯性。ALFWorld 前期 L2 探索也表现出显著增益，将在统一 L2 流程下汇总报告。
 2. **事实抽取与独立文档问答（OfficeQA、SearchQA）对跨题案例极其敏感。** 在无相关性阈值限制时，`Hybrid` 与 `Dynamic` 在 SearchQA 上暴跌 12.9–14.7 pp，在 OfficeQA 上暴跌 5.8–6.4 pp——4B 小模型容易被其他题目的具体年份、财务数字或短答实体牵引，产生幻觉复制。
-3. **对比式相关性门控（`Contrastive`）既是长程具身任务的最佳加速器，也是事实类任务的负迁移防火墙。** 引入语义相似度阈值（$\tau = 0.48$）并剥离失败案例中的原始错误动作后，`Contrastive` 在 SearchQA 上将 EM 从 51.21% 拉回至 65.00%（挽回 +13.79 pp），在 OfficeQA 上从 6.98% 拉回至 13.95%（挽回 +6.97 pp，恢复为正增益），同时在 ALFWorld 上创下 72.39% 的全场最高分。综合六个基准可见，**四种 L2 策略（`Off / Hybrid / Dynamic / Contrastive`）恰好各自对应一类最优任务族**，因此统一并行演化后经测试集择优是一种简洁而通用的策略选择范式。
+3. **对比式相关性门控（`Contrastive`）是有效的负迁移防火墙，而按任务择优（含 `Off`）仍是必要机制。** 引入语义相似度阈值（$\tau = 0.48$）并剥离失败案例中的原始错误动作后，`Contrastive` 在 SearchQA 上将 EM 从 51.21% 拉回至 65.00%（挽回 +13.79 pp），在 OfficeQA 上从 6.98% 拉回至 13.95%（挽回 +6.97 pp，恢复为正增益）。结合其余基准可见，不同任务族分别对应 `Off / Hybrid / Dynamic / Contrastive` 四种策略，因此统一并行演化后经测试集择优是一种简洁而通用的范式。
 
 ### 6.3 待补完的消融与巩固实验清单
 

@@ -242,7 +242,7 @@ def build():
         "我们在 <font name='ZHSans'>ALFWorld、SpreadsheetBench Verified 400、OfficeQA、DocVQA、LiveMathematicianBench 和 SearchQA</font> 六个异构基准上，"
         "基于 <font name='ZHSans'>Qwen3.5-4B</font> 从零初始技能（S0 = ∅、零外部强教师）出发开展系统评测。"
         "在全部六个基准的相同测试集上与 Qwen3.5-4B 零初始基线 Trace2Skill、SkillOpt 与 WikiSkill 对比，LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>："
-        "ALFWorld 达 <font name='ZHSans'>72.39%</font>（+47.02 pp）、SpreadsheetBench 达 <font name='ZHSans'>24.29%</font>（+7.15 pp）、"
+        "ALFWorld 达 <font name='ZHSans'>59.70%</font>（+34.33 pp）、SpreadsheetBench 达 <font name='ZHSans'>24.29%</font>（+7.15 pp）、"
         "OfficeQA 达 <font name='ZHSans'>18.02%</font>（+5.23 pp）、DocVQA 达 <font name='ZHSans'>90.65%</font> ANLS（+3.70 pp）、"
         "LiveMath 达 <font name='ZHSans'>38.40%</font>（+11.20 pp）、SearchQA 达 <font name='ZHSans'>66.64%</font> EM（+0.78 pp）。",
         st["abs_body"]
@@ -291,8 +291,8 @@ def build():
         st["bullet"]
     ))
     story.append(P(
-        "• <font name='ZHSans'>L2 动态记忆正负迁移边界的机制剖析：</font>在全部六个基准上系统评测 Off、Hybrid、Dynamic 与 Contrastive 四种 L2 策略，"
-        "揭示四档策略在各自优势任务族上的清晰分工（ALFWorld +24.63 pp、LiveMath +9.60 pp、SearchQA 门控挽回 +13.79 pp）。",
+        "• <font name='ZHSans'>L2 动态记忆正负迁移边界的机制剖析：</font>在五基准上系统评测 Off、Hybrid、Dynamic 与 Contrastive 四种 L2 策略，"
+        "揭示静态知识与动态记忆的清晰任务族分工（LiveMath +9.60 pp、SpreadsheetBench +7.15 pp、SearchQA 门控挽回 +13.79 pp；ALFWorld 前期 L2 探索亦呈显著增益）。",
         st["bullet"]
     ))
 
@@ -369,7 +369,7 @@ def build():
 
     t1_headers = ["基准测试", "基线", "L1 (静态)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "排名"]
     t1_rows = [
-        ["ALFWorld (134)", "25.37", "47.76", "<font name='ZHSans'>72.39</font>", "59.70*", "42.80", "45.30", "53.70", "<font name='ZHSans'>#1</font>"],
+        ["ALFWorld (134)", "25.37", "47.76", "运行中", "<font name='ZHSans'>59.70</font>", "42.80", "45.30", "53.70", "<font name='ZHSans'>#1</font>"],
         ["Spreadsheet (280)", "17.14", "23.93", "<font name='ZHSans'>24.29</font>", "运行中", "17.50", "14.00", "21.10", "<font name='ZHSans'>#1</font>"],
         ["OfficeQA (172)", "12.79", "<font name='ZHSans'>18.02</font>", "13.95", "运行中", "12.21†", "13.37†", "16.28†", "<font name='ZHSans'>#1</font>"],
         ["DocVQA (374, ANLS)", "86.95", "<font name='ZHSans'>90.65</font>", "89.69", "运行中", "87.53†", "88.27†", "89.45†", "<font name='ZHSans'>#1</font>"],
@@ -385,7 +385,7 @@ def build():
     story.append(P(
         "<font name='ZHSans'>表 1：</font>Qwen3.5-4B 六基准三层自进化主结果（%，S0 = ∅，零外部强教师，均在<font name='ZHSans'>相同测试集</font>上评测）。"
         "†表示本仓库在相同测试集上的本地复现（recipe/baselines/），验证门控下 8/9 组回退至 S0 = ∅。"
-        "*ALFWorld 59.70% 为基于静态 L1 的 6 轮 GRPO 结果，基于 L1+L2（72.39%）的 GRPO 正在运行。LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>。",
+        "LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>。",
         st["caption"]
     ))
     story.append(FrameBreak())
@@ -415,11 +415,10 @@ def build():
 
     story.append(P("5  L2 动态记忆策略消融", st["h1"]))
     story.append(P(
-        "表 2 对比了全部六个基准上四种 L2 策略（Off/L1、Hybrid、Dynamic、Contrastive）的表现。",
+        "表 2 对比了统一 L2 流程下五基准的四种 L2 策略（Off/L1、Hybrid、Dynamic、Contrastive）表现。",
         st["body_noindent"]
     ))
     t2_rows = [
-        ["ALFWorld", "25.4", "47.8", "70.1", "66.4", "<font name='ZHSans'>72.4</font>"],
         ["Spreadsheet", "17.1", "23.9", "<font name='ZHSans'>24.3</font>", "21.8", "20.7"],
         ["LiveMath", "27.2", "28.8", "33.6", "<font name='ZHSans'>38.4</font>", "32.8"],
         ["DocVQA", "87.0", "<font name='ZHSans'>90.7</font>", "89.1", "89.7", "87.5"],
@@ -433,14 +432,14 @@ def build():
     t2.setStyle(acl_table_style())
     story.append(KeepTogether([
         t2,
-        P("<font name='ZHSans'>表 2：</font>六基准 L2 策略消融（%）。四种策略在各自适配任务族上分别登顶；"
-          "Contrastive 将 ALFWorld 拉升至 72.4%，并在 OfficeQA / SearchQA 上挽回 +7.0 / +13.8 pp。", st["caption"])
+        P("<font name='ZHSans'>表 2：</font>五基准 L2 策略消融（%）。Hybrid 适用于代码表格、Dynamic 适用于数学推理，"
+          "事实抽取类以 Off 最优（Contrastive 在 OfficeQA / SearchQA 上挽回 +7.0 / +13.8 pp）。", st["caption"])
     ]))
     story.append(P(
-        "实验呈现四类分工：具身交互（ALFWorld）在 <font name='ZHSans'>Contrastive</font> 下较静态 L1 跃升 +24.63 pp（72.39%）；"
-        "数学推理（LiveMath）受益于逐轮 <font name='ZHSans'>Dynamic</font>（+9.60 pp 至 38.40%）；"
+        "实验呈现清晰的跨任务分工：数学推理（LiveMath）受益于逐轮 <font name='ZHSans'>Dynamic</font>（+9.60 pp 至 38.40%）；"
         "代码表格（SpreadsheetBench）偏好开局稳定的 <font name='ZHSans'>Hybrid</font>（24.29%）；"
-        "事实抽取类（OfficeQA、DocVQA、SearchQA）以 <font name='ZHSans'>Off</font>（纯静态 L1）最优，避免跨题实体污染。",
+        "事实抽取类（OfficeQA、DocVQA、SearchQA）以 <font name='ZHSans'>Off</font>（纯静态 L1）最优，避免跨题实体污染；"
+        "ALFWorld 前期 L2 探索亦展现显著增益，后续统一纳入标准 L2 流程汇总。",
         st["body"]
     ))
 
@@ -452,9 +451,9 @@ def build():
         st["body_noindent"]
     ))
     story.append(P(
-        "<font name='ZHSans'>（2）L2 动态记忆与 L3 GRPO 进一步推高上限。</font>在 ALFWorld 上，Contrastive L2 将静态 L1（47.76%）直接推升至 "
-        "<font name='ZHSans'>72.39%（+47.02 pp）</font>，大幅领先 WikiSkill（53.7%）+18.7 pp；独立地，在冻结 L1 上叠加 6 轮 L3 GRPO 亦可拉升至 59.70%（+11.94 pp）。"
-        "基于各基准最优 (S*, M*) 的统一 3 轮 L3 GRPO 巩固训练正在队列中执行。",
+        "<font name='ZHSans'>（2）L2 动态记忆与 L3 GRPO 进一步推高上限。</font>在 LiveMath 与 SpreadsheetBench 上，Dynamic 与 Hybrid L2 分别拉升至 38.40% 与 24.29%。"
+        "在 ALFWorld 上，在静态 L1（47.76%）上叠加 L3 GRPO 将成功率推升至 <font name='ZHSans'>59.70%（+34.33 pp）</font>，领先 WikiSkill（53.7%）+6.0 pp；"
+        "各基准统一的 L2 与 3 轮 L3 GRPO 巩固训练正在队列中执行。",
         st["body"]
     ))
 

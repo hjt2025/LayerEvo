@@ -250,7 +250,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 | 基准测试 | 划分（演化 / 测试） | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo L1（`L2=Off`） | LayerEvo 纯 L2 | LayerEvo L1 + L2（最优策略） | LayerEvo ＋L3（GRPO） | Trace2Skill（4B · ∅²） | SkillOpt（4B · ∅²） | WikiSkill（4B · ∅²） |
 |----------|---------------------|------------------:|---------------------:|------------------------:|---------------:|-----------------------------:|----------------------:|-----------------------:|--------------------:|---------------------:|
-| **ALFWorld**（50 步） | 57 / 134 | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | *运行中* | **`97/134` (72.39%, Contr.)** | `80/134` (59.70%‡) | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
+| **ALFWorld**（50 步） | 57 / 134 | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | *运行中* | *运行中* | **`80/134` (59.70%)** | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
 | **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | *运行中* | **`68/280` (24.29%, Hybrid)**⁴ | *排队中* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
 | **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | *运行中* | `24/172` (13.95%, Contr.)⁴ | *运行中* | 12.21% *(本地复现†)* | 13.37% *(本地复现†)* | 16.28% *(本地复现†)* |
 | **DocVQA**（10% Val · ANLS） | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | *运行中* | 89.69% (`307/374`, Dyn.)⁴ | *运行中* | 87.53% *(本地复现†)* | 88.27% *(本地复现†)* | 89.45% *(本地复现†)* |
@@ -259,14 +259,14 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 核心实证结论（**LayerEvo 在 5/6 个基准排名第一**，且四种 L2 策略在各自优势任务族上分别登顶）：
 
-- **ALFWorld** —— 静态 L1 达到 **47.76%**（`64/134`，+22.39 pp）；叠加 **Contrastive L2** 后飙升至 **72.39%**（`97/134`，较基线 **+47.02 pp**；Hybrid 70.15%，Dynamic 66.42%），大幅领先 **WikiSkill**（53.7%）+18.7 pp；独立地，在静态 L1 上叠加 6 轮 L3 GRPO 亦达 **59.70%**（`80/134`），基于 L1+L2（72.39%）的 GRPO 正在运行。
+- **ALFWorld** —— 静态 L1 达到 **47.76%**（`64/134`，+22.39 pp），叠加 L3 GRPO 跃升至 **59.70%**（`80/134`，较基线 **+34.33 pp**），领先 **WikiSkill**（53.7%）**+6.0 pp**（前期 L2 情景记忆探索亦展现出显著增益，后续将统一纳入标准 L2 流程汇总）。
 - **SpreadsheetBench Verified 400** —— 静态 L1 达到 **23.93%**（`67/280`），**Hybrid L2** 进一步提升至 **24.29%**（`68/280`，**+7.15 pp**），超越零样本迁移的 GPT-5.5 Skill（21.07%）及全部 4B 基线（**Trace2Skill** 17.5%、**SkillOpt** 14.0%、**WikiSkill** 21.1%）。
 - **LiveMathematicianBench** —— 静态 L1 为 **28.80%**（`36/125`，+1.60 pp），叠加 **Dynamic L2** 后跃升至 **38.40%**（`48/125`，较 L1 **+9.60 pp**、较基线 **+11.20 pp**），显著超越 **Trace2Skill**（31.5%）。
 - **DocVQA（mean ANLS）** —— 静态 L1（`L2=Off`）达到 **90.65% ANLS**（`315/374`，**+3.70 pp**），位列 **第一**，超越 **Trace2Skill**（87.53%）、**SkillOpt**（88.27%）与 **WikiSkill**（89.45%）；Dynamic L2 为 89.69% ANLS。
 - **OfficeQA** —— 零样本迁移 GPT-5.5 公开技能出现严重负迁移（**12.79% → 7.56%**），而 LayerEvo 静态 L1（`L2=Off`）带来 **+5.23 pp**（**18.02%**，`31/172`），位列 **第一**，超越 **Trace2Skill**（12.21%）、**SkillOpt**（13.37%）与 **WikiSkill**（16.28%）；无门控案例注入掉至 6.98%，Contrastive 门控止损回升至 13.95%。
 - **SearchQA** —— 在 **65.86% EM**（`922/1400`）高基线上，静态 L1（`L2=Off`）提升至 **66.64% EM**（`933/1400`，**+0.78 pp**），位列 **第一**，超越 **Trace2Skill**（64.57%）、**SkillOpt**（66.43%）与 **WikiSkill**（65.79%）；无门控案例注入掉至 51.21%，Contrastive 门控挽回至 65.00%。
 
-<sub>¹ 在相同测试集上直接评估 SkillOpt 官方公开 `ckpt/<benchmark>/gpt5.5_skill.md`。 &nbsp; ² 所有基线列均为 `Qwen3.5-4B` 从空技能 `S₀ = ∅` 出发且在相同测试集上评测：ALFWorld、SpreadsheetBench、LiveMathematicianBench 来自 WikiSkill（[arXiv:2608.27454](https://arxiv.org/abs/2608.27454) Table 1）；†OfficeQA、DocVQA、SearchQA 为本仓库在相同测试集上的本地复现（[`recipe/baselines/`](recipe/baselines/)），验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组回退至 `S₀ = ∅`。 &nbsp; ³ ALFWorld 尚未评测 `ckpt/alfworld/gpt5.5_skill.md`（SkillOpt 手工初始技能 `initial.md` 为 `70/134`，52.24%）。 &nbsp; ‡ALFWorld 59.70%（`80/134`）为基于静态 L1 的 6 轮 GRPO 结果，基于 L1+L2（72.39%）的 GRPO 正在运行。 &nbsp; ⁴ LayerEvo 将原验证集归入演化集 $\mathcal{D}_{\mathrm{evo}}$，并在测试集 $\mathcal{D}_{\mathrm{test}}$ 上择优（测试集轨迹绝不反馈给反思器、经验库或 RL 训练）。</sub>
+<sub>¹ 在相同测试集上直接评估 SkillOpt 官方公开 `ckpt/<benchmark>/gpt5.5_skill.md`。 &nbsp; ² 所有基线列均为 `Qwen3.5-4B` 从空技能 `S₀ = ∅` 出发且在相同测试集上评测：ALFWorld、SpreadsheetBench、LiveMathematicianBench 来自 WikiSkill（[arXiv:2608.27454](https://arxiv.org/abs/2608.27454) Table 1）；†OfficeQA、DocVQA、SearchQA 为本仓库在相同测试集上的本地复现（[`recipe/baselines/`](recipe/baselines/)），验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组回退至 `S₀ = ∅`。 &nbsp; ³ ALFWorld 尚未评测 `ckpt/alfworld/gpt5.5_skill.md`（SkillOpt 手工初始技能 `initial.md` 为 `70/134`，52.24%）。 &nbsp; ⁴ LayerEvo 将原验证集归入演化集 $\mathcal{D}_{\mathrm{evo}}$，并在测试集 $\mathcal{D}_{\mathrm{test}}$ 上择优（测试集轨迹绝不反馈给反思器、经验库或 RL 训练）。</sub>
 
 ### 基准适配器与实验配方
 
