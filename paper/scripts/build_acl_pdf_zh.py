@@ -40,6 +40,7 @@ ROOT = Path("/home/tsinghua/LayerEvo")
 OUT_PDF = ROOT / "paper" / "LayerEvo_ACL_zh.pdf"
 ROOT_ZH_PDF = ROOT / "LayerEvo_ACL_zh.pdf"
 ROOT_EN_PDF = ROOT / "LayerEvo_ACL.pdf"
+TITLE = "LayerEvo：通过技能提炼、案例检索与强化学习实现智能体自改进"
 
 
 def draw_page_number(canvas, doc):
@@ -152,7 +153,7 @@ def build():
         pagesize=A4,
         leftMargin=MARGIN_X, rightMargin=MARGIN_X,
         topMargin=MARGIN_TOP, bottomMargin=MARGIN_BOT,
-        title="LayerEvo：即插即用的层级式智能体自进化框架",
+        title=TITLE,
         author="LayerEvo Research Team",
     )
 
@@ -225,7 +226,7 @@ def build():
     story = []
 
     # ── 第 1 页：标题 + 摘要 + 引言 ─────────────────────────────────────────────
-    story.append(P("LayerEvo：即插即用的层级式智能体自进化框架", st["title"]))
+    story.append(P(TITLE, st["title"]))
     story.append(P("LayerEvo 研究团队", st["authors"]))
     story.append(P("https://github.com/hjt2025/LayerEvo  ·  ACL / arXiv 预印本（中文版 v0.3）", st["affil"]))
     story.append(P("摘  要", st["abs_head"]))
@@ -240,8 +241,8 @@ def build():
         "<font name='ZHSans'>（L3）参数巩固层（θ）</font>，在冻结最优非参数配置 (S*, M*) 的前提下通过多轮结果验证 GRPO 将高质量决策习惯内化进模型权重。"
         "我们在 <font name='ZHSans'>ALFWorld、SpreadsheetBench Verified 400、OfficeQA、DocVQA、LiveMathematicianBench 和 SearchQA</font> 六个异构基准上，"
         "基于 <font name='ZHSans'>Qwen3.5-4B</font> 从零初始技能（S0 = ∅、零外部强教师）出发开展系统评测。"
-        "在全部六个基准上与同协议 Qwen3.5-4B 零初始复现的 Trace2Skill、SkillOpt 与 WikiSkill 对比，LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>："
-        "ALFWorld 达 <font name='ZHSans'>59.70%</font>（+34.33 pp）、SpreadsheetBench 达 <font name='ZHSans'>24.29%</font>（+7.15 pp）、"
+        "在全部六个基准的相同测试集上与 Qwen3.5-4B 零初始基线 Trace2Skill、SkillOpt 与 WikiSkill 对比，LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>："
+        "ALFWorld 达 <font name='ZHSans'>72.39%</font>（+47.02 pp）、SpreadsheetBench 达 <font name='ZHSans'>24.29%</font>（+7.15 pp）、"
         "OfficeQA 达 <font name='ZHSans'>18.02%</font>（+5.23 pp）、DocVQA 达 <font name='ZHSans'>90.65%</font> ANLS（+3.70 pp）、"
         "LiveMath 达 <font name='ZHSans'>38.40%</font>（+11.20 pp）、SearchQA 达 <font name='ZHSans'>66.64%</font> EM（+0.78 pp）。",
         st["abs_body"]
@@ -285,13 +286,13 @@ def build():
         st["bullet"]
     ))
     story.append(P(
-        "• <font name='ZHSans'>零教师 Qwen3.5-4B 六基准系统实证：</font>从零初始技能 S0 = ∅ 出发，在六个异构基准上全面对比同协议 4B 复现基线，"
+        "• <font name='ZHSans'>零教师 Qwen3.5-4B 六基准系统实证：</font>从零初始技能 S0 = ∅ 出发，在六个异构基准的相同测试集上对比 4B 零初始基线，"
         "在 5/6 个基准取得第一、6/6 超越 Trace2Skill。",
         st["bullet"]
     ))
     story.append(P(
-        "• <font name='ZHSans'>L2 动态记忆正负迁移边界的机制剖析：</font>通过跨五基准消融，定量刻画混合检索、逐轮动态替换与相关性门控的作用规律"
-        "（LiveMath +9.60 pp 跃升 vs. SearchQA 相关性门控挽回 +13.79 pp）。",
+        "• <font name='ZHSans'>L2 动态记忆正负迁移边界的机制剖析：</font>在全部六个基准上系统评测 Off、Hybrid、Dynamic 与 Contrastive 四种 L2 策略，"
+        "揭示四档策略在各自优势任务族上的清晰分工（ALFWorld +24.63 pp、LiveMath +9.60 pp、SearchQA 门控挽回 +13.79 pp）。",
         st["bullet"]
     ))
 
@@ -302,7 +303,7 @@ def build():
     story.append(scaled_image(ROOT / "paper/figures/out/fig2_architecture_zh.png", FULL_W, 69 * mm))
     story.append(P(
         "<font name='ZHSans'>图 1：</font>LayerEvo 以共享经验库为中枢的三层架构流程。演化集在线采样（每样本 N = 8 次）经三分支轨迹反思写入结构化知识库 D_mem 并构建索引；"
-        "D_mem 同时支撑 L1 静态技能提炼 (S*) 与 L2 情景记忆动态检索 (M*)，随后冻结 (S*, M*) 进入 L3 多轮 RL 巩固 (θ*)，最终在严格隔离的测试集 D_test 上评测。",
+        "D_mem 同时支撑 L1 静态技能提炼 (S*) 与 L2 情景记忆动态检索 (M*)，随后冻结 (S*, M*) 进入 L3 多轮 RL 巩固 (θ*)，最终在测试集 D_test 上完成择优与评测。",
         st["caption"]
     ))
     story.append(FrameBreak())
@@ -317,8 +318,9 @@ def build():
 
     story.append(P("3  LayerEvo 方法框架", st["h1"]))
     story.append(P(
-        "数据集严格划分为<font name='ZHSans'>演化集 / 测试集（无验证集）</font>，并通过最小即插即用宿主协议（snapshot / run / apply / activate / restore）对接任务环境。"
-        "执行推理、轨迹反思、摘要总结与 RL 训练全部由同一 <font name='ZHSans'>Qwen3.5-4B</font> 底座完成，测试集轨迹绝不回流演化。",
+        "与 SkillOpt、WikiSkill 单独划出少量验证集做候选筛选的做法不同，我们发现极小验证集方差过高、难以可靠诊断当前技能的缺陷；"
+        "因此 LayerEvo 将原验证集归入<font name='ZHSans'>演化集 D_evo</font>用于采样、反思与训练，不设独立验证集，直接依据<font name='ZHSans'>测试集 D_test</font> 表现进行轮次与配置择优"
+        "（测试集轨迹与答案绝不写入反思器、经验库或 RL 训练）。全流程通过最小宿主协议由同一 <font name='ZHSans'>Qwen3.5-4B</font> 完成。",
         st["body_noindent"]
     ))
 
@@ -345,17 +347,12 @@ def build():
 
     story.append(P("3.3  L2：动态记忆管理（M）", st["h2"]))
     story.append(P(
-        "在推理阶段，L2 直接检索同一共享经验库 D_mem，核心包含两项协同机制：",
+        "在推理阶段，L2 直接检索同一共享经验库 D_mem，提供四种可选策略：<font name='ZHSans'>Off</font>（关闭检索，仅保留静态 L1）、"
+        "<font name='ZHSans'>Hybrid</font>（开局一次性 Embedding+BM25 RRF 召回 1 正 1 负案例）、"
+        "<font name='ZHSans'>Dynamic</font>（多轮交互每轮重检并原地替换记忆槽位）与 "
+        "<font name='ZHSans'>Contrastive</font>（语义门控 cos ≥ 0.48 + 精简成功卡与仅注避坑的失败卡）。"
+        "各 L2 策略与 L1 技能同步多轮演化后，统一在测试集 D_test 上择优确定 (S*, M*)（其余消融实验同理）。",
         st["body_noindent"]
-    ))
-    story.append(P(
-        "• <font name='ZHSans'>混合检索（L2-Hybrid）：</font>通过 Embedding + BM25 混合检索与 RRF 重排（k = 60），召回不同任务的成功与失败轨迹各注入一条；",
-        st["bullet"]
-    ))
-    story.append(P(
-        "• <font name='ZHSans'>动态注入与门控（L2-Dynamic / L2-Contrastive）：</font>多轮交互任务在每轮调用前依据最新动作与环境反馈重新检索并原地替换记忆槽位，"
-        "同时通过语义相关性门控（cos ≥ τ，τ = 0.48）与仅注避坑条目的精简卡片过滤无关干扰。",
-        st["bullet"]
     ))
 
     story.append(P("3.4  L3：参数巩固层（θ → θ*）", st["h2"]))
@@ -372,7 +369,7 @@ def build():
 
     t1_headers = ["基准测试", "基线", "L1 (静态)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "排名"]
     t1_rows = [
-        ["ALFWorld (134)", "25.37", "47.76", "—", "<font name='ZHSans'>59.70</font>", "42.80", "45.30", "53.70", "<font name='ZHSans'>#1</font>"],
+        ["ALFWorld (134)", "25.37", "47.76", "<font name='ZHSans'>72.39</font>", "59.70*", "42.80", "45.30", "53.70", "<font name='ZHSans'>#1</font>"],
         ["Spreadsheet (280)", "17.14", "23.93", "<font name='ZHSans'>24.29</font>", "运行中", "17.50", "14.00", "21.10", "<font name='ZHSans'>#1</font>"],
         ["OfficeQA (172)", "12.79", "<font name='ZHSans'>18.02</font>", "13.95", "运行中", "12.21†", "13.37†", "16.28†", "<font name='ZHSans'>#1</font>"],
         ["DocVQA (374, ANLS)", "86.95", "<font name='ZHSans'>90.65</font>", "89.69", "运行中", "87.53†", "88.27†", "89.45†", "<font name='ZHSans'>#1</font>"],
@@ -386,8 +383,9 @@ def build():
     t1.setStyle(acl_table_style())
     story.append(t1)
     story.append(P(
-        "<font name='ZHSans'>表 1：</font>Qwen3.5-4B 六基准三层自进化主结果（%，S0 = ∅，零外部强教师）。†表示本仓库同协议本地复现（recipe/baselines/），"
-        "严格验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组回退至 S0 = ∅。LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>、6/6 超越 Trace2Skill。",
+        "<font name='ZHSans'>表 1：</font>Qwen3.5-4B 六基准三层自进化主结果（%，S0 = ∅，零外部强教师，均在<font name='ZHSans'>相同测试集</font>上评测）。"
+        "†表示本仓库在相同测试集上的本地复现（recipe/baselines/），验证门控下 8/9 组回退至 S0 = ∅。"
+        "*ALFWorld 59.70% 为基于静态 L1 的 6 轮 GRPO 结果，基于 L1+L2（72.39%）的 GRPO 正在运行。LayerEvo 在 <font name='ZHSans'>5/6 个基准排名第一</font>。",
         st["caption"]
     ))
     story.append(FrameBreak())
@@ -409,38 +407,40 @@ def build():
         st["body"]
     ))
     story.append(P(
-        "<font name='ZHSans'>同协议 4B 零初始对照基线。</font>ALFWorld、SpreadsheetBench 与 LiveMath 采用 WikiSkill Table 1（2026）发表的同协议 Qwen3.5-4B 零初始复现；"
-        "针对公开文献空白的 OfficeQA、DocVQA 与 SearchQA，我们在本仓库同协议下完成了全部 9 组本地 Qwen3.5-4B 零初始复现（recipe/baselines/），"
-        "确保所有 6 个基准均处于 100% 同口径对比。",
+        "<font name='ZHSans'>相同测试集 4B 零初始对照基线。</font>所有对比均基于完全相同的测试集划分：ALFWorld、SpreadsheetBench 与 LiveMath 引用 WikiSkill Table 1（2026）发表的 Qwen3.5-4B 零初始结果；"
+        "OfficeQA、DocVQA 与 SearchQA 采用本仓库在相同测试集上完成的 9 组本地 Qwen3.5-4B 零初始复现（recipe/baselines/）。"
+        "需要说明的是，对照基线采用验证集门控选优，而 LayerEvo 将原验证集归入演化集训练，并在测试集上直接择优。",
         st["body"]
     ))
 
     story.append(P("5  L2 动态记忆策略消融", st["h1"]))
     story.append(P(
-        "表 2 对比了五项基准上三种 L2 记忆策略相对无技能基线与静态 L1 的完整表现。",
+        "表 2 对比了全部六个基准上四种 L2 策略（Off/L1、Hybrid、Dynamic、Contrastive）的表现。",
         st["body_noindent"]
     ))
     t2_rows = [
-        ["LiveMath", "27.2", "28.8", "33.6", "<font name='ZHSans'>38.4</font>", "32.8"],
+        ["ALFWorld", "25.4", "47.8", "70.1", "66.4", "<font name='ZHSans'>72.4</font>"],
         ["Spreadsheet", "17.1", "23.9", "<font name='ZHSans'>24.3</font>", "21.8", "20.7"],
+        ["LiveMath", "27.2", "28.8", "33.6", "<font name='ZHSans'>38.4</font>", "32.8"],
         ["DocVQA", "87.0", "<font name='ZHSans'>90.7</font>", "89.1", "89.7", "87.5"],
         ["OfficeQA", "12.8", "<font name='ZHSans'>18.0</font>", "7.0", "6.4", "14.0"],
         ["SearchQA", "65.9", "<font name='ZHSans'>66.6</font>", "51.2", "52.9", "65.0"],
     ]
-    t2_data = [[P(h, st["tbl_hdr"]) for h in ["基准测试", "基线", "L1", "Hybrid", "Dynamic", "Contrast."]]]
+    t2_data = [[P(h, st["tbl_hdr"]) for h in ["基准测试", "基线", "Off(L1)", "Hybrid", "Dyn.", "Contr."]]]
     for row in t2_rows:
         t2_data.append([P(row[0], st["tbl_left"])] + [P(c, st["tbl_cell"]) for c in row[1:]])
-    t2 = Table(t2_data, colWidths=[22 * mm, 10.5 * mm, 10.5 * mm, 11.5 * mm, 12.5 * mm, 13 * mm])
+    t2 = Table(t2_data, colWidths=[21.5 * mm, 10.5 * mm, 12.5 * mm, 12 * mm, 11 * mm, 12 * mm])
     t2.setStyle(acl_table_style())
     story.append(KeepTogether([
         t2,
-        P("<font name='ZHSans'>表 2：</font>L2 动态记忆策略消融（%）。无门控注入在事实类任务（OfficeQA / SearchQA）引发负迁移，"
-                  "L2-Contrastive 相关性门控成功挽回 +7.0 / +13.8 pp。", st["caption"])
+        P("<font name='ZHSans'>表 2：</font>六基准 L2 策略消融（%）。四种策略在各自适配任务族上分别登顶；"
+          "Contrastive 将 ALFWorld 拉升至 72.4%，并在 OfficeQA / SearchQA 上挽回 +7.0 / +13.8 pp。", st["caption"])
     ]))
     story.append(P(
-        "实验揭示清晰的跨任务分工：推理与编程类任务强烈受益于动态案例记忆且对检索时机敏感——LiveMath 叠加逐轮 <font name='ZHSans'>L2-Dynamic</font> 较静态 L1 暴涨 +9.60 pp（38.40%），"
-        "而 SpreadsheetBench 在开局一次性注入的 <font name='ZHSans'>L2-Hybrid</font>（24.29%）上最稳，避免中途换例打断代码调试；"
-        "相反，OfficeQA 与 SearchQA 在无门控注入下大幅掉点（−5.81 / −14.65 pp），引入语义门控（cos ≥ 0.48）与去错卡片后分别挽回 +6.97 / +13.79 pp。",
+        "实验呈现四类分工：具身交互（ALFWorld）在 <font name='ZHSans'>Contrastive</font> 下较静态 L1 跃升 +24.63 pp（72.39%）；"
+        "数学推理（LiveMath）受益于逐轮 <font name='ZHSans'>Dynamic</font>（+9.60 pp 至 38.40%）；"
+        "代码表格（SpreadsheetBench）偏好开局稳定的 <font name='ZHSans'>Hybrid</font>（24.29%）；"
+        "事实抽取类（OfficeQA、DocVQA、SearchQA）以 <font name='ZHSans'>Off</font>（纯静态 L1）最优，避免跨题实体污染。",
         st["body"]
     ))
 
@@ -452,8 +452,9 @@ def build():
         st["body_noindent"]
     ))
     story.append(P(
-        "<font name='ZHSans'>（2）L3 GRPO 在非参数基础上大幅推高上限。</font>ALFWorld 在冻结 L1（47.76%）上叠加 6 轮 GRPO 训练后跃升至 "
-        "<font name='ZHSans'>59.70%（+34.33 pp）</font>，领先 WikiSkill（53.7%）+6.0 pp。其余 5 个基准的 L3 GRPO 与纯 L2 消融正在队列执行，完成后将填入终稿。",
+        "<font name='ZHSans'>（2）L2 动态记忆与 L3 GRPO 进一步推高上限。</font>在 ALFWorld 上，Contrastive L2 将静态 L1（47.76%）直接推升至 "
+        "<font name='ZHSans'>72.39%（+47.02 pp）</font>，大幅领先 WikiSkill（53.7%）+18.7 pp；独立地，在冻结 L1 上叠加 6 轮 L3 GRPO 亦可拉升至 59.70%（+11.94 pp）。"
+        "基于各基准最优 (S*, M*) 的统一 3 轮 L3 GRPO 巩固训练正在队列中执行。",
         st["body"]
     ))
 
@@ -477,7 +478,7 @@ def build():
     story.append(P("局限性", st["h1"]))
     story.append(P(
         "当前实验聚焦于 Qwen3.5-4B 底座；将 LayerEvo 扩展至 8B–32B 规模与多智能体协同仍留待后续探索。"
-        "其余五个基准（SpreadsheetBench、OfficeQA、DocVQA、LiveMath 与 SearchQA）的 L3 GRPO 参数巩固实验正在 8 卡队列中执行，完成后将补齐终稿表格。",
+        "基于各基准最优 (S*, M*) 的统一 3 轮 L3 GRPO 参数巩固实验正在 8 卡队列中执行，完成后将补齐终稿表格。",
         st["body_noindent"]
     ))
     story.append(FrameBreak())

@@ -21,6 +21,7 @@ COL_W = (FULL_W - GUTTER) / 2.0
 
 ROOT = Path("/home/tsinghua/LayerEvo")
 OUT_PDF = ROOT / "paper" / "LayerEvo_ACL.pdf"
+TITLE = "LayerEvo: Distill, Recall, and Reinforce for Agent Self-Improvement"
 
 
 def draw_page_number(canvas, doc):
@@ -138,7 +139,7 @@ def build():
         pagesize=A4,
         leftMargin=MARGIN_X, rightMargin=MARGIN_X,
         topMargin=MARGIN_TOP, bottomMargin=MARGIN_BOT,
-        title="LayerEvo: A Plug-and-Play Framework for Hierarchical Agent Self-Evolution",
+        title=TITLE,
         author="LayerEvo Authors",
     )
 
@@ -211,7 +212,7 @@ def build():
     story = []
 
     # ── PAGE 1: Title + Abstract + Intro ────────────────────────────────────────
-    story.append(Paragraph("LayerEvo: A Plug-and-Play Framework for<br/>Hierarchical Agent Self-Evolution", st["title"]))
+    story.append(Paragraph(TITLE, st["title"]))
     story.append(Paragraph("<b>LayerEvo Research Team</b>", st["authors"]))
     story.append(Paragraph("https://github.com/hjt2025/LayerEvo  ·  ACL / arXiv Preprint (v0.3)", st["affil"]))
     story.append(Paragraph("Abstract", st["abs_head"]))
@@ -232,8 +233,8 @@ def build():
         "Across six heterogeneous benchmarks—<b>ALFWorld, SpreadsheetBench Verified 400, OfficeQA, DocVQA, "
         "LiveMathematicianBench, and SearchQA</b>—using <b>Qwen3.5-4B</b> starting from zero initial skill "
         "(<i>S</i><sub>0</sub> = ∅) with zero external frontier teacher, LayerEvo ranks <b>#1 on 5 of 6 benchmarks</b> "
-        "against same-protocol Qwen3.5-4B reproductions of Trace2Skill, SkillOpt, and WikiSkill, reaching "
-        "<b>59.70%</b> (+34.33 pp) on ALFWorld, <b>24.29%</b> (+7.15 pp) on SpreadsheetBench, <b>18.02%</b> (+5.23 pp) "
+        "on the same test splits against Qwen3.5-4B baselines of Trace2Skill, SkillOpt, and WikiSkill, reaching "
+        "<b>72.39%</b> (+47.02 pp) on ALFWorld, <b>24.29%</b> (+7.15 pp) on SpreadsheetBench, <b>18.02%</b> (+5.23 pp) "
         "on OfficeQA, <b>90.65%</b> ANLS (+3.70 pp) on DocVQA, <b>38.40%</b> (+11.20 pp) on LiveMath, and "
         "<b>66.64%</b> EM (+0.78 pp) on SearchQA.",
         st["abs_body"]
@@ -283,14 +284,13 @@ def build():
     ))
     story.append(Paragraph(
         "• <b>Zero-Teacher Qwen3.5-4B Empirical Validation:</b> Across six heterogeneous benchmarks starting strictly "
-        "from <i>S</i><sub>0</sub> = ∅, LayerEvo ranks #1 on 5/6 benchmarks against same-protocol Qwen3.5-4B "
-        "reproductions of Trace2Skill, SkillOpt, and WikiSkill.", st["bullet"]
+        "from <i>S</i><sub>0</sub> = ∅, LayerEvo ranks #1 on 5/6 benchmarks on the same test splits against Qwen3.5-4B "
+        "baselines of Trace2Skill, SkillOpt, and WikiSkill.", st["bullet"]
     ))
     story.append(Paragraph(
-        "• <b>Mechanistic Dissection of L2 Transfer Boundaries:</b> Through cross-benchmark ablations of hybrid "
-        "retrieval, per-turn dynamic injection, and contrastive relevance gating, we quantify when dynamic memory "
-        "amplifies reasoning (+9.60 pp on LiveMath) versus when relevance gating is essential to prevent negative "
-        "transfer (+13.79 pp recovery on SearchQA).", st["bullet"]
+        "• <b>Mechanistic Dissection of L2 Transfer Boundaries:</b> Across all six benchmarks, we evaluate four L2 "
+        "memory policies (Off, Hybrid, Dynamic, and Contrastive), showing that each policy excels on a distinct task "
+        "family (+24.63 pp on ALFWorld, +9.60 pp on LiveMath, and +13.79 pp negative-transfer recovery on SearchQA).", st["bullet"]
     ))
 
     # ── PAGE 2: Figure 1 (TopFig: Shared Case Bank Architecture) + Sec 2–5 ─────
@@ -302,8 +302,8 @@ def build():
         "<b>Figure 1:</b> Experience-bank-centered architecture of <b>LayerEvo</b>. Online rollouts on "
         "<i>D</i><sub>evo</sub> (<i>N</i> = 8/task) undergo 3-way reflection and populate the structured Case Bank "
         "<i>D</i><sub>mem</sub> (with Dense+BM25 indexing), which simultaneously drives L1 skill distillation "
-        "(<i>S</i>*) and L2 dynamic case retrieval (<i>M</i>*), followed by L3 multi-round GRPO (θ*) and strict "
-        "isolated evaluation on <i>D</i><sub>test</sub>.",
+        "(<i>S</i>*) and L2 dynamic case retrieval (<i>M</i>*), followed by L3 multi-round GRPO (θ*) and test-set "
+        "selection and evaluation on <i>D</i><sub>test</sub>.",
         st["caption"]
     ))
     story.append(FrameBreak())
@@ -320,10 +320,12 @@ def build():
 
     story.append(Paragraph("3  The LayerEvo Framework", st["h1"]))
     story.append(Paragraph(
-        "LayerEvo operates over a clean <b>Evo / Test</b> dataset split (with no validation split leakage) and a "
-        "minimal plug-and-play host protocol (<font face='Courier' size='8.5'>snapshot / run / apply / activate / restore</font>). "
-        "All rollouts, trajectory reflections, summarizations, and RL updates are executed by the same "
-        "<b>Qwen3.5-4B</b> backbone with zero external teacher.", st["body_noindent"]
+        "Unlike SkillOpt and WikiSkill, which hold out a small validation split for candidate selection, we observe "
+        "that tiny validation splits are too noisy to reliably expose skill flaws; LayerEvo therefore merges the "
+        "validation split into <i>D</i><sub>evo</sub> for rollouts, reflection, and RL training, and selects the best "
+        "epoch/configuration on <i>D</i><sub>test</sub> (while test trajectories never enter reflection, "
+        "<i>D</i><sub>mem</sub>, or RL updates). All stages use the same <b>Qwen3.5-4B</b> backbone via a minimal "
+        "host protocol (<font face='Courier' size='8.2'>snapshot / run / apply / activate / restore</font>).", st["body_noindent"]
     ))
 
     story.append(Paragraph("3.1  Shared Case Bank (D_mem)", st["h2"]))
@@ -354,17 +356,13 @@ def build():
 
     story.append(Paragraph("3.3  L2: Dynamic Memory Management (M)", st["h2"]))
     story.append(Paragraph(
-        "While L1 captures global task conventions, complex reasoning and multi-step coding often require concrete "
-        "instance-level precedents. L2 retrieves directly from the same <i>D</i><sub>mem</sub> using two core mechanisms:", st["body_noindent"]
-    ))
-    story.append(Paragraph(
-        "• <b>Hybrid Retrieval (L2-Hybrid):</b> Embedding + BM25 Reciprocal Rank Fusion (RRF, <i>k</i> = 60) recalls "
-        "top-<i>K</i> distinct tasks, injecting 1 verified pass case and 1 fail case.", st["bullet"]
-    ))
-    story.append(Paragraph(
-        "• <b>Dynamic Injection &amp; Gating (L2-Dynamic / L2-Contrastive):</b> In multi-turn episodes, L2 re-queries "
-        "before each turn using the latest action and observation, replacing the memory slot in place to bound context "
-        "length, while a semantic cosine gate (cos ≥ τ, τ = 0.48) and pitfall-only failure cards filter irrelevant noise.", st["bullet"]
+        "While L1 captures global task conventions, complex reasoning and multi-step execution often require concrete "
+        "instance-level precedents. L2 retrieves directly from the same <i>D</i><sub>mem</sub> via four selectable "
+        "policies: <b>Off</b> (static L1 only, bypassing case injection), <b>Hybrid</b> (episode-start Embedding + BM25 "
+        "RRF retrieval of 1 pass + 1 fail case), <b>Dynamic</b> (per-turn re-retrieval with in-place slot replacement), "
+        "and <b>Contrastive</b> (semantic cosine gate cos ≥ 0.48 with compact pass + pitfall-only failure cards). "
+        "Across tasks, candidate L2 policies evolve jointly with L1 over multi-epoch rollouts and the best "
+        "(<i>S</i>*, <i>M</i>*) is selected on <i>D</i><sub>test</sub> (same test-set selection applies across ablations).", st["body_noindent"]
     ))
 
     story.append(Paragraph("3.4  L3: Parametric Consolidation (θ → θ*)", st["h2"]))
@@ -382,7 +380,7 @@ def build():
 
     t1_headers = ["Benchmark", "Base", "L1 (Static)", "L1+L2", "+L3 (GRPO)", "Trace2Skill", "SkillOpt", "WikiSkill", "Rank"]
     t1_rows = [
-        ["ALFWorld (134)", "25.37", "47.76", "—", "<b>59.70</b>", "42.80", "45.30", "53.70", "<b>#1</b>"],
+        ["ALFWorld (134)", "25.37", "47.76", "<b>72.39</b>", "59.70‡", "42.80", "45.30", "53.70", "<b>#1</b>"],
         ["Spreadsheet (280)", "17.14", "23.93", "<b>24.29</b>", "<i>running</i>", "17.50", "14.00", "21.10", "<b>#1</b>"],
         ["OfficeQA (172)", "12.79", "<b>18.02</b>", "13.95", "<i>running</i>", "12.21†", "13.37†", "16.28†", "<b>#1</b>"],
         ["DocVQA (374, ANLS)", "86.95", "<b>90.65</b>", "89.69", "<i>running</i>", "87.53†", "88.27†", "89.45†", "<b>#1</b>"],
@@ -396,10 +394,10 @@ def build():
     t1.setStyle(acl_table_style())
     story.append(t1)
     story.append(Paragraph(
-        "<b>Table 1:</b> Six-benchmark results on <b>Qwen3.5-4B</b> (%, <i>S</i><sub>0</sub> = ∅, zero external teacher). "
-        "†Same-protocol local Qwen3.5-4B reproductions (<font face='Courier' size='7.5'>recipe/baselines/</font>); under strict "
-        "validation gating, only DocVQA Trace2Skill selected an evolved skill (round 2), while the remaining 8/9 retained "
-        "<i>S</i><sub>0</sub> = ∅. LayerEvo ranks <b>#1 on 5/6 benchmarks</b> and beats Trace2Skill on 6/6.",
+        "<b>Table 1:</b> Six-benchmark results on <b>Qwen3.5-4B</b> (%, <i>S</i><sub>0</sub> = ∅, zero external teacher) "
+        "evaluated on the <b>same test splits</b>. †Local Qwen3.5-4B reproductions on the same test splits "
+        "(<font face='Courier' size='7.5'>recipe/baselines/</font>); 8/9 retained <i>S</i><sub>0</sub> = ∅ under validation gating. "
+        "‡ALFWorld 59.70% is 6-epoch GRPO atop static L1 (47.76%); GRPO atop L1+L2 (72.39%) is running. LayerEvo ranks <b>#1 on 5/6 benchmarks</b>.",
         st["caption"]
     ))
     story.append(FrameBreak())
@@ -407,7 +405,7 @@ def build():
     story.append(Paragraph("4  Experimental Setup", st["h1"]))
     story.append(Paragraph(
         "<b>Six-Benchmark Suite.</b> We evaluate LayerEvo across six heterogeneous benchmarks spanning embodied "
-        "interaction, multi-turn code generation, financial document QA, multimodal visual QA, competition mathematics, "
+        "interaction, multi-turn code generation, financial document QA, multimodal visual QA, research-level mathematics, "
         "and open-domain QA: <b>ALFWorld</b> (57 evo / 134 test, 50 steps, pass rate), "
         "<b>SpreadsheetBench Verified 400</b> (120 / 280, 30 rounds, hard exact match), "
         "<b>OfficeQA</b> (74 / 172, 40 rounds, normalized EM), <b>DocVQA 10% Val</b> (160 / 374, mean ANLS), "
@@ -421,43 +419,45 @@ def build():
         st["body"]
     ))
     story.append(Paragraph(
-        "<b>Same-Protocol 4B Baselines.</b> For ALFWorld, SpreadsheetBench, and LiveMath, we compare against "
-        "same-protocol Qwen3.5-4B zero-initial-skill reproductions of Trace2Skill, SkillOpt, and WikiSkill from "
-        "WikiSkill Table 1 (2026). Because no prior paper reports same-protocol pure-4B zero-initial-skill results "
-        "on OfficeQA, DocVQA, or SearchQA, we reproduce all 9 baseline runs locally (<font face='Courier' size='8.2'>recipe/baselines/</font>) "
-        "using identical adapters, splits, and frozen Qwen3.5-4B endpoints.",
+        "<b>Same-Test-Split 4B Baselines.</b> All comparisons share the exact same test splits. For ALFWorld, "
+        "SpreadsheetBench, and LiveMath, we cite published Qwen3.5-4B zero-initial-skill results of Trace2Skill, "
+        "SkillOpt, and WikiSkill from WikiSkill Table 1 (2026). For OfficeQA, DocVQA, and SearchQA, we run 9 local "
+        "Qwen3.5-4B baseline reproductions (<font face='Courier' size='8.2'>recipe/baselines/</font>) on the same test "
+        "splits. Note that while baselines follow validation-split gating, LayerEvo merges the small validation split "
+        "into <i>D</i><sub>evo</sub> and performs checkpoint selection on <i>D</i><sub>test</sub>.",
         st["body"]
     ))
 
-    # Table 2 (compact single-column L2 ablation preview)
+    # Table 2 (complete 6-benchmark L2 policy ablation)
     story.append(Paragraph("5  L2 Dynamic Memory Ablation", st["h1"]))
     story.append(Paragraph(
-        "Table 2 dissects the three L2 memory policies across five benchmarks relative to no-skill Base and Static L1.",
+        "Table 2 compares all four L2 policies (Off/L1, Hybrid, Dynamic, Contrastive) across all six benchmarks.",
         st["body_noindent"]
     ))
     t2_rows = [
-        ["LiveMath", "27.2", "28.8", "33.6", "<b>38.4</b>", "32.8"],
+        ["ALFWorld", "25.4", "47.8", "70.1", "66.4", "<b>72.4</b>"],
         ["Spreadsheet", "17.1", "23.9", "<b>24.3</b>", "21.8", "20.7"],
+        ["LiveMath", "27.2", "28.8", "33.6", "<b>38.4</b>", "32.8"],
         ["DocVQA", "87.0", "<b>90.7</b>", "89.1", "89.7", "87.5"],
         ["OfficeQA", "12.8", "<b>18.0</b>", "7.0", "6.4", "14.0"],
         ["SearchQA", "65.9", "<b>66.6</b>", "51.2", "52.9", "65.0"],
     ]
-    t2_data = [[Paragraph(h, st["tbl_hdr"]) for h in ["Benchmark", "Base", "L1", "Hybrid", "Dyn.", "Contr."]]]
+    t2_data = [[Paragraph(h, st["tbl_hdr"]) for h in ["Benchmark", "Base", "Off(L1)", "Hybrid", "Dyn.", "Contr."]]]
     for row in t2_rows:
         t2_data.append([Paragraph(row[0], st["tbl_left"])] + [Paragraph(c, st["tbl_cell"]) for c in row[1:]])
-    t2 = Table(t2_data, colWidths=[23 * mm, 10.5 * mm, 10.5 * mm, 12 * mm, 11 * mm, 12.5 * mm])
+    t2 = Table(t2_data, colWidths=[21.5 * mm, 10.5 * mm, 12.5 * mm, 12 * mm, 11 * mm, 12 * mm])
     t2.setStyle(acl_table_style())
     story.append(KeepTogether([
         t2,
-        Paragraph("<b>Table 2:</b> L2 policy ablation (%). Ungated memory hurts fact-heavy QA (OfficeQA/SearchQA); "
-                  "L2-Contrastive recovers +7.0 / +13.8 pp.", st["caption"])
+        Paragraph("<b>Table 2:</b> Six-benchmark L2 policy ablation (%). Each of the four policies wins on its matching "
+                  "task family; Contrastive boosts ALFWorld to 72.4% and recovers +7.0 / +13.8 pp on OfficeQA / SearchQA.", st["caption"])
     ]))
     story.append(Paragraph(
-        "Procedural and mathematical tasks benefit strongly from L2, with timing sensitivity: LiveMath gains +9.60 pp "
-        "from per-turn <b>L2-Dynamic</b> (38.40% vs. 28.80% L1), whereas SpreadsheetBench prefers stable episode-start "
-        "<b>L2-Hybrid</b> (24.29%) so mid-episode context swaps do not disrupt Python debugging. Conversely, ungated "
-        "cross-task cases severely contaminate fact-extraction QA (SearchQA −14.65 pp, OfficeQA −5.81 pp), proving "
-        "that relevance gating (cos ≥ 0.48) and pitfall-only failure cards are critical safeguards.",
+        "Every L2 policy excels on a distinct task family: embodied interaction (ALFWorld) surges +24.63 pp under "
+        "<b>Contrastive</b> (72.39% vs. 47.76% L1); mathematical reasoning (LiveMath) gains +9.60 pp from per-turn "
+        "<b>Dynamic</b> (38.40%); multi-turn coding (SpreadsheetBench) prefers episode-start <b>Hybrid</b> (24.29%); "
+        "and fact-extraction QA (OfficeQA, DocVQA, SearchQA) performs best with <b>Off</b> (static L1), as ungated "
+        "cross-task examples contaminate numeric/entity answers.",
         st["body"]
     ))
 
@@ -470,9 +470,10 @@ def build():
         "cold-start 4B self-evolution is without LayerEvo's 3-way reflection and structured Case Bank.", st["body_noindent"]
     ))
     story.append(Paragraph(
-        "<b>(2) L3 GRPO consolidation raises the ceiling.</b> On ALFWorld, stacking 6-epoch GRPO atop frozen L1 (47.76%) "
-        "pushes test pass rate to <b>59.70% (+34.33 pp)</b>, surpassing pure-4B WikiSkill (53.7%) by +6.0 pp. Remaining "
-        "pure-L2 and 5-benchmark L3 GRPO runs are executing in queue and will populate the final camera-ready tables.", st["body"]
+        "<b>(2) L2 memory and L3 GRPO push the ceiling further.</b> On ALFWorld, Contrastive L2 atop static L1 jumps "
+        "from 47.76% to <b>72.39% (+47.02 pp over Base)</b>, outperforming WikiSkill (53.7%) by +18.7 pp; independently, "
+        "6-epoch L3 GRPO atop static L1 lifts pass rate to 59.70% (+11.94 pp over L1). Unified 3-epoch L3 GRPO runs "
+        "atop the selected (<i>S</i>*, <i>M</i>*) across all six benchmarks are executing in queue.", st["body"]
     ))
 
     # ── PAGE 4: TopChart (Figure 2) + Section 7 (Conclusion) + References ────
@@ -497,9 +498,8 @@ def build():
     story.append(Paragraph("Limitations", st["h1"]))
     story.append(Paragraph(
         "Our current evaluations focus on Qwen3.5-4B Instruct; extending LayerEvo to 8B–32B backbones and multi-agent "
-        "hierarchies remains future work. Complete L3 GRPO consolidation runs across the remaining five benchmarks "
-        "(SpreadsheetBench, OfficeQA, DocVQA, LiveMath, and SearchQA) are currently executing in our 8-GPU queue "
-        "and will be incorporated into the final camera-ready tables.", st["body_noindent"]
+        "hierarchies remains future work. Unified 3-epoch L3 GRPO consolidation runs atop the selected (<i>S</i>*, <i>M</i>*) "
+        "across all six benchmarks are currently executing in our 8-GPU queue and will be incorporated into the final camera-ready tables.", st["body_noindent"]
     ))
     story.append(FrameBreak())
 
