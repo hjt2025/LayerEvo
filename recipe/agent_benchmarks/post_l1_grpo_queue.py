@@ -549,6 +549,7 @@ async def run_benchmark_rl(
         if not checkpoint.exists():
             write(job / 'config.json', {**config, 'stop_after_step': step})
             await backend.stop()
+            await command(['systemctl', '--user', 'stop', 'layerevo-embedding.service'])
             state_map[benchmark].update(state=f'rl_train_e{epoch}', epoch=epoch, target_step=step, updated_at=time.time())
             flush_status()
             write(root / 'status.json', {
