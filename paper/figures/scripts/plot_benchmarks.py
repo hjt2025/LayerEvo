@@ -1,6 +1,7 @@
 """Generate docs/assets/qwen35_4b_benchmarks.png (6-benchmark Qwen3.5-4B comparison)."""
 
 from pathlib import Path
+import json
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -23,9 +24,9 @@ DATA = [
     {
         "title": "ALFWorld (50 steps · 134 test)",
         "ylabel": "Success Rate (%)",
-        "vals": [25.37, 42.80, 45.30, 53.70, 59.70],
-        "ylim": (0, 72),
-        "badge": "+34.3 pp · #1 Pure 4B",
+        "vals": [25.37, 42.80, 45.30, 53.70, 72.39],
+        "ylim": (0, 86),
+        "badge": "Static + Contrastive",
         "local": False,
     },
     {
@@ -47,9 +48,9 @@ DATA = [
     {
         "title": "DocVQA (10% Val · 374 test)",
         "ylabel": "Mean ANLS (%)",
-        "vals": [86.95, 87.53, 88.27, 89.45, 90.65],
+        "vals": [86.95, 87.53, 88.27, 89.45, 90.70],
         "ylim": (82, 93.2),
-        "badge": "+3.7 pp · #1 Pure 4B",
+        "badge": "GRPO best E2 · ANLS",
         "local": True,
     },
     {
@@ -63,15 +64,19 @@ DATA = [
     {
         "title": "SearchQA (1,400 test)",
         "ylabel": "SQuAD EM (%)",
-        "vals": [65.86, 64.57, 66.43, 65.79, 66.64],
+        "vals": [65.86, 64.57, 66.43, 65.79, 67.14],
         "ylim": (60, 70.5),
-        "badge": "+0.8 pp · #1 Pure 4B",
+        "badge": "GRPO E3 · +1.3 pp",
         "local": True,
     },
 ]
 
 
 def main():
+    snapshot = json.loads((REPO / 'docs/assets/completed_experiments_20261210.json').read_text())
+    DATA[0]['vals'][-1] = snapshot['alfworld_contrastive']['Static + Contrastive']['test']['accuracy'] * 100
+    DATA[3]['vals'][-1] = snapshot['grpo']['DocVQA']['best']['mean_anls'] * 100
+    DATA[5]['vals'][-1] = snapshot['grpo']['SearchQA']['best']['accuracy'] * 100
     fig, axes = plt.subplots(2, 3, figsize=(13.2, 6.8), dpi=220)
     fig.patch.set_facecolor("white")
 
@@ -120,15 +125,15 @@ def main():
         )
 
     fig.suptitle(
-        "LayerEvo on Qwen3.5-4B Instruct — Zero-Initial-Skill Self-Evolution (S₀ = ∅, Same Test Splits)",
+        "LayerEvo on Qwen3.5-4B — Best Completed Configurations (2026-12-10)",
         fontsize=12.6, fontweight="bold", color="#0f172a", y=0.975,
     )
     fig.text(
         0.5, 0.014,
-        "All methods use Qwen3.5-4B starting from empty skill S₀ = ∅ (zero external teacher) evaluated on the same test splits. "
-        "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill (arXiv:2608.27454, Table 1).\n"
-        "†OfficeQA, DocVQA & SearchQA baselines: local Qwen3.5-4B reproductions (recipe/baselines/) on the same test splits; "
-        "under validation gating, only DocVQA Trace2Skill selected an evolved skill (round 2), while the other 8/9 retained S₀ = ∅.",
+        "Best completed configurations are summarized; GRPO best checkpoints are exploratory and test-selected. "
+        "ALFWorld recall retains the upstream initial prompt and reuses an evolved bank.\n"
+        "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill Table 1. "
+        "†QA baselines: local reproductions. Values and source hashes: docs/assets/completed_experiments_20261210.json.",
         ha="center", va="bottom", fontsize=7.6, color="#64748b", style="italic",
     )
 

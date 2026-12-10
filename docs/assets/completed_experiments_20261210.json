@@ -1,0 +1,495 @@
+{
+  "as_of": "2026-12-10T17:03:14.078271+08:00",
+  "grpo": {
+    "SearchQA": {
+      "source": "runs/searchqa_best_l1_grpo3_20261205/summary.json",
+      "sha256": "0e73b0c22c8cdf560c83ff6d826959017230e941648a453ac57483173f921f61",
+      "before_rl": 933,
+      "selected_epoch": 3,
+      "best": {
+        "state": "complete",
+        "total": 1400,
+        "passed": 940,
+        "accuracy": 0.6714285714285714,
+        "mean_f1": 0.7497147780159799,
+        "mean_sub_em": 0.7885714285714286,
+        "errors": 0,
+        "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+      },
+      "final_epoch": 3,
+      "final": {
+        "state": "complete",
+        "total": 1400,
+        "passed": 940,
+        "accuracy": 0.6714285714285714,
+        "mean_f1": 0.7497147780159799,
+        "mean_sub_em": 0.7885714285714286,
+        "errors": 0,
+        "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+      },
+      "epochs": [
+        {
+          "epoch": 1,
+          "test": {
+            "state": "complete",
+            "total": 1400,
+            "passed": 922,
+            "accuracy": 0.6585714285714286,
+            "mean_f1": 0.7428348652602053,
+            "mean_sub_em": 0.7835714285714286,
+            "errors": 0,
+            "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+          }
+        },
+        {
+          "epoch": 2,
+          "test": {
+            "state": "complete",
+            "total": 1400,
+            "passed": 910,
+            "accuracy": 0.65,
+            "mean_f1": 0.7359023280607077,
+            "mean_sub_em": 0.7807142857142857,
+            "errors": 0,
+            "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+          }
+        },
+        {
+          "epoch": 3,
+          "test": {
+            "state": "complete",
+            "total": 1400,
+            "passed": 940,
+            "accuracy": 0.6714285714285714,
+            "mean_f1": 0.7497147780159799,
+            "mean_sub_em": 0.7885714285714286,
+            "errors": 0,
+            "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+          }
+        }
+      ],
+      "selection": "best test checkpoint is exploratory; final checkpoint reported separately"
+    },
+    "OfficeQA": {
+      "source": "runs/officeqa_best_l1_grpo3_20261205/summary.json",
+      "sha256": "9f7a4525b07c66230214ef01cf6ad2df3dfbe1afdb814bc3868abcae00ae1a89",
+      "before_rl": 31,
+      "selected_epoch": 2,
+      "best": {
+        "state": "complete",
+        "total": 172,
+        "passed": 30,
+        "accuracy": 0.1744186046511628,
+        "errors": 0,
+        "metric": "SkillOpt normalized exact match"
+      },
+      "final_epoch": 3,
+      "final": {
+        "state": "complete",
+        "total": 172,
+        "passed": 25,
+        "accuracy": 0.14534883720930233,
+        "errors": 0,
+        "metric": "SkillOpt normalized exact match"
+      },
+      "epochs": [
+        {
+          "epoch": 1,
+          "test": {
+            "state": "complete",
+            "total": 172,
+            "passed": 24,
+            "accuracy": 0.13953488372093023,
+            "errors": 0,
+            "metric": "SkillOpt normalized exact match"
+          }
+        },
+        {
+          "epoch": 2,
+          "test": {
+            "state": "complete",
+            "total": 172,
+            "passed": 30,
+            "accuracy": 0.1744186046511628,
+            "errors": 0,
+            "metric": "SkillOpt normalized exact match"
+          }
+        },
+        {
+          "epoch": 3,
+          "test": {
+            "state": "complete",
+            "total": 172,
+            "passed": 25,
+            "accuracy": 0.14534883720930233,
+            "errors": 0,
+            "metric": "SkillOpt normalized exact match"
+          }
+        }
+      ],
+      "selection": "best test checkpoint is exploratory; final checkpoint reported separately"
+    },
+    "DocVQA": {
+      "source": "runs/docvqa_best_l1_grpo3_20261205/summary.json",
+      "sha256": "70200400b5a5a8c28e93d4927d7c939f62a1abbe1d9435662243f552a39fef51",
+      "before_rl": 0.9064711823100993,
+      "selected_epoch": 2,
+      "best": {
+        "state": "complete",
+        "total": 374,
+        "passed": 313,
+        "accuracy": 0.8368983957219251,
+        "mean_anls": 0.9070069609719643,
+        "errors": 0,
+        "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+      },
+      "final_epoch": 3,
+      "final": {
+        "state": "complete",
+        "total": 374,
+        "passed": 317,
+        "accuracy": 0.8475935828877005,
+        "mean_anls": 0.9044466323085703,
+        "errors": 0,
+        "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+      },
+      "epochs": [
+        {
+          "epoch": 1,
+          "test": {
+            "state": "complete",
+            "total": 374,
+            "passed": 309,
+            "accuracy": 0.8262032085561497,
+            "mean_anls": 0.8997408056475599,
+            "errors": 0,
+            "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+          }
+        },
+        {
+          "epoch": 2,
+          "test": {
+            "state": "complete",
+            "total": 374,
+            "passed": 313,
+            "accuracy": 0.8368983957219251,
+            "mean_anls": 0.9070069609719643,
+            "errors": 0,
+            "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+          }
+        },
+        {
+          "epoch": 3,
+          "test": {
+            "state": "complete",
+            "total": 374,
+            "passed": 317,
+            "accuracy": 0.8475935828877005,
+            "mean_anls": 0.9044466323085703,
+            "errors": 0,
+            "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+          }
+        }
+      ],
+      "selection": "best test checkpoint is exploratory; final checkpoint reported separately"
+    },
+    "LiveMath": {
+      "source": "runs/livemathematicianbench_best_l1_grpo3_20261205/summary.json",
+      "sha256": "e22d0e5f6031ac6805aa237ae179caf178168bbe07ebcb6b27287a3fc7a6f9d9",
+      "before_rl": 48,
+      "selected_epoch": 2,
+      "best": {
+        "state": "complete",
+        "total": 125,
+        "passed": 46,
+        "accuracy": 0.368,
+        "errors": 0,
+        "metric": "pinned SkillOpt shuffled-choice correctness"
+      },
+      "final_epoch": 3,
+      "final": {
+        "state": "complete",
+        "total": 125,
+        "passed": 36,
+        "accuracy": 0.288,
+        "errors": 0,
+        "metric": "pinned SkillOpt shuffled-choice correctness"
+      },
+      "epochs": [
+        {
+          "epoch": 1,
+          "test": {
+            "state": "complete",
+            "total": 125,
+            "passed": 36,
+            "accuracy": 0.288,
+            "errors": 0,
+            "metric": "pinned SkillOpt shuffled-choice correctness"
+          }
+        },
+        {
+          "epoch": 2,
+          "test": {
+            "state": "complete",
+            "total": 125,
+            "passed": 46,
+            "accuracy": 0.368,
+            "errors": 0,
+            "metric": "pinned SkillOpt shuffled-choice correctness"
+          }
+        },
+        {
+          "epoch": 3,
+          "test": {
+            "state": "complete",
+            "total": 125,
+            "passed": 36,
+            "accuracy": 0.288,
+            "errors": 0,
+            "metric": "pinned SkillOpt shuffled-choice correctness"
+          }
+        }
+      ],
+      "selection": "best test checkpoint is exploratory; final checkpoint reported separately"
+    }
+  },
+  "pure_l2": {
+    "ALFWorld": {
+      "source": "runs/pure_l2_dynamic_cloud_20261208/summary.json",
+      "sha256": "8fe44c06da7b948c40e0f196c519f6553fd803b89576f56701d9653c2a20bb07",
+      "source_key": "alfworld:dynamic",
+      "policy": "Dynamic",
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "tasks": 134,
+        "samples_per_task": 1,
+        "passed": 93,
+        "accuracy": 0.6940298507462687,
+        "errors": 0,
+        "scope": "full test split baseline",
+        "format_errors": 787,
+        "attempts_per_trajectory": 1,
+        "maximum_environment_calls": 50,
+        "tasks_solved_at_least_once": 93,
+        "task_types": {
+          "look_at_obj_in_light": 18,
+          "pick_and_place_simple": 24,
+          "pick_clean_then_place_in_recep": 31,
+          "pick_cool_then_place_in_recep": 21,
+          "pick_heat_then_place_in_recep": 23,
+          "pick_two_obj_and_place": 17
+        },
+        "time": 1796719906.8821654
+      },
+      "evolved_skill_removed": true,
+      "upstream_initial_skill_retained": true
+    },
+    "SpreadsheetBench": {
+      "source": "runs/pure_l2_dynamic_cloud_20261208/summary.json",
+      "sha256": "8fe44c06da7b948c40e0f196c519f6553fd803b89576f56701d9653c2a20bb07",
+      "source_key": "spreadsheetbench:dynamic",
+      "policy": "Dynamic",
+      "test": {
+        "state": "complete",
+        "total": 280,
+        "passed": 66,
+        "accuracy": 0.2357142857142857,
+        "errors": 0
+      },
+      "evolved_skill_removed": true,
+      "upstream_initial_skill_retained": false
+    },
+    "OfficeQA": {
+      "source": "runs/pure_l2_case_memory_6bmk_20261207/summary.json",
+      "sha256": "42a83ee9a3abf310ccb09e4b4e78f5b13400c5185beabc253a27fe223d926900",
+      "source_key": "officeqa",
+      "policy": "Static + Contrastive",
+      "test": {
+        "state": "complete",
+        "total": 172,
+        "passed": 23,
+        "accuracy": 0.13372093023255813,
+        "errors": 0,
+        "metric": "SkillOpt normalized exact match"
+      },
+      "evolved_skill_removed": true,
+      "upstream_initial_skill_retained": false
+    },
+    "DocVQA": {
+      "source": "runs/pure_l2_case_memory_6bmk_20261207/summary.json",
+      "sha256": "42a83ee9a3abf310ccb09e4b4e78f5b13400c5185beabc253a27fe223d926900",
+      "source_key": "docvqa",
+      "policy": "initial retrieval; single-turn",
+      "test": {
+        "state": "complete",
+        "total": 374,
+        "passed": 303,
+        "accuracy": 0.8101604278074866,
+        "mean_anls": 0.8794174531993708,
+        "errors": 0,
+        "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+      },
+      "evolved_skill_removed": true,
+      "upstream_initial_skill_retained": false
+    },
+    "LiveMath": {
+      "source": "runs/pure_l2_case_memory_6bmk_20261207/summary.json",
+      "sha256": "42a83ee9a3abf310ccb09e4b4e78f5b13400c5185beabc253a27fe223d926900",
+      "source_key": "livemathematicianbench",
+      "policy": "initial retrieval; single-turn",
+      "test": {
+        "state": "complete",
+        "total": 125,
+        "passed": 35,
+        "accuracy": 0.28,
+        "errors": 0,
+        "metric": "pinned SkillOpt shuffled-choice correctness"
+      },
+      "evolved_skill_removed": true,
+      "upstream_initial_skill_retained": false
+    },
+    "SearchQA": {
+      "source": "runs/pure_l2_case_memory_6bmk_20261207/summary.json",
+      "sha256": "42a83ee9a3abf310ccb09e4b4e78f5b13400c5185beabc253a27fe223d926900",
+      "source_key": "searchqa",
+      "policy": "Static + Contrastive; single-turn",
+      "test": {
+        "state": "complete",
+        "total": 1400,
+        "passed": 891,
+        "accuracy": 0.6364285714285715,
+        "mean_f1": 0.722425327089805,
+        "mean_sub_em": 0.765,
+        "errors": 0,
+        "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+      },
+      "evolved_skill_removed": true,
+      "upstream_initial_skill_retained": false
+    }
+  },
+  "alfworld_contrastive": {
+    "Static + Contrastive": {
+      "source": "runs/alfworld_cloud_suite_20261208/l1_v17_plus_l2_v28_contrastive/summary.json",
+      "sha256": "c7aaa079421b6d6470188abfc1ca5e9d59f612c8eea35ae5693f3b681cbb59c3",
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "tasks": 134,
+        "samples_per_task": 1,
+        "passed": 97,
+        "accuracy": 0.7238805970149254,
+        "errors": 0,
+        "scope": "full test split baseline",
+        "format_errors": 775,
+        "attempts_per_trajectory": 1,
+        "maximum_environment_calls": 50,
+        "tasks_solved_at_least_once": 97,
+        "task_types": {
+          "look_at_obj_in_light": 18,
+          "pick_and_place_simple": 24,
+          "pick_clean_then_place_in_recep": 31,
+          "pick_cool_then_place_in_recep": 21,
+          "pick_heat_then_place_in_recep": 23,
+          "pick_two_obj_and_place": 17
+        },
+        "time": 1796747034.812822
+      }
+    },
+    "Dynamic + Contrastive": {
+      "source": "runs/alfworld_l1_v17_dynamic_contrastive_20261210/summary.json",
+      "sha256": "58bfc6ca0999e8fb1e7a4ae7f2fdf787d7aaa91e7ce075a229bcf37684524fa3",
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "tasks": 134,
+        "samples_per_task": 1,
+        "passed": 91,
+        "accuracy": 0.6791044776119403,
+        "errors": 0,
+        "scope": "full test split baseline",
+        "format_errors": 643,
+        "attempts_per_trajectory": 1,
+        "maximum_environment_calls": 50,
+        "tasks_solved_at_least_once": 91,
+        "task_types": {
+          "look_at_obj_in_light": 18,
+          "pick_and_place_simple": 24,
+          "pick_clean_then_place_in_recep": 31,
+          "pick_cool_then_place_in_recep": 21,
+          "pick_heat_then_place_in_recep": 23,
+          "pick_two_obj_and_place": 17
+        },
+        "time": 1796883457.0862358
+      }
+    }
+  },
+  "legacy_alfworld_grpo": {
+    "source": "runs/alfworld_v17_best_grpo_6epoch_20261116/summary.json",
+    "sha256": "f2c163c536b1c9b42e47440863fb7b14632cc1d891a10bf0e75bd9ef61e5486d",
+    "test": {
+      "state": "complete",
+      "total": 134,
+      "tasks": 134,
+      "samples_per_task": 1,
+      "passed": 80,
+      "accuracy": 0.5970149253731343,
+      "errors": 0,
+      "scope": "full test split baseline",
+      "format_errors": 552,
+      "attempts_per_trajectory": 1,
+      "maximum_environment_calls": 50,
+      "tasks_solved_at_least_once": 80,
+      "task_types": {
+        "look_at_obj_in_light": 18,
+        "pick_and_place_simple": 24,
+        "pick_clean_then_place_in_recep": 31,
+        "pick_cool_then_place_in_recep": 21,
+        "pick_heat_then_place_in_recep": 23,
+        "pick_two_obj_and_place": 17
+      },
+      "time": 1794939182.8584812
+    },
+    "selected_epoch": 6,
+    "epochs": 6
+  },
+  "alfworld_v29": {
+    "source": "runs/alfworld_l1_v29_cloud_20261208/summary.json",
+    "sha256": "339872438b43172244144425c992915ee3b7a9d40218140e023ebbb8db2d4733",
+    "epochs": [
+      {
+        "epoch": 1,
+        "test": {
+          "state": "complete",
+          "total": 134,
+          "passed": 36,
+          "accuracy": 0.26865671641791045,
+          "errors": 0,
+          "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+        }
+      },
+      {
+        "epoch": 2,
+        "test": {
+          "state": "complete",
+          "total": 134,
+          "passed": 32,
+          "accuracy": 0.23880597014925373,
+          "errors": 0,
+          "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+        }
+      },
+      {
+        "epoch": 3,
+        "test": {
+          "state": "complete",
+          "total": 134,
+          "passed": 37,
+          "accuracy": 0.27611940298507465,
+          "errors": 0,
+          "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+        }
+      }
+    ]
+  }
+}

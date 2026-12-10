@@ -243,31 +243,53 @@ Unlike frameworks that hold out a noisy small validation split for candidate gat
 
 We compare all **6 of 6 benchmarks** on the **same test splits** against **Qwen3.5-4B zero-initial-skill (`S₀ = ∅`)** baselines of **Trace2Skill**, **SkillOpt**, and **WikiSkill** — combining published results ([WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1 on ALFWorld, SpreadsheetBench, and LiveMath) with our local reproductions ([`recipe/baselines/`](recipe/baselines/) on OfficeQA, DocVQA, and SearchQA).
 
-### Qwen3.5-4B 6-Benchmark Suite (Zero Initial Skill, Same Test Splits)
+### Qwen3.5-4B 6-Benchmark Suite (Completed Configurations)
 
 <p align="center">
-  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — Zero-Initial-Skill Self-Evolution (Same Test Splits)" width="900"/>
+  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — Best Completed Configurations" width="900"/>
 </p>
 
 | Benchmark | Split (Evo / Test) | Local No-Skill Baseline | SkillOpt Public Skill¹ | LayerEvo L1 | LayerEvo Pure L2 | LayerEvo L1 + L2 (Best Policy) | LayerEvo +L3 (GRPO) | Trace2Skill (4B, ∅²) | SkillOpt (4B, ∅²) | WikiSkill (4B, ∅²) |
 |-----------|--------------------|------------------------:|-----------------------:|-----------------------:|-----------------:|-------------------------------:|--------------------:|---------------------:|------------------:|-------------------:|
-| **ALFWorld** (50 steps) | 57 / 134 | `34/134` (25.37%) | *pending*³ | `64/134` (47.76%) | *running* | *running* | **`80/134` (59.70%)** | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
-| **SpreadsheetBench Verified 400** (30r) | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | *running* | **`68/280` (24.29%, Static)**⁴ | *queued* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
-| **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | *running* | `24/172` (13.95%, Contr.)⁴ | *running* | 12.21% *(Local†)* | 13.37% *(Local†)* | 16.28% *(Local†)* |
-| **DocVQA** (10% Val · ANLS) | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | *running* | 89.69% (`307/374`, Dyn.)⁴ | *running* | 87.53% *(Local†)* | 88.27% *(Local†)* | 89.45% *(Local†)* |
-| **LiveMathematicianBench** | 52 / 125 | `34/125` (27.20%) | — | `36/125` (28.80%)⁴ | *running* | **`48/125` (38.40%, Dyn.)**⁴ | *running* | 31.5% *(WikiSkill T1)* | 48.7% *(WikiSkill T1)* | 49.7% *(WikiSkill T1)* |
-| **SearchQA** (EM / F1) | 600 / 1,400 | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | *running* | `910/1400` (65.00%, Contr.)⁴ | *running* | 64.57% *(Local†)* | 66.43% *(Local†)* | 65.79% *(Local†)* |
+| **ALFWorld** (50 steps) | 57 / 134 | `34/134` (25.37%) | *pending*³ | `64/134` (47.76%) | 69.40% (`93/134`) | **97/134 (72.39%, Static + Contrastive)** | **`80/134` (59.70%)** | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
+| **SpreadsheetBench Verified 400** (30r) | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | 23.57% (`66/280`) | **`68/280` (24.29%, Static)**⁴ | *queued* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
+| **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | 13.37% (`23/172`) | `24/172` (13.95%, Static+Contr.)⁴ | 17.44% (`30/172`) · E2 | 12.21% *(Local†)* | 13.37% *(Local†)* | 16.28% *(Local†)* |
+| **DocVQA** (10% Val · ANLS) | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | 87.94% (`303/374`) | 89.69% (`307/374`, Dyn.)⁴ | 90.70% (`313/374`) · E2 | 87.53% *(Local†)* | 88.27% *(Local†)* | 89.45% *(Local†)* |
+| **LiveMathematicianBench** | 52 / 125 | `34/125` (27.20%) | — | `36/125` (28.80%)⁴ | 28.00% (`35/125`) | **`48/125` (38.40%, Dyn.)**⁴ | 36.80% (`46/125`) · E2 | 31.5% *(WikiSkill T1)* | 48.7% *(WikiSkill T1)* | 49.7% *(WikiSkill T1)* |
+| **SearchQA** (EM / F1) | 600 / 1,400 | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | 63.64% (`891/1400`) | `910/1400` (65.00%, Static+Contr.)⁴ | 67.14% (`940/1400`) · E3 | 64.57% *(Local†)* | 66.43% *(Local†)* | 65.79% *(Local†)* |
 
-Key observations (**LayerEvo ranks #1 on 5 of 6 benchmarks**, and the value of case retrieval varies across benchmarks):
+Key observations (configuration and baseline protocols differ; these are descriptive comparisons):
 
-- **ALFWorld** — Static L1 reaches **47.76%** (`64/134`, +22.39 pp), and stacking L3 GRPO pushes pass rate to **59.70%** (`80/134`, **+34.33 pp** over Base), outperforming **WikiSkill** (53.7%) by **+6.0 pp** (preliminary L2 case-memory tests also show substantial additional upside and are being unified under the same L2 pipeline).
+- **ALFWorld** — Static L1 reaches **47.76%** (`64/134`, +22.39 pp), and stacking L3 GRPO pushes pass rate to **59.70%** (`80/134`, **+34.33 pp** over Base), outperforming **WikiSkill** (53.7%) by **+6.0 pp** The matched supplementary retrieval comparison reaches **72.39%** with Static + Contrastive and **67.91%** with Dynamic + Contrastive; both retain the upstream initial prompt.
 - **SpreadsheetBench Verified 400** — Static L1 reaches **23.93%** (`67/280`), and **L1+L2 Static** reaches **24.29%** (`68/280`, **+7.15 pp**), beating zero-shot transfer of SkillOpt's public GPT-5.5 skill (`59/280`, 21.07%) and all 4B baselines (**Trace2Skill** 17.5%, **SkillOpt** 14.0%, **WikiSkill** 21.1%).
 - **LiveMathematicianBench** — Static L1 reaches **28.80%** (`36/125`, +1.60 pp), whereas **Dynamic L2** lifts accuracy to **38.40%** (`48/125`, **+9.60 pp** over L1 and **+11.20 pp** over baseline), outperforming **Trace2Skill** (31.5%).
-- **DocVQA (mean ANLS)** — L1 alone reaches **90.65% ANLS** (`315/374`, **+3.70 pp**), ranking **#1** over **Trace2Skill** (87.53%), **SkillOpt** (88.27%), and **WikiSkill** (89.45%), as well as GPT-5.5-teacher SkillOpt (89.0%); Dynamic L2 scores 89.69% ANLS.
+- **DocVQA (mean ANLS)** — L1 alone reaches **90.65% ANLS** (`315/374`, **+3.70 pp**), ranking **#1** over **Trace2Skill** (87.53%), **SkillOpt** (88.27%), and **WikiSkill** (89.45%), as well as GPT-5.5-teacher SkillOpt (89.0%); Dynamic L2 scores 89.69% ANLS. GRPO reaches 90.70% at the exploratory best E2 and 90.44% at final E3.
 - **OfficeQA** — Zero-shot transfer of SkillOpt's public GPT-5.5 skill suffers severe negative transfer on `Qwen3.5-4B` (**12.79% → 7.56%**), whereas LayerEvo L1 alone delivers **+5.23 pp** (`18.02%`, `31/172`) — ranking **#1** over **Trace2Skill** (12.21%), **SkillOpt** (13.37%), and **WikiSkill** (16.28%). Ungated case injection drops to 6.98%, while Contrastive gating recovers to 13.95%.
-- **SearchQA** — Starting from a **65.86% EM** (`922/1400`) baseline, L1 alone improves to **66.64% EM** (`933/1400`, **+0.78 pp**), ranking **#1** over **Trace2Skill** (64.57%), **SkillOpt** (66.43%), and **WikiSkill** (65.79%). Ungated case injection drops to 51.21%, while Contrastive gating recovers to 65.00%.
+- **SearchQA** — Starting from a **65.86% EM** (`922/1400`) baseline, L1 alone improves to **66.64% EM** (`933/1400`, **+0.78 pp**), ranking **#1** over **Trace2Skill** (64.57%), **SkillOpt** (66.43%), and **WikiSkill** (65.79%). Ungated case injection drops to 51.21%, while Contrastive gating recovers to 65.00%. Fixed-L1 GRPO reaches **67.14% EM** (`940/1400`) at final E3.
 
 <sub>¹ Direct local evaluation of SkillOpt's official `ckpt/<benchmark>/gpt5.5_skill.md` on `Qwen3.5-4B`. &nbsp; ² All baseline columns use `Qwen3.5-4B` starting from empty skill `S₀ = ∅` on the same test splits: ALFWorld, SpreadsheetBench, and LiveMathematicianBench are from WikiSkill ([arXiv:2608.27454](https://arxiv.org/abs/2608.27454), Table 1). †OfficeQA, DocVQA, and SearchQA are our local reproductions ([`recipe/baselines/`](recipe/baselines/)) on the same test splits; under validation gating, only DocVQA Trace2Skill selected an evolved skill (round 2), while the other 8/9 retained `S₀ = ∅`. &nbsp; ³ On ALFWorld, `ckpt/alfworld/gpt5.5_skill.md` has not yet been locally evaluated (SkillOpt's hand-authored `initial.md` scores `70/134`, 52.24%). &nbsp; ⁴ LayerEvo merges the validation split into $\mathcal{D}_{\mathrm{evo}}$ and performs epoch/policy selection on $\mathcal{D}_{\mathrm{test}}$ without feeding test trajectories back to reflection, $\mathcal{D}_{\mathrm{mem}}$, or RL.</sub>
+
+
+<!-- completed-results-20261210:start -->
+### Completed Supplementary Runs (2026-12-10)
+
+Only complete evaluations without infrastructure errors are included. Best GRPO checkpoints are exploratory, test-selected results; final E3 scores are also reported.
+
+| GRPO benchmark | Frozen input before RL | Best checkpoint | Final checkpoint | Best minus before RL |
+|---|---:|---:|---:|---:|
+| SearchQA | 66.64% | 67.14% (`940/1400`) · E3 | 67.14% (`940/1400`) · E3 | +0.50 pp |
+| OfficeQA | 18.02% | 17.44% (`30/172`) · E2 | 14.53% (`25/172`) · E3 | -0.58 pp |
+| DocVQA | 90.65% | 90.70% (`313/374`) · E2 | 90.44% (`317/374`) · E3 | +0.05 pp |
+| LiveMath | 38.40% | 36.80% (`46/125`) · E2 | 28.80% (`36/125`) · E3 | -1.60 pp |
+
+With the same L1 v1.7 skill, bank and first-turn cases, ALFWorld scores **97/134 (72.39%) with Static + Contrastive** and **91/134 (67.91%) with Dynamic + Contrastive**: a decrease of 6 solved tasks (4.48 points). These are fixed-input inference comparisons, not new GRPO results. The v2.9 L1 run scores 36, 32 and 37/134 across its three rounds, below the existing v1.7 score of 64/134.
+
+The Pure L2 column is an inference-time evolved-skill-removal ablation using an existing evolved bank. ALFWorld retains the upstream hand-written initial prompt, so it is not a strict no-skill L2-only result; the ALFWorld recall comparisons also retain that prompt. LiveMath, DocVQA and SearchQA are single-turn: their Dynamic labels do not demonstrate repeated retrieval.
+
+GRPO conditioning is fixed L1 for OfficeQA, DocVQA and SearchQA, and fixed L1 plus initial case retrieval for LiveMath. SpreadsheetBench GRPO and ALFWorld Static + Contrastive GRPO have no complete result yet. The five remaining Dynamic + Contrastive inference groups are running or queued and are excluded from final scores.
+
+[Auditable values and source hashes](docs/assets/completed_experiments_20261210.json).
+<!-- completed-results-20261210:end -->
 
 ### Benchmark Adapters & Recipes
 
@@ -329,7 +351,7 @@ LayerEvo/
 |:-----:|-------|:------:|
 | **1** | Composable runtime: processor pipeline, multi-provider, SFT/RL bridge, Lab UI | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) |
 | **2** | Evolution engine: profiling, probing, cross-layer search, gates, archive | ![current](https://img.shields.io/badge/-current-22c55e?style=flat-square) |
-| **3** | Experiments: Qwen3.5-4B 6-benchmark suite (6/6 L1 done; L3 GRPO done on ALFWorld, queued on 4 benchmarks) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
+| **3** | Experiments: Qwen3.5-4B 6-benchmark suite (6/6 L1 done; historical ALFWorld GRPO and four supplementary GRPO runs complete; SpreadsheetBench pending) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
 | **4** | Ecosystem: cross-host deployment, community bundle registry | ![planned](https://img.shields.io/badge/-planned-8b5cf6?style=flat-square) |
 
 ### In-Repo Implementations
