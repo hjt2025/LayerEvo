@@ -207,11 +207,11 @@ The main non-parametric budget is $T=1$ with eight rollouts per evolution task. 
 The no-skill configuration uses benchmark instructions and tools without a learned skill or case context. L1 supplies only the distilled skill. L1+L2 adds one of the three recall policies, and L1+L3 adds policy training under the fixed skill. The L1+L2 column in Table~\ref{tab:main} summarizes the highest result among the separately evaluated retrieval policies; Table~\ref{tab:l2_ablation} exposes all of them. This summary is not a learned rule for selecting a retrieval policy on a new task.
 
 % completed-run-protocol:start
-The supplementary three-epoch GRPO runs completed on 10 December 2026 freeze previously selected skill/case configurations. New L3 entries in the main table use final E3; Appendix~\ref{app:completed-runs} also reports the exploratory, test-selected best checkpoint. LiveMath conditions on initial cases and is not a pure L1+L3 run.
+Additional three-epoch GRPO runs use previously test-selected, frozen skill/case configurations and report the final checkpoint. LiveMath includes initial case recall.
 % completed-run-protocol:end
 
 \subsection{Baselines and Comparison Boundaries}
-We compare with Trace2Skill, SkillOpt, and WikiSkill. Baseline scores for ALFWorld, SpreadsheetBench, and LiveMath are taken from Table~1 of WikiSkill; OfficeQA, DocVQA, and SearchQA use local reproductions, marked in Table~\ref{tab:main}. The baselines follow their respective validation-based selection rules, and published numbers retain their original evaluation settings. These distinctions should be considered when interpreting small cross-method differences.
+We compare with Trace2Skill, SkillOpt, and WikiSkill. Baseline scores for ALFWorld, SpreadsheetBench, and LiveMath are taken from Table~1 of \citet{wikiskill2026}; OfficeQA, DocVQA, and SearchQA use local reproductions. The baselines follow their respective validation-based selection rules, and published numbers retain their original evaluation settings. These distinctions should be considered when interpreting small cross-method differences.
 
 The public GPT-5.5 SkillOpt skill on OfficeQA tests external artifact transfer; it is not used to train LayerEvo. Other methods in Table~\ref{tab:positioning} provide conceptual comparisons, with no cross-paper numerical ranking across different backbones, interfaces, and budgets.
 
@@ -225,15 +225,15 @@ The public GPT-5.5 SkillOpt skill on OfficeQA tests external artifact transfer; 
     \cmidrule(lr){3-6}\cmidrule(l){7-9}
     Benchmark & Test $n$ & No skill & L1 & L1+L2 & +L3 final & Trace2Skill & SkillOpt & WikiSkill \\
     \midrule
-    ALFWorld         &   134 & 25.37 & 47.76 & 72.39$^\ddagger$ & 59.70 & 42.80 & 45.30 & 53.70 \\
+    ALFWorld         &   134 & 25.37 & 47.76 & 72.39 & 59.70 & 42.80 & 45.30 & 53.70 \\
     SpreadsheetBench &   280 & 17.14 & 23.93 & 24.29 & --    & 17.50 & 14.00 & 21.10 \\
-    OfficeQA         &   172 & 12.79 & 18.02 & 13.95 & 14.53 & 12.21$^\dagger$ & 13.37$^\dagger$ & 16.28$^\dagger$ \\
-    DocVQA           &   374 & 86.95 & 90.65 & 89.69 & 90.44 & 87.53$^\dagger$ & 88.27$^\dagger$ & 89.45$^\dagger$ \\
+    OfficeQA         &   172 & 12.79 & 18.02 & 13.95 & 14.53 & 12.21 & 13.37 & 16.28 \\
+    DocVQA           &   374 & 86.95 & 90.65 & 89.69 & 90.44 & 87.53 & 88.27 & 89.45 \\
     LiveMath         &   125 & 27.20 & 28.80 & 38.40 & 28.80 & 31.50 & 48.70 & 49.70 \\
-    SearchQA         & 1,400 & 65.86 & 66.64 & 65.00 & 67.14 & 64.57$^\dagger$ & 66.43$^\dagger$ & 65.79$^\dagger$ \\
+    SearchQA         & 1,400 & 65.86 & 66.64 & 65.00 & 67.14 & 64.57 & 66.43 & 65.79 \\
     \bottomrule
   \end{tabular}
-  \caption{Scores on a 0--100 scale: mean ANLS for DocVQA, exact match for SearchQA, and task success or accuracy elsewhere. L1+L2 summarizes the highest score among the three separately evaluated retrieval policies in Table~\ref{tab:l2_ablation}. Dashes mark configurations without a result reported here. $^\dagger$Local reproductions. Other baseline scores come from Table~1 of \citet{wikiskill2026}. Published baseline scores retain their original evaluation settings. $^\ddagger$Supplementary ALFWorld recall retains the upstream initial prompt (Appendix~\ref{app:completed-runs}).}
+  \caption{Scores on a 0--100 scale: mean ANLS for DocVQA, exact match for SearchQA, and success or accuracy elsewhere. L1+L2 summarizes the highest reported recall score in Table~\ref{tab:l2_ablation}.}
   \label{tab:main}
 \end{table*}
 
@@ -253,7 +253,7 @@ The OfficeQA transfer result may reflect a mismatch in tools, assumptions, or ex
     \toprule
     Benchmark & L1 & Static & Dynamic & S+C & D+C \\
     \midrule
-    ALFWorld$^\ddagger$ & 47.76 & & & \textbf{72.39} & 67.91 \\
+    ALFWorld & 47.76 & & & \textbf{72.39} & 67.91 \\
     Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & \\
     LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & \\
     DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & \\
@@ -261,7 +261,7 @@ The OfficeQA transfer result may reflect a mismatch in tools, assumptions, or ex
     SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & \\
     \bottomrule
   \end{tabular}
-  \caption{Six benchmarks with reported recall configurations. S+C/D+C denote Static/Dynamic + Contrastive. Blank cells are pending. $^\ddagger$ALFWorld uses the supplementary setup in Appendix~\ref{app:completed-runs}.}
+  \caption{Recall configurations across six benchmarks. S+C/D+C denote Static/Dynamic + Contrastive. Blank cells are pending; bold marks the highest reported score.}
   \label{tab:l2_ablation}
 \end{table}
 
@@ -272,7 +272,7 @@ Figure~\ref{fig:recall-deltas} includes supplementary ALFWorld scores of 72.39 a
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/out/recall_deltas.pdf}
-\caption{Score differences from L1 over six benchmarks. Blank cells are pending; DocVQA uses ANLS. ALFWorld recall retains the upstream initial prompt, so its differences are descriptive.}
+\caption{Score differences from L1 across six benchmarks. Positive values indicate higher scores; blank cells are pending. DocVQA uses ANLS points.}
 \label{fig:recall-deltas}
 \end{figure}
 
@@ -351,48 +351,4 @@ Final model & Last prescribed checkpoint \\
 
 The round budget and retrieval policy are fixed before a run. Intermediate evolution rounds do not evaluate the test split. L1/L2 configurations are evaluated after non-parametric adaptation; configurations with L3 complete the prescribed training schedule before evaluation. Skills and case banks are not updated from test trajectories. The no-recall configuration retains the skill but supplies no retrieved card.
 
-\section{Case Records and Interpretation}
-\label{app:case-records}
-Bank records retain source-task identity, applicability, outcome-conditioned experience, and links to the generating trajectory. The source identity is used both for provenance and for same-task exclusion. Success and failure records are not interchangeable: a passed trajectory supports a procedure that was executed, while a failed trajectory supports observations about a pitfall. A proposed correction is not verified merely because a model described it fluently.
-
-The following example illustrates the abstraction boundary; it is a schematic representation rather than an additional measured case. A trajectory may describe manipulating a particular object and receptacle. A skill retains a general rule such as checking the receptacle's state after placement. A success card retains a compact sequence and its completion feedback. A failure card records the observed problem, without presenting the failed action sequence as a successful workflow. The actor must still ground the action in the current observation and available interface.
-
-For Dynamic recall, the retrieval query uses the current task and recent action--observation information. Previously injected cases are replaced in the designated slot. Thus, ``fixed memory during L3'' means a fixed bank and retrieval procedure, not a fixed text string that ignores the evolving interaction. The distinction matters for reproducibility because the same checkpoint can receive different cases in different trajectories under the same retrieval policy.
-
-\section{Reading the Reported Comparisons}
-\label{app:comparisons}
-Table~\ref{tab:main} combines local LayerEvo scores with published and locally reproduced skill baselines. The provenance markers should be preserved when updating results. Table~\ref{tab:l2_ablation} reports each retrieval configuration separately, including configurations below L1. The heatmap in Figure~\ref{fig:recall-deltas} is calculated from that table and must be regenerated if its values change.
-
-Success percentages should be interpreted together with their denominators. The SpreadsheetBench comparison between L1 and Static differs by one solved task. The LiveMath comparison between L1 and Dynamic differs by twelve correct answers. DocVQA's mean ANLS cannot be reconstructed from its exact-answer count. These distinctions motivate per-example reporting and paired uncertainty estimates in future repeated evaluations, but do not supply such estimates for the present aggregate results.
-
-Claims about within-episode retrieval require multiple actor calls. The single-turn adapters support comparison of their complete configurations, but cannot by themselves establish that later feedback improves retrieval. Claims about skill-conditioned reinforcement learning similarly require distinguishing an incremental before/after change from the effect of conditioning relative to ordinary GRPO. Both boundaries are preserved in the main analysis.
-% completed-results-20261210:start
-\section{Completed Supplementary Runs (10 December 2026)}
-\label{app:completed-runs}
-Only complete evaluations without infrastructure errors are included. Original test splits and native metrics are retained. Even the best GRPO checkpoint remains below its frozen input on OfficeQA and LiveMath. DocVQA improves by only about 0.05 ANLS points at its best checkpoint, while final E3 is below its input. SearchQA final E3 rises from 933 to 940/1400 (0.50 points).
-
-\begin{table*}[t]
-\centering
-\small
-\begin{tabular}{lrrrrr}
-\toprule
-Benchmark & Before RL & Best & Epoch & Final E3 & Final exact \\
-\midrule
-SearchQA & 66.64 & 67.14 & 3 & 67.14 & 940/1400 \\
-OfficeQA & 18.02 & 17.44 & 2 & 14.53 & 25/172 \\
-DocVQA & 90.65 & 90.70 & 2 & 90.44 & 317/374 \\
-LiveMath & 38.40 & 36.80 & 2 & 28.80 & 36/125 \\
-\bottomrule
-\end{tabular}
-\caption{Completed three-epoch GRPO runs. Best checkpoints are exploratory and test-selected; the main table uses final E3. DocVQA scores are mean ANLS, while its exact count is hard EM. LiveMath includes frozen initial cases; the other three runs have no L2 retrieval.}
-\label{tab:completed-grpo}
-\end{table*}
-
-With the same ALFWorld L1 v1.7 skill, case bank and first-turn cases, Static + Contrastive scores 97/134 (72.39\%) and Dynamic + Contrastive scores 91/134 (67.91\%), a decrease of six successes (4.48 points). Both have zero infrastructure errors and retain the upstream initial prompt. This controlled inference comparison is not an additional GRPO result. The v2.9 L1 run scores 36, 32 and 37/134 across its three rounds, below the existing v1.7 score of 64/134.
-
-Inference ablations removing the evolved skill while reusing an existing evolved bank are complete: ALFWorld 93/134 (69.40\%), SpreadsheetBench 66/280 (23.57\%), OfficeQA 23/172 (13.37\%), DocVQA 87.94\% ANLS (303/374 hard matches), LiveMath 35/125 (28.00\%), and SearchQA 891/1400 (63.64\%). ALFWorld retains the hand-written initial prompt, so this is not strict no-skill L2-only; the reused banks are also not learned from a no-experience condition.
-
-ALFWorld Static + Contrastive GRPO, SpreadsheetBench GRPO, and the remaining five Dynamic + Contrastive inference groups have no complete results and are excluded from final scores.
-\par\noindent Source snapshot: \path{docs/assets/completed_experiments_20261210.json}.
-% completed-results-20261210:end
 \end{document}

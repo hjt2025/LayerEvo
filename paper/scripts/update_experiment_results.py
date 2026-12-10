@@ -206,15 +206,10 @@ def update_tex(data):
         text = text.replace('静态 & 动态 & 对比', '静态 & 动态 & 静态对比')
         text = text.replace('Static & Dynamic & Contrastive', 'Static & Dynamic & Static+Contr.')
         if chinese:
-            note = ('2026 年 12 月 10 日补充的三周期 GRPO 使用此前已选出的固定 skill／案例配置。'
-                    '主表新增 L3 数字采用最终 E3；附录~\\ref{app:completed-runs} 同时列出测试集选出的最佳轮次，'
-                    '后者是探索性结果，不属于独立验证集选模。LiveMath 的输入含开局案例，不能归为纯 L1+L3。')
+            note = '补充的三周期 GRPO 使用此前按测试分数选定并冻结的技能／案例配置，报告最终检查点。LiveMath 包含开局案例检索。'
             marker = r'\subsection{基线与比较边界}'
         else:
-            note = ('The supplementary three-epoch GRPO runs completed on 10 December 2026 freeze previously selected '
-                    'skill/case configurations. New L3 entries in the main table use final E3; '
-                    'Appendix~\\ref{app:completed-runs} also reports the exploratory, test-selected best checkpoint. '
-                    'LiveMath conditions on initial cases and is not a pure L1+L3 run.')
+            note = 'Additional three-epoch GRPO runs use previously test-selected, frozen skill/case configurations and report the final checkpoint. LiveMath includes initial case recall.'
             marker = r'\subsection{Baselines and Comparison Boundaries}'
         start, end = '% completed-run-protocol:start', '% completed-run-protocol:end'
         protocol_block = start + '\n' + note + '\n' + end + '\n\n'
@@ -223,70 +218,13 @@ def update_tex(data):
             text = before + protocol_block.rstrip() + after
         else:
             text = text.replace(marker, protocol_block + marker, 1)
-        rows = []
-        for name, row in data['grpo'].items():
-            before = row['before_rl'] * 100 if name == 'DocVQA' else row['before_rl'] / row['best']['total'] * 100
-            rows.append(f"{name} & {before:.2f} & {score(row['best']):.2f} & {row['selected_epoch']} & {score(row['final']):.2f} & {row['final']['passed']}/{row['final']['total']} " + r'\\')
-        if chinese:
-            heading = r'\section{已完成的补充实验（2026-12-10）}'
-            intro = ('这里只收录完整且无基础设施错误的评测，保留原始测试划分与原生指标。'
-                     'OfficeQA 与 LiveMath 的最佳 GRPO 检查点仍低于其训练前固定配置；'
-                     'DocVQA 的最佳提升仅为约 0.05 个 ANLS 百分点，最终 E3 低于训练前。'
-                     'SearchQA 的最终 E3 从 933 提高至 940/1400（约 0.50 个百分点）。')
-            header = r'基准 & 训练前 & 最佳 & 轮次 & 最终 E3 & 最终精确数 \\'
-            caption = ('三周期 GRPO：最佳检查点由测试分数选出，属于探索性汇总；主表采用最终 E3。'
-                       'DocVQA 的分数为 mean ANLS，精确数是硬匹配数，两者不能互换。'
-                       'LiveMath 含冻结的开局案例，其余三组不含 L2 检索。')
-            comparison = ('固定同一 ALFWorld L1 v1.7、案例库与首轮案例后，Static + Contrastive 为 '
-                          '97/134（72.39\\%），Dynamic + Contrastive 为 91/134（67.91\\%），'
-                          '动态版本低 6 题（4.48 个百分点）。两组均无基础设施错误，均保留上游初始提示。'
-                          '这是一组固定输入的推理对照，不是额外的 GRPO 结果。'
-                          'v2.9 纯 L1 三轮分别为 36、32、37/134，未超过已有 v1.7 的 64/134。')
-            ablation_intro = ('移除演化 skill、复用既有演化经验库的推理消融已完成：'
-                              'ALFWorld 93/134（69.40\\%）、SpreadsheetBench 66/280（23.57\\%）、'
-                              'OfficeQA 23/172（13.37\\%）、DocVQA 87.94\\% ANLS（303/374 硬匹配）、'
-                              'LiveMath 35/125（28.00\\%）、SearchQA 891/1400（63.64\\%）。'
-                              'ALFWorld 仍保留手工 initial prompt，因此不能称为严格无技能 L2-only；'
-                              '上述案例库也不是从无经验条件重新建立。')
-            pending = ('ALFWorld Static + Contrastive GRPO、SpreadsheetBench GRPO 与其余五组 '
-                       'Dynamic + Contrastive 推理尚无完整结果，未填入最终分数。')
-        else:
-            heading = r'\section{Completed Supplementary Runs (10 December 2026)}'
-            intro = ('Only complete evaluations without infrastructure errors are included. Original test splits '
-                     'and native metrics are retained. Even the best GRPO checkpoint remains below its frozen input '
-                     'on OfficeQA and LiveMath. DocVQA improves by only about 0.05 ANLS points at its best checkpoint, '
-                     'while final E3 is below its input. SearchQA final E3 rises from 933 to 940/1400 (0.50 points).')
-            header = r'Benchmark & Before RL & Best & Epoch & Final E3 & Final exact \\'
-            caption = ('Completed three-epoch GRPO runs. Best checkpoints are exploratory and test-selected; '
-                       'the main table uses final E3. DocVQA scores are mean ANLS, while its exact count is hard EM. '
-                       'LiveMath includes frozen initial cases; the other three runs have no L2 retrieval.')
-            comparison = ('With the same ALFWorld L1 v1.7 skill, case bank and first-turn cases, '
-                          'Static + Contrastive scores 97/134 (72.39\\%) and Dynamic + Contrastive scores '
-                          '91/134 (67.91\\%), a decrease of six successes (4.48 points). Both have zero '
-                          'infrastructure errors and retain the upstream initial prompt. This controlled '
-                          'inference comparison is not an additional GRPO result. The v2.9 L1 run scores '
-                          '36, 32 and 37/134 across its three rounds, below the existing v1.7 score of 64/134.')
-            ablation_intro = ('Inference ablations removing the evolved skill while reusing an existing evolved '
-                              'bank are complete: ALFWorld 93/134 (69.40\\%), SpreadsheetBench 66/280 (23.57\\%), '
-                              'OfficeQA 23/172 (13.37\\%), DocVQA 87.94\\% ANLS (303/374 hard matches), '
-                              'LiveMath 35/125 (28.00\\%), and SearchQA 891/1400 (63.64\\%). '
-                              'ALFWorld retains the hand-written initial prompt, so this is not strict '
-                              'no-skill L2-only; the reused banks are also not learned from a no-experience condition.')
-            pending = ('ALFWorld Static + Contrastive GRPO, SpreadsheetBench GRPO, and the remaining five '
-                       'Dynamic + Contrastive inference groups have no complete results and are excluded from final scores.')
-        block = heading + '\n' + r'\label{app:completed-runs}' + '\n' + intro + '\n\n'
-        block += '\\begin{table*}[t]\n\\centering\n\\small\n\\begin{tabular}{lrrrrr}\n\\toprule\n'
-        block += header + '\n\\midrule\n' + '\n'.join(rows) + '\n\\bottomrule\n\\end{tabular}\n'
-        block += '\\caption{' + caption + '}\n\\label{tab:completed-grpo}\n\\end{table*}\n\n'
-        block += comparison + '\n\n' + ablation_intro + '\n\n' + pending + '\n'
-        block += '\\par\\noindent Source snapshot: \\path{docs/assets/completed_experiments_20261210.json}.\n'
+        # Supplementary result details stay in README and the source snapshot.
+        # Do not recreate the manuscript appendices removed by the author.
         start, end = '% completed-results-20261210:start', '% completed-results-20261210:end'
-        wrapped = start + '\n' + block + end + '\n'
         if start in text:
-            before, rest = text.split(start, 1); _, after = rest.split(end, 1)
-            text = before + wrapped.rstrip() + after
-        else:
-            text = text.replace(r'\end{document}', wrapped + r'\end{document}')
+            before, rest = text.split(start, 1)
+            _, after = rest.split(end, 1)
+            text = before.rstrip() + '\n' + after.lstrip()
         path.write_text(text)
 
 

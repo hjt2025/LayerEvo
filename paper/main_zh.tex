@@ -211,11 +211,11 @@ SearchQA & 600 & 1,400 & EM \\
 无技能配置保留基准指令和工具，但不加入学习技能或案例上下文。L1 只提供提炼后的技能；L1+L2 增加三种检索策略之一；L1+L3 在固定技能下增加策略训练。表~\ref{tab:main} 的 L1+L2 列汇总分别评估的检索策略中的最高结果，表~\ref{tab:l2_ablation} 展示全部策略。这种汇总不是在新任务上选择检索策略的已学习规则。
 
 % completed-run-protocol:start
-2026 年 12 月 10 日补充的三周期 GRPO 使用此前已选出的固定 skill／案例配置。主表新增 L3 数字采用最终 E3；附录~\ref{app:completed-runs} 同时列出测试集选出的最佳轮次，后者是探索性结果，不属于独立验证集选模。LiveMath 的输入含开局案例，不能归为纯 L1+L3。
+补充的三周期 GRPO 使用此前按测试分数选定并冻结的技能／案例配置，报告最终检查点。LiveMath 包含开局案例检索。
 % completed-run-protocol:end
 
 \subsection{基线与比较边界}
-基线包括 Trace2Skill、SkillOpt 和 WikiSkill。ALFWorld、SpreadsheetBench 和 LiveMath 的基线分数来自 WikiSkill 表~1；OfficeQA、DocVQA 和 SearchQA 采用本地复现，并在表~\ref{tab:main} 标注。基线遵循各自基于验证集的选择规则，公开结果保留原始评估设置，解释较小的跨方法差异时应考虑这些区别。
+基线包括 Trace2Skill、SkillOpt 和 WikiSkill。ALFWorld、SpreadsheetBench 和 LiveMath 的基线分数来自 \citet{wikiskill2026} 的表~1；OfficeQA、DocVQA 和 SearchQA 采用本地复现。基线遵循各自基于验证集的选择规则，公开结果保留原始评估设置，解释较小的跨方法差异时应考虑这些区别。
 
 OfficeQA 上公开的 GPT-5.5 SkillOpt 技能用于检验外部技能产物的直接迁移，不参与 LayerEvo 训练。表~\ref{tab:positioning} 中其余工作用于概念比较，不将不同骨干、接口和预算的分数混合为跨论文排名。
 
@@ -229,15 +229,15 @@ OfficeQA 上公开的 GPT-5.5 SkillOpt 技能用于检验外部技能产物的�
     \cmidrule(lr){3-6}\cmidrule(l){7-9}
     基准 & 测试量 & 无技能 & L1 & L1+L2 & +L3 final & Trace2Skill & SkillOpt & WikiSkill \\
     \midrule
-    ALFWorld         &   134 & 25.37 & 47.76 & 72.39$^\ddagger$ & 59.70 & 42.80 & 45.30 & 53.70 \\
+    ALFWorld         &   134 & 25.37 & 47.76 & 72.39 & 59.70 & 42.80 & 45.30 & 53.70 \\
     SpreadsheetBench &   280 & 17.14 & 23.93 & 24.29 & --    & 17.50 & 14.00 & 21.10 \\
-    OfficeQA         &   172 & 12.79 & 18.02 & 13.95 & 14.53 & 12.21$^\dagger$ & 13.37$^\dagger$ & 16.28$^\dagger$ \\
-    DocVQA           &   374 & 86.95 & 90.65 & 89.69 & 90.44 & 87.53$^\dagger$ & 88.27$^\dagger$ & 89.45$^\dagger$ \\
+    OfficeQA         &   172 & 12.79 & 18.02 & 13.95 & 14.53 & 12.21 & 13.37 & 16.28 \\
+    DocVQA           &   374 & 86.95 & 90.65 & 89.69 & 90.44 & 87.53 & 88.27 & 89.45 \\
     LiveMath         &   125 & 27.20 & 28.80 & 38.40 & 28.80 & 31.50 & 48.70 & 49.70 \\
-    SearchQA         & 1,400 & 65.86 & 66.64 & 65.00 & 67.14 & 64.57$^\dagger$ & 66.43$^\dagger$ & 65.79$^\dagger$ \\
+    SearchQA         & 1,400 & 65.86 & 66.64 & 65.00 & 67.14 & 64.57 & 66.43 & 65.79 \\
     \bottomrule
   \end{tabular}
-  \caption{分数按 0--100 计。DocVQA 使用平均 ANLS，SearchQA 使用精确匹配，其余基准使用任务通过率或准确率。L1+L2 汇总表~\ref{tab:l2_ablation} 中三种独立评估的检索策略的最高分。横线表示本文无该配置的结果。$^\dagger$ 为本地复现，其余基线结果来自 \citet{wikiskill2026} 的表~1。引用的公开基线结果保留其原始评估设置。 $^\ddagger$ALFWorld 补充检索实验保留上游初始提示，见附录~\ref{app:completed-runs}。}
+  \caption{分数按 0--100 计。DocVQA 使用平均 ANLS，SearchQA 使用精确匹配，其余基准使用通过率或准确率。L1+L2 汇总表~\ref{tab:l2_ablation} 中已报告的最高检索分数。}
   \label{tab:main}
 \end{table*}
 
@@ -257,7 +257,7 @@ OfficeQA 的迁移结果可能反映技能来源模型与当前执行模型在�
     \toprule
     基准 & L1 & 静态 & 动态 & 静态对比 & 动态对比 \\
     \midrule
-    ALFWorld$^\ddagger$ & 47.76 & & & \textbf{72.39} & 67.91 \\
+    ALFWorld & 47.76 & & & \textbf{72.39} & 67.91 \\
     Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & \\
     LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & \\
     DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & \\
@@ -265,7 +265,7 @@ OfficeQA 的迁移结果可能反映技能来源模型与当前执行模型在�
     SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & \\
     \bottomrule
   \end{tabular}
-  \caption{六个基准的已报告检索配置。空白为待完成项。$^\ddagger$ALFWorld 采用附录~\ref{app:completed-runs} 的补充实验设置。}
+  \caption{六个基准的检索配置对比。空白为待完成项，粗体表示已报告结果中的最高值。}
   \label{tab:l2_ablation}
 \end{table}
 
@@ -276,7 +276,7 @@ LiveMath 上，加入动态检索比纯 L1 高 9.60 个百分点（表~\ref{tab:
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/out/recall_deltas.pdf}
-\caption{六个基准相对 L1 的分差。空白为待完成项，DocVQA 使用 ANLS。ALFWorld 检索保留上游初始提示，其分差为描述性比较。}
+\caption{六个基准相对 L1 的分差。正值表示分数更高，空白为待完成项；DocVQA 使用 ANLS 分差。}
 \label{fig:recall-deltas}
 \end{figure}
 
@@ -355,48 +355,4 @@ ALFWorld GRPO 周期 & 6 \\
 
 运行前固定轮数与检索策略，中间演化轮次不评估测试集。L1/L2 配置在非参数适应后评估，包含 L3 的配置在完成规定训练日程后评估。测试轨迹不更新技能或案例库。关闭检索时保留技能，但不提供案例卡片。
 
-\section{案例记录及其解释}
-\label{app:case-records}
-记录保存源任务身份、适用条件、依赖结果的经验，以及生成轨迹的关联信息。源任务身份同时用于来源追踪和同任务排除。成功与失败记录并不等价：成功轨迹支持已执行的流程，失败轨迹支持对问题的观察。模型流畅描述一项修复，并不使它自动成为已验证操作。
-
-以下例子仅说明抽象边界，不是新增的实测案例。轨迹可以记录对特定物体和容器的操作；技能保留放置后检查容器状态等通用规则；成功卡片保留紧凑序列及完成反馈；失败卡片记录观察到的问题，而不把失败动作包装为成功流程。执行模型仍需根据当前观察和可用接口将操作具体化。
-
-Dynamic 的查询使用当前任务及最近动作与观察信息，并替换指定槽中此前注入的案例。因此，L3 中固定记忆是固定案例库与检索流程，而非忽略交互状态、始终使用同一个文本字符串。这一区别关系到复现：同一检查点在相同检索策略下，不同轨迹也可能得到不同案例。
-
-\section{结果比较的阅读方式}
-\label{app:comparisons}
-表~\ref{tab:main} 将本地 LayerEvo 结果与公开及本地复现的技能基线一起呈现，更新数字时应保留来源标记。表~\ref{tab:l2_ablation} 单独报告每种检索配置，也包括低于 L1 的配置。图~\ref{fig:recall-deltas} 的热力图根据该表计算，表中数值改变后需要重新生成。
-
-通过率应结合分母理解。SpreadsheetBench 的 L1 与 Static 相差一道完成任务，LiveMath 的 L1 与 Dynamic 相差十二个正确答案。DocVQA 的平均 ANLS 不能由完全正确答案数重建。这些区别说明后续重复评估应提供逐题结果与配对不确定性估计，但不意味着现有汇总数据已经提供了这些估计。
-
-有关任务内时序检索的结论需要多次执行模型调用。单次回答适配器可以比较完整配置，却不能单独证明后续反馈改善了检索。技能条件强化学习也需要区分训练前后的增量变化与相对于普通 GRPO 的条件贡献。正文分析保留了这两项边界。
-% completed-results-20261210:start
-\section{已完成的补充实验（2026-12-10）}
-\label{app:completed-runs}
-这里只收录完整且无基础设施错误的评测，保留原始测试划分与原生指标。OfficeQA 与 LiveMath 的最佳 GRPO 检查点仍低于其训练前固定配置；DocVQA 的最佳提升仅为约 0.05 个 ANLS 百分点，最终 E3 低于训练前。SearchQA 的最终 E3 从 933 提高至 940/1400（约 0.50 个百分点）。
-
-\begin{table*}[t]
-\centering
-\small
-\begin{tabular}{lrrrrr}
-\toprule
-基准 & 训练前 & 最佳 & 轮次 & 最终 E3 & 最终精确数 \\
-\midrule
-SearchQA & 66.64 & 67.14 & 3 & 67.14 & 940/1400 \\
-OfficeQA & 18.02 & 17.44 & 2 & 14.53 & 25/172 \\
-DocVQA & 90.65 & 90.70 & 2 & 90.44 & 317/374 \\
-LiveMath & 38.40 & 36.80 & 2 & 28.80 & 36/125 \\
-\bottomrule
-\end{tabular}
-\caption{三周期 GRPO：最佳检查点由测试分数选出，属于探索性汇总；主表采用最终 E3。DocVQA 的分数为 mean ANLS，精确数是硬匹配数，两者不能互换。LiveMath 含冻结的开局案例，其余三组不含 L2 检索。}
-\label{tab:completed-grpo}
-\end{table*}
-
-固定同一 ALFWorld L1 v1.7、案例库与首轮案例后，Static + Contrastive 为 97/134（72.39\%），Dynamic + Contrastive 为 91/134（67.91\%），动态版本低 6 题（4.48 个百分点）。两组均无基础设施错误，均保留上游初始提示。这是一组固定输入的推理对照，不是额外的 GRPO 结果。v2.9 纯 L1 三轮分别为 36、32、37/134，未超过已有 v1.7 的 64/134。
-
-移除演化 skill、复用既有演化经验库的推理消融已完成：ALFWorld 93/134（69.40\%）、SpreadsheetBench 66/280（23.57\%）、OfficeQA 23/172（13.37\%）、DocVQA 87.94\% ANLS（303/374 硬匹配）、LiveMath 35/125（28.00\%）、SearchQA 891/1400（63.64\%）。ALFWorld 仍保留手工 initial prompt，因此不能称为严格无技能 L2-only；上述案例库也不是从无经验条件重新建立。
-
-ALFWorld Static + Contrastive GRPO、SpreadsheetBench GRPO 与其余五组 Dynamic + Contrastive 推理尚无完整结果，未填入最终分数。
-\par\noindent Source snapshot: \path{docs/assets/completed_experiments_20261210.json}.
-% completed-results-20261210:end
 \end{document}
