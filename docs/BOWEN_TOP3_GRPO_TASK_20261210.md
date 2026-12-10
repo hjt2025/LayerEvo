@@ -2,6 +2,8 @@
 
 日期：2026-12-10。训练主要在 BoWen 自己的机器执行。本地正在跑的 v3 六基准演化不属于此次训练，不等待 v3 重排，也不修改既有 Top-3 名单。ALFWorld 现已补入交接范围：已有六轮 GRPO 结果作为历史参考；新训练必须补齐对应 L2，不覆盖历史结果。
 
+> **可直接转交给 BoWen 的 Agent：** 读取本任务书并执行。先主动在源机器定位并补齐 ALFWorld 三组原始案例库，按下文逐项核验和导出；其他可运行组可以继续准备。所有带 L2 的组必须带记忆训练、评测，优先动态，静态回退必须明确记录。不要让用户先手动找库，不要使用其他版本替代库。
+
 ## 任务范围
 
 共 6 个基准 × 每基准 3 个固定配置 = 18 组，每组按本任务默认训练 3 个 GRPO epoch，共 54 个 epoch。其中原有 15 组资产完整；新增 ALFWorld 3 组的 skill 已核验，原案例库未回传，完成源机导出及 L2 适配验收前不得启动这三组。这里的 Top-3 是已冻结的 BoWen 策略包名单，不表示重新统计后的全局排名。
@@ -24,6 +26,25 @@
 历史 GRPO 三组均已完成 6 轮，最佳分别为 55/134、44/134、47/134。检查原版 `run_top3_l1_plus_6rl.py` 后确认，其训练准备只传 fixed_skills，没有接入 case memory，因此不能作为满足本任务“有 L2 必须训练时注入”的已完成结果。L2 训练与评测必须一致后，另建新输出目录重跑默认 3 轮；不要把历史 6 轮权重当作带 L2 训练的初始化。
 
 **当前缺失项：** 三组的原始 `case_memory_bank_path`、case seed、splits 与实际检索映射不在回传包中，只有源机器路径。没有用本地 ALFWorld v1.7 或其他版本的数据库替代。`bundle.json` 列出精确缺失清单与源路径，`train_ready=false`。
+
+### 给 BoWen 机器上 Agent 的执行任务：查找并补齐原始 ALFWorld 库
+
+此项由运行在 BoWen 机器上的 Agent 主动执行，不需要先让用户手工找文件。请完成“查找 → 来源核验 → 原库导出 → L2 适配验收 → 训练”，不能把找到 skill 视为完成准备。
+
+1. 先读三组 `bundle.json`、`source_summary.json`、`historical_arm_manifest.json`，记录 `source_run`、`source_epoch`、`skill_sha256`、`required_case_memory_bank` 和 `missing_assets`。下表是原运行实际保留的 L2 bank，不是机械地取最后一轮 L1 experience：
+
+| Rank | 来源运行 | 必须定位的 L2 bank（相对原仓库） |
+|---|---|---|
+| 1 · v2.8 | `alfworld_l1_bowen_v28` E1 | `runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json` |
+| 2 · v2.7 | `alfworld_l1_bowen_v27` E3 | `runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json` |
+| 3 · v2.7.1 | `alfworld_l1_bowen_v271` E2 | `runs/alfworld_l1_bowen_v271/epoch02/task037/experience_memory.json` |
+
+2. 优先检查原仓库 `/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo`。若目录迁移，检查当前 checkout、`git worktree list` 中的目录、同一 NAS 挂载及已知实验／备份目录；优先用 `rg --files --hidden` 定位 `alfworld_l1_bowen_v28`、`alfworld_l1_bowen_v27`、`alfworld_l1_bowen_v271` 中的 JSON。记录找到的实际仓库根目录，不要求旧绝对路径仍然存在。
+3. 在每个原始运行目录中找 `splits.json`、`case_memory_policy.json` 和上表 bank；从 `case_memory_policy.json` 的 `seed` 继续追踪原始 seed。还须找到经验记录 `source_phase` 指向的训练 summary 和 sample01–sample08 轨迹，导出器需要它们恢复案例。不要只找到一个同名 `experience_memory.json` 就使用，也不要按修改时间选择“最新库”。
+4. 核验 skill SHA 与冻结包一致、seed SHA 与原 policy 一致、bank 与 selected_state 的保留路径对应。验证 39/18/134 划分，case 只来自 train+val=57 题；排除同题，v2.8 保留原门控。目录变更仅允许映射仓库根路径，不能用其他轮次、其他版本或本地 v1.7 的库代替；发现内容冲突先记录证据，禁止覆盖源数据。
+5. 定位后，以找到的真实根目录替换下方 `--source-repo`，运行 `export_alfworld_top3.py`。它应导出三组各自的 bank、seed、train/test 映射、动态案例及向量索引；然后执行不带 `--allow-pending` 的严格校验。导出后仍要完成训练接口的 L2 注入与两轮真实 rollout 验收，才允许将相应 arm 设为 train-ready 并启动训练。
+6. 写出 `alfworld_source_discovery.json`：逐组记录源仓库、来源轮次、skill/bank/seed 的实际路径及 SHA、找到／缺失清单、检索策略、导出结果、L2 smoke 结果。将该记录与导出后的 bundle、经验库、更新的 SHA256SUMS 一起回传，更新任务完成状态。
+7. 确认原文件无法找到时，列明查过的目录、缺失路径和错误，将对应 arm 保持 `pending_source_export`／`train_ready=false`，继续可运行的其他组。不要重新生成一个“近似库”，不要改成无记忆训练，也不要把未准备好的 ALFWorld 计入已完成结果；只有确实需要用户提供尚不可访问的存储位置时才请求补充信息。
 
 在持有原始完整 runs 的 BoWen 机器上导出（导出不会启动训练）：
 
