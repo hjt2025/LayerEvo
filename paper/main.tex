@@ -39,7 +39,7 @@ Prior work establishes the value of each interface. Trace2Skill and SkillOpt imp
 
 We introduce LayerEvo around two design choices. First, a shared case bank connects cross-task skill distillation with instance-conditioned case recall. Both components receive experience from the agent's own evolution tasks, while preserving the distinction between demonstrated procedures and observed failures. Second, staged optimization separates changes to external knowledge from changes to model parameters. The non-parametric stage produces the skill and memory configuration; the parametric stage uses fresh trajectories while holding that configuration fixed. This separation makes the interface between the stages explicit and avoids interpreting every additional component as an automatic improvement.
 
-Across six benchmarks, distilled skills improve the reported score over the no-skill agent. Recall has its largest positive difference on LiveMath, while skills alone perform best on three QA benchmarks. Policy training further improves ALFWorld performance under the fixed skill. Our contribution is a unified adaptation procedure and an analysis of its component configurations, including regressions. A positive result for one layer does not establish that all three layers together will be best on every task.
+Across six benchmarks, distilled skills improve the reported score over the no-skill agent. Recall improves LiveMath, while skills alone perform best on three QA benchmarks. Policy training further improves ALFWorld performance under the fixed skill. Our contribution is a unified adaptation procedure and an analysis of its component configurations, including regressions. A positive result for one layer does not establish that all three layers together will be best on every task.
 
 \section{Related Work}
 \paragraph{Skills and procedural memory.}
@@ -225,7 +225,7 @@ The public GPT-5.5 SkillOpt skill on OfficeQA tests external artifact transfer; 
     \cmidrule(lr){3-6}\cmidrule(l){7-9}
     Benchmark & Test $n$ & No skill & L1 & L1+L2 & +L3 final & Trace2Skill & SkillOpt & WikiSkill \\
     \midrule
-    ALFWorld         &   134 & 25.37 & 47.76 & --    & 59.70 & 42.80 & 45.30 & 53.70 \\
+    ALFWorld         &   134 & 25.37 & 47.76 & 72.39$^\ddagger$ & 59.70 & 42.80 & 45.30 & 53.70 \\
     SpreadsheetBench &   280 & 17.14 & 23.93 & 24.29 & --    & 17.50 & 14.00 & 21.10 \\
     OfficeQA         &   172 & 12.79 & 18.02 & 13.95 & 14.53 & 12.21$^\dagger$ & 13.37$^\dagger$ & 16.28$^\dagger$ \\
     DocVQA           &   374 & 86.95 & 90.65 & 89.69 & 90.44 & 87.53$^\dagger$ & 88.27$^\dagger$ & 89.45$^\dagger$ \\
@@ -233,7 +233,7 @@ The public GPT-5.5 SkillOpt skill on OfficeQA tests external artifact transfer; 
     SearchQA         & 1,400 & 65.86 & 66.64 & 65.00 & 67.14 & 64.57$^\dagger$ & 66.43$^\dagger$ & 65.79$^\dagger$ \\
     \bottomrule
   \end{tabular}
-  \caption{Scores on a 0--100 scale: mean ANLS for DocVQA, exact match for SearchQA, and task success or accuracy elsewhere. L1+L2 summarizes the highest score among the three separately evaluated retrieval policies in Table~\ref{tab:l2_ablation}. Dashes mark configurations without a result reported here. $^\dagger$Local reproductions. Other baseline scores come from Table~1 of \citet{wikiskill2026}. Published baseline scores retain their original evaluation settings.}
+  \caption{Scores on a 0--100 scale: mean ANLS for DocVQA, exact match for SearchQA, and task success or accuracy elsewhere. L1+L2 summarizes the highest score among the three separately evaluated retrieval policies in Table~\ref{tab:l2_ablation}. Dashes mark configurations without a result reported here. $^\dagger$Local reproductions. Other baseline scores come from Table~1 of \citet{wikiskill2026}. Published baseline scores retain their original evaluation settings. $^\ddagger$Supplementary ALFWorld recall retains the upstream initial prompt (Appendix~\ref{app:completed-runs}).}
   \label{tab:main}
 \end{table*}
 
@@ -249,30 +249,30 @@ The OfficeQA transfer result may reflect a mismatch in tools, assumptions, or ex
   \centering
   \small
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lrrrr@{}}
+  \begin{tabular}{@{}lrrrrr@{}}
     \toprule
-    Benchmark & L1 & Static & Dynamic & Static+Contr. \\
+    Benchmark & L1 & Static & Dynamic & S+C & D+C \\
     \midrule
-    ALFWorld    & 47.76 &       &       &       \\
-    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71 \\
-    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80 \\
-    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45 \\
-    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95 \\
-    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00 \\
+    ALFWorld$^\ddagger$ & 47.76 & & & \textbf{72.39} & 67.91 \\
+    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & \\
+    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & \\
+    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & \\
+    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95  & \\
+    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & \\
     \bottomrule
   \end{tabular}
-  \caption{L1 and recall configurations across six benchmarks. Blank cells await completed evaluations under the main protocol; bold marks the highest reported score per benchmark.}
+  \caption{Six benchmarks with reported recall configurations. S+C/D+C denote Static/Dynamic + Contrastive. Blank cells are pending. $^\ddagger$ALFWorld uses the supplementary setup in Appendix~\ref{app:completed-runs}.}
   \label{tab:l2_ablation}
 \end{table}
 
 On LiveMath, Dynamic gains 9.60 percentage points over L1 alone (Table~\ref{tab:l2_ablation}). On SpreadsheetBench, adding Static solves one additional task out of 280. L1 alone scores highest on the three QA benchmarks. On SearchQA, Static lowers exact match by 15.43 points relative to L1, and Contrastive recovers 13.79 of those points. The contrastive policy changes relevance filtering and case composition together.
 
-Figure~\ref{fig:recall-deltas} re-expresses the retrieval table as differences from L1. The purpose is to expose the interaction between task and configuration, rather than to introduce a new aggregate metric. All three recall policies exceed L1 on LiveMath. By contrast, none exceeds L1 on DocVQA, OfficeQA, or SearchQA. The sign of the difference is therefore not determined by the presence of an experience bank alone.
+Figure~\ref{fig:recall-deltas} includes supplementary ALFWorld scores of 72.39 and 67.91 for Static and Dynamic with Contrastive recall. These retain the upstream initial prompt; their differences from L1 are descriptive. All three reported recall policies exceed L1 on LiveMath. By contrast, none exceeds L1 on DocVQA, OfficeQA, or SearchQA. The sign of the difference is therefore not determined by the presence of an experience bank alone.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/out/recall_deltas.pdf}
-\caption{Six-benchmark score differences from L1, calculated from Table~\ref{tab:l2_ablation}. Positive values favor recall; DocVQA uses ANLS points. Blank cells denote pending results under the main protocol.}
+\caption{Score differences from L1 over six benchmarks. Blank cells are pending; DocVQA uses ANLS. ALFWorld recall retains the upstream initial prompt, so its differences are descriptive.}
 \label{fig:recall-deltas}
 \end{figure}
 

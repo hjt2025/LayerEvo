@@ -43,7 +43,7 @@
 
 LayerEvo 围绕两项设计展开。首先，共享案例库将跨任务技能提炼与面向当前输入的案例检索连接起来。两者利用智能体自身演化任务上的经验，同时区分已展示的操作流程与观察到的失败。其次，分阶段优化将外部知识的更新与模型参数的更新分开。非参数阶段产生技能和记忆配置，参数阶段在固定这些配置的条件下使用新轨迹训练策略。这样的划分明确了阶段间接口，也避免将增加组件直接等同于性能改善。
 
-六个基准上的技能配置均高于无技能智能体。检索在 LiveMath 上带来最大正向差异，而纯技能在三个问答基准上得分最高。固定技能后的策略训练进一步提高了 ALFWorld 的表现。本文的贡献是统一的适应流程，以及包括退化现象在内的组件配置分析。某一层有效，并不意味着三层叠加在每个任务上都最优。
+六个基准上的技能配置均高于无技能智能体。检索提高了 LiveMath 的分数，而纯技能在三个问答基准上得分最高。固定技能后的策略训练进一步提高了 ALFWorld 的表现。本文的贡献是统一的适应流程，以及包括退化现象在内的组件配置分析。某一层有效，并不意味着三层叠加在每个任务上都最优。
 
 \section{相关工作}
 \paragraph{技能与程序性记忆}
@@ -229,7 +229,7 @@ OfficeQA 上公开的 GPT-5.5 SkillOpt 技能用于检验外部技能产物的�
     \cmidrule(lr){3-6}\cmidrule(l){7-9}
     基准 & 测试量 & 无技能 & L1 & L1+L2 & +L3 final & Trace2Skill & SkillOpt & WikiSkill \\
     \midrule
-    ALFWorld         &   134 & 25.37 & 47.76 & --    & 59.70 & 42.80 & 45.30 & 53.70 \\
+    ALFWorld         &   134 & 25.37 & 47.76 & 72.39$^\ddagger$ & 59.70 & 42.80 & 45.30 & 53.70 \\
     SpreadsheetBench &   280 & 17.14 & 23.93 & 24.29 & --    & 17.50 & 14.00 & 21.10 \\
     OfficeQA         &   172 & 12.79 & 18.02 & 13.95 & 14.53 & 12.21$^\dagger$ & 13.37$^\dagger$ & 16.28$^\dagger$ \\
     DocVQA           &   374 & 86.95 & 90.65 & 89.69 & 90.44 & 87.53$^\dagger$ & 88.27$^\dagger$ & 89.45$^\dagger$ \\
@@ -237,7 +237,7 @@ OfficeQA 上公开的 GPT-5.5 SkillOpt 技能用于检验外部技能产物的�
     SearchQA         & 1,400 & 65.86 & 66.64 & 65.00 & 67.14 & 64.57$^\dagger$ & 66.43$^\dagger$ & 65.79$^\dagger$ \\
     \bottomrule
   \end{tabular}
-  \caption{分数按 0--100 计。DocVQA 使用平均 ANLS，SearchQA 使用精确匹配，其余基准使用任务通过率或准确率。L1+L2 汇总表~\ref{tab:l2_ablation} 中三种独立评估的检索策略的最高分。横线表示本文无该配置的结果。$^\dagger$ 为本地复现，其余基线结果来自 \citet{wikiskill2026} 的表~1。引用的公开基线结果保留其原始评估设置。}
+  \caption{分数按 0--100 计。DocVQA 使用平均 ANLS，SearchQA 使用精确匹配，其余基准使用任务通过率或准确率。L1+L2 汇总表~\ref{tab:l2_ablation} 中三种独立评估的检索策略的最高分。横线表示本文无该配置的结果。$^\dagger$ 为本地复现，其余基线结果来自 \citet{wikiskill2026} 的表~1。引用的公开基线结果保留其原始评估设置。 $^\ddagger$ALFWorld 补充检索实验保留上游初始提示，见附录~\ref{app:completed-runs}。}
   \label{tab:main}
 \end{table*}
 
@@ -253,30 +253,30 @@ OfficeQA 的迁移结果可能反映技能来源模型与当前执行模型在�
   \centering
   \small
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lrrrr@{}}
+  \begin{tabular}{@{}lrrrrr@{}}
     \toprule
-    基准 & L1 & 静态 & 动态 & 静态对比 \\
+    基准 & L1 & 静态 & 动态 & 静态对比 & 动态对比 \\
     \midrule
-    ALFWorld    & 47.76 &       &       &       \\
-    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71 \\
-    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80 \\
-    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45 \\
-    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95 \\
-    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00 \\
+    ALFWorld$^\ddagger$ & 47.76 & & & \textbf{72.39} & 67.91 \\
+    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & \\
+    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & \\
+    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & \\
+    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95  & \\
+    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & \\
     \bottomrule
   \end{tabular}
-  \caption{六个基准上的 L1 与检索配置对比。空白表示主实验协议下待完成的结果，粗体表示已报告结果中的最高值。}
+  \caption{六个基准的已报告检索配置。空白为待完成项。$^\ddagger$ALFWorld 采用附录~\ref{app:completed-runs} 的补充实验设置。}
   \label{tab:l2_ablation}
 \end{table}
 
 LiveMath 上，加入动态检索比纯 L1 高 9.60 个百分点（表~\ref{tab:l2_ablation}）。SpreadsheetBench 上，加入静态检索后在 280 个任务中多完成了 1 个任务。纯 L1 在三个问答基准上均得分最高。SearchQA 上，加入静态检索后，精确匹配率比纯 L1 低 15.43 个百分点，对比检索挽回其中 13.79 个百分点。对比策略同时调整了相关性过滤和案例组成。
 
-图~\ref{fig:recall-deltas} 将检索结果转换为相对 L1 的差值，以展示任务与配置之间的关系，而不是引入新的综合指标。三种检索策略在 LiveMath 上均高于 L1，但在 DocVQA、OfficeQA 和 SearchQA 上都没有超过 L1。因此，是否拥有经验库本身不能决定增益的正负。
+图~\ref{fig:recall-deltas} 纳入 ALFWorld 的静态对比 72.39 和动态对比 67.91 补充结果。两者保留上游初始提示，因此相对 L1 的分差属于描述性比较。已报告的三种检索策略在 LiveMath 上均高于 L1，但在 DocVQA、OfficeQA 和 SearchQA 上都没有超过 L1。因此，是否拥有经验库本身不能决定增益的正负。
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/out/recall_deltas.pdf}
-\caption{六个基准相对 L1 的分差，由表~\ref{tab:l2_ablation} 计算。正值表示检索更好，DocVQA 使用 ANLS 分差。空白表示主实验协议下待完成的结果。}
+\caption{六个基准相对 L1 的分差。空白为待完成项，DocVQA 使用 ANLS。ALFWorld 检索保留上游初始提示，其分差为描述性比较。}
 \label{fig:recall-deltas}
 \end{figure}
 

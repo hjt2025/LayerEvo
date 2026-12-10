@@ -12,78 +12,92 @@
     "L1",
     "Static",
     "Dynamic",
-    "Static + Contrastive"
+    "Static + Contrastive",
+    "Dynamic + Contrastive"
   ],
   "scores": [
     [
       47.76,
       null,
       null,
-      null
+      72.39,
+      67.91
     ],
     [
       23.93,
       24.29,
       21.79,
-      20.71
+      20.71,
+      null
     ],
     [
       28.8,
       33.6,
       38.4,
-      32.8
+      32.8,
+      null
     ],
     [
       90.65,
       89.05,
       89.69,
-      87.45
+      87.45,
+      null
     ],
     [
       18.02,
       6.98,
       6.4,
-      13.95
+      13.95,
+      null
     ],
     [
       66.64,
       51.21,
       52.93,
-      65.0
+      65.0,
+      null
     ]
   ],
   "delta_from_L1": [
     [
       null,
       null,
-      null
+      24.63,
+      20.15
     ],
     [
       0.36,
       -2.14,
-      -3.22
+      -3.22,
+      null
     ],
     [
       4.8,
       9.6,
-      4.0
+      4.0,
+      null
     ],
     [
       -1.6,
       -0.96,
-      -3.2
+      -3.2,
+      null
     ],
     [
       -11.04,
       -11.62,
-      -4.07
+      -4.07,
+      null
     ],
     [
       -15.43,
       -13.71,
-      -1.64
+      -1.64,
+      null
     ]
   ],
   "missing_value": null,
-  "missing_display": "blank cell; pending evaluation under the main protocol"
+  "missing_display": "blank cell; pending evaluation under the main protocol",
+  "ALFWorld_scope": "Supplementary recall retains the upstream initial prompt; differences from the L1 reference are descriptive, not matched ablations."
 }

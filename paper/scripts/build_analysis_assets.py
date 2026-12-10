@@ -11,6 +11,7 @@ import numpy as np
 
 PAPER = Path(__file__).resolve().parents[1]
 BENCHMARKS = ("ALFWorld", "Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA")
+COLUMNS = ("L1", "Static", "Dynamic", "Static + Contrastive", "Dynamic + Contrastive")
 
 
 def parse_score(cell):
@@ -38,10 +39,10 @@ def build():
     rows = {}
     for line in table.splitlines():
         cells = line.split("&")
-        label = cells[0].strip()
+        label = re.sub(r"\$\^\\ddagger\$", "", cells[0].strip())
         if label not in BENCHMARKS:
             continue
-        if len(cells) != 5 or label in rows:
+        if len(cells) != len(COLUMNS) + 1 or label in rows:
             raise ValueError(f"Malformed or duplicate benchmark row: {line}")
         rows[label] = [parse_score(cell) for cell in cells[1:]]
     if set(rows) != set(BENCHMARKS):
@@ -53,19 +54,22 @@ def build():
     fig, ax = plt.subplots(figsize=(3.35, 2.45))
     cmap = plt.get_cmap("RdBu").copy()
     cmap.set_bad("#eef0f2")
-    ax.imshow(np.ma.masked_invalid(delta), cmap=cmap, vmin=-16, vmax=16, aspect="auto")
-    ax.set_xticks(range(3), ["Static", "Dynamic", "Static+Contr."])
+    finite = delta[np.isfinite(delta)]
+    limit = max(16.0, float(np.ceil(np.max(np.abs(finite))))) if finite.size else 16.0
+    ax.imshow(np.ma.masked_invalid(delta), cmap=cmap, vmin=-limit, vmax=limit, aspect="auto")
+    ax.set_xticks(range(4), ["Static", "Dynamic", "Static +\nContr.", "Dynamic +\nContr."])
+    ax.tick_params(axis="x", labelsize=8)
     ax.set_yticks(range(len(labels)), labels)
     ax.tick_params(axis="both", length=0, pad=5)
     for i in range(len(labels)):
-        for j in range(3):
+        for j in range(delta.shape[1]):
             if not np.isfinite(delta[i, j]):
                 continue
             ax.text(j, i, f"{delta[i, j]:+.2f}", ha="center", va="center",
-                    color="white" if abs(delta[i, j]) > 9 else "#172b3a", fontsize=9)
+                    color="white" if abs(delta[i, j]) > 0.60 * limit else "#172b3a", fontsize=8)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_xticks(np.arange(-0.5, 3, 1), minor=True)
+    ax.set_xticks(np.arange(-0.5, delta.shape[1], 1), minor=True)
     ax.set_yticks(np.arange(-0.5, len(labels), 1), minor=True)
     ax.grid(which="minor", color="white", linewidth=1.5)
     ax.tick_params(which="minor", length=0)
@@ -78,10 +82,11 @@ def build():
     plt.close(fig)
     (output / "recall_deltas.json").write_text(json.dumps({
         "source": "main.tex:tab:l2_ablation", "benchmarks": labels,
-        "columns": ["L1", "Static", "Dynamic", "Static + Contrastive"],
+        "columns": list(COLUMNS),
         "scores": json_values(scores), "delta_from_L1": json_values(delta),
         "missing_value": None,
         "missing_display": "blank cell; pending evaluation under the main protocol",
+        "ALFWorld_scope": "Supplementary recall retains the upstream initial prompt; differences from the L1 reference are descriptive, not matched ablations.",
     }, indent=2, allow_nan=False))
     print("Generated six-benchmark recall-difference figure; missing results remain blank.")
 
