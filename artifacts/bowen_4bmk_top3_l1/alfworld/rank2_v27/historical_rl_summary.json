@@ -1,0 +1,96 @@
+{
+  "state": "complete",
+  "variant": "v2.7",
+  "l1_source": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27",
+  "baseline_score": 45,
+  "l1_only_score": 57,
+  "best_rl_epoch": 2,
+  "best_rl_score": 44,
+  "best_adapter": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/bowen_alfworld_suite/top3_l1_6rl/rank2_v27/epoch02/train/final_export/lora_adapter",
+  "epochs": [
+    {
+      "epoch": 1,
+      "adapter": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/bowen_alfworld_suite/top3_l1_6rl/rank2_v27/epoch01/train/final_export/lora_adapter",
+      "updated": true,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 37,
+        "accuracy": 0.27611940298507465,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "time": 1796391254.6145396
+    },
+    {
+      "epoch": 2,
+      "adapter": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/bowen_alfworld_suite/top3_l1_6rl/rank2_v27/epoch02/train/final_export/lora_adapter",
+      "updated": true,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 44,
+        "accuracy": 0.3283582089552239,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "time": 1796395007.4553163
+    },
+    {
+      "epoch": 3,
+      "adapter": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/bowen_alfworld_suite/top3_l1_6rl/rank2_v27/epoch03/train/final_export/lora_adapter",
+      "updated": true,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 33,
+        "accuracy": 0.2462686567164179,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "time": 1796632628.0284615
+    },
+    {
+      "epoch": 4,
+      "adapter": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/bowen_alfworld_suite/top3_l1_6rl/rank2_v27/epoch04/train/final_export/lora_adapter",
+      "updated": true,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 33,
+        "accuracy": 0.2462686567164179,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "time": 1796637993.7416205
+    },
+    {
+      "epoch": 5,
+      "adapter": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/bowen_alfworld_suite/top3_l1_6rl/rank2_v27/epoch05/train/final_export/lora_adapter",
+      "updated": true,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 36,
+        "accuracy": 0.26865671641791045,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "time": 1796641217.526336
+    },
+    {
+      "epoch": 6,
+      "adapter": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/bowen_alfworld_suite/top3_l1_6rl/rank2_v27/epoch06/train/final_export/lora_adapter",
+      "updated": true,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 38,
+        "accuracy": 0.2835820895522388,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "time": 1796644229.3478682
+    }
+  ]
+}

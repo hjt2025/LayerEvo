@@ -1,0 +1,47 @@
+{
+  "variant": "v2.7",
+  "l1_source": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27",
+  "l1_score": 57,
+  "baseline_score": 45,
+  "rl_epochs": 6,
+  "gpus": 8,
+  "performance_profile": {
+    "name": "repository-default",
+    "enable_gradient_checkpointing": true,
+    "max_num_batched_tokens": 8192,
+    "eval_concurrency": 64,
+    "selected_by": "three-step same-protocol H100 benchmark",
+    "benchmark_results": [
+      {
+        "name": "repository-default",
+        "success": true,
+        "returncode": 0,
+        "steps": 3,
+        "duration_seconds": 956.9231132320128,
+        "seconds_per_step": 318.9743710773376,
+        "profile": {
+          "name": "repository-default",
+          "enable_gradient_checkpointing": true,
+          "max_num_batched_tokens": 8192,
+          "eval_concurrency": 64
+        }
+      },
+      {
+        "name": "h100-optimized",
+        "success": true,
+        "returncode": 0,
+        "steps": 3,
+        "duration_seconds": 1218.0161474090419,
+        "seconds_per_step": 406.0053824696806,
+        "profile": {
+          "name": "h100-optimized",
+          "enable_gradient_checkpointing": true,
+          "max_num_batched_tokens": 16384,
+          "eval_concurrency": 96
+        }
+      }
+    ],
+    "selected_at": 1796361724.2613723
+  },
+  "skill_sha256": "8ece24771d2383ad64b2a1233844ef00e51d67409434da075cec92c27f53ec6d"
+}

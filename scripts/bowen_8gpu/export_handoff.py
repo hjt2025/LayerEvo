@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import shutil
 import tarfile
 
 REPO = Path(__file__).resolve().parents[2]
@@ -22,7 +23,7 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
 
 
-async def export(output, ref):
+async def export(output, ref, alfworld_inventory=None):
     revision = subprocess.check_output(['git', 'rev-parse', ref], cwd=REPO, text=True).strip()
     if output.exists():
         raise ValueError('Use a fresh output directory; never overwrite a frozen handoff')
@@ -34,12 +35,25 @@ async def export(output, ref):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(git_bytes(revision, name))
     manifest = json.loads((output / 'artifacts/bowen_4bmk_top3_l1/manifest.json').read_text())
+    if alfworld_inventory:
+        extra = json.loads((alfworld_inventory / 'artifacts/bowen_4bmk_top3_l1/manifest.json').read_text())['alfworld']
+        manifest['alfworld'] = extra
+        for entry in extra:
+            shutil.copytree(alfworld_inventory / entry['bundle_dir'], output / entry['bundle_dir'])
+        write_json(output / 'artifacts/bowen_4bmk_top3_l1/manifest.json', manifest)
     rows = []
     for benchmark, entries in manifest.items():
         if len(entries) != 3:
             raise ValueError(f'Expected exactly three arms: {benchmark}')
         for entry in entries:
             folder = output / entry['bundle_dir']
+            if benchmark == 'alfworld':
+                if hashlib.sha256((folder / 'skill.md').read_bytes()).hexdigest() != entry['skill_sha256']:
+                    raise ValueError('ALFWorld skill hash changed')
+                rows.append({k: entry[k] for k in ['benchmark', 'rank', 'variant', 'source_epoch', 'bundle_dir', 'availability', 'train_ready']} | {
+                    'uses_l2': True, 'requested_timing': 'dynamic', 'current_runner_timing': 'unsupported',
+                    'dynamic_training_verified': False, 'static_fallback_requires_explicit_record': True})
+                continue
             splits = json.loads((folder / 'splits.json').read_text())
             train = splits['train'] + splits['val']
             uses_l2 = entry['uses_case_memory']
@@ -81,13 +95,14 @@ async def export(output, ref):
                 if any(case['task_id'] not in set(train) for case in index['cases']):
                     raise ValueError('Held-out case in dynamic corpus')
     write_json(output / 'handoff.json', {'source_ref': ref, 'source_revision': revision,
-        'benchmarks': 5, 'arms': len(rows), 'epochs': 3,
+        'benchmarks': len(manifest), 'arms': len(rows), 'epochs': 3,
+        'train_ready_arms': sum(row.get('train_ready', True) for row in rows),
         'selection': 'existing BoWen Top-3 unchanged; v3 not included',
         'arms_policy': rows,
         'dynamic_training_status': 'existing runner is static; implement and verify dynamic training or explicitly record supported static fallback'})
     book = REPO / 'docs/BOWEN_TOP3_GRPO_TASK_20261210.md'
     (output / book.name).write_bytes(book.read_bytes())
-    for name in ['validate_handoff.py', 'materialize_index.py']:
+    for name in ['validate_handoff.py', 'materialize_index.py', 'export_alfworld_top3.py']:
         path = REPO / 'scripts/bowen_8gpu' / name
         (output / name).write_bytes(path.read_bytes())
     files = sorted(p for p in output.rglob('*') if p.is_file())
@@ -103,9 +118,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, default=REPO / 'artifacts/bowen_handoff_20261210')
     parser.add_argument('--ref', default='origin/BoWen')
+    parser.add_argument('--alfworld-inventory', type=Path, help='Existing package containing the recovered ALFWorld inventory')
     args = parser.parse_args()
     os.environ.setdefault('LAYEREVO_EMBEDDING_ENDPOINT', 'http://127.0.0.1:28197/v1/embeddings')
-    asyncio.run(export(args.output.resolve(), args.ref))
+    asyncio.run(export(args.output.resolve(), args.ref, args.alfworld_inventory))
 
 
 if __name__ == '__main__':

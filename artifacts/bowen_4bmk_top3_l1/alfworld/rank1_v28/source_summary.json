@@ -1,0 +1,284 @@
+{
+  "state": "complete",
+  "baseline": {
+    "state": "complete",
+    "total": 134,
+    "passed": 45,
+    "accuracy": 0.3358208955223881,
+    "errors": 0,
+    "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+  },
+  "epochs": [
+    {
+      "epoch": 1,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 61,
+        "accuracy": 0.4552238805970149,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "accepted": true,
+      "candidate": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"Locate cleanable objects via state visibility instead of exhaustive cycling\", \"applicability\": \"When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.\", \"steps\": [\"Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).\", \"If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].\", \"If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.\", \"Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle.\"], \"completion\": \"[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)\", \"recovery\": \"Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "Locate cleanable objects via state visibility instead of exhaustive cycling",
+              "applicability": "When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.",
+              "steps": [
+                "Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).",
+                "If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].",
+                "If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.",
+                "Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle."
+              ],
+              "completion": "[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)",
+              "recovery": "Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset"
+            },
+            "evidence": [
+              {
+                "task_id": "m0012",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json"
+      },
+      "state": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"Locate cleanable objects via state visibility instead of exhaustive cycling\", \"applicability\": \"When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.\", \"steps\": [\"Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).\", \"If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].\", \"If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.\", \"Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle.\"], \"completion\": \"[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)\", \"recovery\": \"Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "Locate cleanable objects via state visibility instead of exhaustive cycling",
+              "applicability": "When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.",
+              "steps": [
+                "Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).",
+                "If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].",
+                "If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.",
+                "Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle."
+              ],
+              "completion": "[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)",
+              "recovery": "Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset"
+            },
+            "evidence": [
+              {
+                "task_id": "m0012",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json"
+      },
+      "selected_test_score": 61
+    },
+    {
+      "epoch": 2,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 53,
+        "accuracy": 0.39552238805970147,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "accepted": false,
+      "candidate": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"reliable object transfer and state verification with thermal safety\", \"applicability\": \"when a heated or sensitive object must be transferred to a target surface in environments where 'move/put' commands may lack required holding state (e.g., moving plates)\", \"steps\": [\"ensure agent occupies an admissible starting location visible from the current observation\", \"verify all relevant objects are visible before attempting placement\", \"attempt direct 'move/put' operation first as per protocol if both start and end states are clearly visible\", \"if no state change occurs ('Nothing happens.') after direct move, execute 'take' action followed immediately by 'move/put'\", \"maintain visual confirmation of the object resting on the target surface upon completion\"], \"completion\": \"object rests visibly on the target surface in the current observation and no further heating-related errors occur\", \"recovery\": \"prioritize performing explicit 'take' operations followed by immediate path re-evaluation after failed direct moves; verify agent occupancy at admissible locations before executing high-risk moves; unverified suggestion: alternative tool selection only if standard protocol steps fail repeatedly.\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "reliable object transfer and state verification with thermal safety",
+              "applicability": "when a heated or sensitive object must be transferred to a target surface in environments where 'move/put' commands may lack required holding state (e.g., moving plates)",
+              "steps": [
+                "ensure agent occupies an admissible starting location visible from the current observation",
+                "verify all relevant objects are visible before attempting placement",
+                "attempt direct 'move/put' operation first as per protocol if both start and end states are clearly visible",
+                "if no state change occurs ('Nothing happens.') after direct move, execute 'take' action followed immediately by 'move/put'",
+                "maintain visual confirmation of the object resting on the target surface upon completion"
+              ],
+              "completion": "object rests visibly on the target surface in the current observation and no further heating-related errors occur",
+              "recovery": "prioritize performing explicit 'take' operations followed by immediate path re-evaluation after failed direct moves; verify agent occupancy at admissible locations before executing high-risk moves; unverified suggestion: alternative tool selection only if standard protocol steps fail repeatedly."
+            },
+            "evidence": [
+              {
+                "task_id": "m0024",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch02/task051/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch02/task051/experience_memory.json"
+      },
+      "state": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"Locate cleanable objects via state visibility instead of exhaustive cycling\", \"applicability\": \"When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.\", \"steps\": [\"Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).\", \"If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].\", \"If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.\", \"Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle.\"], \"completion\": \"[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)\", \"recovery\": \"Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "Locate cleanable objects via state visibility instead of exhaustive cycling",
+              "applicability": "When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.",
+              "steps": [
+                "Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).",
+                "If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].",
+                "If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.",
+                "Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle."
+              ],
+              "completion": "[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)",
+              "recovery": "Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset"
+            },
+            "evidence": [
+              {
+                "task_id": "m0012",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch02/task051/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json"
+      },
+      "selected_test_score": 61
+    },
+    {
+      "epoch": 3,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 44,
+        "accuracy": 0.3283582089552239,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "accepted": false,
+      "candidate": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"Verify interior object presence before retrieval in ALFWorld containers\", \"applicability\": \"When 'examine' or 'take' commands are restricted to the current observation window, specifically for open receptacles and suspected items within them.\", \"steps\": [\"For any interaction targeting objects inside an open receptacle: first perform a visual verification by issuing 'look [specific container ID]' to confirm instance existence in the current viewport.\", \"If the command execution results in no physical response (e.g., 'Nothing happens'), explicitly distinguish this negative state from absolute absence. It may indicate an empty holding space, invalid syntax, non-entity content, or temporary occlusion rather than permanent lack of data.\", \"Execute only one admissible command derived strictly from these verified checks against available inventory.\", \"Preserve direct use of already-supplied resources over repeated discovery cycles.\", \"Parameterize instance values only when necessary; otherwise abstract references to allow standard room/ID scopes defined by the environment contract.\"], \"completion\": \"Successfully executed exactly one valid admissible command with correct payload arguments; confirmed immediate physical retrieval success unless environment-defined failure is explicit.\", \"recovery\": \"Re-verify targeted containment status by re-issuing 'look [specific container ID]'. Note that uncertainty remains regarding unobserved states for verbs like 'search' which are not part of the standard interface contract.\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "Verify interior object presence before retrieval in ALFWorld containers",
+              "applicability": "When 'examine' or 'take' commands are restricted to the current observation window, specifically for open receptacles and suspected items within them.",
+              "steps": [
+                "For any interaction targeting objects inside an open receptacle: first perform a visual verification by issuing 'look [specific container ID]' to confirm instance existence in the current viewport.",
+                "If the command execution results in no physical response (e.g., 'Nothing happens'), explicitly distinguish this negative state from absolute absence. It may indicate an empty holding space, invalid syntax, non-entity content, or temporary occlusion rather than permanent lack of data.",
+                "Execute only one admissible command derived strictly from these verified checks against available inventory.",
+                "Preserve direct use of already-supplied resources over repeated discovery cycles.",
+                "Parameterize instance values only when necessary; otherwise abstract references to allow standard room/ID scopes defined by the environment contract."
+              ],
+              "completion": "Successfully executed exactly one valid admissible command with correct payload arguments; confirmed immediate physical retrieval success unless environment-defined failure is explicit.",
+              "recovery": "Re-verify targeted containment status by re-issuing 'look [specific container ID]'. Note that uncertainty remains regarding unobserved states for verbs like 'search' which are not part of the standard interface contract."
+            },
+            "evidence": [
+              {
+                "task_id": "m0004",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0013",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch03/task037/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch03/task037/experience_memory.json"
+      },
+      "state": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"Locate cleanable objects via state visibility instead of exhaustive cycling\", \"applicability\": \"When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.\", \"steps\": [\"Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).\", \"If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].\", \"If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.\", \"Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle.\"], \"completion\": \"[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)\", \"recovery\": \"Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "Locate cleanable objects via state visibility instead of exhaustive cycling",
+              "applicability": "When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.",
+              "steps": [
+                "Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).",
+                "If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].",
+                "If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.",
+                "Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle."
+              ],
+              "completion": "[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)",
+              "recovery": "Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset"
+            },
+            "evidence": [
+              {
+                "task_id": "m0012",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch03/task037/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json"
+      },
+      "selected_test_score": 61
+    }
+  ],
+  "selected_test_score": 61,
+  "selected_state": {
+    "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"Locate cleanable objects via state visibility instead of exhaustive cycling\", \"applicability\": \"When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.\", \"steps\": [\"Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).\", \"If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].\", \"If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.\", \"Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle.\"], \"completion\": \"[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)\", \"recovery\": \"Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset\"}",
+    "skill_entries": [
+      {
+        "id": "r001",
+        "skill": {
+          "category": "general capability family",
+          "title": "Locate cleanable objects via state visibility instead of exhaustive cycling",
+          "applicability": "When a household task requires cleaning or storing an object and previous iterative location searches failed due to timeouts, ambiguous movement, or resource budget depletion.",
+          "steps": [
+            "Observe current kitchen layout for presence/receptacle (e.g., sinkbasin) and target accessibility (e.g., stoveburner, cabinet).",
+            "If [target_object] is visible on the active surface: execute take [target_object], use/interact [surface] with [target_object], put/putaway [target_object].",
+            "If [target_object] is not directly observable but destination receptacle exists and is reachable via direct admissible commands: prioritize immediate interaction over repeated 'go to' navigation cycles.",
+            "Do not retry identical failed moves; if move fails, re-examine target orientation/visibility only once before abandoning the cycle."
+          ],
+          "completion": "[target_object] is observed successfully relocated to destination after interaction (e.g., disappeared from source surface)",
+          "recovery": "Verify completion by confirming [target_object] is no longer present at initial observation point; if verification fails immediately after one attempt, stop trying repetitive steps and allow environment reset"
+        },
+        "evidence": [
+          {
+            "task_id": "m0012",
+            "comparison_index": 0
+          }
+        ]
+      }
+    ],
+    "omit_initial_skill": true,
+    "workflow": {},
+    "adapter": null,
+    "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch03/task037/experience_memory.json",
+    "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json"
+  },
+  "test_selected_exploratory": true
+}

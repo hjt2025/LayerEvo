@@ -5,17 +5,24 @@ import json
 from pathlib import Path
 
 
-def validate(root):
+def validate(root, allow_pending=False):
     for line in (root / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ', 1)
         path = root / name
         assert path.resolve().is_relative_to(root.resolve()), name
         assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
     spec = json.loads((root / 'handoff.json').read_text())
-    assert len(spec['arms_policy']) == 15
+    assert len(spec['arms_policy']) == spec['arms']
+    pending = []
     for arm in spec['arms_policy']:
         folder = root / arm['bundle_dir']
         assert (folder / 'skill.md').read_text().strip()
+        if arm.get('availability') == 'pending_source_export':
+            meta = json.loads((folder / 'bundle.json').read_text())
+            assert hashlib.sha256((folder / 'skill.md').read_bytes()).hexdigest() == meta['skill_sha256']
+            assert not arm['train_ready'] and meta['missing_assets']
+            pending.append(f"{arm['benchmark']}/rank{arm['rank']}")
+            continue
         splits = json.loads((folder / 'splits.json').read_text())
         train = list(map(str, splits['train'] + splits['val']))
         test = list(map(str, splits['test']))
@@ -31,11 +38,15 @@ def validate(root):
                 assert len(index['cases']) == len(index['embeddings'])
                 assert all(case['task_id'] in train for case in index['cases'])
                 assert (folder / 'dynamic' / split / index['initial_lookup']).is_file()
-    print('Verified all hashes, 15 arms, L2 lookup coverage, training-only dynamic corpus and vectors.')
+    print(f"Verified all hashes and {spec['arms']} policy inventories; {len(pending)} arms await original database export.")
+    if pending and not allow_pending:
+        raise ValueError('Not train-ready: missing original assets for ' + ', '.join(pending))
     print('The bundled original GRPO runner uses static cases. Dynamic assets do not prove dynamic training support.')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('root', type=Path)
-    validate(parser.parse_args().root)
+    parser.add_argument('--allow-pending', action='store_true', help='Validate inventory only; does not approve missing L2 for training')
+    args = parser.parse_args()
+    validate(args.root, args.allow_pending)

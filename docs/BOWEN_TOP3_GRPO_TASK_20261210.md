@@ -1,20 +1,42 @@
 # BoWen 训练任务书：既有 Top-3 配置的三轮 GRPO
 
-日期：2026-12-10。训练主要在 BoWen 自己的机器执行。本地正在跑的 v3 六基准演化不属于此次训练，不等待 v3 重排，也不修改既有 Top-3 名单。ALFWorld 已回传完成，本任务不重复跑它。
+日期：2026-12-10。训练主要在 BoWen 自己的机器执行。本地正在跑的 v3 六基准演化不属于此次训练，不等待 v3 重排，也不修改既有 Top-3 名单。ALFWorld 现已补入交接范围：已有六轮 GRPO 结果作为历史参考；新训练必须补齐对应 L2，不覆盖历史结果。
 
 ## 任务范围
 
-共 5 个基准 × 每基准 3 个固定配置 = 15 组，每组 3 个 GRPO epoch，共 45 个 epoch。这里的 Top-3 是已冻结的 BoWen 策略包名单，不表示重新统计后的全局排名。
+共 6 个基准 × 每基准 3 个固定配置 = 18 组，每组按本任务默认训练 3 个 GRPO epoch，共 54 个 epoch。其中原有 15 组资产完整；新增 ALFWorld 3 组的 skill 已核验，原案例库未回传，完成源机导出及 L2 适配验收前不得启动这三组。这里的 Top-3 是已冻结的 BoWen 策略包名单，不表示重新统计后的全局排名。
 
 | 基准 | Rank 1 | Rank 2 | Rank 3 |
 |---|---|---|---|
+| ALFWorld | v2.8 E1，61/134，门控 L2 | v2.7 E3，57/134，混合检索 L2 | v2.7.1 E2，54/134，动态 L2 |
 | LiveMath | v2.7.1 E3，有 L2 | v2.7 E1，有 L2 | v2.8 E3，有门控 L2 |
 | DocVQA | v1.7 E2，无 L2 | v2.4 E3，无 L2 | v2.7.1 E1，有 L2 |
 | SearchQA | v2.6 E3，无 L2 | v2.1 E2，无 L2 | v1.7 E2，无 L2 |
 | OfficeQA（40 轮工具） | v2.4 E3，无 L2 | v2.6 E1，无 L2 | v2.3 E2，无 L2 |
 | SpreadsheetBench（30 轮） | v2.7 E2，有 L2 | v2.1 E1，无 L2 | v2.9 E3，无 L2 |
 
-上述 E 是来源演化轮次，不是待训练的 GRPO 轮次。每组使用自己的 skill；不得交换 rank、改写 skill，或拿空 skill 代替。有 L2 的 5 组必须同时加载其对应知识库／案例，不能只训练 L1。
+上述 E 是来源演化轮次，不是待训练的 GRPO 轮次。每组使用自己的 skill；不得交换 rank、改写 skill，或拿空 skill 代替。有 L2 的 8 组必须同时加载其对应知识库／案例，不能只训练 L1。
+
+## 新增 ALFWorld：skill、库与历史结果
+
+新增目录为 `artifacts/bowen_4bmk_top3_l1/alfworld/rank1_v28`、`rank2_v27`、`rank3_v271`。三份 skill 从 BoWen 原始回传的 selected_state 恢复，SHA-256 与历史 GRPO 的 arm_manifest 完全一致。包内附来源 summary、历史 GRPO summary 和 arm_manifest。
+
+历史 GRPO 三组均已完成 6 轮，最佳分别为 55/134、44/134、47/134。检查原版 `run_top3_l1_plus_6rl.py` 后确认，其训练准备只传 fixed_skills，没有接入 case memory，因此不能作为满足本任务“有 L2 必须训练时注入”的已完成结果。L2 训练与评测必须一致后，另建新输出目录重跑默认 3 轮；不要把历史 6 轮权重当作带 L2 训练的初始化。
+
+**当前缺失项：** 三组的原始 `case_memory_bank_path`、case seed、splits 与实际检索映射不在回传包中，只有源机器路径。没有用本地 ALFWorld v1.7 或其他版本的数据库替代。`bundle.json` 列出精确缺失清单与源路径，`train_ready=false`。
+
+在持有原始完整 runs 的 BoWen 机器上导出（导出不会启动训练）：
+
+```bash
+# PACKAGE 为本交付包解压目录；源 repo 必须含原始 runs/alfworld_l1_bowen_* 与 seed 轨迹
+export LAYEREVO_EMBEDDING_ENDPOINT=http://127.0.0.1:28196/v1/embeddings
+.venv/bin/python scripts/bowen_8gpu/export_alfworld_top3.py \
+  --source-repo /mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo \
+  --package "$PACKAGE"
+python "$PACKAGE/validate_handoff.py" "$PACKAGE"
+```
+
+导出器读取各组自己的原始 seed＋已保留 case bank，导出库 JSON、train/test 检索映射、动态案例／向量索引和相对路径。动态索引只包含训练案例；v2.8 保留门控。数据导出完成也不代表 GRPO 动态接口已验收。ALFWorld 三组均为多轮，优先动态注入；仅在明确的训练接口限制下允许有记录的 Static 回退，禁止退成无记忆。原版 5 基准 runner 不支持 ALFWorld，旧 ALFWorld runner 又未接入 L2，必须先适配并做两轮真实 rollout 验收，再启动新训练。
 
 ## L2 的执行要求
 
@@ -32,11 +54,12 @@
 
 `bowen_handoff_20261210.tar.gz` 解压后包含：
 
-- `artifacts/bowen_4bmk_top3_l1/`：15 组原版 `bundle.json`、`skill.md`、`splits.json`；有 L2 的组含 train/test 预检索结果，SpreadsheetBench 含原始任务 prompt。
+- `artifacts/bowen_4bmk_top3_l1/`：原有 15 组原版 `bundle.json`、`skill.md`、`splits.json`；原有带 L2 的组含 train/test 预检索结果，SpreadsheetBench 含原始任务 prompt。
 - SpreadsheetBench rank 1 的 `dynamic/train/`、`dynamic/test/`：训练来源的案例卡、向量、公开查询、开局检索上下文及检索审计。案例语料只来自训练任务，测试部分只包含公开输入的查询与检索结果。
 - `handoff.json`：冻结的 BoWen commit、各 arm 的 L2 要求和当前实现能力。
 - `SHA256SUMS`、`validate_handoff.py`：完整性及训练／测试划分检查。
 - `materialize_index.py`：在目标机器上解析便携索引的相对路径，写出运行时索引与 SHA-256；不得覆盖冻结源文件。
+- ALFWorld 三组：已核验 skill 和历史证据；数据库待源机运行 `export_alfworld_top3.py` 补齐。
 - `scripts/bowen_8gpu/`：同一冻结 BoWen commit 的原版训练与服务脚本。
 
 包不包含模型、数据集、原始完整训练轨迹、权重、优化器和机器环境。目标机器仍需准备对应仓库、Qwen3.5-4B、依赖及数据。训练和评测沿用包内相同划分。不要依赖原机器 `/home/tsinghua/.../runs/` 路径；便携动态索引已有案例文本与向量，无需回读原经验文件。
@@ -48,6 +71,8 @@
 ```bash
 # 在解压后的交付包目录检查；不启动训练
 sha256sum -c SHA256SUMS
+python validate_handoff.py . --allow-pending
+# 上面仅检查交接清单；缺失 ALFWorld 库未就绪。库补齐后再运行严格检查：
 python validate_handoff.py .
 ```
 
@@ -64,6 +89,8 @@ python validate_handoff.py .
   --benchmarks livemathematicianbench docvqa searchqa officeqa spreadsheetbench \
   --ranks 1 2 3 --epochs 3 --gpus 8
 ```
+
+上面的原版命令仅覆盖原有五基准 15 组，不会启动新增 ALFWorld。
 
 单机 8 卡为原脚本默认配置，若实际硬件不同，按显存和任务数设置 GPU、batch、offload；记录实际参数。禁止用未注入记忆来“节省显存”。动态检索的 query embedding 建议部署到 BoWen 自己的 CPU，使用相同 Qwen3-Embedding-0.6B，不依赖我方机器长期在线；Static 使用预检索结果，无需在线 embedding。
 

@@ -1,0 +1,654 @@
+{
+  "state": "complete",
+  "baseline": {
+    "state": "complete",
+    "total": 134,
+    "passed": 45,
+    "accuracy": 0.3358208955223881,
+    "errors": 0,
+    "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+  },
+  "epochs": [
+    {
+      "epoch": 1,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 56,
+        "accuracy": 0.417910447761194,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "accepted": true,
+      "candidate": {
+        "skills": "{\"id\": \"r002\", \"category\": \"general capability family\", \"title\": \"Context-Bound Object Manipulation with Budget Awareness\", \"applicability\": \"Used when the environment contract requires strictly admissible commands, involves moving items to specific locations, and must avoid premature abandonments due to step limit (50) rather than task completion failure.\", \"steps\": [\"Verify the current turn's observation explicitly lists all valid commands and identify syntax for target transfer.\", \"If an attempted action produces no state update ('Nothing happens'), immediately cease retrying immediate variations of that command.\", \"Trigger a targeted visual scan within the immediate context to verify object presence or access prerequisites.\", \"Cross-reference failed components against the initial command list only if the visual scan fails to locate resources.\", \"Substitute unverified verbal synonyms only after confirming the protocol does not support direct transfer verbs while holding items.\", \"Before attempting subsequent major transfers, perform an explicit inventory check to differentiate between 'object at destination' (no move needed) and 'missing argument causing no change'.\", \"Before any 'move' operation, verify that the source object is not already at the target location; if present, skip the move and re-verify the original goal status instead of waiting.\"], \"completion\": \"Receipt of explicit textual confirmation of state change OR an unambiguous failure message indicating specific prerequisites are missing.\", \"recovery\": \"Bounded check: If 'Nothing happens', run an explicit inventory check first. Only proceed to wait one full turn for a base command re-selection if the inventory indicates a mismatch or missing prerequisite after this verified scan.\"}",
+        "skill_entries": [
+          {
+            "id": "r002",
+            "skill": {
+              "category": "general capability family",
+              "title": "Context-Bound Object Manipulation with Budget Awareness",
+              "applicability": "Used when the environment contract requires strictly admissible commands, involves moving items to specific locations, and must avoid premature abandonments due to step limit (50) rather than task completion failure.",
+              "steps": [
+                "Verify the current turn's observation explicitly lists all valid commands and identify syntax for target transfer.",
+                "If an attempted action produces no state update ('Nothing happens'), immediately cease retrying immediate variations of that command.",
+                "Trigger a targeted visual scan within the immediate context to verify object presence or access prerequisites.",
+                "Cross-reference failed components against the initial command list only if the visual scan fails to locate resources.",
+                "Substitute unverified verbal synonyms only after confirming the protocol does not support direct transfer verbs while holding items.",
+                "Before attempting subsequent major transfers, perform an explicit inventory check to differentiate between 'object at destination' (no move needed) and 'missing argument causing no change'.",
+                "Before any 'move' operation, verify that the source object is not already at the target location; if present, skip the move and re-verify the original goal status instead of waiting."
+              ],
+              "completion": "Receipt of explicit textual confirmation of state change OR an unambiguous failure message indicating specific prerequisites are missing.",
+              "recovery": "Bounded check: If 'Nothing happens', run an explicit inventory check first. Only proceed to wait one full turn for a base command re-selection if the inventory indicates a mismatch or missing prerequisite after this verified scan."
+            },
+            "evidence": [
+              {
+                "task_id": "m0018",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch01/task057/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch01/task057/experience_memory.json"
+      },
+      "state": {
+        "skills": "{\"id\": \"r002\", \"category\": \"general capability family\", \"title\": \"Context-Bound Object Manipulation with Budget Awareness\", \"applicability\": \"Used when the environment contract requires strictly admissible commands, involves moving items to specific locations, and must avoid premature abandonments due to step limit (50) rather than task completion failure.\", \"steps\": [\"Verify the current turn's observation explicitly lists all valid commands and identify syntax for target transfer.\", \"If an attempted action produces no state update ('Nothing happens'), immediately cease retrying immediate variations of that command.\", \"Trigger a targeted visual scan within the immediate context to verify object presence or access prerequisites.\", \"Cross-reference failed components against the initial command list only if the visual scan fails to locate resources.\", \"Substitute unverified verbal synonyms only after confirming the protocol does not support direct transfer verbs while holding items.\", \"Before attempting subsequent major transfers, perform an explicit inventory check to differentiate between 'object at destination' (no move needed) and 'missing argument causing no change'.\", \"Before any 'move' operation, verify that the source object is not already at the target location; if present, skip the move and re-verify the original goal status instead of waiting.\"], \"completion\": \"Receipt of explicit textual confirmation of state change OR an unambiguous failure message indicating specific prerequisites are missing.\", \"recovery\": \"Bounded check: If 'Nothing happens', run an explicit inventory check first. Only proceed to wait one full turn for a base command re-selection if the inventory indicates a mismatch or missing prerequisite after this verified scan.\"}",
+        "skill_entries": [
+          {
+            "id": "r002",
+            "skill": {
+              "category": "general capability family",
+              "title": "Context-Bound Object Manipulation with Budget Awareness",
+              "applicability": "Used when the environment contract requires strictly admissible commands, involves moving items to specific locations, and must avoid premature abandonments due to step limit (50) rather than task completion failure.",
+              "steps": [
+                "Verify the current turn's observation explicitly lists all valid commands and identify syntax for target transfer.",
+                "If an attempted action produces no state update ('Nothing happens'), immediately cease retrying immediate variations of that command.",
+                "Trigger a targeted visual scan within the immediate context to verify object presence or access prerequisites.",
+                "Cross-reference failed components against the initial command list only if the visual scan fails to locate resources.",
+                "Substitute unverified verbal synonyms only after confirming the protocol does not support direct transfer verbs while holding items.",
+                "Before attempting subsequent major transfers, perform an explicit inventory check to differentiate between 'object at destination' (no move needed) and 'missing argument causing no change'.",
+                "Before any 'move' operation, verify that the source object is not already at the target location; if present, skip the move and re-verify the original goal status instead of waiting."
+              ],
+              "completion": "Receipt of explicit textual confirmation of state change OR an unambiguous failure message indicating specific prerequisites are missing.",
+              "recovery": "Bounded check: If 'Nothing happens', run an explicit inventory check first. Only proceed to wait one full turn for a base command re-selection if the inventory indicates a mismatch or missing prerequisite after this verified scan."
+            },
+            "evidence": [
+              {
+                "task_id": "m0018",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch01/task057/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch01/task057/experience_memory.json"
+      },
+      "selected_test_score": 56
+    },
+    {
+      "epoch": 2,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 56,
+        "accuracy": 0.417910447761194,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "accepted": true,
+      "candidate": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"prevent premature budget exhaustion\", \"applicability\": \"When no successful workflow is observed, or when repeated attempts exceed the step budget without concluding,\", \"steps\": [\"Verify that no current admissible commands list an action requiring missing prerequisites (e.g., interaction points) before attempting execution.\", \"Check for empty steps in provided logs; if so, derive constraints to avoid repeating commands with missing arguments.\", \"Prefer direct use of visible objects and listed commands over repeating failed discovery loops.\"], \"completion\": \"Environment terminates with reward 1.0 within the step budget.\", \"recovery\": \"If a command results in 'Nothing happens' immediately upon execution, treat it as invalid state-checking and discard that invocation.\"}\n{\"id\": \"r003\", \"category\": \"general capability family\", \"title\": \"Final Placement Environment Verification via Direct Commands\", \"applicability\": \"Tasks involving final placement of objects or modifications to environment states (e.g., 'move', 'open', 'close') where standard move skips might mask underlying state mismatches.\", \"steps\": [\"Perform a direct examination command on the target location immediately preceding any movement attempt to confirm object presence and receptacle readiness.\", \"Execute only one admissible action per turn from the current observation list; avoid redundant navigation if the target appears static in previous steps.\", \"Verify possession and environmental state changes explicitly after each primitive execution before proceeding to subsequent steps.\"], \"completion\": \"Environment confirms completed goal state within 50 steps with successful reward termination and no 'Nothing happens' errors during final placement.\", \"recovery\": \"Verified by correcting rule logic regarding terminal state checks. Precaution: Uncertain ability to reliably infer local object persistence without explicit visual feedback for non-static cache states during intermediate steps.\"}\n{\"id\": \"r004\", \"category\": \"general capability family\", \"title\": \"Transport with state verification to avoid transport failures\", \"applicability\": \"Tasks involving multiple items (e.g., saltshakers, plates) requiring navigation from distributed locations to a common destination, or retrieval from closed containers.\", \"steps\": [\"1. For multi-item tasks: Verify all source objects are accessible via direct approach; do not assume 'take' succeeds on occluded targets.\", \"2. If a specific object is required from an unverified distance, execute 'look' or 'inventory' only if the goal requires absolute certainty before 'take'.\", \"3. Do not attempt 'move' without confirming possession ('carrying') in current admissible commands.\", \"4. If 'take' fails despite visual confirmation, pause and treat this as a bounded preventative check requiring re-evaluation of immediate observation.\"], \"completion\": \"All target items are in inventory at destination; carrying status is clear and empty.\", \"recovery\": \"If a 'take' operation fails after visual confirmation, do not repeat the action blindly; instead, verify the exact command syntax allowed by current admissible operations or confirm object accessibility through immediate proximity checks before attempting again.\"}\n{\"id\": \"r005\", \"category\": \"general capability family\", \"title\": \"Safe Multi-Object Movement with Internal Inventory Validation\", \"applicability\": \"when moving objects (e.g., newspaper, bread) where the source location may not be immediately visible or task object identification requires verification via environment search.\", \"steps\": [\"Execute 'look' and/or 'inventory' commands to verify the exact presence and attributes of all relevant objects before attempting movement operations.\", \"If any move operation results in no state update or confirmed success message, immediately cease that specific attempt rather than repeating the extraction command blindly.\", \"Initiate a fresh 'inventory' scan within the current context or re-locate the target manually based on observed environmental changes.\", \"Ensure possession confirmation by verifying 'use', 'heat', or 'move' actions only after successful acquisition of the object.\"], \"completion\": \"the system reports successful transfer or goal satisfaction without unconfirmed partial operations\", \"recovery\": \"verified only by observing explicit environment feedback confirming object state change; treat null output from prior moves as a valid constraint requiring re-validation.\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "prevent premature budget exhaustion",
+              "applicability": "When no successful workflow is observed, or when repeated attempts exceed the step budget without concluding,",
+              "steps": [
+                "Verify that no current admissible commands list an action requiring missing prerequisites (e.g., interaction points) before attempting execution.",
+                "Check for empty steps in provided logs; if so, derive constraints to avoid repeating commands with missing arguments.",
+                "Prefer direct use of visible objects and listed commands over repeating failed discovery loops."
+              ],
+              "completion": "Environment terminates with reward 1.0 within the step budget.",
+              "recovery": "If a command results in 'Nothing happens' immediately upon execution, treat it as invalid state-checking and discard that invocation."
+            },
+            "evidence": [
+              {
+                "task_id": "m0003",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0006",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0010",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0029",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r003",
+            "skill": {
+              "category": "general capability family",
+              "title": "Final Placement Environment Verification via Direct Commands",
+              "applicability": "Tasks involving final placement of objects or modifications to environment states (e.g., 'move', 'open', 'close') where standard move skips might mask underlying state mismatches.",
+              "steps": [
+                "Perform a direct examination command on the target location immediately preceding any movement attempt to confirm object presence and receptacle readiness.",
+                "Execute only one admissible action per turn from the current observation list; avoid redundant navigation if the target appears static in previous steps.",
+                "Verify possession and environmental state changes explicitly after each primitive execution before proceeding to subsequent steps."
+              ],
+              "completion": "Environment confirms completed goal state within 50 steps with successful reward termination and no 'Nothing happens' errors during final placement.",
+              "recovery": "Verified by correcting rule logic regarding terminal state checks. Precaution: Uncertain ability to reliably infer local object persistence without explicit visual feedback for non-static cache states during intermediate steps."
+            },
+            "evidence": [
+              {
+                "task_id": "m0006",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r004",
+            "skill": {
+              "category": "general capability family",
+              "title": "Transport with state verification to avoid transport failures",
+              "applicability": "Tasks involving multiple items (e.g., saltshakers, plates) requiring navigation from distributed locations to a common destination, or retrieval from closed containers.",
+              "steps": [
+                "1. For multi-item tasks: Verify all source objects are accessible via direct approach; do not assume 'take' succeeds on occluded targets.",
+                "2. If a specific object is required from an unverified distance, execute 'look' or 'inventory' only if the goal requires absolute certainty before 'take'.",
+                "3. Do not attempt 'move' without confirming possession ('carrying') in current admissible commands.",
+                "4. If 'take' fails despite visual confirmation, pause and treat this as a bounded preventative check requiring re-evaluation of immediate observation."
+              ],
+              "completion": "All target items are in inventory at destination; carrying status is clear and empty.",
+              "recovery": "If a 'take' operation fails after visual confirmation, do not repeat the action blindly; instead, verify the exact command syntax allowed by current admissible operations or confirm object accessibility through immediate proximity checks before attempting again."
+            },
+            "evidence": [
+              {
+                "task_id": "m0025",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0040",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0046",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r005",
+            "skill": {
+              "category": "general capability family",
+              "title": "Safe Multi-Object Movement with Internal Inventory Validation",
+              "applicability": "when moving objects (e.g., newspaper, bread) where the source location may not be immediately visible or task object identification requires verification via environment search.",
+              "steps": [
+                "Execute 'look' and/or 'inventory' commands to verify the exact presence and attributes of all relevant objects before attempting movement operations.",
+                "If any move operation results in no state update or confirmed success message, immediately cease that specific attempt rather than repeating the extraction command blindly.",
+                "Initiate a fresh 'inventory' scan within the current context or re-locate the target manually based on observed environmental changes.",
+                "Ensure possession confirmation by verifying 'use', 'heat', or 'move' actions only after successful acquisition of the object."
+              ],
+              "completion": "the system reports successful transfer or goal satisfaction without unconfirmed partial operations",
+              "recovery": "verified only by observing explicit environment feedback confirming object state change; treat null output from prior moves as a valid constraint requiring re-validation."
+            },
+            "evidence": [
+              {
+                "task_id": "m0029",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0038",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0041",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch02/task050/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch02/task050/experience_memory.json"
+      },
+      "state": {
+        "skills": "{\"id\": \"r001\", \"category\": \"general capability family\", \"title\": \"prevent premature budget exhaustion\", \"applicability\": \"When no successful workflow is observed, or when repeated attempts exceed the step budget without concluding,\", \"steps\": [\"Verify that no current admissible commands list an action requiring missing prerequisites (e.g., interaction points) before attempting execution.\", \"Check for empty steps in provided logs; if so, derive constraints to avoid repeating commands with missing arguments.\", \"Prefer direct use of visible objects and listed commands over repeating failed discovery loops.\"], \"completion\": \"Environment terminates with reward 1.0 within the step budget.\", \"recovery\": \"If a command results in 'Nothing happens' immediately upon execution, treat it as invalid state-checking and discard that invocation.\"}\n{\"id\": \"r003\", \"category\": \"general capability family\", \"title\": \"Final Placement Environment Verification via Direct Commands\", \"applicability\": \"Tasks involving final placement of objects or modifications to environment states (e.g., 'move', 'open', 'close') where standard move skips might mask underlying state mismatches.\", \"steps\": [\"Perform a direct examination command on the target location immediately preceding any movement attempt to confirm object presence and receptacle readiness.\", \"Execute only one admissible action per turn from the current observation list; avoid redundant navigation if the target appears static in previous steps.\", \"Verify possession and environmental state changes explicitly after each primitive execution before proceeding to subsequent steps.\"], \"completion\": \"Environment confirms completed goal state within 50 steps with successful reward termination and no 'Nothing happens' errors during final placement.\", \"recovery\": \"Verified by correcting rule logic regarding terminal state checks. Precaution: Uncertain ability to reliably infer local object persistence without explicit visual feedback for non-static cache states during intermediate steps.\"}\n{\"id\": \"r004\", \"category\": \"general capability family\", \"title\": \"Transport with state verification to avoid transport failures\", \"applicability\": \"Tasks involving multiple items (e.g., saltshakers, plates) requiring navigation from distributed locations to a common destination, or retrieval from closed containers.\", \"steps\": [\"1. For multi-item tasks: Verify all source objects are accessible via direct approach; do not assume 'take' succeeds on occluded targets.\", \"2. If a specific object is required from an unverified distance, execute 'look' or 'inventory' only if the goal requires absolute certainty before 'take'.\", \"3. Do not attempt 'move' without confirming possession ('carrying') in current admissible commands.\", \"4. If 'take' fails despite visual confirmation, pause and treat this as a bounded preventative check requiring re-evaluation of immediate observation.\"], \"completion\": \"All target items are in inventory at destination; carrying status is clear and empty.\", \"recovery\": \"If a 'take' operation fails after visual confirmation, do not repeat the action blindly; instead, verify the exact command syntax allowed by current admissible operations or confirm object accessibility through immediate proximity checks before attempting again.\"}\n{\"id\": \"r005\", \"category\": \"general capability family\", \"title\": \"Safe Multi-Object Movement with Internal Inventory Validation\", \"applicability\": \"when moving objects (e.g., newspaper, bread) where the source location may not be immediately visible or task object identification requires verification via environment search.\", \"steps\": [\"Execute 'look' and/or 'inventory' commands to verify the exact presence and attributes of all relevant objects before attempting movement operations.\", \"If any move operation results in no state update or confirmed success message, immediately cease that specific attempt rather than repeating the extraction command blindly.\", \"Initiate a fresh 'inventory' scan within the current context or re-locate the target manually based on observed environmental changes.\", \"Ensure possession confirmation by verifying 'use', 'heat', or 'move' actions only after successful acquisition of the object.\"], \"completion\": \"the system reports successful transfer or goal satisfaction without unconfirmed partial operations\", \"recovery\": \"verified only by observing explicit environment feedback confirming object state change; treat null output from prior moves as a valid constraint requiring re-validation.\"}",
+        "skill_entries": [
+          {
+            "id": "r001",
+            "skill": {
+              "category": "general capability family",
+              "title": "prevent premature budget exhaustion",
+              "applicability": "When no successful workflow is observed, or when repeated attempts exceed the step budget without concluding,",
+              "steps": [
+                "Verify that no current admissible commands list an action requiring missing prerequisites (e.g., interaction points) before attempting execution.",
+                "Check for empty steps in provided logs; if so, derive constraints to avoid repeating commands with missing arguments.",
+                "Prefer direct use of visible objects and listed commands over repeating failed discovery loops."
+              ],
+              "completion": "Environment terminates with reward 1.0 within the step budget.",
+              "recovery": "If a command results in 'Nothing happens' immediately upon execution, treat it as invalid state-checking and discard that invocation."
+            },
+            "evidence": [
+              {
+                "task_id": "m0003",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0006",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0010",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0029",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r003",
+            "skill": {
+              "category": "general capability family",
+              "title": "Final Placement Environment Verification via Direct Commands",
+              "applicability": "Tasks involving final placement of objects or modifications to environment states (e.g., 'move', 'open', 'close') where standard move skips might mask underlying state mismatches.",
+              "steps": [
+                "Perform a direct examination command on the target location immediately preceding any movement attempt to confirm object presence and receptacle readiness.",
+                "Execute only one admissible action per turn from the current observation list; avoid redundant navigation if the target appears static in previous steps.",
+                "Verify possession and environmental state changes explicitly after each primitive execution before proceeding to subsequent steps."
+              ],
+              "completion": "Environment confirms completed goal state within 50 steps with successful reward termination and no 'Nothing happens' errors during final placement.",
+              "recovery": "Verified by correcting rule logic regarding terminal state checks. Precaution: Uncertain ability to reliably infer local object persistence without explicit visual feedback for non-static cache states during intermediate steps."
+            },
+            "evidence": [
+              {
+                "task_id": "m0006",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r004",
+            "skill": {
+              "category": "general capability family",
+              "title": "Transport with state verification to avoid transport failures",
+              "applicability": "Tasks involving multiple items (e.g., saltshakers, plates) requiring navigation from distributed locations to a common destination, or retrieval from closed containers.",
+              "steps": [
+                "1. For multi-item tasks: Verify all source objects are accessible via direct approach; do not assume 'take' succeeds on occluded targets.",
+                "2. If a specific object is required from an unverified distance, execute 'look' or 'inventory' only if the goal requires absolute certainty before 'take'.",
+                "3. Do not attempt 'move' without confirming possession ('carrying') in current admissible commands.",
+                "4. If 'take' fails despite visual confirmation, pause and treat this as a bounded preventative check requiring re-evaluation of immediate observation."
+              ],
+              "completion": "All target items are in inventory at destination; carrying status is clear and empty.",
+              "recovery": "If a 'take' operation fails after visual confirmation, do not repeat the action blindly; instead, verify the exact command syntax allowed by current admissible operations or confirm object accessibility through immediate proximity checks before attempting again."
+            },
+            "evidence": [
+              {
+                "task_id": "m0025",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0040",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0046",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r005",
+            "skill": {
+              "category": "general capability family",
+              "title": "Safe Multi-Object Movement with Internal Inventory Validation",
+              "applicability": "when moving objects (e.g., newspaper, bread) where the source location may not be immediately visible or task object identification requires verification via environment search.",
+              "steps": [
+                "Execute 'look' and/or 'inventory' commands to verify the exact presence and attributes of all relevant objects before attempting movement operations.",
+                "If any move operation results in no state update or confirmed success message, immediately cease that specific attempt rather than repeating the extraction command blindly.",
+                "Initiate a fresh 'inventory' scan within the current context or re-locate the target manually based on observed environmental changes.",
+                "Ensure possession confirmation by verifying 'use', 'heat', or 'move' actions only after successful acquisition of the object."
+              ],
+              "completion": "the system reports successful transfer or goal satisfaction without unconfirmed partial operations",
+              "recovery": "verified only by observing explicit environment feedback confirming object state change; treat null output from prior moves as a valid constraint requiring re-validation."
+            },
+            "evidence": [
+              {
+                "task_id": "m0029",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0038",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0041",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch02/task050/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch02/task050/experience_memory.json"
+      },
+      "selected_test_score": 56
+    },
+    {
+      "epoch": 3,
+      "test": {
+        "state": "complete",
+        "total": 134,
+        "passed": 57,
+        "accuracy": 0.4253731343283582,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      },
+      "accepted": true,
+      "candidate": {
+        "skills": "{\"id\": \"r003\", \"category\": \"general capability family\", \"title\": \"Task-Oriented Pre-flight Environmental Verification and State Confirmation for Rigid Object Manipulation\", \"applicability\": \"General household tasks requiring movement or retrieval of objects (e.g., moving between rooms, locating hidden items, transferring heated/processed goods), where standard direct interaction often fails without specific environmental context or state updates.\", \"steps\": [\"Before any 'take', 'move', 'put', 'heat', or 'cool' command, execute a precise 'look' verb on the immediate location to confirm visibility before action, especially when retrieving off-screen or potentially occluded objects. [Verified: Prevents silent failures caused by hidden items or incorrect argumentation due to lack of visual data].\", \"If navigation is required to reach an unvisited adjacency, explicitly insert a 'go' step to move to that location before attempting the target operation. Do not assume adjacencies exist without confirmation. [Verified: Resolves failures in samples where direct access from start position was invalid].\", \"Validate inventory consistency immediately prior to manipulation if the goal involves state change verification or item transfer.\", \"For complex multi-step objectives (e.g., heating then refrigerating), deconstruct them into single admissible commands per iteration, strictly avoiding inventing compound verbs. If no admissible command matches the specific sub-task (e.g., heating), identify the closest valid tool ('use microw') and complete the sub-goal there first.\"], \"completion\": \"Successful completion occurs within 50 steps when the environment terminates with reward 1.0 after all manipulations are physically executed and verified via updated inventory or explicit success feedback.\", \"recovery\": \"The primary precaution requires pre-manipulation inspection and validated path planning; these prevent most 'Nothing happens' errors observed in failed attempts. Use full admissible command sets, never truncating verbs like omitting 'inventory' or combining unrelated actions into non-existent commands. While dynamic visual occlusion resolution remains uncertain regarding loop efficiency, re-scanning adjacent locations is the safe fallback.\"}\n{\"id\": \"r006\", \"category\": \"general capability family\", \"title\": \"Robust Object Retrieval with Visual Verification\", \"applicability\": \"Generic environments requiring finding and manipulating specific objects (e.g. alarm clocks, toiletpaper) where agents may hallucinate object presence or ignore silent failures in take commands.\", \"steps\": [\"Scan visible environment for target object location\", \"Initiate move/examine sequence only if object is visually confirmed\", \"Execute take command targeting the verified object identifier from source location\", \"Verify inventory update or observable change to confirm acquisition\"], \"completion\": \"Task conclusion condition met via goal satisfaction or explicit success feedback\", \"recovery\": \"Re-execute search before next attempt to avoid hallucinated entities; insert mandatory visual verification step prior to any physical manipulation action; unverified: assumes failure mode is consistent across attempts without external test data\"}\n{\"id\": \"r010\", \"category\": \"general capability family\", \"title\": \"Admissible Command Validation with State Verification\", \"applicability\": \"when the goal requires moving an object type (e.g., kettle, statue) to a specific destination in an ALFWorld text environment without confirmed verification of that object's current presence or location.\", \"steps\": [\"Identify the target action command from the current observation's admissible list.\", \"Verify the exact state description of the source object and its location before execution.\", \"Ensure all required arguments for the move operation match the observed environment.\", \"Execute only one admissible command derived directly from the observation.\", \"Wait for feedback confirming completion or failure.\", \"If failure occurs where 'Nothing happens', re-verify object existence before retrying different commands.\"], \"completion\": \"The environment terminates or provides explicit success confirmation after the object appears at the destination.\", \"recovery\": \"Before re-attempting any step involving an uncertain object, execute an 'inventory' or 'look' command specifically targeting the suspected storage area; if no updated argument set is provided by the system due to tool limitations, mark the repair as unverified but recommend repeating the search for instance identification.\"}",
+        "skill_entries": [
+          {
+            "id": "r003",
+            "skill": {
+              "category": "general capability family",
+              "title": "Task-Oriented Pre-flight Environmental Verification and State Confirmation for Rigid Object Manipulation",
+              "applicability": "General household tasks requiring movement or retrieval of objects (e.g., moving between rooms, locating hidden items, transferring heated/processed goods), where standard direct interaction often fails without specific environmental context or state updates.",
+              "steps": [
+                "Before any 'take', 'move', 'put', 'heat', or 'cool' command, execute a precise 'look' verb on the immediate location to confirm visibility before action, especially when retrieving off-screen or potentially occluded objects. [Verified: Prevents silent failures caused by hidden items or incorrect argumentation due to lack of visual data].",
+                "If navigation is required to reach an unvisited adjacency, explicitly insert a 'go' step to move to that location before attempting the target operation. Do not assume adjacencies exist without confirmation. [Verified: Resolves failures in samples where direct access from start position was invalid].",
+                "Validate inventory consistency immediately prior to manipulation if the goal involves state change verification or item transfer.",
+                "For complex multi-step objectives (e.g., heating then refrigerating), deconstruct them into single admissible commands per iteration, strictly avoiding inventing compound verbs. If no admissible command matches the specific sub-task (e.g., heating), identify the closest valid tool ('use microw') and complete the sub-goal there first."
+              ],
+              "completion": "Successful completion occurs within 50 steps when the environment terminates with reward 1.0 after all manipulations are physically executed and verified via updated inventory or explicit success feedback.",
+              "recovery": "The primary precaution requires pre-manipulation inspection and validated path planning; these prevent most 'Nothing happens' errors observed in failed attempts. Use full admissible command sets, never truncating verbs like omitting 'inventory' or combining unrelated actions into non-existent commands. While dynamic visual occlusion resolution remains uncertain regarding loop efficiency, re-scanning adjacent locations is the safe fallback."
+            },
+            "evidence": [
+              {
+                "task_id": "m0001",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0029",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0060",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r006",
+            "skill": {
+              "category": "general capability family",
+              "title": "Robust Object Retrieval with Visual Verification",
+              "applicability": "Generic environments requiring finding and manipulating specific objects (e.g. alarm clocks, toiletpaper) where agents may hallucinate object presence or ignore silent failures in take commands.",
+              "steps": [
+                "Scan visible environment for target object location",
+                "Initiate move/examine sequence only if object is visually confirmed",
+                "Execute take command targeting the verified object identifier from source location",
+                "Verify inventory update or observable change to confirm acquisition"
+              ],
+              "completion": "Task conclusion condition met via goal satisfaction or explicit success feedback",
+              "recovery": "Re-execute search before next attempt to avoid hallucinated entities; insert mandatory visual verification step prior to any physical manipulation action; unverified: assumes failure mode is consistent across attempts without external test data"
+            },
+            "evidence": [
+              {
+                "task_id": "m0001",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0010",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r010",
+            "skill": {
+              "category": "general capability family",
+              "title": "Admissible Command Validation with State Verification",
+              "applicability": "when the goal requires moving an object type (e.g., kettle, statue) to a specific destination in an ALFWorld text environment without confirmed verification of that object's current presence or location.",
+              "steps": [
+                "Identify the target action command from the current observation's admissible list.",
+                "Verify the exact state description of the source object and its location before execution.",
+                "Ensure all required arguments for the move operation match the observed environment.",
+                "Execute only one admissible command derived directly from the observation.",
+                "Wait for feedback confirming completion or failure.",
+                "If failure occurs where 'Nothing happens', re-verify object existence before retrying different commands."
+              ],
+              "completion": "The environment terminates or provides explicit success confirmation after the object appears at the destination.",
+              "recovery": "Before re-attempting any step involving an uncertain object, execute an 'inventory' or 'look' command specifically targeting the suspected storage area; if no updated argument set is provided by the system due to tool limitations, mark the repair as unverified but recommend repeating the search for instance identification."
+            },
+            "evidence": [
+              {
+                "task_id": "m0008",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0012",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json"
+      },
+      "state": {
+        "skills": "{\"id\": \"r003\", \"category\": \"general capability family\", \"title\": \"Task-Oriented Pre-flight Environmental Verification and State Confirmation for Rigid Object Manipulation\", \"applicability\": \"General household tasks requiring movement or retrieval of objects (e.g., moving between rooms, locating hidden items, transferring heated/processed goods), where standard direct interaction often fails without specific environmental context or state updates.\", \"steps\": [\"Before any 'take', 'move', 'put', 'heat', or 'cool' command, execute a precise 'look' verb on the immediate location to confirm visibility before action, especially when retrieving off-screen or potentially occluded objects. [Verified: Prevents silent failures caused by hidden items or incorrect argumentation due to lack of visual data].\", \"If navigation is required to reach an unvisited adjacency, explicitly insert a 'go' step to move to that location before attempting the target operation. Do not assume adjacencies exist without confirmation. [Verified: Resolves failures in samples where direct access from start position was invalid].\", \"Validate inventory consistency immediately prior to manipulation if the goal involves state change verification or item transfer.\", \"For complex multi-step objectives (e.g., heating then refrigerating), deconstruct them into single admissible commands per iteration, strictly avoiding inventing compound verbs. If no admissible command matches the specific sub-task (e.g., heating), identify the closest valid tool ('use microw') and complete the sub-goal there first.\"], \"completion\": \"Successful completion occurs within 50 steps when the environment terminates with reward 1.0 after all manipulations are physically executed and verified via updated inventory or explicit success feedback.\", \"recovery\": \"The primary precaution requires pre-manipulation inspection and validated path planning; these prevent most 'Nothing happens' errors observed in failed attempts. Use full admissible command sets, never truncating verbs like omitting 'inventory' or combining unrelated actions into non-existent commands. While dynamic visual occlusion resolution remains uncertain regarding loop efficiency, re-scanning adjacent locations is the safe fallback.\"}\n{\"id\": \"r006\", \"category\": \"general capability family\", \"title\": \"Robust Object Retrieval with Visual Verification\", \"applicability\": \"Generic environments requiring finding and manipulating specific objects (e.g. alarm clocks, toiletpaper) where agents may hallucinate object presence or ignore silent failures in take commands.\", \"steps\": [\"Scan visible environment for target object location\", \"Initiate move/examine sequence only if object is visually confirmed\", \"Execute take command targeting the verified object identifier from source location\", \"Verify inventory update or observable change to confirm acquisition\"], \"completion\": \"Task conclusion condition met via goal satisfaction or explicit success feedback\", \"recovery\": \"Re-execute search before next attempt to avoid hallucinated entities; insert mandatory visual verification step prior to any physical manipulation action; unverified: assumes failure mode is consistent across attempts without external test data\"}\n{\"id\": \"r010\", \"category\": \"general capability family\", \"title\": \"Admissible Command Validation with State Verification\", \"applicability\": \"when the goal requires moving an object type (e.g., kettle, statue) to a specific destination in an ALFWorld text environment without confirmed verification of that object's current presence or location.\", \"steps\": [\"Identify the target action command from the current observation's admissible list.\", \"Verify the exact state description of the source object and its location before execution.\", \"Ensure all required arguments for the move operation match the observed environment.\", \"Execute only one admissible command derived directly from the observation.\", \"Wait for feedback confirming completion or failure.\", \"If failure occurs where 'Nothing happens', re-verify object existence before retrying different commands.\"], \"completion\": \"The environment terminates or provides explicit success confirmation after the object appears at the destination.\", \"recovery\": \"Before re-attempting any step involving an uncertain object, execute an 'inventory' or 'look' command specifically targeting the suspected storage area; if no updated argument set is provided by the system due to tool limitations, mark the repair as unverified but recommend repeating the search for instance identification.\"}",
+        "skill_entries": [
+          {
+            "id": "r003",
+            "skill": {
+              "category": "general capability family",
+              "title": "Task-Oriented Pre-flight Environmental Verification and State Confirmation for Rigid Object Manipulation",
+              "applicability": "General household tasks requiring movement or retrieval of objects (e.g., moving between rooms, locating hidden items, transferring heated/processed goods), where standard direct interaction often fails without specific environmental context or state updates.",
+              "steps": [
+                "Before any 'take', 'move', 'put', 'heat', or 'cool' command, execute a precise 'look' verb on the immediate location to confirm visibility before action, especially when retrieving off-screen or potentially occluded objects. [Verified: Prevents silent failures caused by hidden items or incorrect argumentation due to lack of visual data].",
+                "If navigation is required to reach an unvisited adjacency, explicitly insert a 'go' step to move to that location before attempting the target operation. Do not assume adjacencies exist without confirmation. [Verified: Resolves failures in samples where direct access from start position was invalid].",
+                "Validate inventory consistency immediately prior to manipulation if the goal involves state change verification or item transfer.",
+                "For complex multi-step objectives (e.g., heating then refrigerating), deconstruct them into single admissible commands per iteration, strictly avoiding inventing compound verbs. If no admissible command matches the specific sub-task (e.g., heating), identify the closest valid tool ('use microw') and complete the sub-goal there first."
+              ],
+              "completion": "Successful completion occurs within 50 steps when the environment terminates with reward 1.0 after all manipulations are physically executed and verified via updated inventory or explicit success feedback.",
+              "recovery": "The primary precaution requires pre-manipulation inspection and validated path planning; these prevent most 'Nothing happens' errors observed in failed attempts. Use full admissible command sets, never truncating verbs like omitting 'inventory' or combining unrelated actions into non-existent commands. While dynamic visual occlusion resolution remains uncertain regarding loop efficiency, re-scanning adjacent locations is the safe fallback."
+            },
+            "evidence": [
+              {
+                "task_id": "m0001",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0029",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0060",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r006",
+            "skill": {
+              "category": "general capability family",
+              "title": "Robust Object Retrieval with Visual Verification",
+              "applicability": "Generic environments requiring finding and manipulating specific objects (e.g. alarm clocks, toiletpaper) where agents may hallucinate object presence or ignore silent failures in take commands.",
+              "steps": [
+                "Scan visible environment for target object location",
+                "Initiate move/examine sequence only if object is visually confirmed",
+                "Execute take command targeting the verified object identifier from source location",
+                "Verify inventory update or observable change to confirm acquisition"
+              ],
+              "completion": "Task conclusion condition met via goal satisfaction or explicit success feedback",
+              "recovery": "Re-execute search before next attempt to avoid hallucinated entities; insert mandatory visual verification step prior to any physical manipulation action; unverified: assumes failure mode is consistent across attempts without external test data"
+            },
+            "evidence": [
+              {
+                "task_id": "m0001",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0010",
+                "comparison_index": 0
+              }
+            ]
+          },
+          {
+            "id": "r010",
+            "skill": {
+              "category": "general capability family",
+              "title": "Admissible Command Validation with State Verification",
+              "applicability": "when the goal requires moving an object type (e.g., kettle, statue) to a specific destination in an ALFWorld text environment without confirmed verification of that object's current presence or location.",
+              "steps": [
+                "Identify the target action command from the current observation's admissible list.",
+                "Verify the exact state description of the source object and its location before execution.",
+                "Ensure all required arguments for the move operation match the observed environment.",
+                "Execute only one admissible command derived directly from the observation.",
+                "Wait for feedback confirming completion or failure.",
+                "If failure occurs where 'Nothing happens', re-verify object existence before retrying different commands."
+              ],
+              "completion": "The environment terminates or provides explicit success confirmation after the object appears at the destination.",
+              "recovery": "Before re-attempting any step involving an uncertain object, execute an 'inventory' or 'look' command specifically targeting the suspected storage area; if no updated argument set is provided by the system due to tool limitations, mark the repair as unverified but recommend repeating the search for instance identification."
+            },
+            "evidence": [
+              {
+                "task_id": "m0008",
+                "comparison_index": 0
+              },
+              {
+                "task_id": "m0012",
+                "comparison_index": 0
+              }
+            ]
+          }
+        ],
+        "omit_initial_skill": true,
+        "workflow": {},
+        "adapter": null,
+        "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json",
+        "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json"
+      },
+      "selected_test_score": 57
+    }
+  ],
+  "selected_test_score": 57,
+  "selected_state": {
+    "skills": "{\"id\": \"r003\", \"category\": \"general capability family\", \"title\": \"Task-Oriented Pre-flight Environmental Verification and State Confirmation for Rigid Object Manipulation\", \"applicability\": \"General household tasks requiring movement or retrieval of objects (e.g., moving between rooms, locating hidden items, transferring heated/processed goods), where standard direct interaction often fails without specific environmental context or state updates.\", \"steps\": [\"Before any 'take', 'move', 'put', 'heat', or 'cool' command, execute a precise 'look' verb on the immediate location to confirm visibility before action, especially when retrieving off-screen or potentially occluded objects. [Verified: Prevents silent failures caused by hidden items or incorrect argumentation due to lack of visual data].\", \"If navigation is required to reach an unvisited adjacency, explicitly insert a 'go' step to move to that location before attempting the target operation. Do not assume adjacencies exist without confirmation. [Verified: Resolves failures in samples where direct access from start position was invalid].\", \"Validate inventory consistency immediately prior to manipulation if the goal involves state change verification or item transfer.\", \"For complex multi-step objectives (e.g., heating then refrigerating), deconstruct them into single admissible commands per iteration, strictly avoiding inventing compound verbs. If no admissible command matches the specific sub-task (e.g., heating), identify the closest valid tool ('use microw') and complete the sub-goal there first.\"], \"completion\": \"Successful completion occurs within 50 steps when the environment terminates with reward 1.0 after all manipulations are physically executed and verified via updated inventory or explicit success feedback.\", \"recovery\": \"The primary precaution requires pre-manipulation inspection and validated path planning; these prevent most 'Nothing happens' errors observed in failed attempts. Use full admissible command sets, never truncating verbs like omitting 'inventory' or combining unrelated actions into non-existent commands. While dynamic visual occlusion resolution remains uncertain regarding loop efficiency, re-scanning adjacent locations is the safe fallback.\"}\n{\"id\": \"r006\", \"category\": \"general capability family\", \"title\": \"Robust Object Retrieval with Visual Verification\", \"applicability\": \"Generic environments requiring finding and manipulating specific objects (e.g. alarm clocks, toiletpaper) where agents may hallucinate object presence or ignore silent failures in take commands.\", \"steps\": [\"Scan visible environment for target object location\", \"Initiate move/examine sequence only if object is visually confirmed\", \"Execute take command targeting the verified object identifier from source location\", \"Verify inventory update or observable change to confirm acquisition\"], \"completion\": \"Task conclusion condition met via goal satisfaction or explicit success feedback\", \"recovery\": \"Re-execute search before next attempt to avoid hallucinated entities; insert mandatory visual verification step prior to any physical manipulation action; unverified: assumes failure mode is consistent across attempts without external test data\"}\n{\"id\": \"r010\", \"category\": \"general capability family\", \"title\": \"Admissible Command Validation with State Verification\", \"applicability\": \"when the goal requires moving an object type (e.g., kettle, statue) to a specific destination in an ALFWorld text environment without confirmed verification of that object's current presence or location.\", \"steps\": [\"Identify the target action command from the current observation's admissible list.\", \"Verify the exact state description of the source object and its location before execution.\", \"Ensure all required arguments for the move operation match the observed environment.\", \"Execute only one admissible command derived directly from the observation.\", \"Wait for feedback confirming completion or failure.\", \"If failure occurs where 'Nothing happens', re-verify object existence before retrying different commands.\"], \"completion\": \"The environment terminates or provides explicit success confirmation after the object appears at the destination.\", \"recovery\": \"Before re-attempting any step involving an uncertain object, execute an 'inventory' or 'look' command specifically targeting the suspected storage area; if no updated argument set is provided by the system due to tool limitations, mark the repair as unverified but recommend repeating the search for instance identification.\"}",
+    "skill_entries": [
+      {
+        "id": "r003",
+        "skill": {
+          "category": "general capability family",
+          "title": "Task-Oriented Pre-flight Environmental Verification and State Confirmation for Rigid Object Manipulation",
+          "applicability": "General household tasks requiring movement or retrieval of objects (e.g., moving between rooms, locating hidden items, transferring heated/processed goods), where standard direct interaction often fails without specific environmental context or state updates.",
+          "steps": [
+            "Before any 'take', 'move', 'put', 'heat', or 'cool' command, execute a precise 'look' verb on the immediate location to confirm visibility before action, especially when retrieving off-screen or potentially occluded objects. [Verified: Prevents silent failures caused by hidden items or incorrect argumentation due to lack of visual data].",
+            "If navigation is required to reach an unvisited adjacency, explicitly insert a 'go' step to move to that location before attempting the target operation. Do not assume adjacencies exist without confirmation. [Verified: Resolves failures in samples where direct access from start position was invalid].",
+            "Validate inventory consistency immediately prior to manipulation if the goal involves state change verification or item transfer.",
+            "For complex multi-step objectives (e.g., heating then refrigerating), deconstruct them into single admissible commands per iteration, strictly avoiding inventing compound verbs. If no admissible command matches the specific sub-task (e.g., heating), identify the closest valid tool ('use microw') and complete the sub-goal there first."
+          ],
+          "completion": "Successful completion occurs within 50 steps when the environment terminates with reward 1.0 after all manipulations are physically executed and verified via updated inventory or explicit success feedback.",
+          "recovery": "The primary precaution requires pre-manipulation inspection and validated path planning; these prevent most 'Nothing happens' errors observed in failed attempts. Use full admissible command sets, never truncating verbs like omitting 'inventory' or combining unrelated actions into non-existent commands. While dynamic visual occlusion resolution remains uncertain regarding loop efficiency, re-scanning adjacent locations is the safe fallback."
+        },
+        "evidence": [
+          {
+            "task_id": "m0001",
+            "comparison_index": 0
+          },
+          {
+            "task_id": "m0029",
+            "comparison_index": 0
+          },
+          {
+            "task_id": "m0060",
+            "comparison_index": 0
+          }
+        ]
+      },
+      {
+        "id": "r006",
+        "skill": {
+          "category": "general capability family",
+          "title": "Robust Object Retrieval with Visual Verification",
+          "applicability": "Generic environments requiring finding and manipulating specific objects (e.g. alarm clocks, toiletpaper) where agents may hallucinate object presence or ignore silent failures in take commands.",
+          "steps": [
+            "Scan visible environment for target object location",
+            "Initiate move/examine sequence only if object is visually confirmed",
+            "Execute take command targeting the verified object identifier from source location",
+            "Verify inventory update or observable change to confirm acquisition"
+          ],
+          "completion": "Task conclusion condition met via goal satisfaction or explicit success feedback",
+          "recovery": "Re-execute search before next attempt to avoid hallucinated entities; insert mandatory visual verification step prior to any physical manipulation action; unverified: assumes failure mode is consistent across attempts without external test data"
+        },
+        "evidence": [
+          {
+            "task_id": "m0001",
+            "comparison_index": 0
+          },
+          {
+            "task_id": "m0010",
+            "comparison_index": 0
+          }
+        ]
+      },
+      {
+        "id": "r010",
+        "skill": {
+          "category": "general capability family",
+          "title": "Admissible Command Validation with State Verification",
+          "applicability": "when the goal requires moving an object type (e.g., kettle, statue) to a specific destination in an ALFWorld text environment without confirmed verification of that object's current presence or location.",
+          "steps": [
+            "Identify the target action command from the current observation's admissible list.",
+            "Verify the exact state description of the source object and its location before execution.",
+            "Ensure all required arguments for the move operation match the observed environment.",
+            "Execute only one admissible command derived directly from the observation.",
+            "Wait for feedback confirming completion or failure.",
+            "If failure occurs where 'Nothing happens', re-verify object existence before retrying different commands."
+          ],
+          "completion": "The environment terminates or provides explicit success confirmation after the object appears at the destination.",
+          "recovery": "Before re-attempting any step involving an uncertain object, execute an 'inventory' or 'look' command specifically targeting the suspected storage area; if no updated argument set is provided by the system due to tool limitations, mark the repair as unverified but recommend repeating the search for instance identification."
+        },
+        "evidence": [
+          {
+            "task_id": "m0008",
+            "comparison_index": 0
+          },
+          {
+            "task_id": "m0012",
+            "comparison_index": 0
+          }
+        ]
+      }
+    ],
+    "omit_initial_skill": true,
+    "workflow": {},
+    "adapter": null,
+    "skill_memory_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json",
+    "case_memory_bank_path": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json"
+  },
+  "test_selected_exploratory": true
+}
