@@ -153,21 +153,23 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     ax.text(x2 + 0.331, l1_y + 0.140, r"$\mathbf{S^*}$", ha="center", va="center", fontsize=14.5, color=C["l1_ac"], zorder=6)
     ax.text(x2 + 0.331, l1_y + 0.078, "技能" if zh else "Skill", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
-    # --- L2: Dynamic Memory (M) ---
+    # --- L2: Case Retrieval (M) ---
     l2_y, l2_h = 0.358, 0.284
     card(ax, x2, l2_y, w2, l2_h, fc=C["l2_bg"], ec=C["l2_bd"], lw=1.45, r=0.016, shadow=True, zorder=2)
     badge_header(ax, x2 + 0.012, l2_y + l2_h - 0.040, "L2",
-                 "情景记忆动态检索 (M)" if zh else "Dynamic Memory (M)",
+                 "情景案例检索 (M)" if zh else "Case Retrieval (M)",
                  badge_fc=C["l2_ac"], title_tc="#115e59", badge_w=0.034, fs_title=10.3)
 
     place_icon(ax, "memory_cards.png" if legacy_icons else "icon_l2_memory.png",
                x2 + 0.054, l2_y + 0.115, zoom=0.100 if legacy_icons else 0.106, zorder=6)
-    pill(ax, x2 + 0.098, l2_y + 0.132, 0.178, 0.068,
-         "RRF 混合 (1 Pass + 1 Fail)" if zh else "Hybrid RRF (1 Pass + 1 Fail)",
-         fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.0 if zh else 8.1, r=0.011)
-    pill(ax, x2 + 0.098, l2_y + 0.044, 0.178, 0.068,
-         "逐轮动态重检 + 门控" if zh else "Per-Turn Retrieval + Gate",
-         fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.4, r=0.011)
+    retrieval_labels = (
+        "静态：任务开始时检索" if zh else "Static · Episode Start",
+        "动态：逐轮重新检索" if zh else "Dynamic · Per Turn",
+        "对比：相关性门控" if zh else "Contrastive · Relevance Gate",
+    )
+    for index, label in enumerate(retrieval_labels):
+        pill(ax, x2 + 0.098, l2_y + 0.153 - index * 0.055, 0.178, 0.046, label,
+             fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.0, r=0.009)
     arrow(ax, (x2 + 0.279, l2_y + 0.120), (x2 + 0.300, l2_y + 0.120), color=C["l2_ac"], lw=1.9, ms=12)
     card(ax, x2 + 0.302, l2_y + 0.048, 0.058, 0.148, fc="white", ec=C["l2_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
     ax.text(x2 + 0.331, l2_y + 0.140, r"$\mathbf{M^*}$", ha="center", va="center", fontsize=14.5, color=C["l2_ac"], zorder=6)

@@ -1,0 +1,125 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\setmainfont{Liberation Serif}
+\defaultCJKfontfeatures{}
+\setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+\newcommand{\papertitle}{LayerEvo：通过技能提炼、案例检索与强化学习实现智能体自改进}
+\title{\papertitle}
+\hypersetup{pdftitle={\papertitle}}
+\author{Anonymous}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+从空技能库起步，在没有更强教师模型的情况下，一个 4B 语言智能体能否从自己的任务经历中变强？本文提出 LayerEvo，将技能提炼、情景案例检索与策略训练纳入分阶段的改进流程。智能体反思失败和成功的尝试，建立共享案例库，从多个案例中提炼可复用的流程，并在推理时检索具体案例。固定技能与检索配置后，智能体继续用环境奖励训练策略。任务执行、轨迹反思、技能编写和策略训练均使用同一个 Qwen3.5-4B 骨干模型。在使用测试分数选取配置的探索性评估中，提炼出的技能在六个基准上均取得高于无技能智能体的分数。加入检索后，LiveMathematicianBench 的准确率从 28.80\% 提升至 38.40\%。在 ALFWorld 上，固定提炼出的技能再做强化学习，通过率从 47.76\% 提升至 59.70\%。这些结果展示了小模型如何利用自身经验同时改进外部知识与模型策略。
+\end{abstract}
+
+\section{引言}
+智能体执行完一次任务后，环境可以验证结果，执行轨迹则记录了它为得到这个结果采取了哪些行动。多次尝试积累了可以复用的操作流程、值得记住的错误，以及可用于训练策略的结果反馈。小模型面临的挑战是把这些反馈转化为下一次任务中的更好表现。本文研究一个 4B 智能体在没有任务专用初始技能或外部教师的条件下，能否只靠自身尝试实现这种改进。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/out/fig2_architecture_zh.png}
+  \caption{LayerEvo 将经过环境评分的采样轨迹整理到共享案例库，用于技能提炼（L1）和运行时案例检索（L2）。随后固定选定的技能与记忆配置，利用演化任务上新采样的轨迹更新模型策略（L3）。}
+  \label{fig:arch}
+\end{figure*}
+
+已有工作常将重点放在其中一个环节。Trace2Skill 和 SkillOpt 主要改进可复用技能 \citep{ni2026trace2skill,yang2026skillopt}。MemRL 在固定任务模型权重的条件下学习如何使用情景记忆 \citep{zhang2026memrl}。联合改进也已有实证结果。Co-Harness 交替更新运行时配置和模型权重，SkillRL 则联合演化可检索的技能库与策略 \citep{chen2026coharness,xia2026skillrl}。这些结果促使我们进一步研究，当同一个小模型能同时使用跨任务技能和具体案例时，每种经验复用方式分别能带来多少收益。
+
+监督信号的来源也是这个设定的一部分。SkillOpt 由前沿模型提出技能修改方案。SkillRL 的 7B 策略在由更强教师提炼技能时获得了更大的增益 \citep{yang2026skillopt,xia2026skillrl}。WikiSkill 表明，4B 模型已能借助持续维护的知识库来演化技能 \citep{wikiskill2026}。\citet{zhang2026teacherfree} 则展示了一个 12B 智能体如何在没有更强教师的情况下，改进领域规则技能和模型权重。在这些工作的基础上，我们研究一个 4B 智能体可以怎样用自身经验支撑技能提炼、案例检索和策略训练。
+
+\textbf{LayerEvo} 有两项核心设计。第一，\textbf{共享案例库}让智能体用两种方式复用同一份经验。智能体既可以从多个案例中提炼通用流程，也可以调用保留任务细节的具体案例。第二，\textbf{分阶段优化}全程使用同一个 4B 骨干模型。智能体先改进技能和记忆配置，再固定这些配置，用新采样的轨迹和可验证的任务结果更新策略。我们在六个基准上评估提炼出的技能，在五个基准上比较加入案例检索后的变化，并在 ALFWorld 上评估固定技能后策略训练带来的增益。
+
+\section{LayerEvo 方法}
+LayerEvo 从预训练策略、空技能和空案例库起步。将智能体配置记为 $(S,M,\theta)$，其中 $S$ 表示文本技能，$M$ 包含案例库和检索策略，$\theta$ 表示模型策略。第一阶段用演化集 $\mathcal{D}_{\mathrm{evo}}$ 上采样的轨迹更新 $S$ 和案例库，并按选定策略检索案例。第二阶段固定 $S$ 和 $M$，用新采样的轨迹更新 $\theta$（图~\ref{fig:arch}）。
+
+\paragraph{建立共享案例库}
+智能体对每个演化任务采样 8 条轨迹，根据环境给出的结果反思这些尝试。从成功轨迹提取候选流程，从失败轨迹记录观察到的问题。在两类结果都出现的任务上，智能体还可以比较成功与失败的尝试。案例库按任务保存记录，包括适用条件、操作流程、常见错误和可获得的成败对照。每条记录都可用于跨任务提炼与案例检索。演化后的智能体继续采样，为案例库更新提供新证据。
+
+\paragraph{L1 技能提炼}
+智能体汇总多个任务的反思，形成文本技能 $S$，并将其加入模型上下文。当累积反思超出上下文窗口时，先分批摘要，再生成最终技能。以 ALFWorld 中提炼出的一条规则为例，智能体将物体放入可关闭的容器后，要关上容器并确认关闭状态。这条规则可用于不同的物体和目的地。下一轮在更新后的技能下继续采样，并将新案例纳入案例库。
+
+\paragraph{L2 案例检索}
+智能体可以从同一个案例库检索具体案例来补充 $S$，检索时排除与当前任务 ID 相同的条目。我们用倒数排名融合（$k=60$）合并向量相似度（Qwen3-Embedding-0.6B）和 BM25 的排序，并比较三种检索策略。\textbf{静态（Static）}只在任务开始时检索一次，注入排名前两位的案例。\textbf{动态（Dynamic）}在每轮根据任务、最近的动作及最新观察重新检索，并替换此前注入的案例。\textbf{对比（Contrastive）}采用 0.48 的余弦相似度阈值，保留一个成功案例和至多一个失败案例。失败案例仅提供需要避免的问题。
+
+\paragraph{L3 强化学习}
+我们在演化集上采集新轨迹，以环境结果为奖励，使用多轮组相对策略优化（GRPO）更新策略 \citep{shao2024deepseekmath}。训练和评估使用同样的技能与记忆配置。在 ALFWorld 上，我们在 L1 配置的基础上用低秩适配器进行 6 个周期的 GRPO 训练。
+
+\section{实验}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lr rrrr rrr@{}}
+    \toprule
+      & & \multicolumn{4}{c}{LayerEvo 配置} & \multicolumn{3}{c}{技能基线} \\
+    \cmidrule(lr){3-6}\cmidrule(l){7-9}
+    基准 & 测试量 & 无技能 & L1 & L1+L2 & L1+L3 & Trace2Skill & SkillOpt & WikiSkill \\
+    \midrule
+    ALFWorld         &   134 & 25.37 & 47.76 & --    & 59.70 & 42.80 & 45.30 & 53.70 \\
+    SpreadsheetBench &   280 & 17.14 & 23.93 & 24.29 & --    & 17.50 & 14.00 & 21.10 \\
+    OfficeQA         &   172 & 12.79 & 18.02 & 13.95 & --    & 12.21$^\dagger$ & 13.37$^\dagger$ & 16.28$^\dagger$ \\
+    DocVQA           &   374 & 86.95 & 90.65 & 89.69 & --    & 87.53$^\dagger$ & 88.27$^\dagger$ & 89.45$^\dagger$ \\
+    LiveMath         &   125 & 27.20 & 28.80 & 38.40 & --    & 31.50 & 48.70 & 49.70 \\
+    SearchQA         & 1,400 & 65.86 & 66.64 & 65.00 & --    & 64.57$^\dagger$ & 66.43$^\dagger$ & 65.79$^\dagger$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{分数按 0--100 计。DocVQA 使用平均 ANLS，SearchQA 使用精确匹配，其余基准使用任务通过率或准确率。L1+L2 报告三种检索策略中的最高分。横线表示本文无该配置的结果。$^\dagger$ 为本地复现，其余基线结果来自 \citet{wikiskill2026} 的表~1。基线与 LayerEvo 的选择协议不同。}
+  \label{tab:main}
+\end{table*}
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    基准 & L1 & 静态 & 动态 & 对比 \\
+    \midrule
+    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71 \\
+    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80 \\
+    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45 \\
+    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95 \\
+    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00 \\
+    \bottomrule
+  \end{tabular}
+  \caption{纯 L1 与分别加入三种 L2 检索策略的对比。粗体为各基准的最高观测值。}
+  \label{tab:l2_ablation}
+\end{table}
+
+\paragraph{基准与模型}
+任务执行、轨迹反思、技能编写和策略训练均使用 Qwen3.5-4B Instruct，无需外部教师模型。我们在 ALFWorld \citep{shridhar2021alfworld}、SpreadsheetBench Verified 400 \citep{ma2024spreadsheetbench}、OfficeQA \citep{databricks2025officeqa}、DocVQA \citep{mathew2021docvqa}、LiveMathematicianBench（简称 LiveMath，\citealp{he2026livemath}）和 SearchQA \citep{dunn2017searchqa} 上评估。六个演化集分别包含 57、120、74、160、52 和 600 个样本，测试集大小见表~\ref{tab:main}。ALFWorld、SpreadsheetBench 和 OfficeQA 的单次任务分别限制为 50 步、30 轮和 40 轮。
+
+\paragraph{配置选择与基线比较}
+LayerEvo 将训练部分和验证部分合并为演化集，使用测试集分数选择技能轮次、检索配置和策略检查点。因此，报告的 LayerEvo 分数是配置在该测试集上的最高观测值。轨迹反思、案例构建和梯度更新只使用演化任务。技能基线采用各自基于验证集的选择规则，引用的公开结果还沿用了其原始评估设置。这些分数用于提供比较背景。
+
+\paragraph{从自身经验中提炼技能}
+六个基准上，选定的 L1 配置得分均高于无技能智能体（表~\ref{tab:main}）。ALFWorld 的增幅最大，在 134 个任务中，通过数量由 34 个增至 64 个。OfficeQA 上，智能体自己提炼的技能将准确率从 12.79\% 提高至 18.02\%，同一评估设置下零样本迁移公开的 GPT-5.5 SkillOpt 技能则得到 7.56\%。这是一次来自更强模型的技能发生负迁移的实例。9 次本地基线复现中，有 8 次按各自的验证规则保留了空技能。
+
+\paragraph{加入具体案例}
+LiveMath 上，加入动态检索比纯 L1 高 9.60 个百分点（见表~\ref{tab:l2_ablation}）。SpreadsheetBench 上，加入静态检索后在 280 个任务中多完成了 1 个任务。纯 L1 在三个问答基准上均得分最高。SearchQA 上，加入静态检索后，精确匹配率比纯 L1 低 15.43 个百分点，对比检索挽回其中 13.79 个百分点。这一现象与检索到的细节干扰当前问题证据的解释一致。对比策略同时调整了相关性过滤和案例组成。
+
+\paragraph{固定技能后更新策略}
+ALFWorld 上，采用固定 L1 技能的选定 GRPO 检查点完成了 134 个任务中的 80 个，而训练前使用同一技能时完成了 64 个。该配置下观察到的增益为 11.94 个百分点。若要单独衡量技能条件对 GRPO 的影响，需要在相同演化集和训练预算下加入无技能 GRPO 对照。
+
+\section{结论}
+LayerEvo 让一个没有任务专用初始技能的 4B 智能体，将自身尝试整理为可复用的流程和可检索的案例，再用环境奖励更新同一个模型。六个基准上的技能增益，以及 ALFWorld 上进一步训练策略的增益，展示了同一个小模型如何在无需更强教师的条件下分阶段从经验中改进。
+
+\section*{Limitations}
+本文使用测试集分数选择配置和检查点。这可能高估实际增益，尤其当差距只有少量样本时，也限制了与验证集选优基线的比较。估计样本外增益需要在开发数据上选定技能、检索策略和检查点，然后在未参与选择的测试集上评估。
+
+本文只研究了一个 4B 骨干模型，任务环境均支持自动评分。案例检索对比基于已经演化的技能，尚未单独衡量共享案例库本身的作用。GRPO 实验只在 ALFWorld 上比较了 L1 和 L1+L3。三个组成部分的交互作用，以及不同模型规模和训练随机种子下的表现，仍待验证。
+
+\bibliography{references}
+\end{document}
