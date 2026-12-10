@@ -253,6 +253,7 @@ The OfficeQA transfer result may reflect a mismatch in tools, assumptions, or ex
     \toprule
     Benchmark & L1 & Static & Dynamic & Static+Contr. \\
     \midrule
+    ALFWorld    & 47.76 &       &       &       \\
     Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71 \\
     LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80 \\
     DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45 \\
@@ -260,7 +261,7 @@ The OfficeQA transfer result may reflect a mismatch in tools, assumptions, or ex
     SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00 \\
     \bottomrule
   \end{tabular}
-  \caption{L1 alone compared with L1 plus each of the three L2 retrieval policies after the prescribed evolution budget. Bold indicates the highest observed score per benchmark.}
+  \caption{L1 and recall configurations across six benchmarks. Blank cells await completed evaluations under the main protocol; bold marks the highest reported score per benchmark.}
   \label{tab:l2_ablation}
 \end{table}
 
@@ -271,7 +272,7 @@ Figure~\ref{fig:recall-deltas} re-expresses the retrieval table as differences f
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/out/recall_deltas.pdf}
-\caption{Score differences from L1, calculated from Table~\ref{tab:l2_ablation}. Positive values favor recall. Each row uses its benchmark's native percentage-scale metric; DocVQA differences are ANLS points. This is a visualization of the same results, not an additional experiment.}
+\caption{Six-benchmark score differences from L1, calculated from Table~\ref{tab:l2_ablation}. Positive values favor recall; DocVQA uses ANLS points. Blank cells denote pending results under the main protocol.}
 \label{fig:recall-deltas}
 \end{figure}
 
@@ -301,7 +302,7 @@ Freezing external knowledge specifies the condition under which the policy is op
 \paragraph{Budget and deployment choices.}
 For $N$ evolution tasks, acquisition requires $NGT$ rollouts, excluding reflection, skill synthesis, and L3. Static performs one retrieval per episode; Dynamic can retrieve at each actor call. Replacement bounds visible cards, but does not imply zero retrieval overhead or constant token cost. Accuracy alone cannot establish runtime efficiency.
 
-A deployment decision should therefore consider the skill-only configuration alongside recall-enabled alternatives and measure the actual adaptation and inference costs. The benchmark-dependent orderings do not justify a universal routing rule such as always enabling memory for mathematical tasks or always disabling it for QA. They identify concrete configurations whose behavior can be checked under an application's own task distribution and resource budget.
+Deployment should compare skill-only and recall-enabled configurations under the application's task distribution and resource budget. Benchmark-dependent orderings do not establish a universal routing rule; adaptation and inference costs must also be measured.
 
 \section{Conclusion}
 LayerEvo organizes self-generated experience into persistent skills, optional episodic recall, and subsequent policy reinforcement under fixed external knowledge. Using the same 4B backbone, the reported skill configuration improves over the no-skill agent on six benchmarks, while the effect of retrieved cases varies substantially across tasks. Policy training provides an additional gain under a fixed skill on ALFWorld. The results support treating experience reuse as a set of separately controlled decisions and reporting both gains and regressions, rather than assuming that additional memory or additional adaptation will always help.

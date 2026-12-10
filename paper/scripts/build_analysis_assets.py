@@ -10,38 +10,63 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 PAPER = Path(__file__).resolve().parents[1]
+BENCHMARKS = ("ALFWorld", "Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA")
+
+
+def parse_score(cell):
+    value = cell.split("%", 1)[0].replace("\\\\", "").strip()
+    value = re.sub(r"\\textbf\{([^{}]+)\}", r"\1", value)
+    if value in {"", "--", "NA", "N/A", "TBD"}:
+        return np.nan
+    if not re.fullmatch(r"\d+(?:\.\d+)?", value):
+        raise ValueError(f"Unsupported score cell: {cell!r}")
+    score = float(value)
+    if not 0 <= score <= 100:
+        raise ValueError(f"Score outside the percentage scale: {score}")
+    return score
+
+
+def json_values(array):
+    return [[round(float(value), 2) if np.isfinite(value) else None for value in row]
+            for row in array]
 
 
 def build():
     source = (PAPER / "main.tex").read_text()
     tables = re.findall(r"\\begin\{table\*?\}.*?\\end\{table\*?\}", source, re.S)
     table = next(t for t in tables if r"\label{tab:l2_ablation}" in t)
-    labels, scores = [], []
+    rows = {}
     for line in table.splitlines():
-        if not any(line.strip().startswith(n) for n in ["Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA"]):
-            continue
         cells = line.split("&")
-        if len(cells) != 5:
+        label = cells[0].strip()
+        if label not in BENCHMARKS:
             continue
-        labels.append(cells[0].strip())
-        scores.append([float(re.search(r"\d+\.\d+", v).group()) for v in cells[1:]])
-    assert len(labels) == 5
-    scores = np.array(scores)
+        if len(cells) != 5 or label in rows:
+            raise ValueError(f"Malformed or duplicate benchmark row: {line}")
+        rows[label] = [parse_score(cell) for cell in cells[1:]]
+    if set(rows) != set(BENCHMARKS):
+        raise ValueError(f"Expected all six benchmark rows; missing {set(BENCHMARKS) - set(rows)}")
+    labels = list(BENCHMARKS)
+    scores = np.array([rows[label] for label in labels], dtype=float)
     delta = scores[:, 1:] - scores[:, :1]
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "pdf.fonttype": 42})
-    fig, ax = plt.subplots(figsize=(3.35, 2.35))
-    ax.imshow(delta, cmap="RdBu", vmin=-16, vmax=16, aspect="auto")
+    fig, ax = plt.subplots(figsize=(3.35, 2.45))
+    cmap = plt.get_cmap("RdBu").copy()
+    cmap.set_bad("#eef0f2")
+    ax.imshow(np.ma.masked_invalid(delta), cmap=cmap, vmin=-16, vmax=16, aspect="auto")
     ax.set_xticks(range(3), ["Static", "Dynamic", "Static+Contr."])
-    ax.set_yticks(range(5), labels)
+    ax.set_yticks(range(len(labels)), labels)
     ax.tick_params(axis="both", length=0, pad=5)
-    for i in range(5):
+    for i in range(len(labels)):
         for j in range(3):
+            if not np.isfinite(delta[i, j]):
+                continue
             ax.text(j, i, f"{delta[i, j]:+.2f}", ha="center", va="center",
                     color="white" if abs(delta[i, j]) > 9 else "#172b3a", fontsize=9)
     for spine in ax.spines.values():
         spine.set_visible(False)
     ax.set_xticks(np.arange(-0.5, 3, 1), minor=True)
-    ax.set_yticks(np.arange(-0.5, 5, 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, len(labels), 1), minor=True)
     ax.grid(which="minor", color="white", linewidth=1.5)
     ax.tick_params(which="minor", length=0)
     ax.set_title("Change from L1 (score points)", fontsize=9, pad=10)
@@ -54,9 +79,11 @@ def build():
     (output / "recall_deltas.json").write_text(json.dumps({
         "source": "main.tex:tab:l2_ablation", "benchmarks": labels,
         "columns": ["L1", "Static", "Dynamic", "Static + Contrastive"],
-        "scores": scores.tolist(), "delta_from_L1": np.round(delta, 2).tolist(),
-    }, indent=2))
-    print("Generated recall-difference figure from the manuscript table.")
+        "scores": json_values(scores), "delta_from_L1": json_values(delta),
+        "missing_value": None,
+        "missing_display": "blank cell; pending evaluation under the main protocol",
+    }, indent=2, allow_nan=False))
+    print("Generated six-benchmark recall-difference figure; missing results remain blank.")
 
 
 if __name__ == "__main__":

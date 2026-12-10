@@ -1,6 +1,7 @@
 {
   "source": "main.tex:tab:l2_ablation",
   "benchmarks": [
+    "ALFWorld",
     "Spreadsheet",
     "LiveMath",
     "DocVQA",
@@ -14,6 +15,12 @@
     "Static + Contrastive"
   ],
   "scores": [
+    [
+      47.76,
+      null,
+      null,
+      null
+    ],
     [
       23.93,
       24.29,
@@ -47,6 +54,11 @@
   ],
   "delta_from_L1": [
     [
+      null,
+      null,
+      null
+    ],
+    [
       0.36,
       -2.14,
       -3.22
@@ -71,5 +83,7 @@
       -13.71,
       -1.64
     ]
-  ]
+  ],
+  "missing_value": null,
+  "missing_display": "blank cell; pending evaluation under the main protocol"
 }
