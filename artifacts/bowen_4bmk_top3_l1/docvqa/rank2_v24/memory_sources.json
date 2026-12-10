@@ -1,0 +1,17 @@
+{
+  "benchmark": "docvqa",
+  "rank": 2,
+  "variant": "v2.4",
+  "source_run": "docvqa_l1_v24_relay_20261202",
+  "source_epoch": 3,
+  "uses_case_memory": false,
+  "skill_sha256": "933496b95e95a2a74b83eda47ae55995abca7b6d7d0b6fdf12106cc261515ee5",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/docvqa_l1_v24_relay_20261202/epoch03/task160/experience_memory.json",
+      "sha256": "f7dcd8b8dea5e55f59695b729f5c25ee3faa103b1ebe7afedb047b1680497774",
+      "records": 480
+    }
+  }
+}

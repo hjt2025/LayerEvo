@@ -16,5 +16,7 @@
   "case_memory_policy_summary": null,
   "skill_chars": 1983,
   "officeqa_max_tool_turns": 40,
-  "reward": "native_success"
+  "reward": "native_success",
+  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank2_v26",
+  "memory_manifest": "memory_sources.json"
 }

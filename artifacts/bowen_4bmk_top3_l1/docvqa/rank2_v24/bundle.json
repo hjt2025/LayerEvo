@@ -16,5 +16,7 @@
   "case_memory_policy_summary": null,
   "skill_chars": 3666,
   "officeqa_max_tool_turns": null,
-  "reward": "docvqa_anls"
+  "reward": "docvqa_anls",
+  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank2_v24",
+  "memory_manifest": "memory_sources.json"
 }

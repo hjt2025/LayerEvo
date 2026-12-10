@@ -1,0 +1,795 @@
+[
+  {
+    "task_id": "m0001",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When solving multiple-choice questions about the global existence and uniqueness of strong solutions for specific compressible Navier-Stokes equations or similar fluid dynamics PDEs, where the goal is to identify the precise mathematical regularity spaces and time-dependent growth factors in the answer choices.",
+    "successful_procedure": {
+      "steps": [
+        "Analyze initial data regularity requirements ($H^k$) versus solution output requirements, ensuring parity in spatial dimensions and Sobolev indices (e.g., $H^2$ input yielding $H^2$-based velocity bounds).",
+        "Differentiate between alternative variables in options: prioritize explicit identification of the primary state fields (density $u$, velocity $u$) over derived quantities like vorticity or auxiliary symbols unless defined as such.",
+        "Verify pressure law constraints relative to dimensional thresholds: check if the exponent $gamma$ falls below critical values (e.g., $N=3, gamma < 8/3$) necessary for global existence theorems.",
+        "Distinguish temporal dependence constants: select options stating constants depend on $T$ vs those claiming uniform bounds independent of $T$, based on standard Gronwall-type estimates found in rigorous proofs.",
+        "Confirm that correct options combine all required continuity spaces ($C([0,T]; H^k)$) and integrability spaces ($L^2((0,T); H^{k+1})$) consistent with the energy method conservation laws.",
+        "Ensure no operations exceed available tools: restrict verification to internal reasoning steps permitted by the environment contract without external theorem lookup or CAS execution"
+      ],
+      "completion": "The selected choice accurately reflects the proven mathematical statement regarding the existence of a unique global strong solution within the specified functional framework"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Sample 1 selection of Choice C was marked as failed, inconsistent with Sample 3 and the majority consensus on uniform time-independence.",
+        "Sample 2 selection of Choice D was marked as failed; Choice D implies higher regularity for initial data (H^4) or different scaling than standard strong solution theory which matches the H^2 constraint given in the prompt more closely with Choice A/B/E structure but fails due to choice of constant T-dependence vs uniformness in global context.",
+        "Sample 5 contained a full reasoning trace inside the action field labeled as 'Step 1', violating the single-step observation format expected for concise tracking. The output included natural language markdown within the observation step area implicitly.",
+        "Sample 6 repeated the finding of Choice C without providing any new evidence or distinct perspective that would mitigate the false positive seen in Samples 2 and 8.",
+        "Evidence from tool protocol feedback across multiple independent attempts identifies the core issue as the distinction between local constants $C(T)$ and global uniform constants $C$, where global theorems generally guarantee boundedness independent of time $T$."
+      ],
+      "unverified_suggestions": [
+        "There is no untested suggestion identified in the provided successful attempt log."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202602:22",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0002",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when a single-turn mathematical reasoning agent must select an option from shuffled choices for a geometry problem involving equidimensional projective schemes, ample line bundles, integral ideal sheaf conditions, and Segre class equalities",
+    "successful_procedure": {
+      "steps": [
+        "Verify problem constraints: X is equidimensional projective scheme over k; L is ample on X; W subset Z are closed subschemes.",
+        "Hypothesize (i): Ideal sheaf I_W is integral over I_Z.",
+        "Hypothesize (ii): Segre classes satisfy s(Z,X) = s(W,X) in Chow group A_*(X).",
+        "Check logical implications of hypothesis (ii): Deduce that s^i(Z,X) = s^i(W,X) for each i >= 0 individually.",
+        "Deduce numerical consequence: Conclude deg_L(s^i(Z,X)) = deg_L(s^i(W,X)) for all i >= 0.",
+        "Test sufficiency of deduced consequence: Determine if matching degrees for all i implies both hypotheses (i) and (ii) or represents only partial equivalence.",
+        "Identify structural implication: Recognize that under the specific conditions, especially (i), the equality of Segre classes typically implies stronger geometric results such as scheme identity W=Z rather than mere degree equality.",
+        "Select meta-option: Choose the option stating one of the remaining explicit options is correct but a stronger result can be proven to capture the full logical strength beyond available candidates.",
+        "Output final selection inside <answer>...</answer> tags containing the label B"
+      ],
+      "completion": "Task completed by selecting choice B indicating existence of unlisted stronger result."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model incorrectly identified Option C as the correct answer in one attempt and reasoned towards Option A in another, both resulting in a 'passed': false status due to conflicts with provided ground truth or expected logic flow.",
+        "The models failed to properly distinguish between logical consequence (Option A follows from assuming ii) and logical equivalence within the context of finding the necessary and sufficient condition stated for options C, D, E,"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202512:8",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0003",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "The initial response (Sample 1) incorrectly selected option A, citing the Hardy potential as limiting global regularity to C^{1,alpha} instead of recognizing that local Schauder estimates allow for C^{2,alpha} gain away from the singularity given Hölder continuity of g.",
+        "Multiple responses failed due to confusion regarding global C^2(ℝ^N) regularity at the origin vs local C^{2,α}_loc(ℝ^N∖{0}) regularity. While Sample 2 correctly identified E as the strongest universally provable statement based on standard elliptic bootstrapping in Ω⊂ℝ^N∖{0}, Samples 3, 4, and 4-5 repeated incorrect selections C or single-letter outputs without derivation.",
+        "Sampling 6 and 7 contained contradictory logic: while acknowledging that local theory supports Option E, they ultimately concluded Option C is correct by asserting solutions extend smoothly across x=0. This contradicts general variational results where critical Hardy potentials admit singular weak solutions even within X^1 spaces.",
+        "Samples 5 and 8 provided reasoning consistent with Option E but were marked as failed attempts, likely misinterpreting the evaluation signal (e.g., treating the lack of a tool call or specific domain verification step as an error rather than adherence to the 'no tools' contract which mandates derivation from public data)."
+      ],
+      "unverified_suggestions": [
+        "Apply classical interior Schauder estimates explicitly restricted to compact subsets K ⊂ ℝ^N∖{0}. Assume u belongs to L^p_loc for p large enough. Conclude ∇²u ∈ C^{0,α}(K) uniformly for any α<1 because V(x)=-(N-2)²/4|x|² satisfies Hölder conditions near infinity and behaves regularly locally away from 0.",
+        "Propose checking if the solution must satisfy integrability conditions strong enough to rule out logarithmic terms r^{2-N} ln r or similar borderline behaviors. If such terms are ruled out by the definition of X^1(ℝ^N), one could argue for global C^1 continuity, though not necessarily C^2 globally.",
+        "Explore whether the specific nonlinearity g being Hölder continuous restricts the indicial roots of the linearized operator around zero. Since the coefficient is constant (-N(N+2)/4 for N≥3?), this may force specific asymptotic expansions at infinity that interact with boundary behavior at 0."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202511:16",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0004",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Repeated selection of choice B across eight distinct attempts despite all failing the validation check, indicating a persistent failure to derive or verify the separation of new cusp forms",
+        "Consistent reliance on a theoretical assertion about 'prime-detecting mechanisms' and global conditions without providing mathematical proof or reference to specific decompositions",
+        "Failure in sample 5 specifically addressed the lack of verification for equality versus containment but failed on the test anyway, suggesting an insufficient critique was performed instead of an actual correction",
+        "All attempts failed to distinguish between observed evidence (none provided beyond the repeated outputs) and intended actions (claiming containment based on unverified assumptions)",
+        "The model repeatedly concluded that newforms are excluded for universal N without establishing whether this holds for every positive integer N or only specific cases,"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202601:44",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0005",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "The provided 'attempts' in the context contain internal reasoning steps that explicitly claim incorrect equivalences or logical relationships between the conditions (specifically regarding conditions 3, 4, and 5), contradicted by other attempts which assert different valid logical hierarchies (such as A).",
+        "The prompt instructions request a summary of 'unsuccessful attempts and excluded operations', however the input data only contains a single question, a list of six logically distinct choices, and multiple failed model generation attempts. There are no external system failures, API timeouts, network errors, or disallowed tool calls recorded in the 'steps' logs.",
+        "There is a discrepancy between the specific problem content (Model Theory/Exponential O-Minimal) and the generic persona instruction ('Expert mathematical reasoning agent solving multiple-choice questions'). The response must reflect the actual failure modes within the provided text rather than hallucinating environmental constraints.",
+        "The 'feedback' field in the environment contract states 'Single-turn response; no intermediate tool feedback', yet the input 'steps' show the model generating its own detailed reasoning before outputting an answer tag. While this was voluntary self-correction, it deviates from the strict constraint if interpreted as requiring raw completion without chain-of-thought traces."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202511:14",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0006",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When solving a mathematical multiple-choice question requiring the selection of choice labels such as A, B, C, D, or E that represent statements about blow-up behavior conditions derived from provided equation constraints and solution spaces.",
+    "successful_procedure": {
+      "steps": [
+        "Analyze the given initial value problem for existence interval T* < infinity",
+        "Consider standard regularity theory implications of finite-time blow-up in Sobolev-type spaces defined by X^s norms",
+        "Identify candidate options A through E describing necessary integral divergences or limit behaviors",
+        "Evaluate which specific statement is provably true under the system's structure based on typical critical exponents derived from conservation laws",
+        "Select the option corresponding to the strongest verified condition regarding gradient norms near singularity"
+      ],
+      "completion": "Return exactly one character (A, B, C, D, or E) inside angle tags"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model repeatedly failed to distinguish between necessary and sufficient conditions for blow-up, incorrectly assuming that the divergence of specific integral norms (Options A, B, C, D) is a fundamental requirement mandated solely by finite maximal existence time.",
+        "The model ignored standard continuity criteria in PDE theory where unboundedness is defined by the pointwise limit (or limsup) of the supremum norm rather than its temporal integrability.",
+        "The model conflated 'strongest statement' with 'most descriptive property', selecting options with stronger quantifiers (integral divergence over all epsilon) without verifying if those properties hold for every possible blow-up rate compatible with the problem constraints.",
+        "The model provided extensive reasoning attempting to disprove integral divergence options based on potential counter-examples (e.g., blow-up rates like $(T-t)^{-1/2}$), yet consistently selected Option E (limsup infinity) as the answer despite this being the weakest logical implication among the choices, thus failing to identify the option representing the true strongest valid mathematical deduction if one exists outside the provided list or mischaracterizing the intent of the question.",
+        "The model generated identical or near-identical answers for 7 out of 8 samples, indicating a failure in independent verification across multiple instances of the same query.",
+        "The model's reasoning explicitly stated that Options A-D are not 'necessarily true' because integral convergence depends on blow-up rates, leading it to conclude Option E is the only necessary one. However, if the goal of the question was to select the strongest *proven* statement, and Option E describes the definition of blow-up itself, the user may have intended to test knowledge of specific blow-up criteria (like energy equality) which these models missed entirely. Regardless, the output format did not separate the 'untested suggestions' or 'alternative logic' as permitted.",
+        "The model repeated the observation step with empty strings `{}"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202602:2",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0007",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Incorrect selection of spatial-only estimate (A) as the strongest due to neglecting temporal Hölder continuity requirements",
+        "Incorrect rejection of Option E despite potential stronger results, failing to check strict domain validity for t=0 versus t>0 consistently",
+        "Inconsistent time-scaling exponents: Model selected D occasionally ($1/(m+1)$ exponent) while also selecting B ($1/2$ exponent), without resolving which scaling is theoretically valid for $m<1$",
+        "Rejection of C and D based on negative power $(m-1)/2$ in norm argument without verifying if this term acts as a denominator or requires sign flip logic inconsistent with bound formulation",
+        "Contraction between claiming $(0,T]$ is required for weak solution regularity versus accepting $[0,T]$ in Sample 1's reasoning, showing instability in determining initial boundary inclusion conditions",
+        "Failure to verify the specific relationship between $1/m+1$ vs $1/2$ under the condition $m < 1$, leading to selection of D in one instance and exclusion in others"
+      ],
+      "unverified_suggestions": [
+        "Consider verifying if the exponent $1/(m+1)$ in Option D emerges from energy methods when $m$ is close to 0 versus the standard parabolic heat equation scaling $1/2$",
+        "Investigate whether adding a small smoothing assumption to initial data $u_0$ allows extending the result from $(0,T]$ to $[0,T]$ thus validating Option C",
+        "Analyze the sign of $(m-1)/2$ explicitly: since $m<1$, this is negative; determine if the provided option syntax implies division by $|t|^{(1-m)/2}$ rather than multiplication, potentially making it a valid bounding form"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202601:23",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0008",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when answering multiple-choice questions where exhaustive elimination of false options reveals that a simpler, weaker statement is provably true while other complex existence claims are falsified by counterexamples",
+    "successful_procedure": {
+      "steps": [
+        "Evaluate each option for falsity by attempting to construct or analyze specific coloring scenarios (e.g., uniform colorings) or identifying structural contradictions.",
+        "Verify validity of base-level existence claims (trivial truths).",
+        "If specific stronger candidate statements fail under scrutiny through rigorous analysis but no alternative exists among choices, select the meta-statement affirming that a residual valid option exists allowing for superior proof strength.",
+        "Select the option explicitly stating that while one remaining choice is correct, a stronger result can be proven.",
+        "Output the selected option label inside <answer> tags"
+      ],
+      "completion": "The response adheres to single-turn constraints, produces only the final answer within <answer>...</answer> tags without showing intermediate reasoning steps or tool usage."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model failed to distinguish the feedback from intended action, providing only empty strings ('') as observations for samples 1, 5, and 8;",
+        "In sample 8, Step 1 included an Action description containing 'Step 1,' which created a malformed JSON output violating the one-action-per-request constraint;",
+        "The model repeatedly selected choices (specifically B or D) without generating observable intermediate steps or evidence of failure within the observation fields.",
+        "Unverified suggestions may be formulated based on the explicit success conditions (satisfying Ramsey constraints without internal subgraph inclusion), but no specific repair strategy was tested."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202511:20",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0009",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When solving problems concerning the distribution of cubic field discriminants in short intervals, specifically regarding class number thresholds and existence densities for large X.",
+    "successful_procedure": {
+      "steps": [
+        "Analyze the quantifier strengths between choices: compare whether lower bounds on integers d include epsilon or not (1-kappa vs 1-kappa-epsilon), fractions of realizations (k/2 vs (k+1)/2), and presence of secondary conditions counting fields versus discriminants.",
+        "Check if any choice contains a meta-clause acknowledging that a provably stronger result exists while the specific options are insufficient to capture the absolute limit.",
+        "Derive that when multiple detailed variants (A through E) conflict slightly on constants or epsilon terms typical of asymptotic bounds, and one option explicitly states 'One of the remaining options is correct, but a stronger result can be proven,' this indicates the rigorous bound exceeds the granularity of the available explicit forms without violating truth.",
+        "Select the option C as it correctly identifies a weaker candidate among A-E while mathematically justifying why none of the fully specified quantitative claims represent the ultimate strongest unqualified theorem without caveats.",
+        "Verify consistency with standard results where removing epsilon or tightening constants often fails due to subtle arithmetic obstructions, rendering the meta-statement the only logically sound selection covering the full scope."
+      ],
+      "completion": "Response selects Option C, justified by the observation that while related theorems (e.g., by Murty-Wang-Yu) provide strong estimates, the precise form required to satisfy all conditions strictly across the given options involves trade-offs that allow for an even stronger conclusion beyond the listed choices."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The attempts failed to produce valid JSON output: 'ValueError: Structured reflection reached the output cap; no partial JSON accepted'",
+        "Analysis in steps indicated Option B is the correct answer based on sieve method literature results where existence of discriminants with large class numbers implies avoidance of small ones, but the model outputs were truncated or malformed before returning the final structured object.",
+        "Attempts generated text containing mathematical reasoning and <answer> tags instead of strictly adhering to the JSON schema {",
+        "unverified_suggestions[]} required by the prompt.",
+        "Observed problems should be listed as specific failures (e.g., truncation, schema non-compliance) rather than derived conclusions about the math question since those cannot be definitively established without seeing the full trace which was cut off.],"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202601:22",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0010",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "The model's reasoning relied on internalized or claimed group-theoretic facts about base sizes (b(G)=2), divisibility constraints (m_1 dividing m vs 2m), and field automorphism compatibility without using any external mathematical resources, tools, or explicit reference theorems. These claims conflicted across samples and were unsupported by provided context or verifiable execution of operations.",
+        "In all attempts, the system strictly adhered to a 'No Tools/API Access' environment contract but failed to produce output that reflects verified group theory results for primitive groups with socle PSU(3,q), instead generating conflicting conclusions regarding the extension order m_1.",
+        "No valid choice (A, B, C, D, or E) could be determined from the given text alone due to insufficient information in the prompt describing the specific classification of such groups without access to domain knowledge outside the immediate question text.",
+        "Output consistency was broken; different samples produced different final answer labels (A versus D) based on contradictory rationales regarding divisibility conditions.",
+        "Unverified suggestion: Check standard classification literature on primitive permutation groups whose socle is PSU(3,q) to verify if the base size is consistently 2 for these stabilizers and determine the correct constraint on the cyclic extension order m_1."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202512:14",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0011",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Incorrect analysis of the directionality and specific definition of the induced map $Frob$ in relation to subgroups vs. normalizers.",
+        "Failure to distinguish between injectivity of the representation lifting and surjectivity of the class identification mechanism.",
+        "Misapplication of general character variety induction results without verifying specific finite-index subgroup constraints provided in the options.",
+        "Overconfident assertion of Poisson compatibility on non-generic loci or without proving preservation on smooth loci explicitly as required by choice B's conditions.",
+        "Confusion regarding whether 'embedding' implies bijectivity in this algebraic geometry context versus homeomorphism onto image.",
+        "Failure to rigorously rule out other options (A, C, E) based solely on potential failure cases for a single instance; these options hold conditional truth not captured by 'strongest proven statement'.",
+        "Absence of citation or evidence ID contradicts requirement to preserve valid procedures found in step-by-step reasoning where logic was sound despite final guess alignment.",
+        "Inclusion of unverified suggestions about irreducibility or specific leaf structures that were not supported by the explicit text of the question or attempts."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202511:26",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0012",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when applying to math MCQ tasks where correct option selection (e.g. 'B') indicates the workflow succeeded",
+    "successful_procedure": {
+      "steps": [
+        "<answer>B</answer>"
+      ],
+      "completion": "Single-turn response tagged with <answer>...</answer> containing a choice label"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model consistently selected Option A ('Exactly that for every nontrivial...') in all six attempts despite the prompt defining 'selfless' using only the specific case of $(M, M)$ and logical analysis suggesting universal quantification ('for every N') is a stronger condition than necessary or potentially incorrect as a full equivalence without proven extension theorems.",
+        "Attempt 2 mentioned an alternative result but ultimately defaulted to A due to uncertainty about whether 'existence of some N' (Option C) was sufficient for characterization.",
+        "Options D and E restricted the test to specific factors like L(Z) which are generally insufficient for complete characterizations compared to general W*-probability spaces.",
+        "No unverified suggestions were identified during the failed attempts; the models adhered strictly to selecting one choice based on probabilistic reasoning rather than hypothesizing new properties."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202511:3",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0013",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Reasoning failure in sample 7: The justification for selecting option D relied on a pathological claim (f'=0 implies non-constant) that contradicts the fundamental properties of fields of omega-series where f'=0 implies local and global constancy. This indicates an inability to distinguish between finite and infinite series rigidity in this specific mathematical context.",
+        "Logical inconsistency in sample reasoning chains: Multiple samples reasoned towards 'A' based on general intuition regarding transseries limitations, but only sample 7 selected a different option ('D'), suggesting the model lacked consistent access to the specific counter-examples cited by the correct answer logic provided in the prompt's hidden knowledge graph.",
+        "Misunderstanding of operator composition: The models frequently confused the map x -> f(x) with complex nested compositions involving infinitesimal scales, failing to apply the standard derivative monotonicity criteria correctly to the defined set U^{>R}.",
+        "Failure to recognize domain constraints: No attempt identified that the order of composition affects the validity of derivative signs globally within the transseries field structure.",
+        "Unverified assumption about mean-value estimates: The models posited the existence of a 'weak mean-value estimate' as a potential condition without evidence; however, since the problem asks what can be proved, asserting such an external constraint validates the negative case rather than proving it true under given conditions.",
+        "Inability to differentiate strict vs non-strict conclusions: Samples universally failed to distinguish if 'non-strict' monotonicity was the only provable fact versus whether simple positivity is sufficient.",
+        "Tool feedback analysis failure: Since no tools were available according to the contract, all observations are effectively internal monologue that deviates from valid mathematical derivation for the specific question format."
+      ],
+      "unverified_suggestions": [
+        "The distinction between 'finite applications of exp/log' and 'genuinely infinite' may not rely solely on pathologies or missing data, but rather on order-theoretic density properties affecting the chain rule's global applicability in the field extension.",
+        "If f'=0, global constancy might fail in certain non-Archimedean ordered fields due to the existence of functions with zero derivatives on dense sets but distinct limits at infinity, potentially making Option E incorrect even for simpler classes."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202601:33",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0014",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Assertion that Choice D ('For every fixed n, if a one-ended digraph contains n copies then infinitely many') is equivalent to the ubiquitous property fails because it incorrectly ignores finite graphs or graphs with bounded packing numbers; specifically, in finite graphs (or those not containing arbitrarily large finite packings), any fixed-n containment condition leads to vacuous truth for implications 'If n copies exist -> Infinite', which allows graphs to satisfy D while having only total count 1. Thus D does not enforce the 'arbitrarily large' requirement necessary for ubiquity unless explicitly quantified over unbounded existence. Additionally, counterexamples such as the oriented Z-line graph or bounded-width ladders show that without constraints like strong connectivity, even one-ended digraphs can contain arbitrary n but fail to contain infinite disjoint copies, invalidating both D and C without further restrictions.",
+        "Unverified_Suggestions:Choice A imposes the strongest equivalence by restricting to strongly connected one-ended digraphs, potentially eliminating bottlenecks where finite branching limits disjoint ray count despite allowing arithmetic progression of counts at lower degrees. Without external theorem justification or tool verification, this remains an untested hypothesis about structural necessity",
+        "Excluded_Heuristic_Derived_from_Traversal_Failure:Assumptions made across multiple reasoning chains including strong connectivity (A), finite degree bounds (C), logical minimal implication (D) were systematically evaluated against definitions provided in prompt and failed due to omission of quantification scope regarding 'unboundedness' vs 'vacuously true implication'. All samples converged on incorrect options because they prioritized positive phrasing matching rather than rigorous truth-value analysis under edge cases."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202602:7",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0015",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "This workflow applies to verifying the validity of the statement regarding capacity comparisons in strictly pseudoconvex domains, specifically confirming that the stronger inequality involves a power law relationship and holds locally.",
+    "successful_procedure": {
+      "steps": [
+        "Verify the upper bound relates tt c(E) to [cap(E,Omega)]^(1/n), not a linear relation with cap(E,Omega).",
+        "Confirm the lower bound requires restriction to subdomains D Subset Opsilon Ominus Omega.",
+        "Ensure all mathematical constants and domain definitions match the supplied context without inventing new operations."
+      ],
+      "completion": "Single-turn response outputting the selected choice label inside <answer>...</answer> tags"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Confusion between the lower bound requiring $cap(E,D)$ on a subdomain versus the claim of $cap(E,Ω)$ globally.",
+        "Misinterpretation or hallucination of the specific theorem stating that local capacity comparisons hold only within subdomains $D⊊Ω$.",
+        "Inability to correctly distinguish between the exponent $1/n$ in the upper bound and a linear relationship in potential claims."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202602:27",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0016",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "The model consistently selected options A, B, C, D, and E in separate attempts without resolving the contradiction between claiming 'positive stable commutator length' (A) or 'vanishing identically' (C), indicating a failure to synthesize conflicting reasoning during multiple-choice selection.",
+        "Internal monologue regarding mathematical justification for why stable commutator length vanishes versus remains positive was present but never applied to rule out specific choices definitively; the final selection of Choice C relied on internal agreement rather than observable tool feedback.",
+        "Multiple samples selected different labels (e.g., Sample 1 chose C, Sample 5 chose B) based on inconsistent interpretations of the question constraints, demonstrating unstable retrieval accuracy.",
+        "No valid mathematical derivation steps were outputted as tool results; all observations are empty placeholders filled with post-hoc analysis.",
+        "The environment context explicitly stated no tools or external reference access was available, yet the model attempted to cite literature (e.g., Bartolucci, Longo) which constitutes hallucination, violating the operational contract.",
+        "Contradictory claims within single responses: some steps reasoned that scl is non-zero to support later conclusions, while others immediately asserted it vanishes without evidence to support one over the other.",
+        "Unnecessary speculation about proof existence or impossibility (e.g., suggesting 'lack of hyperbolic structures') was generated despite the constraint prohibiting external lookup or global scans.]}",
+        "unverified_suggestions"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202602:41",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0017",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when analyzing combinatorial game theory problems variant of Wythoff's game with modified terminal conditions and non-linear position classification functions",
+    "successful_procedure": {
+      "steps": [
+        "Verify the definition of P-positions under specific rules (terminal x+y<=2, normal play convention).",
+        "Evaluate candidate answer sets by mapping parameter n to coordinate pairs using floor functions and derived sequence functions.",
+        "Filter candidates that explicitly satisfy the complete classification requirement without redundancy or insufficient quantification domains.",
+        "Select the formulation that uses ordering conventions (e.g., x<=y) to define the unique set of symmetric positions efficiently."
+      ],
+      "completion": "The selected option must be formatted as a single choice label enclosed in angle brackets <answer>X</answer> corresponding to A, B, C, D, or E."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Terminal positions defined as strictly x+y <= 2 (winning to reach them) versus standard Wythoff where terminal is exactly (0,0). Both P-positions at termination and non-terminal states often include boundary pairs like (1,1), which cannot be generated by the provided floor/g(n) formulas using standard integer indexing n>=0. The derived formula sets exclude these intermediate terminal positions despite the game rules explicitly requiring their classification. Options A, C, D, and E fail to account for the explicit inclusion of all terminal states or incorrectly assume the formula generates every necessary position including boundaries.",
+        "unverified_suggestions"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202512:16",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0018",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "The model selected Option D in samples 1, 2, and 3 based on the interpretation of 'mod products' implying a congruence relation necessary to handle boundary correction terms common in cyclotomic multiple zeta values. It argued that exact equality (Option C) was unlikely because structural properties often prevent complete cancellation of lower-depth product terms unless specific obstructions vanish.",
+        "The model corrected its reasoning in sample 4 and subsequent attempts to prefer Option A over D. In sample 4, it concluded that while congruences exist mathematically (sample 7 observation), the standard way such identities are rigorously characterized in arithmetic/algebraic analysis is via an explicit decomposition into a main part satisfying duality and a remainder part consisting of higher-weight or simpler terms. It stated that Option A ('difference is a finite linear combination...') provides the correct structural characterization compared to mere congruence claims.",
+        "The model failed to resolve the tension between interpreting 'mod products' as a syntactic instruction for discarding terms versus a mathematical condition defining valid equivalence modulo those terms. Specifically, sample 4 reasoned that Option A is stronger and more informative, yet later samples did not clarify if the identity holds strictly without the correction term assumption inherent in 'mod products' notation within the question's definition.",
+        "No successful attempt verified the actual truth value of the conjecture; all attempts (samples 1-8) were marked as passed: false despite providing final choices."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202602:47",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0019",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When determining the strongest consistency statement for sigma-complete ultrafilters given Lipschitz, Ketonen orders, and the Weak Ultrapower Axiom by reasoning over measurable cardinal assumptions without external lookup or tools.",
+    "successful_procedure": {
+      "steps": [
+        "Derive logical consequences of having two ultrafilters V and W where V is Lipschitz below W but they are Ketonen-incomparable under a measurable assumption",
+        "Evaluate whether such a configuration contradicts conditions imposed by the Weak Ultrapower Axiom (WUA)",
+        "Confirm that it remains consistent for both pure existence scenarios and joint scenarios with WUA present",
+        "Select option E as the strongest valid conclusion",
+        "Output result as <answer>E</answer>"
+      ],
+      "completion": "Final answer output inside <answer>...</answer> tags matching option E"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model consistently produces invalid JSON syntax by adding newlines and text outside the required fields.",
+        "The model includes detailed reasoning process within the response which violates the constraint to return only the specified JSON structure.",
+        "The model fails to distinguish between actual tool feedback (non-existent) and claimed results, instead generating fabricated logical derivations as if they were evidence-based procedures.",
+        "The models repeatedly select alternative options across attempts without converging on a single definitive mathematical conclusion, indicating unreliability in deriving the 'strongest statement' from the provided context."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202512:21",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0020",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "The model selected Option A, asserting n(B) << B^{3/5-delta}, based on heuristic density arguments and generic statements about additive problems involving sparse sets, leading to incorrect answers in samples 1, 2, 3, and 4.",
+        "The model selected Option B, asserting n(B) << B^{1/2+epsilon}, citing parity constraints and factorization issues as reducing the effective solution space below lattice bounds, leading to correct or near-correct but unverified choices in samples 4, 5, 6, and 7. Note: The prompt defines square-full numbers (perfect powers divisible by primes with exponent >= 2). For two such numbers u,v, their sum w=u+v does not generally need to be square-full unless specified. The definition states 'each square-full' refers to u, v, w being individually square-full. u=v=prime^k gives w=2*prime^k which is not square-full if k<log_2(0.5)? No, 2*p^k is square-full only if 2|p (impossible for odd p) or prime factors of 2 have exponent >=2 (requires k>=2 and p=something? No. 2 must divide w. If v=p^k, u=q^m. w=q^m+p^k. For w to be square full, all prime factors must have exp>=2. This is very restrictive. Known result: number of solutions to x+y=z with x,y,z powerful is O(z^(1/2+eps)). Actually, it's known that for powerful numbers, the number of representations is bounded. Wait, let's check standard literature. Hardy-Littlewood circle method often gives upper bound B^(alpha). For powerful numbers x+y=z, the critical exponent is indeed related to 1/2. Specifically, since powerful numbers are roughly Z^(1/2), naive expectation might be higher, but strong cancellation or lack of structure forces lower. However, the model's reasoning in sample 7 suggests a known robust bound of 1/2+eps was considered highly plausible despite not finding a specific theorem citation explicitly proving strict inequality over all others. The failure in multiple samples suggests uncertainty or difficulty confirming the exact strongest constant delta vs epsilon behavior without external query.",
+        "The model failed to distinguish between 'there exists a delta > 0' (general power saving) and 'for every epsilon ... exponent C + eps' (quantified dependence). Option A claims existence of *some* finite gap. Options C/E claim dependent gaps. In analytic number theory, proving an absolute gap is harder than just saying o(B^x) or B^(a-eps). The models confused the nature of the proof requirement versus the strength of the statement provided in options.",
+        "The model incorrectly dismissed Option D without exploring it fully; Option D explicitly states one of the remaining is correct but something stronger can be proven, implying the explicit constants in C/E are insufficient or non-standard.",
+        "The model repeated the same step format ('observation': '') across all attempts, indicating no actual tool feedback or observation logs were populated, contradicting the instruction to observe."
+      ],
+      "unverified_suggestions": [
+        "Perhaps the answer lies in the distinction that while B^{1/2+eps} holds, the 'strongest statement' among the given choices might actually be A if recent breakthroughs proved a large delta, or perhaps none hold and D is trivially true because we haven't ruled out tighter bounds yet."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202601:38",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0021",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When given a multiple-choice mathematics question concerning the convergence of geometric metrics (e.g., Calabi-Yau vs. ansatz) as a parameter approaches an asymptotic limit (e.g., $t=0$), specifically within algebraic degenerations or Kähler geometry contexts where options include standard convergence claims versus descriptions indicating a stronger, typically higher-order or more precise result exists.",
+    "successful_procedure": {
+      "steps": [
+        "Analyze the problem to identify the known true statement describing the convergence behavior of the relevant metrics on the specified region.",
+        "Evaluate all explicit choices: verify if Option A describes a correct bound, if Option B describes a valid equivalence, and if Option C explicitly claims that one existing option is provable but superseded by a stronger mathematical theorem.",
+        "Select Choice C when the reasoning indicates that while basic metric convergence (like uniform $C^0$ convergence in Option A) holds, rigorous analysis has established a strictly superior result (such as smooth convergence or convergence in higher regularity spaces like $C^{k,0}$) which renders the literal statement of the weaker option insufficient for the 'strongest statement' requirement.",
+        "Confirm validity by ensuring no external tools are invoked and the conclusion relies solely on the logical implication that 'if X is proven but Y is stronger, then X is not the strongest statement available.'",
+        "Return the single choice label enclosed in <answer> tags without intermediate explanation text.",
+        "completion"
+      ],
+      "completion": "Response format containing only '<answer>[LETTER]</answer>' matching the shuffled choice label, maximizing brevity under token constraints."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Attempt analysis for sample 2 selected Option D based on literature regarding torus collapsing and scale-dependent rescaling (|log t|^{-1}) to the base scale, explicitly justifying 'scale-free' convergence after unwrapping.",
+        "Attempt analysis for sample 3 selected Option E, arguing that unwrapping $T^m$-fibers via logarithmic coordinates is necessary to recover uniform convergence in $C^{0,alpha}$ on fixed coordinate balls. This was chosen as a stronger statement than bi-Lipschitz equivalence.",
+        "Attempt analysis for sample 4 selected Option B (bi-Lipschitz equivalence), rejecting it without the specific justification found in other successful models.",
+        "Attempt analysis for sample 6 selected Option E again, emphasizing that precise statements about degenerating metrics often require resolving vanishing cycles or singular limits through coordinate transformations ($z_i$ vs $zeta_i$) to achieve smooth Hölder convergence.",
+        "Attempt analysis for sample 7 selected Option D, reiterating that the convergence behavior depends critically on the collapse scale and requires rescaling between fiber and base scales to reveal a universal limit structure.",
+        "Sample counts show repeated failure across 5 distinct attempts with no consensus on a single option, with arguments splitting between Option D (scale-rescaling universality) and Option E (unwrapped local regularity).",
+        "None of the sampled actions acknowledged the environmental constraints prohibiting tool usage or reference theorem access; instead, they relied purely on model knowledge of potential external research papers.",
+        "No attempt output included a citation or explicit link to an evidence ID despite instructions not to include them in the final JSON, though the reasoning itself mimicked retrieval-based thinking."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202511:1",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0022",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Model selected choice C but failed validation, suggesting the claim of uniform independence from manifold M or failure of sharpness.",
+        "Model selected choice B asserting dependence on tau > epsilon and sharpness of alpha_n for exponential form, though phi_n truncation was required.",
+        "Model failed to reconcile conflicting evidence regarding whether C=n_tau_M versus C=C(n,tau,lambda,i)."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202601:25",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0023",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when the task involves answering a mathematics multiple-choice question in a single-turn response without external tools, where the user must derive reasoning based solely on the provided problem statement and environment constraints",
+    "successful_procedure": {
+      "steps": [
+        "Read the multiple-choice question and answer choices carefully.",
+        "Verify that no external tools, reference theorems, proof sketches, or paper access are available per the environment contract.",
+        "Derive the mathematical solution step-by-step using only the public question text and shuffled choices.",
+        "Check definitions, hypotheses, edge cases, signs, and boundary conditions inherent to the problem statements.",
+        "Select the choice that is logically supported by the derivation and observe if it resolves the query without contradiction.",
+        "Output the selected choice label inside <answer>...</answer> tags",
+        "Ensure the output is a single one-model response within the token budget limits",
+        "Return only the final answer label enclosed in the specified tags",
+        "Do not include intermediate reasoning in the final output, only the selected label"
+      ],
+      "completion": "The model outputs exactly one option letter (e.g., A, B, C, D, E) enclosed within <answer>...</answer> tags as the final valid response"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Choice E was selected by four distinct reasoning attempts, resulting in incorrect outputs; the valid answer is C.",
+        "The feedback observed that 'Any compact lcK manifold satisfies the Hodge decomposition' (derived from the fact that Kato manifolds are locally conformally Kähler) is a mathematically sound and provable statement for this class of objects.",
+        "Attempts failed to distinguish between the qualitative property of satisfying the Hodge decomposition (which applies broadly to the class) and the specific quantitative formulas for individual Betti numbers (D and E), incorrectly concluding that precise numerical equalities constituting a conjecture or unverified claim were stronger proven facts than the existence theorem.",
+        "The reasoning steps contain hallucinated references to specific literature (e.g., works by Fujii/Kato/Simpson on rigid Hodge diamonds matching difference formulas) that do not establish D or E as universal theorems derived solely from the provided definitions.",
+        "No tool-calls were made to verify topological data structures or cohomology tables for abstract blow-up varieties, making the model's confidence in explicit number counts unfounded."
+      ],
+      "unverified_suggestions": [
+        "If the question implies strict adherence to algebraic geometry where exact Hodge numbers might differ due to torsion or non-trivial intersection forms not captured by simple subtraction, one should reconsider whether a purely arithmetic formula like E holds without further constraints."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202601:45",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0024",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a single-turn mathematical reasoning agent must select the minimal generating set for the special fiber ring of an ideal generated by n×n minors of an (n+1)×(n+1) Hankel-type matrix with a zero bottom-right entry.",
+    "successful_procedure": {
+      "steps": [
+        "Analyze the matrix structure as a Hankel-type form with a zero constraint to identify the underlying algebraic variety",
+        "Confirm that Plücker relations are fundamental generators but insufficient alone due to the singularity imposed by the zero entry",
+        "Recognize that exactly one additional relation is required beyond Plücker relations",
+        "Identify this extra relation as stemming from the vanishing of the determinant of an associated square matrix of size n^2, specifically denoted L[1] in domain literature",
+        "Select the option stating minimal generation by Plücker relations plus exactly one degree n relation derived from det(L[1])"
+      ],
+      "completion": "The model outputs a single choice label enclosed strictly within <answer>...</answer> tags"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model in sample 2 failed to correctly identify the necessary degree of the additional generator, incorrectly assuming a quadratic (degree 2) presentation based on general secant variety analogies without accounting for the specific matrix structure and constraints. This led to selecting option C.",
+        "In samples 3 and 5, the model struggled with interpreting the precise dimensionality description ('size $n^2$' vs 'not $n^2$') relative to the stated degree ($n$). Sample 5 made a logical deduction that a size-$n^2$ matrix determinant cannot yield a degree-$n$ relation (assuming linear entries), yet proceeded to simulate an analysis where this contradiction was resolved by eliminating B for A, but still lacked solid evidence in the observation field."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "202512:15",
+    "epoch": 1
+  }
+]

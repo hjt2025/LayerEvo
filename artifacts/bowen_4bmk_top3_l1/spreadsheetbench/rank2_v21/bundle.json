@@ -17,5 +17,6 @@
   "skill_chars": 21557,
   "officeqa_max_tool_turns": null,
   "reward": "native_success",
-  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank2_v21"
+  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank2_v21",
+  "memory_manifest": "memory_sources.json"
 }

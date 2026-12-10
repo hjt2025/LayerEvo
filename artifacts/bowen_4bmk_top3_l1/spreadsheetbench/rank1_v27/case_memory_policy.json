@@ -1,0 +1,9 @@
+{
+  "seed": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v25_20261123/epoch03/task085/experience_memory.json",
+  "sha256": "1ecdf2caad5ac372d23705dc726ca3bb0f56c0d7d496878e80cede7bb671780a",
+  "embedding": "Qwen3-Embedding-0.6B",
+  "retrieval": "cosine + BM25 RRF",
+  "top_k": 2,
+  "same_task_excluded": true,
+  "test_cases_indexed": false
+}

@@ -1,0 +1,17 @@
+{
+  "benchmark": "searchqa",
+  "rank": 1,
+  "variant": "v2.6",
+  "source_run": "searchqa_l1_v26_relay_20261202",
+  "source_epoch": 3,
+  "uses_case_memory": false,
+  "skill_sha256": "f1d6e319ab9020e0e23933a801b752b2d74092e4032594b33e0fb8b9d091acc3",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/searchqa_l1_v26_relay_20261202/epoch03/task587/experience_memory.json",
+      "sha256": "250cd5143075504dd16e0fa428824da15fffe285fcf53355bb697c2477871202",
+      "records": 262
+    }
+  }
+}

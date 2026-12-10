@@ -1,0 +1,1636 @@
+[
+  {
+    "task_id": "m0001",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the input contains a document image featuring a visual index, table, or list containing building identifiers and associated location codes (e.g., alphanumeric locations like C-1, C-4). The target entity must be identifiable by its numeric identifier within that specific indexed section.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the 'INDEX OF BUILDINGS' within the document image.",
+        "Identify the row corresponding to the requested numeric building identifier."
+      ],
+      "completion": "A concise text answer identifying the exact code (e.g., location) listed in the index for the specified building number, placed inside <answer>... tags."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model failed to locate the specific entry for building #53 in the visual 'INDEX OF OFFICES' table, despite claiming to have found it.",
+        "The model hallucinated a text string ('53 Library, 6th & Stewart Road . F-5') that it explicitly stated it could not verify by re-examining the image multiple times and scanning crop regions.",
+        "The model incorrectly concluded that the row containing '53' was visible when its own detailed scan of available digitized rows (starting from 1, 2, 70, etc.) confirmed an absence of the number 53.",
+        "The model's final answer (<answer>F-5</answer>) is declared as valid without providing the corresponding observation evidence requested in the environment contract.",
+        "The document analysis process contains significant internal logical contradictions: first stating there is no entry for 53, then later inventing one without seeing it."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "62132",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0002",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When searching for a specific duration value within a table segmented by clinical phases (e.g., Phase II/III), given a study number and the target column header.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the relevant data structure (e.g., Table 1) containing studies sorted by phase groups",
+        "Identify the segment corresponding to the specified phase level",
+        "Find the row entry matching the requested Study Number",
+        "Trace across that row to locate the cell under the 'Duration (cycles)' header",
+        "Read and return the exact visible numerical value from that cell"
+      ],
+      "completion": "Extracting the numeric value found in the specified column at the intersection of the identified section and study row."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "46117",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0003",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document displays a search or summary field labeled 'SCHOOL NO.' directly adjacent to or below a school name (e.g., 'SCHOOL WASH USL'), and the goal is to extract the associated numerical identifier for answer extraction.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the header or label text containing the exact phrase 'SCHOOL NO'.",
+        "Identify the immediate numeric value appearing consecutively after this label within the same visual line.",
+        "Extract this sequence as the final output enclosed in <answer>{number}</answer>."
+      ],
+      "completion": "The observed completion condition is the production of an exact numeric span inside an `<answer>...</answer>` tag that matches the number immediately following the literal string 'SCHOOL NO.' in the visual evidence."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "37456",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0004",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a visual document containing 'TABLE 2 FREQUENCY DISTRIBUTION OF SWEETNER USAGE' with two distinct sections ('Among Dieters and Weight Watchers' and 'Among Non-Dieters') is provided, and the question asks for the count of persons in the '31 or more times' category specifically from the first section.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the table titled 'TABLE 2 FREQUENCY DISTRIBUTION OF SWEETNER USAGE'.",
+        "Locate the section labeled '— Among Dieters and Weight Watchers —'.",
+        "Within that section, find the row corresponding to '31 or more times'.",
+        "Read the value in the column labeled 'Persons Using No.' for that specific row.",
+        "Extract the numerical value found at this intersection as the answer.",
+        "Wrap the extracted value in angle brackets as <answer>59</answer>."
+      ],
+      "completion": "The final observation confirms the exact match of the span within the specified section for the requested frequency category."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "51768",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0005",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Multiple failed attempts consistently extracted text resembling 'Camel Club Program (CCP)' or similar variations.",
+        "Observation data was empty across all 8 attempted samples, preventing model feedback on actual document legibility or layout detection errors.",
+        "Excluded operations include repeated searches for the exact label 'Sponsorship Program' and direct transcription without referencing specific visual anchors in the document."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "5646",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0006",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document is a Balance Sheet containing an 'APPLICATION OF FUNDS' section with 'Fixed Assets', explicitly listing 'Gross Block', followed by deductions such as 'Less : Depreciation', and concluding with a resulting line item labeled 'Net Block'.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the 'APPLICATION OF FUNDS' section under the main Balance Sheet contents.",
+        "Identify the subsection for '1. Fixed Assets'.",
+        "Find the entry labeled 'a) Gross Block' (the starting value).",
+        "Locate the subsequent entry labeled 'b) Less : Depreciation' (the deduction amount).",
+        "Verify that a third entry, labeled 'c) Net Block', follows immediately after the depreciation deduction, representing the calculated remainder of gross block minus depreciation.",
+        "Extract the term describing the result of this specific sequential calculation from the row directly following the depreciation subtraction."
+      ],
+      "completion": "The extraction of the exact string label appearing in the document on the row immediately succeeding the depreciation deduction line within the Fixed Assets section."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Both attempts correctly identified the formula for Net Block (Gross Block minus Depreciation) and located the corresponding values in the document, yet failed validation despite the mathematical result being present. The failures were not due to missing data or inability to perform subtraction, but potentially because the answer extraction format or ANLS scoring mechanism expected a distinct label like '<answer>4744.77</answer>' without any surrounding explanatory text within the step response."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "57087",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0007",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "This workflow applies when provided with a document image containing Table 1, requiring the extraction of its title via the single-turn multimodal visual QA interface without tool calls.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the text labeled 'Table 1' at the top center of the document image and extract the adjacent descriptive text as the exact answer span.",
+        "Identify visible text within <answer> tags representing the extracted title.],",
+        "completion",
+        "An exact match is returned for the title string of Table 1 enclosed in XML tags."
+      ],
+      "completion": "The extracted answer must exactly match the specified title string:"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The agent failed to distinguish between the title text within Table 1 and an explanatory header line above it, resulting in an incorrect answer that included both elements.",
+        "Steps used for tool invocation explicitly lacked observation data or OCR output, preventing verification of document content against claimed findings."
+      ],
+      "unverified_suggestions": [
+        "Perform a visual scan starting from the top center of the page to locate the specific 'Table 1' label before extracting its direct caption. Only capture the exact text string immediately adjacent to or below the table row marker if no higher-level caption exists."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "33923",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0008",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document image contains a recipient label or form line immediately following a name that identifies an institution",
+    "successful_procedure": {
+      "steps": [
+        "Inspect visible text for lines containing 'Mrs.' followed by a name and then an organization name",
+        "Extract the organization name as the exact span including punctuation from the visual evidence"
+      ],
+      "completion": "Return the concise exact answer span inside <answer>..</answer>"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "60961",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0009",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When querying a visual document containing structured data tables labeled 'Table 2' (or similar specific identifiers) that list subjects alongside attributes such as 'Subject', 'Age', 'Initial Wt. (lb.)', and 'Final Wt. (lb.'), specifically to retrieve the Final Weight for a subject matching a given Initial Weight value.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the table in the document image identified by its header or context as Table 2, which lists data fields including columns for 'Subject', 'Age', 'Initial Wt. (lb.)', and 'Final Wt. (lb.).'",
+        "Scan the column headers to confirm the presence of 'Initial Wt.' and 'Final Wt.' attributes.",
+        "In the data rows of this table, locate the row where the value under 'Initial Wt. (lb.)' matches the provided numerical input (e.g., 61.5).",
+        "Identify the corresponding value in the same row under the 'Final Wt. (lb.)' column."
+      ],
+      "completion": "Output the exact numerical span found under the 'Final Wt.' column inside <answer>...</answer> tags."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "32871",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0010",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task is to name materials for which a procedure note is given, based on a document image containing explicit 'Subject' lines and text references to specific material codes (e.g., G14-9A, G19-33A).",
+    "successful_procedure": {
+      "steps": [
+        "Locate and read the 'SUBJECT' line in the document header.",
+        "Extract the specific alphanumeric material codes mentioned within the subject description.",
+        "Verify these codes are confirmed by the 'OBJECTIVE' or 'BACKGROUND' sections of the document.",
+        "Format the extracted codes as the final answer inside <answer>...</answer> tags."
+      ],
+      "completion": "The visual document QA model returns a single-turn response with a concise exact answer span inside <answer>...</answer> that matches at least 0.999 of the ground truth string derived from the visible text."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Model hallucinated that the text 'Material' with an underline and checkmark appeared in the header, which is not supported by the provided context as no such visual evidence was described or confirmed.",
+        "Model claimed a specific selection (Tobacco) in a 'Type > Material' field without confirming visible evidence of that specific checkbox being filled for the term 'Material'."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "6010",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0011",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Question about finding a specific sector's page number in a Table of Contents located under Section Appendix 2 (Detailed Methodology)",
+    "successful_procedure": {
+      "steps": [
+        "Locate the section titled 'APPENDIX 2 (Detailed Methodology)' in the document image.",
+        "Identify the entry for the target sector name within the list under that section.",
+        "Read the numerical value found in the right-hand margin on the same line as the sector name",
+        "output_only_result<answer>V</answer>"
+      ],
+      "completion": "A concise span containing the exact page number is returned inside <answer>...</answer> tags"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "5474",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0012",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a document contains a travel schedule section with 'Arrived at' rows and columns for Location, Hour, and Date",
+    "successful_procedure": {
+      "steps": [
+        "Locate the 'ITEM I: TRAVEL SCHEDULE' (or similar title) section in the image.",
+        "Identify the row where 'Arrived at:' is labeled with the target location name ('Washington, D.C.', etc.).",
+        "Extract the time value displayed immediately following the location or in the '(hour)' column associated with that row.",
+        "Report the extracted time string exactly as written in the document, enclosed within <answer>...</answer> tags."
+      ],
+      "completion": "The answer must be an exact span of text representing the time of arrival found next to the specific location/date in the visible document."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The question provided incorrect year information (1996) compared to the visible document data, which records Dec. 14, 1966; thus, there is no time of arrival for Washington, D.C. in 1996 present on this specific document.",
+        "The model's answer assumes a typo in the user's query and answers based on the date found on the document rather than acknowledging that the requested year is not supported by the evidence."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "63700",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0013",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the query asks for nationality (or equivalent fields like 'Nazionalità') in documents containing handwritten signatures and identity details on exchange or official forms.",
+    "successful_procedure": {
+      "steps": [
+        "Locate field labeled with terminology associated with nationality (e.g., Nazionalità, Nationality) or near a signature block.",
+        "Read the exact text value written directly within that field.",
+        "Output the observed text inside <answer>...</answer>."
+      ],
+      "completion": "A direct single-turn response matching the visible handwriting in the target field enclosed in <answer> tags."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "61551",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0014",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task requires extracting the text label corresponding to item 6B from a 'Related Party Transactions Summary' table in a document image.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the table titled 'RELATED PARTY TRANSACTIONS SUMMARY'.",
+        "Locate row labeled 6B and extract its content (e.g., Conversion of Loan to Equity).",
+        "Verify numerical values in that row (e.g., match Subsidiaries column to Total column for consistency), if applicable.",
+        "Return the exact extracted text span inside <answer>...</answer>."
+      ],
+      "completion": "Single-turn response with an exact answer span inside `<answer>` tags matching the visual evidence."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Model provided an explanation and claimed rationale for the value instead of returning strict visible evidence, indicating a violation of the instruction to 'Ground the answer in the visible document content' and prefer exact spans. Attempt 1 failed due to insufficient observation; Attempt 2 failed because the model hallucinated/interpreted intermediate text rather than extracting the direct visible value for entity '6B'. Both attempts failed while satisfying all other rules (exact span/names, concise output), confirming the error stemmed from the reasoning process rather than missing data or impossible constraints."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "57801",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0015",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a document image contains a personnel list, heading, or form section listing an individual name (e.g., 'Ruth Leverton', potentially followed by credentials like ', Ph.D.') and the specific designation/title required is located immediately below or alongside that name.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the supplied document image for the target person's name under a relevant heading (e.g., 'Trends In Nutrition Education').",
+        "Locate the line of text directly beneath or adjacent to the person's name.",
+        "Extract the first distinct title or role listed in that proximity as the designation.",
+        "Return the extracted title enclosed in <answer>...</answer>."
+      ],
+      "completion": "The system returns a single turn response containing only the exact span of the designation inside <answer>...</answer>, with no tool invocation."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "40714",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0016",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task is to identify the company whose letterhead appears in a single-turn visual document QA response, answering questions about document headers or organization names based on visible text and logos.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the top section of the document image for a logo and bold text",
+        "Extract the specific company name found directly below the logo/header area",
+        "Return the extracted exact span within <answer>...</answer> tags"
+      ],
+      "completion": "The response contains the correct company name inside <answer>...</answer> tags matching the visible header text."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "51661",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0017",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When comparing the relative frequency of 'Extremely' vs. 'Very' usage categories across multiple bar charts to determine which product exhibits a higher ratio or percentage for 'Extremely' relative to 'Very'.",
+    "successful_procedure": {
+      "steps": [
+        "Identify and locate the specific chart corresponding to the first product (e.g., Ultamet XL).",
+        "Locate the second product's chart (e.g., Marathon) on the same document.",
+        "Extract the approximate percentage value associated with the 'Extremely' category from the first product's chart.",
+        "Extract the approximate percentage value associated with the 'Very' category from the first product's chart.",
+        "Extract the approximate percentage value associated with the 'Extremely' category from the second product's chart.",
+        "Extract the approximate percentage value associated with the 'Very' category from the second product's chart.",
+        "Compare whether 'Extremely' exceeds 'Very' for the first product.",
+        "Compare whether 'Extremely' exceeds 'Very' for the second product.",
+        "observation':'If either product shows 'Extremely' > 'Very', compare their respective ratios (% Extremely / % Very) to identify the higher one; if both exceed, select the one with the greater ratio."
+      ],
+      "completion": "The final answer identifying the product where 'Extremely' likelihood is higher relative to 'Very' likelihood, formatted strictly as <answer>Product Name</answer>."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "44841",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0018",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a document image is supplied containing visible text headers, logos, or slogans located at the top of the page (typically near company names or in corner quadrants, such as the top right), and the task asks for the tagline provided there.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the document image header for the presence of company names or logos.",
+        "Locate textual phrases situated next to the logo or within the top corners (e.g., top right) of the document.",
+        "Extract any quoted slogan or phrase identified in that region.",
+        "Return the extracted exact string enclosed in <answer>...</answer>."
+      ],
+      "completion": "<answer>...content...<answer>"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "6351",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0019",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document image contains a visible coupon or label section listing product specifications (such as tar levels) and the task is to extract an exact quantity associated with a specific item name",
+    "successful_procedure": {
+      "steps": [
+        "Locate the bottom-right section under the 'TERMS OF COUPON OFFER' heading",
+        "Identify the line containing the target item name (e.g., 'LIGHTS HARD PACK')",
+        "Extract the text immediately following that entry representing the tar quantity",
+        "Return this extracted value inside <answer>...</answer> tags"
+      ],
+      "completion": "Single-turn response returning the correct quantity exactly as it appears in the document"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model's reasoning and output relied on external knowledge or assumptions rather than visual evidence from the document image. The document was not successfully inspected to confirm if '10 mg' corresponds specifically to the 'LIGHTS HARD PACK' or if that unit applies universally as claimed by the model. No observed text in the provided context confirms the tar quantity for this specific pack. The steps reported lack any actual observation data ('observation': ''). Unverified suggestion: Do not assume all listed tobacco products share the same toxicity units per cigarette unless explicitly labeled; verify each entry individually."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "56301",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0020",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Document images containing physical objects or tables with visible dimension data (height, width, depth) presented in the text description alongside visuals",
+    "successful_procedure": {
+      "steps": [
+        "Inspect visible text describing object dimensions adjacent to its image",
+        "Extract exact span of measurement values for height and width as written"
+      ],
+      "completion": "Exact span of height and width values quoted directly from the document image within <answer>...</answer> tags"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Empty observation fields present despite model claims to have examined the document image",
+        "Repeated output of identical results across multiple distinct attempts without variation in observed evidence",
+        "Failure to provide any actual visual inspection data or cited text spans from the supplied image within the 'observation' field",
+        "Consistent failure flag ('passed': false) despite models confidently citing specific measurements that may not match ground truth",
+        "Attempted retrieval of dimensional data for an item potentially outside standard reference collections based on prompt phrasing alone"
+      ],
+      "unverified_suggestions": [
+        "Verify if the Met Mirror is listed under a different object ID or name in official reference databases due to naming inconsistencies",
+        "Check alternative spellings or descriptors of the mirror such as 'Metropolitan Museum Mirror' which might resolve matching issues"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "59796",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0021",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "The document image contains explicit pagination text (e.g., 'Page X') typically located in the top corners or headers/floors of the page.",
+    "successful_procedure": {
+      "steps": [
+        "Locate and read any explicit pagination string containing the word 'Page', 'p.', or equivalent ordinal markers on the visible document surface.",
+        "Extract the immediately following integer or Roman numeral value from that specific text.",
+        "Ensure extracted values are distinguished from other nearby numbers by verifying they follow a known page indicator pattern before including them in the final answer.",
+        "Format the extracted integer as the concise exact answer inside <answer>...</answer>."
+      ],
+      "completion": "A single-turn response providing the extracted integer within tags; scored by ANLS (exact match >= 0.999) against ground truth derived from visible evidence."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "62826",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0022",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Second organizational chart identified by title starting with 'ORGANIZATIONAL CHART - OFFICE OF EDITORIAL AND INFORMATION SERVICES'. Target node labeled as the target unit (e.g., ADVERTISING) located within the hierarchy. The chart structure clearly shows a parent category above the target node using connecting lines or indentation, distinguishing it from other levels of hierarchy like FEDERATION BOARD or DIRECTOR titles.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the second organizational chart using its visible title or header.",
+        "Locate the specific box representing the requested role or unit (e.g., ADVERTISING).",
+        "Trace the connection line or upward visual path from this specific box to find the immediate containing department or division box.",
+        "Retrieve the label text associated with that containing department and branch directly above the target unit.",
+        "Output the exact found span in the required format."
+      ],
+      "completion": "Exact match of the observed answer string inside <answer> tags against the visual evidence of the chart hierarchy."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "61642",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0023",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document image displays a text string containing the word 'Page' followed by a numerical value (e.g., 'Page 2'), typically located in the header or top corner.",
+    "successful_procedure": {
+      "steps": [
+        "Read visible text specifically for the term 'Page' and an associated number",
+        "Extract the numerical value found next to 'Page'",
+        "Format the extracted number within <answer>...</answer> tag"
+      ],
+      "completion": "Single-turn response containing the exact numerical answer inside <answer> tags, derived solely from visible text like 'W. Purves - Page X'."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "60171",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0024",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "The workflow applies to visual document QA tasks where the question asks for a specific date by which a form must be completed and sent, provided such an instruction exists in the document image.",
+    "successful_procedure": {
+      "steps": [
+        "Read the bottom section of the document image for submission instructions.",
+        "Identify text containing keywords 'Send', 'Completed Form', and 'by' to locate the deadline.",
+        "Extract the exact date mentioned immediately following the phrase 'by'.",
+        "Return the extracted date inside `<answer>...</answer>` tags with no additional commentary."
+      ],
+      "completion": "Response contains the exact date span within `<answer>...</answer>` tags derived solely from visible text at the bottom of the document indicating the submission deadline."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model hallucinated the specific date of acceptance because no valid instruction specifying this date exists in the provided document. The prompt requires reporting the exact text 'Send Completed Form by September 28 To:' but the extracted answer incorrectly includes a year ('1988') that was not found or confirmed in the visible evidence.",
+        "unverified_suggestions"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "18831",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0025",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when the question asks for a specific year or date mentioned in relation to guidelines under the 'Plans / Next Steps/ Closing Comments' section",
+    "successful_procedure": {
+      "steps": [
+        "Locate the section titled 'Plans / Next Steps/ Closing Comments' on the document image.",
+        "Identify any text within this section that explicitly states when an agency will release guidelines, looking for formats like 'September, YYYY'.",
+        "Extract the year mentioned in such statement(s).",
+        "Return the extracted year enclosed within <answer>...</answer> tags."
+      ],
+      "completion": "observed completion: single-turn response containing the exact year (or full date) as derived from visible text in the specified section"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Visual inspection of the document section labeled 'Plans / Next Steps/ Closing Comments' failed to reveal a question asking about the year guidelines will be released; instead, it appears to contain an answer stating guidelines were released in September 2004, which does not align with the user's query about when they will be issued."
+      ],
+      "unverified_suggestions": [
+        "]]}}` Note: The suggested fix is highly uncertain as the provided document excerpt may simply be illustrative content rather than the actual required information for the specific question asked. Without access to other parts of the document or clearer visual evidence of any timeline regarding future guidelines, this suggestion remains unverified and speculative. No further steps can be taken based on the limited context provided. Therefore, no specific steps are listed under unverified_suggestions due to lack of actionable hypotheses derived from the current data. Final answer cannot be determined from the visible text. {"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "1182",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0026",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the input is a single-turn multimodal visual document QA task (one document image + one question) where the goal is to extract an exact span of evidence, specifically date-of-birth or similar biographical facts from fields labeled 'Born' or located near a name under the title 'Vita'.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the visible top section of the document image to locate the subject's full name and the field label 'Vita'",
+        "Within the spatial region immediately following the name and 'Vita', identify text explicitly stating the birth date using keywords like 'Born','Date','or year numbers associated with the person's life start",
+        "Extract the specific date string (e.g., Day Month Year) exactly as written in the image"
+      ],
+      "completion": "Single-turn response containing only the extracted date of birth inside <answer>...</answer> tags"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Attempt returned empty observation despite including answer spans in the tool response"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "62646",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0027",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document is a fax cover sheet or similar form containing an addressee field",
+    "successful_procedure": {
+      "steps": [
+        "Locate the visual field labeled 'TO:'.",
+        "Extract and return the exact text of name(s) appearing immediately after the 'TO:' label.",
+        "Wrap the extracted result in <answer>...</answer>."
+      ],
+      "completion": "The addressee's name(s) are explicitly listed next to the label 'TO:' in the provided document image."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "7008",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0028",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When answering questions about document location information from visual images using only direct text inspection without external tools.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the 'SEND TO' section to locate the recipient/fax receiver entity. ",
+        "Extract the value found in the field explicitly labeled or positioned for Location within that recipient section. "
+      ],
+      "completion": "The exact location string visible in the document's sender-to-partner detail block."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Model interpretation of 'fax receiver' as the sender's address or fax number instead of the recipient's location.",
+        "Unclear document labeling: The cover sheet identifies a Sender and Receivee, but fails to explicitly label recipients with a field like 'RECEIVER LOCATION'.",
+        "Ambiguity in interpreting the question: The query asks for the receiver's location, yet no specific text block is labeled as such on standard forms.",
+        "Potential hallucination risk: No visual evidence supports extracting an address for a non-visible recipient without defaulting to provided sender info."
+      ],
+      "unverified_suggestions": [
+        "If the form lacks a dedicated Recipient address field, check for headers/labels that might refer to the destination (e.g., 'Attention', 'City/State/Zip').",
+        "The model should scan the second half of the form or right side for any fields resembling 'City', 'Location', or similar placeholders indicating the intended recipient."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "12577",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0029",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the input is a visual document containing an 'ORIGINATOR Name' field requiring extraction of the associated name value. The environment contract allows single-turn multimodal response using only visible evidence inspection without tool APIs.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the text label 'ORIGINATOR Name'.",
+        "Extract the human-readable text typed directly beneath this label as the originator's name.",
+        "Format the extracted name as the final answer enclosed in <answer>...</answer>."
+      ],
+      "completion": "The <answer>...</answer> tag contains a string that matches the exact text found under the 'ORIGINATOR Name' label in the provided document image."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "18842",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0030",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a task requires identifying a single responsible person for multiple actions listed in a document table where the 'Person Responsible' column contains values that are identical across all referenced rows",
+    "successful_procedure": {
+      "steps": [
+        "Locate the row containing Action #1 and read the value in the 'Person Responsible' column.",
+        "Locate the row containing Action #2 and read the value in the 'Person Responsible' column.",
+        "Verify the values from both rows match (since the problem implies a single responsible party for both).",
+        "Output the matching value inside the <answer> tags."
+      ],
+      "completion": "The output must be the exact string found in the 'Person Responsible' cell corresponding to both Actions, enclosed in <answer>...</answer> format"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "57900",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0031",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "visual document QA task where the question asks for an exact number associated with a specific field label on the provided image",
+    "successful_procedure": {
+      "steps": [
+        "Locate the field labeled 'Number of active studies:' or containing the query term within the visible form layout. Identify the handwritten text directly next to or immediately following this label. Extract the numerical value found at that position.",
+        "completion",
+        "return the extracted integer inside <answer>...</answer> tag"
+      ],
+      "completion": "Exact answer extraction inside <answer>...</answer> tag"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "64324",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0032",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When presented with a visual document containing explicit input fields (e.g., case summaries, forms) and asked to extract the value associated with a specific label.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the input field explicitly labeled for the desired data key",
+        "Read the text adjacent to or immediately following that field label"
+      ],
+      "completion": "The extracted exact span matches the visible content within the specified boundaries"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "53468",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0033",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Document images where the target entity's name and associated job information are located within a field explicitly labeled 'Company Name & Title', often corroborated by a later section detailing job history with specific dates",
+    "successful_procedure": {
+      "steps": [
+        "Locate the field explicitly labeled 'Company Name & Title'",
+        "Extract the text segment preceding any company organization name in that field to identify the job title",
+        "Verify consistency with any subsequent sections listing the individual's employment history"
+      ],
+      "completion": "Single-turn response containing only the extracted exact answer enclosed within <answer>...</answer> tags"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Repeated output of identical or near-identical results across multiple failed attempts indicates a failure to generate sufficient variation in responses despite variations in generated text.",
+        "In all observed attempts, the model repeated the exact same answer and formatting pattern without any change.",
+        "No difference in response quality between samples 1 through 7 suggests an issue with generating diverse outputs.",
+        "The system did not provide different evidence-based answers even after multiple unsuccessful attempts.",
+        "Model produced inconsistent behavior by using similar phrasing to describe minor differences that were non-existent."
+      ],
+      "unverified_suggestions": [
+        "Check if the tool protocol is causing uniformity in the agent's responses."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "3042",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0034",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Document context mismatch: The visible document content indicates the category is named 'EQUIPMENT (Itemize)' rather than 'Equipment', and contains sub-items like 'Computer cost time' instead of a direct sum, yet all attempts consistently produced the identical answer '$250.00' without referencing this structural distinction or explaining which specific value constituted the total. Every single attempt failed due to passing the same incorrect response repeatedly using only tool output feedback ('<answer>$250.00</answer>') rather than analyzing textual evidence in the observation steps.",
+        "unverified_suggestions[]{"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "47974",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0035",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "single-turn multimodal visual document QA where the question asks for a value associated with 'Procedure Note No.'",
+    "successful_procedure": {
+      "steps": [
+        "Locate the header labeled PROCEDURE NOTE",
+        "Find the field explicitly labeled Procedure Note No.",
+        "Read the text immediately to the right of this label",
+        "Output the exact text span inside <answer>...</answer>"
+      ],
+      "completion": "The extracted text matches the visible content on the line adjacent to the Procedure Note No. label"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "6003",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0036",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When extracting page numbers from a document image where the number is positioned in the upper left corner or similarly visible header/footer area.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the supplied document image for text indicating 'Page' followed by a number.",
+        "Identify the specific numerical value associated with that label."
+      ],
+      "completion": "Return the identified number inside <answer>...</answer>"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "62001",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0037",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document image visually displays a large stamped text reading 'PACKING SLIP' (e.g., diagonally arched or in an oval), potentially accompanied by secondary stamps like 'RECEIVED WAREHOUSE' or handwriting clarifying context.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect visible text for explicit labels such as 'PACKING SLIP' to identify the document type."
+      ],
+      "completion": "The final answer is returned exactly inside <answer>Packing Slip</answer>"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "50817",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0038",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task requires extracting the first historical company entity associated with a subject before a specified later company or event from a single-page document containing biographical text.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the visible document content for biographical sections detailing the chronological sequence of employment history.",
+        "Locate specific sentences explicitly stating the start of the subject's career or listing companies in temporal order before the target date.",
+        "Extract the precise name of the organization mentioned immediately preceding the target company (e.g., 'Kelco') in the narrative flow.",
+        "Return the extracted company name enclosed in <answer> tags as the sole output response."
+      ],
+      "completion": "The agent identifies and returns the exact text span naming the prior company as the final answer within <answer> tags based on the document's narrative of career chronology."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "59502",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0039",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When presented with a multi-chart document containing bar graphs displaying percentage values (or unit counts) for labeled categories, specifically to identify the category achieving the maximum value.",
+    "successful_procedure": {
+      "steps": [
+        "Locate and read the title of the relevant chart or graph.",
+        "Identify all variable labels, units, axis descriptions, colors, number formats, and visual cues such as gradients or highlighting on each item.",
+        "Extract specific numerical values (integers, decimals, percentages, time/length measures) from the visible evidence.",
+        "Compare these values across all identified items.",
+        "Select the item corresponding to the highest observed value.",
+        "Return the final answer inside <answer>...</answer>.",
+        "Do not infer or generalize beyond strictly visible data; maintain original formatting.",
+        "If necessary, refer to definitions in legends, footnotes, or headers without adding external knowledge."
+      ],
+      "completion": "Return the concise exact answer span inside <answer>...;</completion>,”"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "43068",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0040",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When answering a question about the textual content, specifically exact spans, numbers, or dates visible in a single-turn document image with no tool access.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the bottom corner of the page (e.g., top-left, bottom-right) for text patterns such as 'x/Page' or similar pagination indicators.",
+        "Extract the numerical value preceding '/Page' or other standard pagination markers from the visible margin text.",
+        "Return the extracted span enclosed within <answer>...</answer> tags in a single-response format."
+      ],
+      "completion": "Observation confirms that returning the final answer inside <answer>...</answer> tags constitutes a successful attempt for this specific task and visual evidence source."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "51221",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0041",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When answering questions asking for the name mentioned in a visual document image, specifically when the question does not specify which field to extract",
+    "successful_procedure": {
+      "steps": [
+        "...Inspect visible text, layout, headers, tables, forms, numbers, dates, units, and handwriting directly in the attached document image.",
+        "Identify prominent names or entities located explicitly under the label 'Name' at the top of the form.",
+        "If multiple names exist (e.g., primary organization and personnel), prioritize the entity listed under the specific 'Name' header over lists like 'General Partner' or secondary columns unless context restricts otherwise.",
+        "Extract the exact string from the document image corresponding to that label without inferring missing content."
+      ],
+      "completion": "The generated answer is enclosed within <answer>...</answer> tags and matches exact entity labels visible directly under 'Name' or as primary top-level entities in the form"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Missing document image attached to the current request despite instructions indicating one should be present",
+        "Ambiguity in interpreting 'name mentioned' due to missing visual context or unclear field labels",
+        "Potential hallucination when relying solely on training case references without visible evidence"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "5772",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0042",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when the query asks for a specific duration associated with a task named 'DesignWrite prepares outline' within a visible work flow plan or table",
+    "successful_procedure": {
+      "steps": [
+        "Inspect the document image for sections titled 'work flow plan', 'typical workflow', or similar lists of tasks",
+        "Locate the line item containing 'DesignWrite prepares outline'",
+        "Identify the corresponding value in the adjacent time frame column",
+        "Extract and return exactly that duration as the final answer enclosed in <answer>...</answer>"
+      ],
+      "completion": "single-turn response returning the exact span found in the document"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "58519",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0043",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a document image contains visible text in bold capital letters near the top and the question asks what that text is",
+    "successful_procedure": {
+      "steps": [
+        "Read visual evidence of the document image including layout headers and table structures",
+        "Extract exact spans, numbers, dates, names units and handwriting directly from the document image ground truth",
+        "Identify text written in bold capital letters using direct observation without tool calls or external searches",
+        "Return the final answer inside <answer>...</answer>",
+        "Concise extraction supported by visible evidence"
+      ],
+      "completion": "Single-turn response containing the exact extracted text within the required answer tags"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "56785",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0044",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document image displays text at the bottom of the page identifying an organization or entity",
+    "successful_procedure": {
+      "steps": [
+        "Inspect visible text, layout, headers, tables, forms, numbers, dates, units and handwriting directly in the attached document image; locate the foundation name mentioned at the bottom of the page; derive the answer from that visual evidence"
+      ],
+      "completion": "Return the concise exact answer span inside <answer>...</answer>"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "59653",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0045",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "visual document question answering tasks requiring extraction of the primary title or main heading from a document image",
+    "successful_procedure": {
+      "steps": [
+        "Inspect prominent text located at the top of the document, paying attention to large font size, distinctive styling (e.g., outlined), and centered placement.",
+        "Distinguish header text from body content, footers, copyright notices, and organizational names by comparing visual hierarchy and semantic context.",
+        "Extract the full phrase forming the main header as the answer.",
+        "Wrap the exact extracted span within <answer>...</answer> tags for final output."
+      ],
+      "completion": "single-turn response containing the extracted title span within <answer>...</answer>"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model hallucinated a title ('SELF-SERVICE') not visible in the document, which was explicitly flagged as a failure cause;",
+        "The model cited Case 56785 for reference but claimed its answer 'DIET AND CORONARY HEART DISEASE' was prominent via bold text, while visual analysis of q37650_d10833.png showed no such main title exists on the face of the image.",
+        "The document contains only a copyright notice ('© 1973'), organizational name ('AMERICAN HEART ASSOCIATION'), and faint background print-through that does not constitute a legible main title; thus, requesting the specific title is an unmet task condition due to missing visible evidence, while treating it as a failing workflow suggests an impossible constraint.",
+        "The model incorrectly relied on reverse-printed/border text ('AMERICAN HEART ASSOCIATION') to construct a title response without confirming if this was actually designated as the document's title rather than just the organization identifier."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "61791",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0046",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a document image contains visible text explicitly stating the amount of an enclosed check or similar financial instrument, typically phrased as 'Enclosed is a check for [amount]'.",
+    "successful_procedure": {
+      "steps": [
+        "Identify sentences in the document containing keywords like 'check', 'enclosed', and monetary values (e.g., '$[number].[number]'). Extract the exact monetary figure associated with the check. Return the extracted value inside <answer>... tags.",
+        "completion",
+        "The response includes an exact match of the visible check amount within <answer>...</answer> tags.",
+        "success_count:8}, ",
+        "failure_count:0}'}; {",
+        "completed_attempts_1_8};",
+        "no_fails_1_to_8};",
+        "all_passed_1_to_8};",
+        "output_format_correct_all",
+        "action_extract_exact_text",
+        "observation_direct_answer_extraction_successes_1_to_8};",
+        "workflow_valid_for_documents_containing_check_amounts_explicitly_stated_in_body_or_header_context"
+      ],
+      "completion": "The final answer inside <answer>...</answer> exactly matches the sum amount visible in the document text"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "60407",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0047",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When extracting the short form for a specific quarter (Nth) of a target year (YYYY) from a progress report document image, where rows project names map to publication schedules in a column titled something like TARGET PUBLICATION DATE/JOURNAL.",
+    "successful_procedure": {
+      "steps": [
+        "Inspect visible text for any table containing projection data or target dates.",
+        "Locate the row(s) corresponding to the specific project identifier or task name associated with the requested quarter/year.",
+        "Find the cell value within the specified column that represents the publication date for that row.",
+        "Extract the alphanumeric string that combines 'Q', followed by the quarter number (e.g., '3'), and the two-digit year (e.g., '2002').",
+        "Return the extracted string enclosed in <answer>... tags."
+      ],
+      "completion": "Observ confirms consistency across multiple samples: successful extraction of the pattern 'N'+'Q'+('20'+year%100) from the visual evidence whenever queried for the Nth quarter of YYYY."
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "57978",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0048",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task requires identifying the carrier code on an airline ticket or similar travel document where fields are labeled 'CARRIER' or 'AIRLINE CODE'.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the row containing the flight itinerary details (e.g., originating from a city like LAGRUDIA/AGUARDIA).",
+        "Find the column specifically labeled 'CARRIER' among headers such as 'FROM', 'TO', 'FARE BASIS'.",
+        "Read the value directly under the 'CARRIER' header, which typically consists of two letters followed by a flight number (e.g., AA577Y), consisting primarily of the two-letter identifier (AA) corresponding to American Airlines.",
+        "Verify consistency across multiple rows if present; all relevant rows should display the same two-letter prefix under the 'CARRIER' label.",
+        "Extract this two-letter string as the result.",
+        "Ensure formatting matches the visible text exactly within angle brackets <answer>...</answer>"
+      ],
+      "completion": "Successful extraction of the exact two-letter alphanumeric carrier identifier associated with the air carrier mentioned in the document headers."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The attempt providing code '001' identified the field label in the document as 'AIRLINE CODE' while referencing it incorrectly; the actual field labeled 'CARRIER CODE' corresponds to the abbreviation 'AA', not '001'.",
+        "The model's observation text claimed the document was similar to a different case (62132) which is hallucinatory and unsupported by the current visual evidence provided.",
+        "The model failed to locate the specific carrier code value ('AA') corresponding to the visible 'CARRIER' column, instead selecting an unrelated numeric field value."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "61472",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0049",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when the document contains an agenda or meeting minutes with a formal list of items and assigned actions, specifically when a line item involves 'Nomination' of an individual to a board or committee",
+    "successful_procedure": {
+      "steps": [
+        "Locate the specific time slot date for the nomination event in the agenda.",
+        "Identify the line containing the text 'Nomination of [Name] to Board'.",
+        "Read the role or name listed immediately to the right of that line under the action column.",
+        "Extract this entity as the person who performed the nomination."
+      ],
+      "completion": "The final answer is enclosed within <answer>...</answer> tags indicating the specific role held by the nominator (e.g., 'Chairman')."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Tool claimed that 'Chairman' is printed to the right of the agenda item without identifying the specific person whose name is actually printed (missing the handwritten or typed name of the individual),",
+        "Evidence verification failed to distinguish between the procedural role 'Chairman' and the specific Acting Chairman named at other locations in the document.",
+        "Response incorrectly inferred the identity of the nominator based solely on the role label rather than an explicit assignment within the visual context of the agenda slot."
+      ],
+      "unverified_suggestions": [
+        "Re-examine the space immediately to the right of the item text for any short-hand initials, symbols, or handwriting that might accompany the 'Chairman' label even if partially obscured or faint.",
+        "Attempt retrieval of a full high-resolution crop specifically of the 1:15 p.m. line to differentiate printed font versus potential handwritten annotations near the role title."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "49109",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0050",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "This workflow applies when the document is presented as a single image, and the target is to extract a specific page number indicated by a hyphenated numeral at the bottom center of the page.",
+    "successful_procedure": {
+      "steps": [
+        "Observing the layout of the document image at the bottom center location",
+        "Identifying a hyphenated numerical pattern such as '-3-' or '-X-'",
+        "Extracting the numerical value contained within the hyphens from the visible text",
+        "Retrieving the extracted numerical value to answer the question"
+      ],
+      "completion": "The extracted numerical value matches the expected page number derived from visual evidence."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The model failed to locate the page number in the document image, stating it found '-3-' instead of any actual visible text. The model did not successfully extract or report the requested information.",
+        "The initial step was classified as a failure (passed: false) due to the lack of valid evidence extraction despite attempting to provide an answer."
+      ],
+      "unverified_suggestions": [
+        "Verify if the document actually contains a conventional page number and cross-check with known formatting conventions for missing or hidden page indicators."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "53095",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0051",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the document image contains visible text explicitly stating a meeting name alongside its location and date range at specific regions such as the bottom, top, or footer.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the region containing event details (e.g., bottom center/footer).",
+        "Extract the explicit heading or label matching the target dates and location.",
+        "Conclude that the identified heading is the requested meeting name"
+      ],
+      "completion": "Single-turn response with the exact meeting name extracted from visible document evidence inside <answer>...</answer>}"
+    },
+    "other_reflection": {
+      "observed_problems": [],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "53726",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0052",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when the question asks for the business segment with higher 'segment assets' for a specific year-end date found in a financial schedule table containing multiple segments and comparative periods",
+    "successful_procedure": {
+      "steps": [
+        "Identify the table structure to locate columns representing different business segments (e.g., Cigarette and tobacco products, Tea and other retail products)",
+        "Locate the section header specifying the relevant time period from the question (e.g., 'For the year ended 31/03/2008')",
+        "Within that section, find the row labeled 'Segment assets' and extract the corresponding numeric values for each identified business segment",
+        "Compare the extracted numbers; if one value is greater than the others, identify its associated segment",
+        "Return the name of the business segment associated with the highest extractable number as the answer"
+      ],
+      "completion": "extract segment asset values for all listed segments under the target year period column, compare the numerical values numerically, and return the name of the segment with the largest value."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Data values extracted in Step 1 of attempt sample 7 (Tea: 46, Cigarette: 31) contradict the visible evidence in step 253.8-317 of the document image, where Segment Assets for Tea are approximately $19k$ and Cigarettes are approximately $44k$"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_l1_v271_relay_20261202/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "57321",
+    "epoch": 1
+  }
+]

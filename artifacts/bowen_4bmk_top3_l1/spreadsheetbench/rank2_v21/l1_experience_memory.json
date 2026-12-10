@@ -1,0 +1,2101 @@
+[
+  {
+    "task_id": "m0001",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError due to incorrect block structure or parameter passing in openpyxl cell manipulation code",
+        "AttributeError when attempting to access non-existent properties like number_format or parsing date objects incorrectly",
+        "KeyError from using string column names ('I', 'J') that were not recognized by the underlying library, often requiring integer indices",
+        "IndexError arising from attempts to write data to rows exceeding the file's actual row count (e.g., Row 4 in a 3-row dataset)",
+        "TypeErrors caused by passing invalid arguments such as file path strings where a file object was expected,"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "32438",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0002",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError: invalid syntax",
+        "SyntaxError: unterminated string literal",
+        "SyntaxError: incomplete input",
+        "NameError: variable or identifier not defined (e.g., 'output_pat', 'open_spreadsheet')",
+        "ImportError: library or module failed to load",
+        "TypeError: unsupported operand types for arithmetic operations involving NoneType, float, and str",
+        "AttributeError: attribute missing on Worksheet or Workbook objects",
+        "KeyError: requested sheet name (COLLECTION/collection) not found or key in dict missing (TY/OR/SHEETNAMEs), indicating mismatch with instruction specs (e1-train vs plain_summary paths or wrong sheet names like STA/RPA/RPA/RPA instead of all sheets except COLLECTION). Also KeyError due to mixed-case mismatches between instructions and workbook names. Missing sheets or incorrect file names cause errors when accessing collection or specific data rows e.g. STa/RPA/SR/SS sheets not found or named differently than expected by aggregation logic."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "398-14",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0003",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When data in the workbook contains criteria markers (e.g., '*PE*') or dates that need to be aggregated using SUMIFS logic across different ranges based on specific column boundaries defined by row and column indices.",
+    "successful_procedure": {
+      "steps": [
+        "Load the spreadsheet workbook from the specified path.",
+        "Identify the target column headers and rows of interest to map cell references.",
+        "Extract the start and end date/time values from the designated date reference cells.",
+        "Construct a new formula string combining SUMIFS parameters with the original criteria and the extracted date range conditions.",
+        "Update the destination cell value with this new formula string without executing it as live code.",
+        "Save the modified workbook to the output path."
+      ],
+      "completion": "The workbook file is saved at the defined output path, containing updated formulas in the target cell derived from the date range references found in the source document."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Date mismatch in Column F with calculated production values; data often contains numeric IDs or non-date strings instead of date objects for rows 41-58",
+        "Incorrect formula application to column range (using H:H vs intended ranges like $H$8:$H$37); failure to apply cell-relative referencing constraints required by instruction",
+        "Summation errors resulting from using incorrect row indices, date parsing failures, or processing null/past-epoch entries as valid records",
+        "Syntax errors in Python code preventing execution due to missing exception handling blocks (`try`/`except`) and invalid decimal literals",
+        "AttributeErrors when accessing openpyxl worksheets, attempting invalid list indexing on Worksheet objects, or referencing non-existent attributes",
+        "Workbooks saved successfully but containing incorrect sum calculations where no filtering logic was actually executed",
+        "Failure to distinguish between static SUMIF updates and dynamic date-range SUMIFS implementations required by the prompt",
+        "Repeated attempts to filter based on 'PE' criteria while ignoring conflicting date validation rules found in source Excel file"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "47766",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0004",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a spreadsheet requires updates to a specific cell range (e.g., Column D2:D13) based on the presence or absence of data in another column (e.g., Column A), ignoring empty values, and outputting results to a new file.",
+    "successful_procedure": {
+      "steps": [
+        "Load the original workbook using openpyxl from the input path.",
+        "Define the specified cell range (rows start_end, column_target) where edits are needed.",
+        "Iterate through each row index in the defined range.",
+        "Check if the corresponding cell in the reference column is null or effectively blank.",
+        "If the reference cell is empty, set the target cell value to None to create an empty cell.",
+        "If the reference cell has data, preserve its current formula or calculated value as-is.",
+        "Save the modified workbook to the designated output path."
+      ],
+      "completion": "All cells within the specified row range and target column have been either updated to indicate ignored states or preserved based on the instruction's logic condition, and the file has been successfully written to the output path without execution errors."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "In Sample 1, code failed due to AttributeError: 'Worksheet' object has no attribute 'close'",
+        "In Sample 1 and Sample 4, KeyError occurred when accessing column labels like 'D' or 'Profit' that did not exist with the specified names",
+        "In Sample 3 and Sample 7, an out-of-bounds IndexError was raised because DataFrame indices (0-11) did not align with expected Excel row numbers (1-based indexing), causing attempts to access rows beyond file limits",
+        "In multiple samples, syntax errors were generated from incorrect Excel cell reference strings such as single quotes around ISBLANK"
+      ],
+      "unverified_suggestions": [
+        "Replace custom IF formulas with OR logic (OR(A2>0,A2<0)) to handle edge cases where cells might contain non-zero falsy values instead of checking exactly for zero"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "32255",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0005",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When manipulating a spreadsheet to calculate a sum based on matching criteria (Year and Share No) stored in specific cells, replacing an incorrect conditional formula",
+    "successful_procedure": {
+      "steps": [
+        "Load workbook and identify data structure by reading headers.",
+        "Extract target values from criterion cells.",
+        "Iterate through data rows to find matches for the year and share number.",
+        "Calculate the sum of 'Net profit' column for matched rows as a numeric value.",
+        "Replace the target cell with this calculated numeric sum rather than a formula reference."
+      ],
+      "completion": "The target cell contains the calculated numeric sum of the matching records."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "KeyError when worksheet names or column indices did not match code assumptions (e.g., hidden Hebrew sheet name 'גיליון1', non-standard column headers like 'Unnamed: X').",
+        "FileNotFoundError occurring due to incorrect or absolute/unresolvable paths in data acquisition scripts.",
+        "AttributeError from using deprecated pandas/openpyxl methods such as DataFrame.name, ws.values slicing on generators, and Worksheet.row_values.",
+        "ValueError arising from attempting to numerically parse formula strings found in cells instead of extracting numeric values first.",
+        "SyntaxError caused by unclosed quotes, improper indentation logic, invalid variable naming with spaces, and markdown artifacts in code blocks.",
+        "IndentationError resulting from incomplete conditional blocks or malformed multi-line string logic.",
+        "NotImplementedError regarding inappropriate use of boolean indexing for integer types that required fallback filtering."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "10747",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0006",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError arising from malformed f-strings, unmatched parentheses/closing braces in formula generation logic, and unterminated string literals within code loops",
+        "AttributeError involving missing worksheet attributes like 'sheet_name', invalid column index access ('tuple' has no attribute 'column_index_1'), and inability to retrieve cell formulas via 'ws.cell().formula'",
+        "ValueError triggered by accessing sheet cells with zero-indexed row/column values (0-based vs 1-based mismatch) leading to errors about minimum values of 1",
+        "IndexError occurring due to list length mismatches between rows and columns during iteration logic when updating spreadsheet ranges",
+        "TypeError generated by passing an invalid argument such as 'reference' to openpyxl method calls"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "50916",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0007",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When deleting entire rows where both specified columns (mapped by index or name) meet specific exclusion criteria: either being blank/NaN, equality to 0, or exact string match with '-', '$', '$0', or '$0.0'; applicable when retaining rows where at least one column contains actual data.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook and target sheet as a DataFrame.",
+        "Identify the indices for the two target columns based on their Excel label (J and K).",
+        "Define a helper function that returns True if a cell value is NaN, equals 0, or matches any of the forbidden string values ('-', '$', '$0', '$0.0').",
+        "Apply this helper function to both target columns independently to generate boolean flags for each.",
+        "Compute a combined mask where the row should be deleted only if both flag conditions are simultaneously True.",
+        "Filter the original DataFrame to keep only rows where the combined deletion mask is False.",
+        "Save the resulting cleaned DataFrame to the specified output path.",
+        "Ensure no extraneous steps such as VBA implementation, formula generation, or guessing file contents beyond what is visible in loaded files are included."
+      ],
+      "completion": "No further deletions occur; verification confirms all flagged rows were actually removed while non-flagged rows remain intact with original data integrity preserved."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "AttributeError: 'Worksheet' object has no attribute 'sheetname' (openpyxl usage error).",
+        "FileNotFoundError for incorrect input path /mnt/data/spreadsheets/...",
+        "NameError due to undefined variables in header generation loops.",
+        "SyntaxError caused by unmatched parentheses or escaped characters in f-strings.",
+        "TypeError from uninitialized column index variables during list comprehension.",
+        "ValueError regarding columns 'J' and 'K' not found when assuming direct headers.",
+        "KeyError when trying access integer labels without converting numeric indices to string names in pandas.DataFrame.",
+        "Missing sheet name detection leading to attempts on wrong workbook structure."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "577-40",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0008",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "ValueError: cannot convert float NaN to integer during formula application attempt",
+        "TypeError when parsing IF function strings as numeric values for summation",
+        "AttributeError due to incorrect access syntax for ranges (e.g., 'Worksheet' object has no attribute 'sheetname', ws['O4:O7'] accessed as tuple)",
+        "KeyError from incorrect column index mapping or missing headers in loaded data",
+        "NameError caused by undefined variable names in generated code",
+        "SyntaxError regarding invalid Python statements and unterminated string literals",
+        "IndexError attempting to access non-existent columns by specific indices"
+      ],
+      "unverified_suggestions": [
+        "Insert formula =SUM(F4,K4,N4,Q4,L4,O4,P4) into O4 despite source data gaps preventing automatic aggregation without manual interpolation"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "35742",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0009",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When manipulating an Excel workbook with multiple sheets containing transaction data (source sheet, e.g., 'Transactions' with columns for Month and Amount; target sheet, e.g., '2022' with categories in column A and month headers in row 3) to aggregate amounts by matching months and categories",
+    "successful_procedure": {
+      "steps": [
+        "Load the input workbook using openpyxl.",
+        "Identify the source sheet name and extract its structure (columns: Month, Description, Amount, Category).",
+        "Examine the target sheet to identify category names in a specific column range and month headers in a specific header row.",
+        "Iterate through each unique combination of month and category required by the instruction.",
+        "Construct a SUMIFS formula referencing the source sheet's Amount column, Month column filtered by the target month value, and Category column filtered by the target category value.",
+        "Apply the constructed formula to the corresponding cells in the target sheet.",
+        "Preserve or apply Currency formatting as requested in the instruction.",
+        "Save the modified workbook to the specified output path."
+      ],
+      "completion": "All formulas are successfully entered into the designated cell range, and numerical calculations reflect the aggregated sums when evaluated."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError: invalid syntax (unterminated string literal, unmatched parentheses, f-string errors)",
+        "AttributeError: Worksheet object name attribute or missing DataFrame sheet_names",
+        "ModuleNotFoundError for dependent libraries (openpyxl/pyformat)",
+        "ImportError and unexpected behavior during library inspection",
+        "ValueError: invalid coordinate or range logic in loops",
+        "Context window exceeded due to repetitive error feedback",
+        "FileNotFoundError when input/output paths did not exist or were misreferenced"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "46121",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0010",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "The input workbook `1_51090_init.xlsx` fails to open with standard libraries like `openpyxl` due to invalid XML corruption in the file format.",
+        "Correct execution of Python code for filtering and calculating values is frequently blocked by syntax errors arising from malformed instructions, unmatched brackets/quotes, or incomplete prompts.",
+        "Code generation often times out (60+ seconds) when scanning large datasets or attempting complex calculations without proper optimization.",
+        "Calculated results differ significantly between attempts because inconsistent column mappings (e.g., assuming labeled user columns vs. unnamed indices) lead to KeyError or data exclusion errors.",
+        "Attempted operations failed to save successfully due to missing target paths, empty workbooks being created manually instead of modified source files, or corrupted output destination directories.",
+        "The 'Errors' sheet remains largely inaccessible across all attempts, sometimes failing on XML validation, sometimes returning shape mismatches or value range errors when accessed via pandas filters.",
+        "Incorrect assumptions about the spreadsheet schema (such as specific row headers like Q3:Q24 corresponding to actual data fields) result in Zero-row filter conditions where the data simply does not appear under those criteria.",
+        "Dependency conflicts prevent loading: some attempts fail because required modules (like `xlrd`) are unavailable in the execution environment, forcing fallbacks that also encounter parsing issues."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "51090",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0011",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task requires filling specific cells in a spreadsheet column (D) based on conditional logic determined by pairs of cells in another column (B) located in subsequent rows, where the condition involves comparing two values ('Description A', 'Description B') and handling blanks, alongside formatting those cells with a specific RGB background color.",
+    "successful_procedure": {
+      "steps": [
+        "Load the input workbook using openpyxl and access the active sheet for direct cell manipulation.",
+        "Identify target cells to be updated by inspecting column D content and locating the corresponding source data in column B at the current row and the subsequent row if needed for context, filtering by instructions that reference 'Result:' labels or explicit cell coordinates.",
+        "Extract the logical conditions required for each target cell: checking if the current row's descriptor matches 'Description A' and the next row's is blank for one result type; if the next row contains 'Description B' for another result type; otherwise applying a default outcome.",
+        "Apply the computed result string value directly to the identified target cells in column D.",
+        "Apply a solid pattern fill color defined by the specific RGB values (226, 239, 218) to the same target cells."
+      ],
+      "completion": "All specified target cells contain their respective derived result strings formatted with the requested RGB background color, matching the observed outputs from successful attempts."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "TypeError: Colors must be aRGB hex values, indicating that RGB tuples were incorrectly converted to lowercase hex strings instead of proper uppercase or prefixed formats.",
+        "AttributeError: 'Workbook' object has no attribute 'styles', preventing direct style application in some code versions.",
+        "IndexError: list index out of range when parsing cell reference strings like 'D1' with split('.')[1].",
+        "ImportError when attempting to import Fill from non-existent module location openpyxl.drawing.fill.",
+        "KeyError due to mismatch between expected column names (ID, Col_B1) and actual data headers.",
+        "SyntaxError caused by unterminated string literals during complex nested formula construction.",
+        "ValueError occurred on 'None' empty cell references during conditional logic iteration without safe navigation checks."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "51249",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0012",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Attempt to subsribe generator object returned by manual_ws.values[] caused a TypeError during information acquisition.",
+        "Definition error 'Worksheet' object has no attribute Dimension prevented dimension retrieval in the first attempt.",
+        "Undefined variable 'c' caused extraction failures from 'Raw Data' sheet.",
+        "Attempting to assign generated text directly into Python code resulted in SyntaxError (invalid syntax, unterminated string literal).",
+        "Use of property setter 'dimensions' on a deleted range triggered AttributeError: property 'dimensions' ... is not settable.",
+        "Length mismatch between DataFrame column count and target cell columns caused ValueError when attempting data padding or assignment.",
+        "Manual filtering for whole numbers yielded zero results due to incorrect type checking logic (isinstance vs int conversion comparisons)."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "82-30",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0013",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a spreadsheet requires populating specific target rows (e.g., D9:D12) with values from a lookup range, where the value to retrieve is determined by matching a key date or fiscal month provided in another cell (e.g., D7), and the workbook uses openpyxl.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook into memory.",
+        "Identify the header row containing labels for each fiscal period dimension (e.g., Opening Balance, Debits).",
+        "Identify the data region representing the multi-column history of the metric across different time periods (rows/cols varying).",
+        "Locate the input key column containing the fiscal dates for the reference period.",
+        "Match the input key against the identified date columns within the data region.",
+        "Retrieve the corresponding row index for each required metric based on the matched column index."
+      ],
+      "completion": "All target cell ranges have been populated either by direct calculation of the retrieved values or by writing dynamic formulas linking target cells to the relevant lookup ranges."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Multiple Python execution attempts resulted in SyntaxError due to improperly formatted string literals, variable scope issues with nonlocal variables (e.g., 'curr'), and comments embedded within code logic.",
+        "Python import operations (openpyxl, pandas) failed due to ModuleNotFoundError or attribute errors such as missing 'read_only' property on Worksheet objects.",
+        "Openpyxl write operations produced placeholder text instead of calculated values, indicating formulas were saved as static strings without triggering evaluation or calculation engines.",
+        "Code generation processes repeatedly failed due to indentation errors leading to IndentationException during dataframe processing.",
+        "Data structures varied across inspection steps; rows and columns containing Fiscal Month data were located at inconsistent indices relative to headers in different attempt runs."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "56274",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0014",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When manipulating spreadsheets to implement a two-criteria lookup (matching Package Type and weight range) from one sheet into another, specifically by replacing cell values with dynamic array formulas generated via Python code for compatibility",
+    "successful_procedure": {
+      "steps": [
+        "Read the source workbook to identify worksheet names ('Pricing', 'Package & Weight Data') and verify data structure.",
+        "Initialize an openpyxl workbook object based on the input file path.",
+        "Load the reference 'Package & Weight Data' sheet metadata (header rows and index positions for criteria columns).",
+        "Iterate through each target cell in the specified answer_position range (e.g., E2:E5) of the active sheet.",
+        "Generate an Excel array formula string using INDEX/MATCH syntax that evaluates the condition for both criteria (Column C matches AND Column D is within range defined by Columns B:C of the reference sheet).",
+        "Populate the target cells with these generated formula strings instead of static numeric values.",
+        "Save the modified workbook to the specified output path"
+      ],
+      "completion": "Successful execution where the output file contains valid array formulas in the specified column range rather than computed values"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "AttributeError encountered when accessing 'sheetnames' attribute, using deprecated methods like 'read_all' on Worksheet objects, and missing attributes such as 'head', 'last_object', or column arguments in Cell assignments.",
+        "ValueError raised due to invalid literal parsing for cell coordinates/dimensions (e.g., 'invalid literal for int() with base 10: A').",
+        "SyntaxError occurred frequently from malformed string literals containing unmatched parentheses in formula logic (INDEX/MATCH/SUMIF), incomplete input strings, or unintended f-string usage within quoted formulas.",
+        "TypeError resulted from treating integers as iterables during range checks, mismatched tuple values assignment vs direct cell property updating (row[4] vs cell.value), and undefined worksheet names like 'Pricinq' vs actual 'Pricing'.",
+        "Excel file loading failures due to invalid arguments in load_workbook(), incorrect use of the deprecated pandas.excel.ExcelFilePath instead of pd.ExcelFile or openpyxl directly."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "57445",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0015",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError in code generation (unterminated literals, invalid syntax, incomplete strings) preventing execution across multiple attempts.",
+        "ValueError encountered while converting data types due to mixed string/numeric formats or missing values like NaN.",
+        "KeyError arising from accessing non-existent column indices during dataframe exploration.",
+        "TypeError when performing operations on object types instead of lists or arrays.",
+        "AttributeError related to tuple row extraction errors during openpyxl inspection.",
+        "Data gaps: insufficient night shift records for the requested year in some samples (e.g., 2019, 2020)."
+      ],
+      "unverified_suggestions": [
+        "Assume zero percentage for missing years by using placeholder total shifts based on available rows and extrapolating daily rates."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "46646",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0016",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a task requires replacing ID values (located in specific columns of a 'target' sheet, e.g., C and K) with corresponding Names from an external lookup mapping (located in Columns A and B of another 'lookup' sheet) within a multi-sheet Excel workbook using Python.",
+    "successful_procedure": {
+      "steps": [
+        "Load the input spreadsheet file into memory.",
+        "Retrieve the worksheet objects for both the target sheet and the lookup sheet by name.",
+        "Iterate through the rows of the lookup sheet starting after the header to build a dictionary mapping each unique ID value to its corresponding Name value.",
+        "Define the iteration loop over the specific row range and column indices provided in the instructions for the target sheet.",
+        "For each cell within the defined range of the target sheet: check if the cell contains a non-empty string that exists as a key in the constructed ID-to-Name dictionary.",
+        "If the ID is found in the dictionary, update the cell's value in the target sheet with the associated Name string.",
+        "Save the modified spreadsheet contents to the specified output path."
+      ],
+      "completion": "The workflow completes successfully when all valid IDs within the specified target cell ranges have been replaced with their corresponding names, and the modified workbook has been saved to the defined output destination. Evidence indicates successful completion involves explicit confirmation such as 'Spreadsheet updated and saved successfully' or observation of the file save operation."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "AttributeError: 'Worksheet' object has no attribute 'read_only'",
+        "ValueError: Open is not a valid coordinate or range",
+        "TypeError - load_workbook() got an unexpected keyword argument 'filepath'",
+        "SyntaxError: invalid syntax due to thought text inside code block",
+        "NameError: undefined variable 'id_to_num'",
+        "TypeError: '<' not supported between instances of 'str' and 'int'",
+        "AttributeError: ('DataFrame' object has no attribute 'sheet_names')",
+        "AttributeError while saving: path mismatch ('s05' vs expected 's01')"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "105-24",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0017",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a Sheet-Level task requires deleting rows in an Excel file from the start until (and including) the first occurrence of a specific text pattern (case-insensitive) within Column A, preserving all data at and below that row.",
+    "successful_procedure": {
+      "steps": [
+        "import pandas as pd",
+        "load_excel_file = read_excel(input_path)",
+        "convert_search_column = (df.iloc[:, 0].astype(str).str.upper())",
+        "create_match_mask = convert_search_column.str.contains(target_text, case=True, na=False)",
+        "find_first_index",
+        "if match_found:",
+        "reassign_df_rows = df.iloc[first_index:]",
+        "save_result_to_excel(reassigned_df_rows, output_path)",
+        "else do nothing"
+      ],
+      "completion": "File successfully saved with only rows containing or appearing after the target text in column A"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "AttributeError: 'float' object has no attribute .strip() due to empty cells in column A during iteration",
+        "KeyError when accessing columns by letter labels (e.g., 'A') instead of integer indices or ignoring NaN values",
+        "TypeError caused by passing a 'range' object directly to ws.delete_rows which requires explicit row numbers or proper slicing logic imported improperly",
+        "ImportError for load_workbooks function corrected via load_workbook",
+        "SyntaxError from invalid string method arguments in pandas.",
+        "Column 'A' not found; environment likely uses integer index 0 for the first column",
+        "Missing target text 'Invoice No.' may exist only if exact casing is ignored, though several attempts searched case-insensitively and failed searching non-empty strings",
+        "Invalid row removal calling method (ws.remove) which does not exist on Worksheet objects untested suggestion: Explicitly check if cell value exists before stripping with `if pd.notna(cell_value) and str(cell_value.lower()) == 'invoice no.':`"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "414-20",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0018",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Operations on openpyxl workbooks where the goal is to delete specific rows (non-consecutive) based on column values, preserving other data.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook and select target sheet",
+        "Iterate through rows starting from row 2",
+        "Check if the value in a specific column equals '#N/A' or is None",
+        "Identify rows that are NOT #N/A for deletion",
+        "Delete identified rows in reverse order to preserve index integrity",
+        "Save the modified workbook"
+      ],
+      "completion": "Workbook successfully saved with only rows containing '#' errors retained"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Iteration index mismatch in openpyxl cell access caused 'len() not supported' errors.",
+        "Column C was misidentified by pandas as 'Unnamed: 2' rather than column letter 'C'.",
+        "SyntaxError due to undefined variable or invalid string literal in printing/debugging statements.",
+        "SyntaxError from malformed del_range iteration and incorrect use of sheet.delete_rows (using range deletion instead of individual row indexing).",
+        "TypeError when iterating over a list where an int was expected for item removal (del ws[r]).",
+        "ModuleNotFoundError because specific datetime parsing imports were missing from the code snippet.",
+        "ValueError indicating ambiguous truth value during Series comparison logic like `col_c == pd.NA | col_c == "
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "165-23",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0019",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a task requires extracting the first color word from text entries in one column (e.g., Column A) and replacing or filling corresponding cells in another column (e.g., Column B) with that color, provided only colors listed in a third column (e.g., List/Column D) are permitted.",
+    "successful_procedure": {
+      "steps": [
+        "import pandas as pd; import re",
+        "Read the input spreadsheet file using pd.read_excel().",
+        "Identify and extract unique non-null color strings from the designated source list column (typically 'List').",
+        "Define a helper function to locate a valid color within a given text string by: converting the text to lower-case, splitting into words, iterating through words, checking for an exact match against the case-insensitive set of allowed colors, and returning the original capitalization from the list on success or empty string on failure.",
+        "Iterate over the target row range specified in the prompt (using 0-based indexing derived from the Excel range start-end).",
+        "For each row, apply the extraction logic to get a single matched color or null.",
+        "Construct the output list of extracted values.",
+        "Copy the original DataFrame to avoid modifying it during assignment.",
+        "Assign the new output list back to the specific column index corresponding to the target column (e.g., index 1 for Column B) starting at the target row index.",
+        "Save the modified DataFrame to the designated output path using df.to_excel() without setting the index.",
+        "Verify the result if necessary by printing head/tail or distinct values."
+      ],
+      "completion": "The workflow is considered complete when all cells within the specified target range have been updated successfully with either the extracted color name (matching exactly one entry from the allowed list), or a blank value if no match was found, and the final modified file has been written to the specified output path with no exceptions."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "KeyError when accessing columns by hardcoded integer indices due to pandas' label-based indexing requirement for string column names, often triggering errors like KeyError: 'D', KeyError: 'A', or mixed results such as KeyError: '3'.",
+        "IndexError occurring when loop ranges (indices) exceed the actual row count of the DataFrame. For example, attempting to access data at index 16 in a 16-row DataFrame (size 15 valid rows + header) caused 'index 16 is out of bounds'.",
+        "ValueError during assignment tasks, typically arising from mismatches between the number of extracted values and the target list length, leading to iterable length mismatch.",
+        "SyntaxError reported during code execution, specifically related to unterminated string literals within print statements.",
+        "NameError indicating undefined variables (e.g., 'ref' not defined), suggesting incomplete variable scoping or logic gaps.",
+        "IndentationError linked to improper Python formatting in generated code blocks.",
+        "Incorrect interpretation of Excel cell ranges converted to Pandas indices; discrepancies exist between requested Excel ranges (e.g., B2:B17) and available row indices (0-15), causing either out-of-bounds errors or insufficient processing if range boundaries are mishandled."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "40892",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0020",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task is a Cell-Level Manipulation where input codes in Column C (semicolon-separated) must be looked up against product codes and groups defined in Columns G and H of a table, with potential multi-code conflicts resolved by aggregating unique group names into an ascending order string.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook and identify column indices corresponding to 'C', 'G', and 'H' based on data content rather than headers if auto-naming is missing",
+        "Populate a dictionary mapping lookupable Product Codes from Column G to their respective Group Names found in Column H",
+        "Iterate through the target cell range specified for output (e.g., rows 5-10)",
+        "For each cell in the target range, parse the semicolon-separated product codes",
+        "Retrieve the group name for each parsed code using the prepared dictionary",
+        "Collect all retrieved group names, remove duplicates, and sort them alphabetically ",
+        "Construct the final result string: return the single group if count is 1, or join multiple distinct groups with ', ' otherwise",
+        "Assign the calculated result strings back to the target cells",
+        "Save the modified workbook to the specified output path"
+      ],
+      "completion": "The output file is successfully generated at the specified path containing the aggregated group labels ("
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "The tool attempted to access spreadsheet columns using expected names ('C', 'G', 'H') but encountered KeyError and IndexError because the actual headers were anonymous (Unnamed: 0, Unnamed: 2) or indices differed from the instruction's assumed structure.",
+        "Code execution failed due to list index errors when assigning values to DataFrame slices caused by mismatched data lengths vs requested update ranges.",
+        "Data shape mismatches where target row counts in instructions (D5:D10) exceeded available indexed rows in the loaded file (max index 8).",
+        "Incorrect processing logic that returned mixed-case output strings (e.g., 'Group1') instead of uppercase standardized format ('Group 1').",
+        "Column identification failures leading to retrieving empty strings or NaN values for product code cells despite data being present in specific internal column indexes.",
+        "Logic hallucinations claiming lookup results like 'Both' or 'Group A' based on incorrect group mapping assumptions during manual verification steps.",
+        "Runtime errors including SyntaxError regarding string literals before sufficient inspection occurred.",
+        "Attempting to iterate over an integer result from openpyxl methods rather than collecting them into an iterable sequence."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "48745",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0021",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Sheet-Level Manipulation tasks where the goal is to sort data in a spreadsheet based on multiple header columns found dynamically within specific ranges (e.g., Sheet1'!A1:F14), utilizing Python libraries like pandas and openpyxl to load, inspect, sort, and save the file.",
+    "successful_procedure": {
+      "steps": [
+        "import necessary libraries (pandas, openpyxl) for manipulation",
+        "load the specified workbook and target worksheet using dynamic path selection",
+        "identify unique header positions by iterating through cells until the column names 'Task' and 'Responsibility' are located explicitly or inferred from context",
+        "extract the data range defined by the answer_position (excluding headers) into a structured format suitable for sorting (DataFrame or list of lists)",
+        "perform multi-level sorting on the extracted data based on the identified 'Task' and 'Responsibility' columns in ascending order",
+        "writethe sorted data back into the original worksheet's cell range preserving any existing headers",
+        "save the modified worksheet to the specified output path"
+      ],
+      "completion": "The sorted dataset containing the specified column ranges matches the expected outcome detailed in the output specification, saving successfully without triggering errors."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Data cells in columns 'Task' and 'Responsibility' contained Null/None values, causing TypeErrors during extraction and sorting attempts.",
+        "Dynamic header detection failed occasionally or returned incorrect indices due to logic errors in index mapping (e.g., treating same column range as multiple distinct headers).",
+        "VBA macro generation was attempted but syntax errors prevented successful embedding or execution of the required code structure.",
+        "Worksheet object manipulation methods were used incorrectly: attribute `clear_rows` does not exist on Worksheet objects; methods like `ws.delete_row(s)` must be called individually rather than via a batch clear function.",
+        "Output files sometimes preserved NULL placeholders instead of populating sorted data correctly, indicating issues with cell value retrieval or write-back operations despite structural changes.",
+        "Some code generation steps failed due to Python syntax errors in f-string constructions while attempting to embed conditional logic for dynamic column handling.",
+        "AttributeError occurred when attempting `wb.active` if the context assumes active sheet without verifying name matching (Sheet1 vs default)."
+      ],
+      "unverified_suggestions": [
+        "Use pandas MultiIndex sort followed by manual openpyxl row reconstruction to bypass direct cell clearing failures.",
+        "Implement robust None-handling in list comprehensions before sorting tasks containing empty strings or missing data."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "262-17",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0022",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task requires extracting unique name-reference pairs from columns B and C of a spreadsheet, filtering out rows containing specific header patterns (identifying duplicate headers by checking both cells), ensuring data integrity by skipping null values or rows matching duplicate header structures, sorting extracted results numerically in ascending order based on reference values, and writing them to designated output columns. The workflow is applicable when the source data contains mixed valid entries and structural headers that must be distinguished programmatically.",
+    "successful_procedure": {
+      "steps": [
+        "Import openpyxl and load the target workbook using the specified path.",
+        "Retrieve the active worksheet and determine its maximum row and column bounds for dynamic iteration.",
+        "Initialize an empty list for collecting valid data rows and a set for tracking unique name-reference pairs.",
+        "Iterate through all rows starting from the second row to the last row to process data points.",
+        "For each row, extract the values from the first three columns corresponding to Item and Name fields.",
+        "Skip processing if either the Name or Reference value is empty or None.",
+        "Identify and skip rows where both cell A1 equals 'ITEM' and cell B2 equals 'NAME' to exclude duplicate or misformatted headers found within the dataset.",
+        "Create a tuple of the Name and Reference values to check against the duplicates set.",
+        "Append the current values to the valid data list only if this pair has not been encountered before.",
+        "Sort the collected valid data rows in ascending numerical order based on the primary sort key.",
+        "Write the sorted data into the final output range by iterating through the processed rows.",
+        "Populate the destination columns with the extracted Name and Reference values from the sorted input list, leaving preceding columns blank as per layout requirements."
+      ],
+      "completion": "The modified spreadsheet file is saved to the designated output path, containing sequentially ordered unique records mapped to their correct columns without any residual errors."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "File corruption or incompatible format detected ('BadZipFile', 'ValueError: Excel file format cannot be determined') attempting to load /mnt/data/spreadsheet/22-47/1_22-47_init.xlsx",
+        "Syntax errors regarding invalid decimal literals and mismatched parentheses during code execution",
+        "TypeError when accessing Worksheet dimensions or extracting specific rows/columns (e.g., 'len' method on index)",
+        "NameError due to undefined variables in loop iterations (e.g., 'k'), incorrect column references (e.g., 'Col B had dtype causing KeyError'), and missing attributes (e.g., '.str accessor on non-string')",
+        "IndexError caused by incorrect list indexing, off-by-one row selection (rows 5/8 duplicates), and unsupported data types for sorting operations",
+        "KeyError associated with missing indices in pandas drop_duplicates or out-of-range column accesses",
+        "AttributeError triggered by operating on objects without expected methods (e.g., 'numpy.ndarray' object has no attribute 'fillna') and mixing numpy/pandas null handling",
+        "FileNotFoundError occurred because the target output directory did not exist before saving files"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "22-47",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0023",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Spreadsheet files containing appointment records with columns for patient ID, status ('Sch'/'No Show'), and relevant dates/fills; tasks requiring conditional logic to populate summary or action columns based on multiple statuses per entity and the presence/absence of associated data.",
+    "successful_procedure": {
+      "steps": [
+        "Read the input spreadsheet file using pandas or openpyxl libraries.",
+        "Identify and map unique identifiers (e.g., MRN) across rows to track their historical statuses.",
+        "Iterate through the specified target row range.",
+        "For each row, inspect current cell values and the identified identifier's history.",
+        "Apply logical rules: 'FUTURE' if status is exclusively 'Sch'; 'NS/SCHED' if history contains both 'Sch' and 'No Show' on the current row; 'NO ACTION NEEDED' if history has 'No Show' and current date is populated; 'CALL PT' if history has 'No Show' but current date is empty.",
+        "Map calculated result strings to the target output column(s).",
+        "Save the modified worksheet to the designated output path.",
+        "Verify that all specified conditions were consistently applied by reviewing a subset of results."
+      ],
+      "completion": "The modified spreadsheet file is saved to the specified output path, and the distribution of results matches the expected outcomes derived from the business logic for all processed rows."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Repeated SyntaxErrors due to unterminated string literals, invalid formatting (e.g., mixed case sentence variables), and missing quotes in generated code.",
+        "IndexErrors when accessing DataFrame indices outside bounds or misaligning pandas row counts with Excel cell ranges (F2:F20 mapping issues).",
+        "KeyErrors caused by using generic column labels ('A', 'D', 'E') instead of actual headers ('MRN', 'Appt Status', 'Next Appt Date'), leading to failures during data inspection.",
+        "AttributeErrors from attempting to unpack tuple returns that had differing lengths or invalid variable names at runtime.",
+        "ValueErrors related to improper handling of conditional return logic (returning wrong types/lists) when determining status outputs.",
+        "ModuleNotFoundError for unused/unnecessary imports like pyspreadsheet which were resolved but not critical.",
+        "IndentationError stemming from inconsistent whitespace in Python scripts.",
+        "Logical errors where the model incorrectly mapped 'Sch' without a date condition back to 'NS/SCHED' or failed to handle the 'No Show' + NaT = 'CALL PT' rule consistently across samples."
+      ],
+      "unverified_suggestions": [
+        "When using generic column references (A, B, C), explicitly inspect df.columns.tolist() first to map letter positions to actual header strings."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "55421",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0024",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When modifying spreadsheets containing income data requiring tiered bonus calculations based on specific thresholds and rates, where the output requires updating cell ranges (e.g., C6:E9) in the same workbook.",
+    "successful_procedure": {
+      "steps": [
+        "Read the spreadsheet file to identify column positions for Income and the target Bonus columns (Tier 1/2/3).",
+        "Inspect rows corresponding to the specified range (e.g., Row 6-9) to extract Income values for each row.",
+        "Define a calculation function that applies tiered logic: Tier 1 rate=$0.15 for income>$60k up to $90k; Tier 2 rate=$0.25 for income>$90k up to $120k; Tier 3 rate=$0.35 for income>$120k, treating tiers as distinct brackets covering specific dollar ranges.",
+        "Iterate through the target rows, calculate the appropriate amount for each tier column using the defined thresholds and rates, handling cases where income falls only within one or two tiers.",
+        "Write the calculated values into the respective cells of the target range (columns for Tier 1, Tier 2, and Tier 3).",
+        "Save the modified spreadsheet to the designated output path."
+      ],
+      "completion": "All values in the target range are successfully populated with the correct tiered bonus amounts matching the observation from execution."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Column name mismatch during code execution (KeyError 'Income') despite presence of income data under 'Unnamed' headers.",
+        "Misidentification of row indices and data content leading to assignment of 0.00 bonuses where significant values were calculated correctly in other attempts.",
+        "Runtime errors including TypeError regarding Worksheet properties, NameError referencing undefined variables ('spf'), and SyntaxErrors preventing block creation.",
+        "IndexExceededException when attempting to slice or access rows beyond the dataframe length based on incorrect indexing logic.",
+        "Incorrect estimation of income values by mapping ordinal labels ('1st', '2nd') to arbitrary numbers ($85k, $110k) rather than extracting actual numeric values from column B/Income.",
+        "Confusion between spreadsheet row numbering (1-based vs pandas 0-based) causing calculations for wrong rows or skipping valid data rows."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "32902",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0025",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a spreadsheet contains a 'Data' sheet with student records including 'Student Number', 'Student Name', and 'Performance' columns, and requires compiling students labeled as 'Lowest Performing' into an existing or newly created 'Summary' sheet using Python with openpyxl or pandas for data extraction and manipulation.",
+    "successful_procedure": {
+      "steps": [
+        "Load the input workbook using openpyxl's load_workbook function.",
+        "Retrieve both the main data sheet (e.g., 'Data') and the target summary sheet (e.g., 'Summary').",
+        "Iterate through rows in the data sheet starting after the header to identify rows where the 'Performance' value matches the target category (e.g., 'Lowest Performing').",
+        "Extract relevant identifying information (such as Student Number and Student Name) from the matching rows.",
+        "Write the extracted values onto the Summary sheet, typically mapping column B to Student Number and Column C to Student Name, starting at Row 3.",
+        "Save the modified workbook to the specified output path."
+      ],
+      "completion": "The 'Summary' sheet successfully contains only the list of students meeting the defined performance criterion, written sequentially within the designated cell range, without any errors during save operations."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "File path errors: FileNotFoundError due to trailing underscore or incorrect directory (e.g., '/mnt/data/spreadsheet/1_1818_init.xlsx' vs '/mnt/data/spreadsheet/1818/...'),",
+        "AttributeError on openpyxl object access: Incorrect attribute names used for querying sheets, rows, dimensions (e.g., 'num_sheets', 'get()', missing column integer mapping),",
+        "TypeError during data extraction: Comparison between integers and strings when attempting numeric sorting on text-based performance labels (e.g., 'Average' vs 28),",
+        "IndexError in code execution: Missing columns during row iteration leading to index out of bounds or list index too small error.",
+        "NameError referencing undefined variable while saving results:",
+        "SyntaxError due to invalid Python constructs like return statements outside functions or print syntax issues,",
+        "pd.read_excel(sheet_name=None) returning a dictionary instead of DataFrame causing attempts to call dict methods like to_excel()."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "1818",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0026",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When manipulating spreadsheets via Python involving extracting older data rows based on a date column difference, copying them to a new or existing sheet with headers, and performing column deletions.",
+    "successful_procedure": {
+      "steps": [
+        "Load the spreadsheet workbook",
+        "Identify source and target sheets by name",
+        "Retrieve all dates from the specified source column (skipping header)",
+        "Calculate the maximum date value in that column",
+        "Filter rows where the cell date is more than N days (N=30) older than the maximum date",
+        "Populate the first row of the target sheet with headers copied from the source sheet's corresponding columns",
+        "Iterate through filtered qualifying rows and copy their values into subsequent rows of the target sheet within the required column range",
+        "Attempt to delete specific columns from the target sheet using openpyxl's remove_column method",
+        "Save the modified workbook to the designated output path",
+        "Verify the final state of the target sheet contents"
+      ],
+      "completion": "Workbook saved successfully to the output path without raising unhandled exceptions; target sheet contains updated headers and filtered data rows excluding requested deleted columns"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "ModuleNotFoundError: GoogleSheet module unavailable; switched to openpyxl.",
+        "NameError: Missing variables when accessing imported_data columns or defining target ranges.",
+        "AttributeError: Attempted to assign tuples directly to cells instead of individual cell objects or values; Worksheet object lacks 'delete_columns' method (should be delete_cols); Cell object missing required conversion methods for datetime extraction.",
+        "SyntaxError: Invalid syntax due to extraneous characters, unterminated string literals in f-strings, invalid assignments like `out_sheet[1] = tuple`, and mismatched parentheses/f-string quotes.",
+        "TypeValueError: ValueError raised when trying to calculate max() on an empty sequence of dates if parsing fails; TypeError attempted to use len() on a Worksheet object which does not support it directly.",
+        "Importing errors: SyntaxError at line 1 from non-code text being passed to the execution environment.",
+        "Date parsing issues: ValueError when no valid date patterns were found in column E despite loop attempts."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "66-24",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0027",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Sheet-Level manipulation where the goal is to populate a target column by selecting the first non-blank/non-N/A value from three source columns per row. Handles various cell types (strings, dates) and determines success by writing calculated values (or None/blank) to the output path.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook using openpyxl",
+        "Initialize reference variables for source columns A, B, C and target column D",
+        "Define numeric indices for columns and specify start/end row range for the operation",
+        "Iterate through each row in the specified range",
+        "Extract values from columns A, B, and C at the current row index",
+        "Detect missing or invalid data (#N/A, empty strings, None) as blank conditions",
+        "Apply logical precedence: select Column A if valid; otherwise Column B; otherwise Column C; otherwise leave blank",
+        "Assign the selected result to the cell in Column D of the current row",
+        "Save the modified workbook to the designated output path",
+        "Print confirmation status indicating successful update"
+      ],
+      "completion": "All rows within the target range are processed with calculated values correctly assigned to the output column based on priority logic, and the file persists successfully."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError on repeated keyword argument 'value' in ws.cell()",
+        "NameError: name 'col_B' is not defined",
+        "ValueError: substring not found during column index calculation",
+        "IndentationError: unindent does not match any outer indentation level",
+        "KeyError when accessing pandas DataFrame rows without correct indexing",
+        "Runtime error due to treating NaT (Not a Time) as #N/A instead of a specific missing value token",
+        "SyntaxError from unterminated string literal during comment formatting",
+        "Missing logic to distinguish between empty strings and the actual Excel error value #N/A"
+      ],
+      "unverified_suggestions": [
+        "Use built-in Excel formulas via `ws.cell().value` assuming default formula behavior"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "42354",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0028",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError due to unterminated string literals, invalid comments outside strings, and unbalanced quotation marks in code generation.",
+        "KeyError when accessing columns with integer indices using literal string names or mismatching data types between source and target schemas (e.g., '1' as key vs int).",
+        "AttributeError from attempting to access non-existent attributes like `sheet_names` on pandas objects or incorrect row iteration methods returning tuples instead of Series/DataFrames.",
+        "FileNotFoundError and OSError caused by relative path usage, cross-device link restrictions during write operations, or missing output directories.",
+        "IndexError resulting from out-of-bounds column accesses or attempts to assign values to empty rows/sheets created via openpyxl.",
+        "ValueError triggered by dtype mismatches (mixed string/float) during saving or merge suffix conflicts causing renamed columns not found."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "194-19",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0029",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError from invalid Python code, incorrect import statements, malformed nested loops, and invalid coordinate calculations.",
+        "ImportError caused by removal of nonexistent 'get_intervals' and 'first' functions or unused imports.",
+        "AttributeError regarding missing worksheet attributes (e.g., '_private_data'), incorrect row iteration methods ('getRow' not available on Worksheet), and lack of required column_letter attribute in merged cells.",
+        "KeyError due to misidentifying sheet names (attempting 'Jan' vs actual sheet names) and accessing non-existent worksheet identifiers during data retrieval.",
+        "NameError from undefined variables such as 'search_end_col' and execution timeouts exceeding limits.",
+        "ValueError from attempts to access invalid cell coordinates (e.g., '1A') or mismatched worksheet references.",
+        "TypeError resulting from attempting string operations without converting inputs to integers and improper formula construction logic."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "11842",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0030",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "Cell-level manipulation tasks where the goal is to replicate a source cell's value into a target cell range (e.g., J23:N23), ensuring that if the source cell contains no value, the target becomes blank; applicable when the spreadsheet format might cause empty strings to display as dates.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook using openpyxl",
+        "Inspect the specific source and target cells to confirm data presence or absence",
+        "Set the formulas '=IF(I12<> I12empty ,I12,I12)' for column J",
+        "Repeat the formula application for columns K through N within row 23",
+        "Save the modified workbook to the specified output path"
+      ],
+      "completion": "Successful file save confirmation message with observed new formula syntax in the target cell"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "AttributeError: 'Worksheet' object has no attribute 'row'",
+        "AttributeError: 'Worksheet' object lacks method 'cell_reference()'",
+        "'MergedCell' object attribute 'value' is read-only",
+        "ValueError: too many values to unpack (expected 2)",
+        "KeyError: Only a column name can be used for the key in a dtype mappings argument. 'A' not found in columns."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "55060",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0031",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When extracting subset of rows from a source sheet (e.g., 'BZTB') and transferring them to a target sheet (e.g., 'Tema UV COS')",
+    "successful_procedure": {
+      "steps": [
+        "From the input workbook, load the source worksheet containing the data.",
+        "Retrieve values for columns A through D for every row in the source worksheet.",
+        "Exclude any row where Column A contains the identifier '398726'.",
+        "Filter rows based on Column B: keep only those starting with 'COS Pass', 'COS Comm', or 'COS W/S' AND containing the substring 'Used'.",
+        "Write the filtered column values (A-D) sequentially starting at Row 1 in the specified destination sheet range.",
+        "Save the modified workbook to the designated output path."
+      ],
+      "completion": "Successfully saved the processed number of filtered rows to the output file without exceptions"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Variable naming errors such as 'sheet_bz t b' and typos like 'tie' causing SyntaxError",
+        "FileNotFoundError when output directories did not exist despite successful logic",
+        "NameError linked to undefined variables like 'OpenWorkbook'",
+        "AttributeError regarding missing openpyxl methods ('read_rows', 'get_row()', 'row_values') or incorrect object attributes",
+        "TypeError from generator usage on len() and invalid cell instantiation arguments",
+        "ValueError from invalid coordinate syntax (e.g., 'A1:k') during clearing operations",
+        "ImportError due to non-existent module imports"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "108-24",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0032",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When performing a vertical search to populate target cells in a specific column range (e.g., E4:E12) based on unique values found in another column's subset (e.g., Column B), starting from a known row index and stopping at a defined end index.",
+    "successful_procedure": {
+      "steps": [
+        "Load input workbook using openpyxl",
+        "Identify source column index for lookups",
+        "Iterate through the worksheet rows within a defined start and end boundary",
+        "Check if cell values in the source column match a start pattern condition",
+        "Collect matching values into a list",
+        "Write collected matching values sequentially into the target column range",
+        "Save the modified workbook to the specified output path"
+      ],
+      "completion": "Spreadsheet saved successfully with matching values populated in the target range without exceeding the defined bounds"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError when code tags or invalid script were included in output causing Python execution failures",
+        "KeyError due to assumption of explicit column names ('B', 'E') while sheets contained unnamed columns (Unnamed: 0/1/2/4)",
+        "TypeError from string and integer concatenation errors during API manipulation",
+        "ValueError identified due to iterable length mismatch when assigning data to ranges",
+        "NameError resulting from undefined variable references like col_new",
+        "FileNotFoundError attempting to access paths that did not exist or were inaccessible",
+        "Logic error where search initiated scanning rows downstream without resetting index for each target cell, leading to incorrect vertical lookup mapping",
+        "Mismatch between input file structure (unnamed columns) and model-assumed structure (letter-based headers A/B/C/E)"
+      ],
+      "unverified_suggestions": [
+        "Attempted resolution by explicitly referencing DataFrame indices instead of column labels",
+        "Proposed fallback logic using openpyxl with manual row iteration"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "10452",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0033",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "The workflow applies when the spreadsheet requires dynamic summing based on matching Department (Column A vs Column E) and RU/Region (Column B vs Column F) criteria, where matching rows should use their current value and mismatching rows should calculate a department-level total from other occurrences.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook and inspect cell structure to identify column mappings for Department (A), RU (B), Total (C), Right-side Department (E), Right-side RU (F), and target output (G).",
+        "Verify data integrity by checking specific rows corresponding to the target range indices using pandas or openpyxl iteration.",
+        "Define validation logic: check if value in Row N, Col A equals value in Row N, Col E AND value in Row N, Col B equals value in Row N, Col F.",
+        "If both conditions are met, assign the existing value from Row N, Col C; otherwise, pre-calculate or define a fallback mechanism to sum all values where Column A matches the target Department.",
+        "Construct the Excel formula string using IF, AND, and SUMIF functions within that order (IF(A=AND(E,B=F), Value_C, Sum_Department)).",
+        "Iterate through the target cell range, instantiate the generated formula with correct row numbering into each cell.",
+        "Write the calculated numeric result (if immediate calculation required) or the formula reference directly into cells G3 through G6.",
+        "Save the updated workbook to the specified output path."
+      ],
+      "completion": "All cells in the specified range (G3:G6) contain computed values consistent with the conditional logic rules."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError due to invalid syntax in attempted formula strings or code construction",
+        "ModuleNotFoundError for missing dependency 'openployxl' (typo of openpyxl)",
+        "AttributeError because 'Worksheet' object lacks attributes like 'max_col', 'col_values', or 'cell' access failures with string column names",
+        "KeyError and ValueError when passing string column letters ('A') directly to methods expecting integer indices",
+        "TypeValueerror from comparing strings and integers during column iteration",
+        "IndexError caused by incorrect list indexing or worksheet dimension handling",
+        "UnboundLocalError due to variable scope issues within conditional logic",
+        "Cell calculation logic applied but lacked verification against original requirement constraints regarding RU exclusion criteria"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "3413",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0034",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError in VBA string generation or Python code logic",
+        "AttributeError 'DataFrame' object has no attribute 'dtype'",
+        "KeyError: Sheet name not found during solve_spreadsheet() call",
+        "openpyxl insert_rows start_row TypeError and openpyxl.insert_rows error fixed: use rows=2 arg mismatch",
+        "TypeError when accessing 'Lookup For Working Weeks' column due to variable mismatch between source sheet and target sheet",
+        "InvalidIndexError: Reindexing errors",
+        "IndentationError unindent does not match any outer indentation level",
+        "Cyrillic character caused syntax error in VBA code request context limitation and prompt exceeded context window constraints causing repeated SyntaxErrors on user instructions vs generated code outputs, prompting a fallback to pure Python execution despite VBA requests"
+      ],
+      "unverified_suggestions": [
+        "Attempted insertion of 10 blank rows instead of the specified two blank rows immediately following each 'Ahmed Sons' entry, resulting in row count discrepancies",
+        "Suggest creating unique keys for rows (e.g., EmployeeID + Location) before deletion if duplicates exist"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "247-24",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0035",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError: invalid syntax",
+        "AttributeError (e.g., tuple vs string, 'tuple' object has no attribute 'number', Worksheet lacks 'cel'/column attributes)",
+        "TypeError (e.g., CellIterator not list, expected string or bytes-like object, integer item not subscriptable, object of type Worksheet has no len())",
+        "IndexError",
+        "ValueError",
+        "FileNotFoundError",
+        "NameError"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "55965",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0036",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the input spreadsheet contains a header row at Row 1, data spans from Row 2 to `max_row`, and modifications must occur in range E2:E_maxRow based on text matching in Column E against values in Column F (handling whole number logic) plus clearing Column H.",
+    "successful_procedure": {
+      "steps": [
+        "from openpyxl import load_workbook",
+        "ws = wb['Sheet1']",
+        "wb = load_workbook(input_path)",
+        "target_substring = 'Georgia Its Tax'",
+        "for row_idx in range(2, ws.max_row + 1):",
+        "  e_cell = ws.cell(row=row_idx, column=5)",
+        "  f_cell = ws.cell(row=row_idx, column=6)",
+        "  if isinstance(e_cell.value, str) and target_substring in e_cell.value:",
+        "    if round(f_cell.value) == int(round(f_cell.value)) or (isinstance(f_cell.value, float) and f_cell.value - round(f_cell.value) < 0.001):",
+        "      e_cell.value = 'Georgia WH Tax','    else:",
+        "      e_cell.value = 'Georgia Sales Tax'",
+        "for i in range(1, ws.max_row + 1): for j in range(8), set fill to white, clear value"
+      ],
+      "completion": "Output file saved with no errors."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Column index mismatches occurred when accessing 'E' and 'F'; DataFrame pandas indexing used column labels ('Payee', 'amount') instead of Excel integer indices (5, 6), or vice versa.",
+        "IndexBounds errors happened when iterating rows down to index 16 while the dataset only contained 16 rows (indices 0-15).",
+        "Attribute errors were raised when assigning None values to openpyxl style attributes where cells might have been uninitialized or types were incompatible.",
+        "Value assignment failures occurred due to attempting to assign NoneStringType to color/background properties, requiring explicit 'none' fill styles.",
+        "Syntax errors resulted from invalid code block comments during execution or incorrect formatting of string concatenation."
+      ],
+      "unverified_suggestions": [
+        "Check for partial matches in Column E if exact string matching fails due to extra characters like '/ga Tx *****0'.",
+        "Verify whole number logic by using float equality checks against integers instead of relying on type inference."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "379-36",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0037",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Incorrect use of Excel objects causing 'Worksheet' object has no attribute 'max_col'",
+        "'Worksheet' lacks 'autofilter' property leading to errors when attempting to check or apply filters directly on the worksheet object",
+        "Attempted code execution resulted in SyntaxError due to unterminated string literals, invalid syntax in list comprehensions or f-string iteration, and mismatched parentheses",
+        "Code execution failed with KeyError when trying to access column indices that did not exist (e.g., [0, 1, 2]) or during complex data filtering logic",
+        "Openpyxl load_workbook failed with BadZipFile error because the output file was an invalid zip archive or corrupted before the save operation",
+        "Environment or OS error halted execution preventing any result from being saved to the specified output path"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "493-18",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0038",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError: invalid syntax (unterminated string literals, formatting errors in f-strings)",
+        "TypeError: object of type 'generator' has no len()",
+        "AttributeError: 'tuple' object does not support item assignment",
+        "AttributeError: 'ColumnDimension' object has no attribute '{}'",
+        "IndexError: list index out of range / incorrect worksheet indexing",
+        "FutureWarning on incompatible dtype assignment during save"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "34033",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0039",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the workbook contains text-based date ranges formatted as 'Start to End' in one cell and requires calculating the inclusive number of days using Python for sheet manipulation.",
+    "successful_procedure": {
+      "steps": [
+        "from openpyxl import load_workbook",
+        "wb = load_workbook(input_path)",
+        "ws = wb.active",
+        "source_value = ws[source_cell].value",
+        "parts = source_value.split(' to '),"
+      ],
+      "completion": "The parsed start and end days are converted to integers, the inclusive count is calculated (end_day - start_day + 1), written back to the target cell via ws[target_cell] = result, then saved with wb.save(output_path)."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError: unterminated string literal in initial code generation step.",
+        "TypeError: Worksheet.cell() got an unexpected keyword argument 'col' due to incorrect API usage (Excel columns are accessed via letters or integer index, not a mixed parameter).",
+        "KeyError: 'A' when using pandas DataFrame column names instead of actual column identifiers like 'Count'.",
+        "ValueError: not enough values to unpack (expected 3, got 2) when splitting the cell value by ' to ', occurring because there was only one space between digits ('2 to5') or missing spaces."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "43589",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0040",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task involves populating specific cell ranges in a spreadsheet (specifically Column C) with references to non-contiguous rows in another column (Column A), identified by an arithmetic progression in row indices. This workflow applies when the source data exists in the referenced cells of the first column and the goal is to create direct value or formula dependencies rather than dynamic array calculations.",
+    "successful_procedure": {
+      "steps": [
+        "1. Identify the target range (e.g., C2:C6) and the destination sheet.",
+        "2. Inspect the source column (e.g., Column A) to determine the pattern of valid data rows, starting from the header row index.",
+        "3. Extract the absolute values at the known sequence positions in the source column.",
+        "4. Map each line number of the target range to its corresponding offset relative to the start of the dataset.",
+        "5. For each row in the target range, calculate the exact source row index using the observed step size.",
+        "6. Format the calculated source row index as a string reference (e.g., '=A[Row]').",
+        "7. Write this text-based formula into the corresponding cell in the target range.",
+        "8. Save the modified workbook to the specified output path."
+      ],
+      "completion": "All cells within the specified target range have been successfully populated with the correct reference formulas pointing to the respective source data locations, resulting in no errors during execution and file saving."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Multiple syntax errors including unterminated string literals, indentation errors, and malformed list comprehensions during code generation phases.",
+        "AttributeError arising from misuse of pandas DataFrame assignment (attempting to set scalar values directly), incorrect property handling in openpyxl ('Cell' object has no attribute 'formula' or no setter for '.values'), and confusion between 0-based and 1-based row indexing across libraries.",
+        "Type Errors such as mixing string and integer types in print statements, attempting to call a Cell object that is itself an instance rather than a method, and arithmetic operations involving incompatible data types.",
+        "NameErrors caused by undefined variables within generated Python scripts despite previous successful inspection steps.",
+        "Repeated failures due to rigid pattern assumptions (e.g., assuming static nth-row logic or simple arithmetic progressions) without verifying actual cell positions relative to headers or specific dataset anomalies like NaN placeholders.",
+        "Confusion between required formula implementation (e.g., dynamic OFFSET formulas) vs direct value population leading to mismatched expected outputs vs executed actions."
+      ],
+      "unverified_suggestions": [
+        "Dynamic calculation of source row offsets using relative increments based on detected base offset and stride size to generate valid Excel formulas."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "48080",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0041",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Corrected code failed to write sorted counts to the correct output range I2:J7 in '工作表1', often overwriting data with headers only or populating incorrect rows.",
+        "Incorrect counts calculated for target items (A006, A004, A005) due to parsing errors on specific columns or filtering logic.",
+        "Data validation attempts (item extraction) returned zero or unexpected results despite reported success messages.",
+        "Code modifications attempted various fix patterns leading to subsequent syntax and attribute errors requiring repeated retry.",
+        "Left alignment applied successfully but sometimes ignored by the validator, leaving cells right-aligned.",
+        "Output files saved without confirming that the specified workbook path exists at the destination location before execution."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "560-12",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0042",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError regarding f-string formatting in formula generation (samples 1, 2, 3, 5, 6, 7)",
+        "AttributeError: Worksheet object has no attribute vlookup due to incorrect openpyxl API usage (sample 4)",
+        "ValueError and AssertionError from mismatch between DataFrame column count and target cell range dimensions (sample 3)",
+        "TypeError caused by tuple objects being assigned to single-cell values instead of individual cells (sample 4)",
+        "KeyError when accessing sheets using DataFrame-style column indexing on non-DataFrames (samples 8, 6 attempted)",
+        "Logic failures including returning constants instead of dynamic VLOOKUP results and misinterpreting row headers as data for conditional checks (samples 3, 4, 7)",
+        "File not found or Sheet missing errors leading to attempts to create hypothetical data structures required for the task (sample 8)"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "7902",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0043",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when removing or replacing text duplicates within the same row in a spreadsheet based on context clues (e.g., 'The Result I'm after') that require manual inference of cleaned data rows instead of automatic deduplication across columns",
+    "successful_procedure": {
+      "steps": [
+        "from openpyxl import load_workbook",
+        "wb = load_workbook(input_path)",
+        "ws = wb.active",
+        "prepared_clean_data_rows=[]",
+        "for each target row range, construct expected clean values by manually analyzing logic derived from header structure and known duplicate patterns (keeping first unique occurrence and clearing/replacing subsequent ones per column constraints in that specific row pattern)",
+        "fill all cells in the specified answer_position range with these constructed values by iterating over columns for each row index",
+        "save the workbook to the designated output_path via wb.save()"
+      ],
+      "completion": "all cells within the specified answer position range are populated with manually determined unique values corresponding to the expected result"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError due to usage of `not (isinstance(val, str) and not seen.add(val))` without proper set syntax",
+        "AttributeError when setting `ws.max_row=17` because it is a read-only property",
+        "IndexError or ValueError resulting from DataFrame shape mismatch during row concatenation (e.g., 5 rows vs expected 17)",
+        "NameError caused by typo in module reference (`opnepyxl` instead of `openpyxl`)",
+        "ValueError due to pandas concat failing on mismatched placeholder shapes",
+        "TypeError/IOError from failed execution attempts where code blocks were syntactically invalid before reaching logic",
+        "Failed pattern matching leading to incorrect data population (e.g., placing 'Jack' duplicates as clean rather than modified), preventing actual duplicate removal verification"
+      ],
+      "unverified_suggestions": [
+        "Apply simple duality-checking for adjacent cells assuming consecutive identical values define the duplicate pair.",
+        "Populate A14:E17 with arbitrary sample deduplicated data to verify export paths if source mapping is ambiguous."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "227-40",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0044",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When operating on a spreadsheet where column A contains company names and adjacent columns (B or others) contain corresponding count values, requiring those names to be expanded into column D based on the counts without external assistance.",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook using openpyxl in edit mode",
+        "Iterate through data rows starting from the second row to extract company names and their associated counts",
+        "Create a flattened list by repeating each company name according to its count value",
+        "Write the resulting sequence of names into the target cell range of column D beginning at row 2",
+        "Save the modified workbook to the specified output path"
+      ],
+      "completion": "Execution confirms success when the specified number of cells are filled with repeated entries and the file is saved without errors"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "KeyError column 'Company Name' or 'Count' during dataframe access",
+        "TypeError for unexpected keyword argument in pandas operations",
+        "SyntaxError due to string literal misplacement or unclosed quotes",
+        "ValueError caused by iterable length mismatch between expanded company list and target cell range",
+        "NameError from undefined variable names",
+        "Timeout exceeding execution limits"
+      ],
+      "unverified_suggestions": [
+        "Pad DataFrame rows with nulls before assignment when explicit row counts mismatch",
+        "Verify exact column header casing before selection"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "463-17",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0045",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when distributing incoming inventory stock from 'Sheet2' to order lines in 'Sheet1' grouped by Order No, where allocation priority is FIFO (earliest issued date), handling cases with multiple order batches per Order No and varying line quantities",
+    "successful_procedure": {
+      "steps": [
+        "load workbook with sheets 'Sheet1' and 'Sheet2'",
+        "compute total available stock per (Order No) key by summing Incoming Qty in Sheet2",
+        "initialize an empty result list or column for allocations",
+        "sort 'Sheet1' order lines sequentially by Line index, Date (optional if not explicitly present in source), within each Order No group",
+        "for each line: calculate allocated amount as min(requested quantity, remaining available stock for that Order No)",
+        "subtract allocated amount from remaining available stock",
+        "if no stock remains, set allocation to 0",
+        "write resulting values back to the specified cell range in output file"
+      ],
+      "completion": "all cells in the specified output range updated with numerical allocation values derived from sequential stock distribution; validation confirms zero allocations appear when requested quantity exceeds available inventory"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Error: SyntaxError in Python code due to missing closing braces, invalid string literals, or incorrect indentation.",
+        "Error: NameError occurred from undefined variable references such as 'ws1_dimension_name' and 'order_order_no'.",
+        "Error: KeyError raised when attempting to access sheets with case-sensitive mismatches (e.g., 'Sheet 1' vs actual headers) or missing column names during groupby operations (e.g., 'Part' vs 'Item').",
+        "Error: AttributeError triggered by using non-existent methods on Worksheet objects like 'read_row', or calling unsupported attributes like 'items' on a GroupBy object.",
+        "Error: ValueError encountered during unpacking errors, type conversions between strings and integers for quantities, or mismatch between template columns and extracted data rows.",
+        "Error: TypeError observed regarding integer/float summation issues and 'Workbook' object lacking context manager support during file saving."
+      ],
+      "unverified_suggestions": [
+        "Treat row sequence as a temporal proxy if explicit issue dates are unavailable but line numbers suggest FIFO order.",
+        "Aggregate stock pool by Order No and Item summing incoming quantities before allocation."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "2768",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0046",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError: unterminated string literal",
+        "TypeError for Worksheet having no len() attribute",
+        "ValueError due to missing data path validation or column indexing conflicts",
+        "AttributeError when accessing openpyxl worksheet range methods",
+        "ImportError regarding missing NumberFormat module in openpyxl.styles",
+        "NameError from incorrect variable or function references"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "37456",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0047",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a task requires retrieving values from multiple columns in a source sheet (by matching a lookup key) and populating corresponding empty cells or adding new data to a target sheet based on that lookup.",
+    "successful_procedure": {
+      "steps": [
+        "Load the full workbook content into memory using pandas with sheet_name parameter set to None to separate all worksheets.",
+        "Identify column indices for the key column in the source sheet, the retrieval targets, and any relevant rows based on headers.",
+        "Construct a dictionary mapping each unique value in the source key column to its associated values across the target columns.",
+        "Create a copy of the target spreadsheet worksheet retaining existing headers if necessary or defining new headers aligned with retrieved data.",
+        "Iterate through the target sheet's existing data rows, applying the lookup logic to populate missing cells or append new calculated columns.",
+        "Save the modified spreadsheet structure to the specified output path.",
+        "Verify completion when the save operation executes without errors and reports success."
+      ],
+      "completion": "The workbook is successfully saved to the specified output path."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError due to unterminated string literal or invalid syntax in code generation",
+        "AttributeError: 'Worksheet' object has no attribute min_col",
+        "ImportError: cannot import name dataframe_to_columns",
+        "KeyError and ValueError due to buffer length mismatch or index out of range",
+        "MergeError related to pd.merge_asof with 'inner'",
+        "TypeError from NA comparison without proper guards",
+        "NameError during variable renaming or dictionary building",
+        "ValueError: too many values to unpack during dictionary comprehension iteration"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "12864",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0048",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When a spreadsheet contains duplicate values in one column (e.g., Product names) and requires assigning unique sequential identifiers to each distinct value based on its first occurrence, with updates applied to specific cell ranges.",
+    "successful_procedure": {
+      "steps": [
+        "Load the spreadsheet using pd.read_excel specifying the input path",
+        "Identify indices for columns containing primary data and target IDs based on header information or DataFrame structure",
+        "Initialize an empty dictionary to map primary values to their assigned ID numbers",
+        "Iterate through the primary column row-by-row; assign the next unused integer as the ID for new values encountered and reuse existing IDs for duplicates",
+        "Construct a list of the generated ID values corresponding to each row index",
+        "Replace the target column in a copy of the DataFrame with the generated ID list",
+        "Save the modified DataFrame to the specified output path using to_excel",
+        "Verify successful execution by printing the updated range of rows",
+        "Confirm the final state matches observed completion criteria within the solution bounds"
+      ],
+      "completion": "Spreadsheet saved successfully at the defined output path, where the target column now contains contiguous unique integers replacing previous repeated entries, matching first-appearance logic."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "KeyError on access to column 'A' due to mismatched headers (actual columns are 'Product' and 'Unique ID (Expected Result)')",
+        "AttributeError when accessing a DataFrame sheet as an attribute without explicit naming",
+        "IndexError from openpyxl during save attempt indicating invisible sheets or path discrepancies",
+        "ValueError related to index assignment in range mappings",
+        "Logical inconsistency where models claimed success while output files remained unchanged or incorrect based on evidence",
+        "Application of incorrect logic such as row indexing (`ROW()-1`) instead of product-based unique ranking for duplicates",
+        "Failure to handle specific empty rows within the requested B2:B43 range correctly across different libraries",
+        "Misalignment between intended Python execution steps and actual data observation outcomes"
+      ],
+      "unverified_suggestions": [
+        "Use a custom mapping dictionary updated dynamically per iteration rather than static cumulative count"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "48588",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0049",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Incorrect path provided in step 3 references '1_36_init.xlsx' instead of the correct filename.",
+        "Syntactic errors caused by invalid characters (Chinese punctuation) and unterminated strings in Python code.",
+        "Type attribute mismatches where integer values were accessed as if they were cell objects or collections.",
+        "Attribute errors resulting from attempts to use `.value` on non-cell coordinates or variables containing incorrect data types.",
+        "ValueIndex/Index value out of range due to off-by-one indexing logic between sheets.",
+        "NameError and KeyError raised when target sheet names ('Result what I am expecting') misspelled or mismatched with actual workbook names.",
+        "FileNotFoundError triggered during initial sheet inspections after path corrections but before final load.",
+        "TypeError occurring during generator handling, slicing operations, and missing worksheet attributes like `len()."
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "395-36",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0050",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "KeyError: 'A' or KeyError: None of Index(['A']), indicating attempts to access column 'A' by string label in pandas failed and the actual header was 'Date',",
+        "IndexError: accessing df['Date'].iloc[18], stemming from a mismatch between Excel row indices (2-19) and Pandas DataFrame index offsets,",
+        "ValueError: A(2, 'A') is not a valid coordinate or range, caused by incorrect openpyxl cell addressing syntax,",
+        "AttributeError: module 'openpyxl' has no attribute 'loadWorkbook', resulting from using an obsolete import method,",
+        "SyntaxError: invalid syntax/unterminated string literal/redundant parentheses, occurring due to malformed Python code constructs during implementation,",
+        "FileNotFoundError for output paths at specified example locations, likely due to directory creation failures or relative path misconfigurations,",
+        "No rows modified (count=0), suggesting logic errors prevented cell updates despite successful read operations"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "416-15",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0051",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "when a spreadsheet contains '#NUM!' error values within a defined series of cells and requires replacing these errors with valid numeric placeholders (such as 0) to allow a subsequent SUM formula to execute successfully on the target range",
+    "successful_procedure": {
+      "steps": [
+        "Read the input workbook using pandas or openpyxl to inspect cell contents and verify locations of '#NUM!' error strings in the specified column range.",
+        "Replace all instances of the string '#NUM!' found in the relevant cells with the value 0.",
+        "Ensure the target calculation cell contains a valid formula (e.g., =SUM(start:end_range)) that points to the data range containing the previously corrected cells.",
+        "Save the modified workbook to the specified output path."
+      ],
+      "completion": "observation shows total count of fixed #NUM! errors matches the number of cells successfully replaced, verification confirms all targeted cells now contain numeric values allowing the sum formula to run without errors, and the output file is generated successfully"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "Type syntax error in generated Python code",
+        "pandas dataframe index out of bounds or missing header assumption",
+        "AttributeError on openpyxl cell objects regarding formula properties",
+        "KeyError when accessing list indices dynamically",
+        "ModuleNotFoundError for dependencies",
+        "Incorrect cell indexing logic between 0-based and 1-based systems",
+        "Failed to handle 'nan' values versus explicit '#NUM!' strings properly in pandas representation"
+      ],
+      "unverified_suggestions": [
+        "Use IFERROR wrapper around SUM function"
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "56563",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0052",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the workbook contains multiple tables (implicit or explicit) within a single sheet, where one table (Table 1) lists student visits chronologically and another section (Table 2) requires matching the most recent visit date prior to a given submission date for that specific student.",
+    "successful_procedure": {
+      "steps": [
+        "Load the spreadsheet using openpyxl to access individual cells without index misalignment risks associated with pandas when data spans implicit boundaries.",
+        "Retrieve the Submission Date from its defined column in the target row (e.g., Column I, Row 2).",
+        "Retrieve the Target Student ID from its defined column in the same target row (e.g., Column H, Row 2).",
+        "Iterate sequentially through rows starting after headers (Row 2) up to the maximum row limit of the active sheet.",
+        "In each iteration, compare the Student ID in Table 1's identifier column against the Target Student ID found in Step 2.",
+        "If IDs match and the Visit Date cell contains valid data, verify the Visit Date is earlier than the Submission Date.",
+        "Collect qualifying dates into a list; update the target output cell only if this list contains entries at the end of the scan.",
+        "Update the specified target cell (e.g., Column J, Row 2) with the latest accumulated Date from the previous step.",
+        "Save the modified workbook. Note: If Dates are parsed as strings requiring conversion, apply string formatting before numerical comparison.",
+        "Ensure all numeric values in comparisons align with the unit implied by the source data (typically YYYY-MM-DD)."
+      ],
+      "completion": "The target cell (specified by answer_position, e.g., J2) is populated with the exact datetime object representing the last recorded Visit Date strictly preceding the corresponding Submission Date, confirmed by logging the successful write and file save."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError",
+        "ValueError",
+        "AttributeError",
+        "KeyError",
+        "IndentationError",
+        "NameError",
+        "IndexError"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "9726",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0053",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "No successful workflow observed",
+    "successful_procedure": null,
+    "other_reflection": {
+      "observed_problems": [
+        "Row range mismatch: Input data contained only 4 rows (indices 0-3), but the target output range D2:D5 (indices 1-4) requested a fifth row which did not exist or was empty.",
+        "Index boundary overflow: Attempts to assign values to index 4 (corresponding to cell D5) resulted in IndexError, NameError, or skipped operations because valid data rows ended at index 3.",
+        "Column name casing sensitivity: Some attempts failed when comparing column headers due to differences in capitalization between 'column 1' and 'Column 1', leading to KeyError when attempting logic on mismatches.",
+        "Syntax errors in code generation: Multiple failures occurred due to Python syntax errors such as unterminated strings, generator expression issues, and variable shadowing that prevented execution from reaching the logic phase.",
+        "Logic error regarding unique text filtering: Some attempts incorrectly identified 'No' as a match or failed to distinguish between finding specific values versus returning an empty set for no matches",
+        "Range size discrepancy validation: Attempts sometimes attempted to read more rows than existed in the source file (e.g., looking up to row 6 or beyond) assuming implicit padding where none existed."
+      ],
+      "unverified_suggestions": [
+        "Consider using openpyxl directly to work with absolute Excel cell references rather than relying on pandas dataframe indices to ensure correct mapping for out-of-range cells."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "48527",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0054",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the task involves identifying the column heading with the highest numerical value in specific data rows of a spreadsheet, and returning that heading to designated cells (Cell-Level Manipulation).",
+    "successful_procedure": {
+      "steps": [
+        "Load the workbook using openpyxl to access active sheet and row/column structures.",
+        "Iterate through target data rows by accessing individual cells to retrieve values up to column F.",
+        "Filter out null/None values from cell contents as they may represent empty cells.",
+        "Check if cell content is numeric or represents a sortable category label; exclude textual headers like 'A', 'B', 'C', 'D' unless targeting them specifically but here focus on numerical comparison logic.",
+        "For each target row: Initialize max_value to None and best_column_index to None.",
+        "Loops through relevant columns (e.g., B-F corresponding to indices 2-6) checking cell values.",
+        "If a valid numeric value exists and exceeds current max, update max_value and record column index.",
+        "Update the result list for each queried row based on the maximum found.",
+        "Map each resulting best column index back to its header name found in Row 1 (using ws.cell(row=1, column=index)).],",
+        "completion",
+        "observed completion condition",
+        "File saved successfully after updating specified cells H3:H5 with derived results ['D', 'A', 'D']."
+      ],
+      "completion": "observed completion condition"
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError: unterminated string literal detected during code execution (appearing in steps 1, 2, 4, 5 of sample 1; step 3, 12-20, 29, 30 of sample 5 and multiple other attempts)",
+        "IndexError or IndexError caused by incorrect mapping between spreadsheet row indices and target range H3:H5",
+        "AttributeError from deprecated pandas methods like DataFrame.append or invalid access patterns",
+        "NameError due to undefined helper functions such as col_letter_index_from_letter",
+        "ValueError related to openpyxl column/row specification mismatches and illegal characters in cell values",
+        "TypeError when parsing NaN or NoneType values as numbers",
+        "Integer out of range errors encountered during loop iterations",
+        "File path corruption observed where output paths became garbled strings instead of valid directories"
+      ],
+      "unverified_suggestions": []
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "59196",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0055",
+    "reflection_format": "isolated-success-v1",
+    "evidence_policy": "isolated-success-v1",
+    "applicability": "When the instruction requires iterating through specific columns (F and J) in an entire sheet or defined range, identifying rows where Column F contains a exact text match ('Marble Slab Creamery') AND Column J holds a numeric value that represents a whole number without decimal components, and updating those matching cells.",
+    "successful_procedure": {
+      "steps": [
+        "from openpyxl import load_workbook",
+        "wb = load_workbook(filename=spreadsheet_path)",
+        "ws = wb.active",
+        "matching_rows = []",
+        "for row_num from 1 to max_row_in_range:",
+        "    val_f = ws.cell(row=row_num, column=F_column_index).value",
+        "    val_j = ws.cell(row=row_num, column>J_column_index).value",
+        "    if str(val_f) == 'Marble Slab Creamery':",
+        "        if isinstance(val_j, (int, float)) and str(val_j) not containing '.' :",
+        "            ws.cell(row=row_num, column=F_column_index, value=new_text_value)",
+        "            add row_num to matching_rows",
+        "save modified copy to output_path"
+      ],
+      "completion": "Spreadsheet saved at output path with specified cell values updated."
+    },
+    "other_reflection": {
+      "observed_problems": [
+        "SyntaxError introduced in iteration loop logic (round 1)",
+        "SyntaxError from unmatched parentheses or statement structure (rounds 4, 5)",
+        "KeyError regarding column index mapping between headers and numeric indices (pandas/openpyxl) (rounds 3, 6)",
+        "Logic error where `values_only=True` iteration captured header row as data, causing a 'Match' count of 0 due to mismatched actual data ('MSStockbridge', '-12.81') vs expected cell content ('Marble Slab Creamery', whole number), despite later claims that rows F10/F13 should match the pattern",
+        "Inaccurate reporting of success: Attempt passed=true was based on tool feedback claiming fixes were applied, but execution steps revealed persistent KeyError and SyntaxError preventing code completion"
+      ],
+      "unverified_suggestions": [
+        "The instruction explicitly states cells F10 and F13 should be updated, yet provided spreadsheet samples showed only Row 10 had a matching value (-507). If any other row contained the target text with a true integer value that is not present in the provided sample output, it may have been incorrectly omitted by tools assuming no change is needed."
+      ]
+    },
+    "comparisons": [
+      {
+        "difference": "Success-only input context",
+        "lesson": "Preserve observed operations"
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/spreadsheetbench_l1_v21_20261122/epoch01/train",
+    "training_epoch": 1,
+    "skill_uses_failure_lessons": true,
+    "source_task_id": "142-12",
+    "epoch": 1
+  }
+]

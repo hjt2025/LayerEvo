@@ -1,0 +1,4099 @@
+[
+  {
+    "task_id": "m0001",
+    "applicability": "Extract exact monetary amounts from historical receipts where denominations include pounds, shillings, and pence (e.g., £282 12s).",
+    "failure_lessons": [
+      {
+        "correction": "Use the full phrase explicitly written as words in the 'sum' or 'received' line rather than trying to synthesize values from inconsistent numerical notations (like conflicting total counts or misinterpreted cents/pounds).",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        },
+        "trigger": "Parsing discrepancies between written word counts and partial or ambiguous numerical fields leads to wrong value extraction."
+      },
+      {
+        "correction": "Do not include alternative currency conversions (e.g., USD/Shekels) unless specifically requested by the prompt; focus strictly on retrieving the primary denominator unit stated in the receipt text.",
+        "evidence": {
+          "failure_sample": 6,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        },
+        "trigger": "Including unrequested conversion data results in a failure status when only the primary local amount was expected."
+      }
+    ],
+    "successful_procedure": {
+      "completion": "The retrieved answer exactly matches the verbal statement inside <answer> tags found in successfully indexed attempts.",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Read the document image.\n\nLocate the specific field labeled \"RECEIVED\" or containing the sum description.\n\nExtract the text strictly following the sentence \"The sum of [Number] [Currency]...\".\n\nReturn this exact phrase within <answer>...</answer> tags."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extract exact monetary amounts from historical receipts where denominations include pounds, shillings, and pence (e.g., £282 12s).",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Parsing discrepancies between written word counts and partial or ambiguous numerical fields leads to wrong value extraction.",
+        "lesson": "Use the full phrase explicitly written as words in the 'sum' or 'received' line rather than trying to synthesize values from inconsistent numerical notations (like conflicting total counts or misinterpreted cents/pounds).",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      },
+      {
+        "difference": "Including unrequested conversion data results in a failure status when only the primary local amount was expected.",
+        "lesson": "Do not include alternative currency conversions (e.g., USD/Shekels) unless specifically requested by the prompt; focus strictly on retrieving the primary denominator unit stated in the receipt text.",
+        "failure_sample": 6,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Read the document image.\n\nLocate the specific field labeled \"RECEIVED\" or containing the sum description.\n\nExtract the text strictly following the sentence \"The sum of [Number] [Currency]...\".\n\nReturn this exact phrase within <answer>...</answer> tags."
+      ],
+      "completion": "The retrieved answer exactly matches the verbal statement inside <answer> tags found in successfully indexed attempts.",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "50877",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0002",
+    "applicability": "Task requires locating a specific building number and its corresponding location within a 'INDEX OF BUILDINGS' table present in the document. Correctly identifies the row for the target number, extracts the name (optional but noted), and reads the value under the 'Location' column header.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the section titled \"INDEX OF BUILDINGS\" in the document image.",
+        "Scan or navigate to the row containing the building number **53**.",
+        "Identify the text explicitly labeled \"Location\" (or similarly named) to the right of the building number and name.",
+        "Read the alphanumeric code found in that cell."
+      ],
+      "completion": "<answer>Output the exact string found in the Location field for building #53 enclosed between <answer>...</answer> tags.</completion>",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Overlooking the discrepancy between the index entry value ('C-4') and the answer format provided by the system (missing hyphen).",
+        "correction": "Verify the delimiter in the target output; if the required format is XX-number, omit intermediate separators like hyphens if not specified, ensuring strict adherence to observed successful samples.",
+        "evidence": {
+          "failure_sample": 7,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 1,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Misidentifying the correct row due to scanning error or hallucinating coordinates based on map metadata rather than the explicit table content.",
+        "correction": "Rely strictly on the printed data in the \"INDEX OF BUILDINGS\" line corresponding to the target number number; ignore external map intersections unless they are listed directly next to the number in the table.",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 6,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Incorrectly selecting an index section based on visual bias (e.g., bottom-left vs bottom-right) leading to wrong initial scans.",
+        "correction": "Confirm which section contains the relevant index before searching; validate against at least one additional failed attempt's known good search path to avoid repeating directional errors.",
+        "evidence": {
+          "failure_sample": 5,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 2,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Task requires locating a specific building number and its corresponding location within a 'INDEX OF BUILDINGS' table present in the document. Correctly identifies the row for the target number, extracts the name (optional but noted), and reads the value under the 'Location' column header.",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Overlooking the discrepancy between the index entry value ('C-4') and the answer format provided by the system (missing hyphen).",
+        "lesson": "Verify the delimiter in the target output; if the required format is XX-number, omit intermediate separators like hyphens if not specified, ensuring strict adherence to observed successful samples.",
+        "failure_sample": 7,
+        "failure_step": 1,
+        "success_sample": 1,
+        "success_step": 1
+      },
+      {
+        "difference": "Misidentifying the correct row due to scanning error or hallucinating coordinates based on map metadata rather than the explicit table content.",
+        "lesson": "Rely strictly on the printed data in the \"INDEX OF BUILDINGS\" line corresponding to the target number number; ignore external map intersections unless they are listed directly next to the number in the table.",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": 6,
+        "success_step": 1
+      },
+      {
+        "difference": "Incorrectly selecting an index section based on visual bias (e.g., bottom-left vs bottom-right) leading to wrong initial scans.",
+        "lesson": "Confirm which section contains the relevant index before searching; validate against at least one additional failed attempt's known good search path to avoid repeating directional errors.",
+        "failure_sample": 5,
+        "failure_step": 1,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the section titled \"INDEX OF BUILDINGS\" in the document image.",
+        "Scan or navigate to the row containing the building number **53**.",
+        "Identify the text explicitly labeled \"Location\" (or similarly named) to the right of the building number and name.",
+        "Read the alphanumeric code found in that cell."
+      ],
+      "completion": "<answer>Output the exact string found in the Location field for building #53 enclosed between <answer>...</answer> tags.</completion>",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "62132",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0003",
+    "applicability": "OCR-based document analysis tasks requiring identification of specific text locations (e.g., top left) within provided image inputs.",
+    "successful_procedure": {
+      "steps": [
+        "Directly output the identified text string in the requested format: <answer>Text Content</answer>",
+        "Optional elaboration: Provide a brief descriptive sentence confirming the visual detection before the final tag.",
+        "Use precise quoting for multi-word phrases to ensure exact character matching."
+      ],
+      "completion": "The response must contain the exact phrase '<answer>Member's signature</answer>' as the final actionable output for the query 'What is written on top left?'",
+      "evidence": {
+        "sample": 7,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "OCR-based document analysis tasks requiring identification of specific text locations (e.g., top left) within provided image inputs.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 7,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Directly output the identified text string in the requested format: <answer>Text Content</answer>",
+        "Optional elaboration: Provide a brief descriptive sentence confirming the visual detection before the final tag.",
+        "Use precise quoting for multi-word phrases to ensure exact character matching."
+      ],
+      "completion": "The response must contain the exact phrase '<answer>Member's signature</answer>' as the final actionable output for the query 'What is written on top left?'",
+      "success_sample": 7,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "60996",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0004",
+    "applicability": "Extraction of specific quantitative data (e.g., 'Duration', 'Study Number') from labeled images containing tables or structured documents, verified via OCR and logical mapping.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the document section labeled with a table structure.\nLocate the row corresponding to the target key value (e.g., Study Number \"2001\") within the specified category (e.g., Phase II).\nExtract the associated numeric value in the target column (e.g., Duration).",
+        "completion\":\"Return the extracted numeric value formatted as <answer>{value}</answer>"
+      ],
+      "completion": "The response must contain <answer>...</answer> wrapping the identified numeric value.",
+      "evidence": {
+        "sample": 2,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of specific quantitative data (e.g., 'Duration', 'Study Number') from labeled images containing tables or structured documents, verified via OCR and logical mapping.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the document section labeled with a table structure.\nLocate the row corresponding to the target key value (e.g., Study Number \"2001\") within the specified category (e.g., Phase II).\nExtract the associated numeric value in the target column (e.g., Duration).",
+        "completion\":\"Return the extracted numeric value formatted as <answer>{value}</answer>"
+      ],
+      "completion": "The response must contain <answer>...</answer> wrapping the identified numeric value.",
+      "success_sample": 2,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "46117",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0005",
+    "applicability": "Extracting single-value fields (e.g., school numbers) from documents where the key and value are directly adjacent in a labeled section.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the document image and identify the target question (school number). In the provided text, observe the label 'SCHOOL NO.' typically positioned in a header or specific row. Retrieve the numerical value immediately following this label on the same line. Format this value within angle brackets: <answer>VALUE</answer>"
+      ],
+      "completion": "The response string must contain the exact format <answer>184</answer>",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting single-value fields (e.g., school numbers) from documents where the key and value are directly adjacent in a labeled section.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 6,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the document image and identify the target question (school number). In the provided text, observe the label 'SCHOOL NO.' typically positioned in a header or specific row. Retrieve the numerical value immediately following this label on the same line. Format this value within angle brackets: <answer>VALUE</answer>"
+      ],
+      "completion": "The response string must contain the exact format <answer>184</answer>",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "37456",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0006",
+    "applicability": "Extracting a specific integer count from a table where the query targets a subsection label, a row with a threshold condition, and a column explicitly named 'Persons Using No.' (or equivalent count header) representing the final answer.",
+    "successful_procedure": {
+      "steps": [
+        "1. Identify the section in the document matching the query's group label (e.g., '- Among Dieters and Weight Watchers -').\n2. Verify the table structure to locate the row corresponding to the frequency condition (e.g., '31 or more times').\n3. Navigate to the column specified as the count source (e.g., 'Persons Using No.') within that section.\n4. Extract the numeric value at the intersection of the identified row and column.",
+        "completion",
+        "<answer>59</answer>",
+        "evidence':{'sample':8,"
+      ],
+      "completion": "The final numerical answer is enclosed in <answer>...</answer> tags.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting a specific integer count from a table where the query targets a subsection label, a row with a threshold condition, and a column explicitly named 'Persons Using No.' (or equivalent count header) representing the final answer.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "1. Identify the section in the document matching the query's group label (e.g., '- Among Dieters and Weight Watchers -').\n2. Verify the table structure to locate the row corresponding to the frequency condition (e.g., '31 or more times').\n3. Navigate to the column specified as the count source (e.g., 'Persons Using No.') within that section.\n4. Extract the numeric value at the intersection of the identified row and column.",
+        "completion",
+        "<answer>59</answer>",
+        "evidence':{'sample':8,"
+      ],
+      "completion": "The final numerical answer is enclosed in <answer>...</answer> tags.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "51768",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0007",
+    "applicability": "Retrieve sponsorship program name from a text document",
+    "successful_procedure": null,
+    "failure_lessons": [
+      {
+        "trigger": "Omitting parentheses or quotes in the final answer string despite explicit presence in source text.",
+        "correction": "Ensure the exact text including formatting (e.g., \"Camel Club Program (\"CCP\")\") is copied precisely and enclosed entirely within the <answer> tags.",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Retrieve sponsorship program name from a text document",
+    "failure_lesson_status": [
+      "hypothesis"
+    ],
+    "comparisons": [
+      {
+        "difference": "Omitting parentheses or quotes in the final answer string despite explicit presence in source text.",
+        "lesson": "Ensure the exact text including formatting (e.g., \"Camel Club Program (\"CCP\")\") is copied precisely and enclosed entirely within the <answer> tags.",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      }
+    ],
+    "procedure": {
+      "status": "hypothesis",
+      "steps": [],
+      "completion": "",
+      "success_sample": null,
+      "evidence_steps": []
+    },
+    "source_task_id": "5646",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0008",
+    "applicability": "Direct textual or visual identification in financial documents (e.g., Balance Sheets) where a specific accounting formula is explicitly broken down into labeled steps.",
+    "successful_procedure": {
+      "steps": [
+        "Observ the document for sections related to 'Application of Funds' or 'Fixed Assets'. Identifying three sequential structural components: 'Gross Block', followed by the operator 'Less : Depreciation', and concluding with the term 'Net Block'. Inference that the final term results from the operation on the first term described."
+      ],
+      "completion": "The final answer must be stated as <answer>Net Block</answer>",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Direct textual or visual identification in financial documents (e.g., Balance Sheets) where a specific accounting formula is explicitly broken down into labeled steps.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Observ the document for sections related to 'Application of Funds' or 'Fixed Assets'. Identifying three sequential structural components: 'Gross Block', followed by the operator 'Less : Depreciation', and concluding with the term 'Net Block'. Inference that the final term results from the operation on the first term described."
+      ],
+      "completion": "The final answer must be stated as <answer>Net Block</answer>",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "57087",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0009",
+    "applicability": "Identify the title of Table 1 from a provided document image when visibility is clear and unambiguous.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "Return the exact title string inside <answer>...</answer> tags",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Extract the text label corresponding to the heading of Table 1 in the document",
+        "Format the extracted string within the required XML tags"
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Identify the title of Table 1 from a provided document image when visibility is clear and unambiguous.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Extract the text label corresponding to the heading of Table 1 in the document",
+        "Format the extracted string within the required XML tags"
+      ],
+      "completion": "Return the exact title string inside <answer>...</answer> tags",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "33923",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0010",
+    "applicability": "Tasks requiring extraction of entity names (e.g., hospital, organization) from labeled text on envelopes or documents",
+    "successful_procedure": {
+      "steps": [
+        "Locate the line in the typed or printed text containing the institution name; verify it is distinct from personal addresses.",
+        "Extract the exact phrasing found on that line (e.g., \"St. Louis Children's Hospital\").",
+        "Format the extracted name between <answer>...<answer> tags."
+      ],
+      "completion": "The response contains the exact hospital name enclosed in <answer>...</answer> and passes validation as true.",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Tasks requiring extraction of entity names (e.g., hospital, organization) from labeled text on envelopes or documents",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 6,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the line in the typed or printed text containing the institution name; verify it is distinct from personal addresses.",
+        "Extract the exact phrasing found on that line (e.g., \"St. Louis Children's Hospital\").",
+        "Format the extracted name between <answer>...<answer> tags."
+      ],
+      "completion": "The response contains the exact hospital name enclosed in <answer>...</answer> and passes validation as true.",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "60961",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0011",
+    "applicability": "Table-based data extraction tasks requiring lookup of a final value based on an initial value identifier within a structured grid.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the table containing subject weight records (e.g., 'Table 2').",
+        "Locate the column headers 'Initial Wt. (lb.)' and 'Final Wt. (lb.)'.",
+        "Find the row where the 'Initial Wt.' matches the target value (61.5 lbs).",
+        "Retrieve the value in the 'Final Wt.' column corresponding to that identified row.",
+        "Output the retrieved Final Weight value inside <answer>...</answer> tags"
+      ],
+      "completion": "The final output string must contain the exact numeric value (58.5) enclosed in <answer>58.5</answer>. Evidence sample: 3, steps: [1]",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Missing closing answer tag or truncated sentence causing validation failure (Sample 7 stopped mid-sentence without the answer tag).",
+        "correction": "Complete all reasoning text but ensure the response ends decisively with the formatted <answer>Value</answer> block before any new line or token.",
+        "evidence": {
+          "failure_sample": 7,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Table-based data extraction tasks requiring lookup of a final value based on an initial value identifier within a structured grid.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Missing closing answer tag or truncated sentence causing validation failure (Sample 7 stopped mid-sentence without the answer tag).",
+        "lesson": "Complete all reasoning text but ensure the response ends decisively with the formatted <answer>Value</answer> block before any new line or token.",
+        "failure_sample": 7,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the table containing subject weight records (e.g., 'Table 2').",
+        "Locate the column headers 'Initial Wt. (lb.)' and 'Final Wt. (lb.)'.",
+        "Find the row where the 'Initial Wt.' matches the target value (61.5 lbs).",
+        "Retrieve the value in the 'Final Wt.' column corresponding to that identified row.",
+        "Output the retrieved Final Weight value inside <answer>...</answer> tags"
+      ],
+      "completion": "The final output string must contain the exact numeric value (58.5) enclosed in <answer>58.5</answer>. Evidence sample: 3, steps: [1]",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "32871",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0012",
+    "applicability": "The task requires identifying a specific fax number from a document containing multiple numeric identifiers. It is applicable when the goal is to extract a labeled contact detail (Sender or Recipient) from mixed textual data, specifically prioritizing lines explicitly tagged 'FAX' over other phone numbers.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the document header section associated with the organization name ('J. CAMPBELL R. J. REYNOLDS TOBACCO CO.') to find primary contact details.",
+        "Search for the text string 'FAX' within the header block; identify the number immediately following it as the sender's official fax line.",
+        "Verify if there are separate entries in recipient fields (e.g., 'TO:...') marked with '(FAX #...)', but prioritize the header entry if singular selection based on organizational identity is required.",
+        "Formulate the final answer using the exact format <answer>(716) 634-3145</answer> if selecting the sender's fax found in step 2."
+      ],
+      "completion": "<answer>(716) 634-3145</answer>",
+      "evidence": {
+        "sample": 4,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Answer contains punctuation characters (colon and space) inside the tag structure without escaping.",
+        "correction": "Remove all trailing colons and spaces before the closing angle bracket; ensure the content ends cleanly at the last digit of the number.",
+        "evidence": {
+          "failure_sample": 5,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "The task requires identifying a specific fax number from a document containing multiple numeric identifiers. It is applicable when the goal is to extract a labeled contact detail (Sender or Recipient) from mixed textual data, specifically prioritizing lines explicitly tagged 'FAX' over other phone numbers.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Answer contains punctuation characters (colon and space) inside the tag structure without escaping.",
+        "lesson": "Remove all trailing colons and spaces before the closing angle bracket; ensure the content ends cleanly at the last digit of the number.",
+        "failure_sample": 5,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the document header section associated with the organization name ('J. CAMPBELL R. J. REYNOLDS TOBACCO CO.') to find primary contact details.",
+        "Search for the text string 'FAX' within the header block; identify the number immediately following it as the sender's official fax line.",
+        "Verify if there are separate entries in recipient fields (e.g., 'TO:...') marked with '(FAX #...)', but prioritize the header entry if singular selection based on organizational identity is required.",
+        "Formulate the final answer using the exact format <answer>(716) 634-3145</answer> if selecting the sender's fax found in step 2."
+      ],
+      "completion": "<answer>(716) 634-3145</answer>",
+      "success_sample": 4,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "6869",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0013",
+    "applicability": "Task extraction from document subject lines focusing on material codes, specifically distinguishing between exact subject mentions (G14-9A and G19-33A) versus loosely described blended materials or product names.",
+    "failure_lessons": [
+      {
+        "correction": "Exclude partial codes or descriptions unless explicitly listed in the subject line; prefer full code format with separators as seen in subjects.",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 2,
+          "success_steps": [
+            1
+          ]
+        },
+        "trigger": "Attempt to generalize material scope based on background text mentioning blends without including all specific coded subjects."
+      },
+      {
+        "correction": "Do not include only one of two required main subject items. Ensure coverage is exhaustive regarding explicit subject declarations.",
+        "evidence": {
+          "failure_sample": 6,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 2,
+          "success_steps": [
+            1
+          ]
+        },
+        "trigger": "Overlooking a second distinct subject item despite finding the first one."
+      }
+    ],
+    "successful_procedure": {
+      "completion": "<answer>G14-9A and G19-33A</answer>",
+      "evidence": {
+        "sample": 2,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Read the \"SUBJECT\" line of the public text precisely.",
+        "Identify all alphanumeric material codes separated by 'and' within that sentence.",
+        "Format output exactly as <answer>Code1 and Code2</answer>, omitting extra context outside the bolded subject list."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Task extraction from document subject lines focusing on material codes, specifically distinguishing between exact subject mentions (G14-9A and G19-33A) versus loosely described blended materials or product names.",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Attempt to generalize material scope based on background text mentioning blends without including all specific coded subjects.",
+        "lesson": "Exclude partial codes or descriptions unless explicitly listed in the subject line; prefer full code format with separators as seen in subjects.",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": 2,
+        "success_step": 1
+      },
+      {
+        "difference": "Overlooking a second distinct subject item despite finding the first one.",
+        "lesson": "Do not include only one of two required main subject items. Ensure coverage is exhaustive regarding explicit subject declarations.",
+        "failure_sample": 6,
+        "failure_step": 1,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Read the \"SUBJECT\" line of the public text precisely.",
+        "Identify all alphanumeric material codes separated by 'and' within that sentence.",
+        "Format output exactly as <answer>Code1 and Code2</answer>, omitting extra context outside the bolded subject list."
+      ],
+      "completion": "<answer>G14-9A and G19-33A</answer>",
+      "success_sample": 2,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "6010",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0014",
+    "applicability": "Text/image document retrieval tasks requiring identification of specific titles based on visual hierarchy and vertical ordering within a single page layout.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the primary/main title which is typically the largest text at the top of the document (Step 1 in successful samples).",
+        "Locate the next distinct line of text positioned below the main title, often situated above a diagram or subtitle zone (Step 2-4 logic inferred from multiple confirmed steps describing location relative to other elements).",
+        "Extract the exact text content of this secondary heading.",
+        "Format the output as requested inside `<answer>...</answer>` tags"
+      ],
+      "completion": "The extracted string matches 'FOOD DONATION CENTER' exactly, and the verification step returns passed=true.",
+      "evidence": {
+        "sample": 2,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Selecting an adjective within a long descriptive title instead of identifying distinct hierarchical breaks between headlines (Sample 5).",
+        "correction": "Parse the entire document for distinct headings rather than isolating arbitrary substrings of the main title; maintain strict separation between Level 1 main titles and Level 2 subtitles.",
+        "evidence": {
+          "failure_sample": 5,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 2,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Text/image document retrieval tasks requiring identification of specific titles based on visual hierarchy and vertical ordering within a single page layout.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Selecting an adjective within a long descriptive title instead of identifying distinct hierarchical breaks between headlines (Sample 5).",
+        "lesson": "Parse the entire document for distinct headings rather than isolating arbitrary substrings of the main title; maintain strict separation between Level 1 main titles and Level 2 subtitles.",
+        "failure_sample": 5,
+        "failure_step": 1,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the primary/main title which is typically the largest text at the top of the document (Step 1 in successful samples).",
+        "Locate the next distinct line of text positioned below the main title, often situated above a diagram or subtitle zone (Step 2-4 logic inferred from multiple confirmed steps describing location relative to other elements).",
+        "Extract the exact text content of this secondary heading.",
+        "Format the output as requested inside `<answer>...</answer>` tags"
+      ],
+      "completion": "The extracted string matches 'FOOD DONATION CENTER' exactly, and the verification step returns passed=true.",
+      "success_sample": 2,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "37650",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0015",
+    "applicability": "Task requires extracting a specific page number ('Coal Sector') from a document image's table of contents where the entry is nested under 'APPENDIX 2 (Detailed Methodology)' -> 'Characterization of Emissions'.",
+    "successful_procedure": {
+      "steps": [
+        "Extract the Table of Contents section labeled 'APPENDIX 2 (Detailed Methodology)'.",
+        "Identify the subsection header 'Characterization of Emissions' within Appendix 2.",
+        "Locate the main entry 'Natural Gas Sector' and subsequent entries until finding 'Coal Sector'.",
+        "Read the numeric value aligned to the right of 'Coal Sector' in the same row."
+      ],
+      "completion": "The action concludes when the extracted page number matches the visual evidence on the 'Coal Sector' line.",
+      "evidence": {
+        "sample": 4,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Task requires extracting a specific page number ('Coal Sector') from a document image's table of contents where the entry is nested under 'APPENDIX 2 (Detailed Methodology)' -> 'Characterization of Emissions'.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 4,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Extract the Table of Contents section labeled 'APPENDIX 2 (Detailed Methodology)'.",
+        "Identify the subsection header 'Characterization of Emissions' within Appendix 2.",
+        "Locate the main entry 'Natural Gas Sector' and subsequent entries until finding 'Coal Sector'.",
+        "Read the numeric value aligned to the right of 'Coal Sector' in the same row."
+      ],
+      "completion": "The action concludes when the extracted page number matches the visual evidence on the 'Coal Sector' line.",
+      "success_sample": 4,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "5474",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0016",
+    "applicability": "Retrieving single-integer facts from document images where the key phrase is stated explicitly, even in simple bullet points or tables.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the specific section mentioning 'Bale at various moisture contents'",
+        "Retrieve the integer quantity directly following this phrase if present as a standalone count",
+        "If not explicit, count distinct values in the adjacent column labeled with position types and verify it matches general text descriptions"
+      ],
+      "completion": "Output exactly <answer><number></number> matching the retrieved count",
+      "evidence": {
+        "sample": 2,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Retrieving single-integer facts from document images where the key phrase is stated explicitly, even in simple bullet points or tables.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the specific section mentioning 'Bale at various moisture contents'",
+        "Retrieve the integer quantity directly following this phrase if present as a standalone count",
+        "If not explicit, count distinct values in the adjacent column labeled with position types and verify it matches general text descriptions"
+      ],
+      "completion": "Output exactly <answer><number></number> matching the retrieved count",
+      "success_sample": 2,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "5612",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0017",
+    "applicability": "Extracting travel arrival times from structured trip schedules where dates may be noted as typos (e.g., 1996 vs 1966) or inconsistent years in questions. Requires locating the 'Arrived at' or similar timestamp field within a schedule entry.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "The answer is explicitly stated as '8:40 PM' within an action block containing the final time of arrival for the specified destination and date.",
+      "evidence": {
+        "sample": 7,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Locate the document section identifying the specific trip itinerary, such as \"TRAVEL SCHEDULE\" or \"ITEM I: TRAVEL SCHEDULE\".",
+        "Search this section for the entry corresponding to the requested date and departure or city context (e.g., St. Louis).",
+        "Identify the line item marked with \"Arrived at:\" followed by the destination name and time.",
+        "Read the precise time value associated with that entry.",
+        "Construct the final answer block <answer>Time</answer> based on found data."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting travel arrival times from structured trip schedules where dates may be noted as typos (e.g., 1996 vs 1966) or inconsistent years in questions. Requires locating the 'Arrived at' or similar timestamp field within a schedule entry.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 7,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the document section identifying the specific trip itinerary, such as \"TRAVEL SCHEDULE\" or \"ITEM I: TRAVEL SCHEDULE\".",
+        "Search this section for the entry corresponding to the requested date and departure or city context (e.g., St. Louis).",
+        "Identify the line item marked with \"Arrived at:\" followed by the destination name and time.",
+        "Read the precise time value associated with that entry.",
+        "Construct the final answer block <answer>Time</answer> based on found data."
+      ],
+      "completion": "The answer is explicitly stated as '8:40 PM' within an action block containing the final time of arrival for the specified destination and date.",
+      "success_sample": 7,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "63700",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0018",
+    "applicability": "Extracting nationality ('Nazionalità') from Italian documents containing handwritten entries in the upper section",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "The final answer is returned inside <answer>USA</answer> matching the handwritten entry",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Analyze the document image provided.\nIdentify the field labeled 'Nazionalità' (Italian for Nationality).\nObserve the handwritten text directly adjacent to this label in the upper section of the document.\nConfirm the observed text reads 'USA'.\nReturn the result formatted as <answer>USA</answer>."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting nationality ('Nazionalità') from Italian documents containing handwritten entries in the upper section",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Analyze the document image provided.\nIdentify the field labeled 'Nazionalità' (Italian for Nationality).\nObserve the handwritten text directly adjacent to this label in the upper section of the document.\nConfirm the observed text reads 'USA'.\nReturn the result formatted as <answer>USA</answer>."
+      ],
+      "completion": "The final answer is returned inside <answer>USA</answer> matching the handwritten entry",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "61551",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0019",
+    "applicability": "Extraction of a city name from an address line visible in a document image or text,",
+    "successful_procedure": {
+      "steps": [
+        "Scan the document input for an 'address' or 'City, State, Zip Code' field.",
+        "Locate the specific text string corresponding to the state abbreviation (e.g., 'SC') within that field to confirm presence.",
+        "Extract the word immediately preceding the state abbreviation to identify the city name.",
+        "Format the extracted name inside <answer> tags."
+      ],
+      "completion": "The <answer>Florence</answer> response matches the ground truth found in the address line \"Florence, SC 29501\".",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of a city name from an address line visible in a document image or text,",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Scan the document input for an 'address' or 'City, State, Zip Code' field.",
+        "Locate the specific text string corresponding to the state abbreviation (e.g., 'SC') within that field to confirm presence.",
+        "Extract the word immediately preceding the state abbreviation to identify the city name.",
+        "Format the extracted name inside <answer> tags."
+      ],
+      "completion": "The <answer>Florence</answer> response matches the ground truth found in the address line \"Florence, SC 29501\".",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "5778",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0020",
+    "applicability": "Extraction of organizational titles from document images where the specific designation appears in a labeled section or next to an entity's name.",
+    "failure_lessons": [
+      {
+        "correction": "Omit unrelated personal details (e.g., \"Ph.D.\") included within the question prompt when not explicitly requested as part of the title itself. Ground extraction strictly on visible text labels.",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        },
+        "trigger": "Responding with external metadata present in user instructions rather than text found solely in the source image context."
+      }
+    ],
+    "successful_procedure": {
+      "completion": "The response inside <answer> tags exactly matches the visible title label associated with the subject in the document.",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Observe the document image for the subject's name.",
+        "Locate the immediately adjacent or nearby text block containing the official job title."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of organizational titles from document images where the specific designation appears in a labeled section or next to an entity's name.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Responding with external metadata present in user instructions rather than text found solely in the source image context.",
+        "lesson": "Omit unrelated personal details (e.g., \"Ph.D.\") included within the question prompt when not explicitly requested as part of the title itself. Ground extraction strictly on visible text labels.",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Observe the document image for the subject's name.",
+        "Locate the immediately adjacent or nearby text block containing the official job title."
+      ],
+      "completion": "The response inside <answer> tags exactly matches the visible title label associated with the subject in the document.",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "40714",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0021",
+    "applicability": "OCR-based extraction of list indices from scanned documents where a secondary entity's metadata depends on locating an adjacent primary entity.",
+    "failure_lessons": [
+      {
+        "correction": "Explicitly parse the document structure to identify named entities and their spatial or logical order (e.g., 'directly below' in index lists) before executing any numerical extraction step.",
+        "evidence": {
+          "failure_sample": 1,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        },
+        "trigger": "Direct string query for a relational number yielded incorrect data (-639 instead of -659)."
+      }
+    ],
+    "successful_procedure": null,
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "OCR-based extraction of list indices from scanned documents where a secondary entity's metadata depends on locating an adjacent primary entity.",
+    "failure_lesson_status": [
+      "hypothesis"
+    ],
+    "comparisons": [
+      {
+        "difference": "Direct string query for a relational number yielded incorrect data (-639 instead of -659).",
+        "lesson": "Explicitly parse the document structure to identify named entities and their spatial or logical order (e.g., 'directly below' in index lists) before executing any numerical extraction step.",
+        "failure_sample": 1,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      }
+    ],
+    "procedure": {
+      "status": "hypothesis",
+      "steps": [],
+      "completion": "",
+      "success_sample": null,
+      "evidence_steps": []
+    },
+    "source_task_id": "47071",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0022",
+    "applicability": "Extracting a company name from document letterheads where the name is consistently printed at the top, accessible via OCR or visual inspection, and conformant to formatting requirements like surrounding text in <answer> tags.",
+    "successful_procedure": {
+      "steps": [
+        "Observe the upper portion of the document for prominent text identifying an organization.",
+        "Identify the bolded or largest text representing the corporate entity name within the header region.",
+        "Verify that this text appears without significant obfuscation or alternative headers.",
+        "Format the identified name as the final output enclosed strictly within '<answer>' and '</answer>' tags.",
+        "Return only the string: '<answer>[Name]</answer>'"
+      ],
+      "completion": "The exact company name found on the letterhead is present and isolated within <answer> tags with no extraneous content outside them.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting a company name from document letterheads where the name is consistently printed at the top, accessible via OCR or visual inspection, and conformant to formatting requirements like surrounding text in <answer> tags.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Observe the upper portion of the document for prominent text identifying an organization.",
+        "Identify the bolded or largest text representing the corporate entity name within the header region.",
+        "Verify that this text appears without significant obfuscation or alternative headers.",
+        "Format the identified name as the final output enclosed strictly within '<answer>' and '</answer>' tags.",
+        "Return only the string: '<answer>[Name]</answer>'"
+      ],
+      "completion": "The exact company name found on the letterhead is present and isolated within <answer> tags with no extraneous content outside them.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "51661",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0023",
+    "applicability": "Public goal requires exact tagline extraction from image with mandatory quote characters in the answer string, specifically for document images labeled q*.",
+    "successful_procedure": {
+      "steps": [
+        "1. Parse the visual document to identify the text located at the top or top-right corner.\n2. Extract the specific phrase (e.g., 'We Work for Smokers').\n3. Format the final value by wrapping it in double quotes: \"<extracted_phrase>\".\n4. Output the formatted string between <answer>...</answer> tags."
+      ],
+      "completion": "The system prompt receives a response matching exactly the format <answer>\"Exact Phrase\"</answer> where the phrase has been accurately extracted.",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Failure occurs when the optional descriptive rationale is provided before the <answer> tag and/or quote characters are omitted from the answer content.",
+        "correction": "Omit any explanatory text before the <answer> tag; ensure the answer block contains ONLY the quoted string without additional characters or unquoted variations.",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 6,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Public goal requires exact tagline extraction from image with mandatory quote characters in the answer string, specifically for document images labeled q*.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Failure occurs when the optional descriptive rationale is provided before the <answer> tag and/or quote characters are omitted from the answer content.",
+        "lesson": "Omit any explanatory text before the <answer> tag; ensure the answer block contains ONLY the quoted string without additional characters or unquoted variations.",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": 6,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "1. Parse the visual document to identify the text located at the top or top-right corner.\n2. Extract the specific phrase (e.g., 'We Work for Smokers').\n3. Format the final value by wrapping it in double quotes: \"<extracted_phrase>\".\n4. Output the formatted string between <answer>...</answer> tags."
+      ],
+      "completion": "The system prompt receives a response matching exactly the format <answer>\"Exact Phrase\"</answer> where the phrase has been accurately extracted.",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "6351",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0024",
+    "applicability": "The task requires extracting the specific US state name from a document containing address information where the city is separated by a comma (e.g., 'City, State'). This procedure applies when the answer key is short text and the primary signal is located in an address line formatted as 'City, State'.",
+    "successful_procedure": {
+      "steps": [
+        "1. Scan the entire document text for standard address formats looking for pairs of nouns immediately followed by a comma.",
+        "2. Once a format matching 'Location, Location' (specifically City, State) is found, identify the noun appearing after the first comma.",
+        "3. Verify that this identified noun corresponds to a known geographic location or contextually fits the role of a state."
+      ],
+      "completion": "Return the extracted state name enclosed within the <answer>...</answer> tags, ensuring no other conversational filler precedes it in the final output block.",
+      "evidence": {
+        "sample": 4,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Selecting the university or building name instead of the state because it appears more prominently at the top of the document.",
+        "correction": "Strictly follow the syntactic pattern of a postal address (City, State); ignore non-address header fields such as institution names unless they are explicitly labeled with state data.",
+        "evidence": {
+          "failure_sample": 1,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 4,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "The task requires extracting the specific US state name from a document containing address information where the city is separated by a comma (e.g., 'City, State'). This procedure applies when the answer key is short text and the primary signal is located in an address line formatted as 'City, State'.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Selecting the university or building name instead of the state because it appears more prominently at the top of the document.",
+        "lesson": "Strictly follow the syntactic pattern of a postal address (City, State); ignore non-address header fields such as institution names unless they are explicitly labeled with state data.",
+        "failure_sample": 1,
+        "failure_step": 1,
+        "success_sample": 4,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "1. Scan the entire document text for standard address formats looking for pairs of nouns immediately followed by a comma.",
+        "2. Once a format matching 'Location, Location' (specifically City, State) is found, identify the noun appearing after the first comma.",
+        "3. Verify that this identified noun corresponds to a known geographic location or contextually fits the role of a state."
+      ],
+      "completion": "Return the extracted state name enclosed within the <answer>...</answer> tags, ensuring no other conversational filler precedes it in the final output block.",
+      "success_sample": 4,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "61548",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0025",
+    "applicability": "Extracting a textual value (e.g., MODE: STD) from a 'TRANSMIT CONFIRMATION REPORT' image when no complex reasoning, OCR ambiguity, or multi-step navigation is required.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the document type as a 'TRANSMIT CONFIRMATION REPORT' based on the header.\nLocate the field labeled 'MODE' within the report body.\nRead the immediate textual value adjacent to the label 'MODE'.\nReturn this exact value within an <answer>...</answer> block."
+      ],
+      "completion": "The output contains exactly one string inside <answer>...tags matching the value observed next to 'MODE' in the source image.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting a textual value (e.g., MODE: STD) from a 'TRANSMIT CONFIRMATION REPORT' image when no complex reasoning, OCR ambiguity, or multi-step navigation is required.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the document type as a 'TRANSMIT CONFIRMATION REPORT' based on the header.\nLocate the field labeled 'MODE' within the report body.\nRead the immediate textual value adjacent to the label 'MODE'.\nReturn this exact value within an <answer>...</answer> block."
+      ],
+      "completion": "The output contains exactly one string inside <answer>...tags matching the value observed next to 'MODE' in the source image.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "6787",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0026",
+    "applicability": "Extracting numeric page numbers from OCR texts containing partial phrases like 'PAGE 2 OF 2'. Suitable for forms, receipts, and standard document headers/footers. Requires parsing text to isolate digit(s) representing the current page sequence.",
+    "successful_procedure": {
+      "steps": [
+        "Scan full OCR text (header/footer regions).",
+        "Locate explicit markers such as '\"(page|Page) [0-9]+ of [0-9]\"' or similar structural phrases.",
+        "Identify the single-digit integer representing the numerator in the phrase.",
+        "Strip trailing text (e.g., 'OF 2') and quotes to isolate the value.",
+        "Output the isolated integer enclosed in <answer>...</answer>."
+      ],
+      "completion": "The output must be a single integer enclosed within XML tags: <number><answer>2</answer></number> or equivalent syntax accepted by the evaluator.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Responding with the full phrase (e.g., 'Page 2') instead of the specific numeric index.",
+        "correction": "Parse the string to extract only the leading digits corresponding to the current page count. Do not return words or ordinal suffixes unless explicitly requested.",
+        "evidence": {
+          "failure_sample": 2,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 1,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Selecting non-page numbers found elsewhere in the document (dates, version notes).",
+        "correction": "Prioritize semantic location cues: bottom corners, header footers labeled 'of X/Y'. Ignore standalone dates or version codes unless no page marker exists.",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting numeric page numbers from OCR texts containing partial phrases like 'PAGE 2 OF 2'. Suitable for forms, receipts, and standard document headers/footers. Requires parsing text to isolate digit(s) representing the current page sequence.",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Responding with the full phrase (e.g., 'Page 2') instead of the specific numeric index.",
+        "lesson": "Parse the string to extract only the leading digits corresponding to the current page count. Do not return words or ordinal suffixes unless explicitly requested.",
+        "failure_sample": 2,
+        "failure_step": 1,
+        "success_sample": 1,
+        "success_step": 1
+      },
+      {
+        "difference": "Selecting non-page numbers found elsewhere in the document (dates, version notes).",
+        "lesson": "Prioritize semantic location cues: bottom corners, header footers labeled 'of X/Y'. Ignore standalone dates or version codes unless no page marker exists.",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Scan full OCR text (header/footer regions).",
+        "Locate explicit markers such as '\"(page|Page) [0-9]+ of [0-9]\"' or similar structural phrases.",
+        "Identify the single-digit integer representing the numerator in the phrase.",
+        "Strip trailing text (e.g., 'OF 2') and quotes to isolate the value.",
+        "Output the isolated integer enclosed in <answer>...</answer>."
+      ],
+      "completion": "The output must be a single integer enclosed within XML tags: <number><answer>2</answer></number> or equivalent syntax accepted by the evaluator.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "19245",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0027",
+    "applicability": "Extracting page numbers from document images when the user must perform observation but often fails due to premature output or lack of reasoning steps.",
+    "failure_lessons": [
+      {
+        "correction": "Do not generate the answer before explicitly observing and stating the visual evidence found in the image.",
+        "evidence": {
+          "failure_sample": 1,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        },
+        "trigger": "Step 1 outputs the final `<answer>...</answer>` tag without any prior observational justification, indicating the model inferred rather than derived the value."
+      }
+    ],
+    "successful_procedure": null,
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting page numbers from document images when the user must perform observation but often fails due to premature output or lack of reasoning steps.",
+    "failure_lesson_status": [
+      "hypothesis"
+    ],
+    "comparisons": [
+      {
+        "difference": "Step 1 outputs the final `<answer>...</answer>` tag without any prior observational justification, indicating the model inferred rather than derived the value.",
+        "lesson": "Do not generate the answer before explicitly observing and stating the visual evidence found in the image.",
+        "failure_sample": 1,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      }
+    ],
+    "procedure": {
+      "status": "hypothesis",
+      "steps": [],
+      "completion": "",
+      "success_sample": null,
+      "evidence_steps": []
+    },
+    "source_task_id": "62826",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0028",
+    "applicability": "Document analysis involving 'EXPENDITURES' sections to identify specific categories where actual monetary values exceed budgeted amounts by a significant margin (e.g., >50%), requiring numerical comparison and exclusion of minor variances.",
+    "successful_procedure": {
+      "steps": [
+        "Step 1: Locate the 'EXPENDITURES:' section or equivalent table in the document containing rows for distinct spending categories (e.g., Personnel, Travel, Supplies, Equipment).",
+        "Step 2: For each category, extract the numerical value from the 'Budget' column and the corresponding value from the 'Actual' column.",
+        "Step 3: Compare the Actual value against the Budget value for every row to classify them as lower, equal, or higher.",
+        "Step 4: Calculate the percentage increase ((Actual - Budget) / Budget * 100) for all categories where Actual > Budget.",
+        "Step 5: Select the single category that exhibits the highest percentage increase or clearly represents a 'significant deviation' (defined as much higher than others) compared to near-even increases.",
+        "step_index_successful_sample_and_evidence_step_indices"
+      ],
+      "completion": "The final output must contain the exact text '<answer>Supplies</answer>', confirming only 'Supplies' met the criteria of having an actual amount significantly higher than the budgeted amount.",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Providing an answer without verifying the magnitude of the difference between Actual and Budget values.",
+        "correction": "Must perform explicit quantitative comparison for ALL categories before selecting one; verify that the selected category's variance is substantially larger than others.",
+        "evidence": {
+          "failure_sample": 3,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 6,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Document analysis involving 'EXPENDITURES' sections to identify specific categories where actual monetary values exceed budgeted amounts by a significant margin (e.g., >50%), requiring numerical comparison and exclusion of minor variances.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Providing an answer without verifying the magnitude of the difference between Actual and Budget values.",
+        "lesson": "Must perform explicit quantitative comparison for ALL categories before selecting one; verify that the selected category's variance is substantially larger than others.",
+        "failure_sample": 3,
+        "failure_step": 1,
+        "success_sample": 6,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Step 1: Locate the 'EXPENDITURES:' section or equivalent table in the document containing rows for distinct spending categories (e.g., Personnel, Travel, Supplies, Equipment).",
+        "Step 2: For each category, extract the numerical value from the 'Budget' column and the corresponding value from the 'Actual' column.",
+        "Step 3: Compare the Actual value against the Budget value for every row to classify them as lower, equal, or higher.",
+        "Step 4: Calculate the percentage increase ((Actual - Budget) / Budget * 100) for all categories where Actual > Budget.",
+        "Step 5: Select the single category that exhibits the highest percentage increase or clearly represents a 'significant deviation' (defined as much higher than others) compared to near-even increases.",
+        "step_index_successful_sample_and_evidence_step_indices"
+      ],
+      "completion": "The final output must contain the exact text '<answer>Supplies</answer>', confirming only 'Supplies' met the criteria of having an actual amount significantly higher than the budgeted amount.",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "62478",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0029",
+    "applicability": "Questioning the ethnic name for inhabitants of the Philippines based on documentary text.",
+    "successful_procedure": {
+      "steps": [
+        "Examine the provided document image or text.",
+        "Locate and read any mention of population demographics regarding the target country (Philippines).",
+        "Extract specific terms used to denote the people of that nation as explicitly stated in the source material.",
+        "Output the identified term enclosed within <answer>...</answer> tags."
+      ],
+      "completion": "The final answer inside <answer>Filipinos</answer> matches the explicit designation found in the source document.",
+      "evidence": {
+        "sample": 2,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Questioning the ethnic name for inhabitants of the Philippines based on documentary text.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Examine the provided document image or text.",
+        "Locate and read any mention of population demographics regarding the target country (Philippines).",
+        "Extract specific terms used to denote the people of that nation as explicitly stated in the source material.",
+        "Output the identified term enclosed within <answer>...</answer> tags."
+      ],
+      "completion": "The final answer inside <answer>Filipinos</answer> matches the explicit designation found in the source document.",
+      "success_sample": 2,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "59600",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0030",
+    "applicability": "Extracting a numeric progress report number from a provided document image where the value is clearly visible but may be surrounded by labels or noise.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the numeric value associated with 'Progress Report' in the document",
+        "Provide only that numeric value inside <answer> tags"
+      ],
+      "completion": "System returns confirmation of extraction for the correct number",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Including descriptive label text like 'PROGRESS REPORT' in the answer string",
+        "correction": "Extract strictly the digit sequence (e.g., '33') without adjacents words",
+        "evidence": {
+          "failure_sample": 2,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 5,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting a numeric progress report number from a provided document image where the value is clearly visible but may be surrounded by labels or noise.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Including descriptive label text like 'PROGRESS REPORT' in the answer string",
+        "lesson": "Extract strictly the digit sequence (e.g., '33') without adjacents words",
+        "failure_sample": 2,
+        "failure_step": 1,
+        "success_sample": 5,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the numeric value associated with 'Progress Report' in the document",
+        "Provide only that numeric value inside <answer> tags"
+      ],
+      "completion": "System returns confirmation of extraction for the correct number",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "57969",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0031",
+    "applicability": "Extraction of a boolean Yes/No from a filled-out application form where the 'Yes' option is explicitly checked alongside descriptive course details.",
+    "failure_lessons": [
+      {
+        "correction": "Restrict analysis to the state transition of the checkbox for the target question rather than relying on textual descriptions or inferring answer validity from content.",
+        "evidence": {
+          "failure_sample": 5,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 8,
+          "success_steps": [
+            1
+          ]
+        },
+        "trigger": "Model hallucinated an extra step (time limit check) and inferred the affirmative status based on text proximity instead of observing the initial checkbox state."
+      }
+    ],
+    "successful_procedure": {
+      "completion": "The checkbox immediately adjacent to the target question option shows a checkmark mark (✓).",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Observe Question 15: \"Have you had any graduate level courses in epidemiology?\"; Confirm that the radio button or checkbox next to \"Yes\" contains a visual checkmark (✓); Extract observation as true."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of a boolean Yes/No from a filled-out application form where the 'Yes' option is explicitly checked alongside descriptive course details.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Model hallucinated an extra step (time limit check) and inferred the affirmative status based on text proximity instead of observing the initial checkbox state.",
+        "lesson": "Restrict analysis to the state transition of the checkbox for the target question rather than relying on textual descriptions or inferring answer validity from content.",
+        "failure_sample": 5,
+        "failure_step": 1,
+        "success_sample": 8,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Observe Question 15: \"Have you had any graduate level courses in epidemiology?\"; Confirm that the radio button or checkbox next to \"Yes\" contains a visual checkmark (✓); Extract observation as true."
+      ],
+      "completion": "The checkbox immediately adjacent to the target question option shows a checkmark mark (✓).",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "56464",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0032",
+    "applicability": "Extract dates associated with a specific location abbreviation from dense handwritten or semi-handwritten documents where the label may be implied, partially obscured, or require cross-referencing nearby codes. Requires careful manual inspection to distinguish between irrelevant code blocks (e.g., numbers, initials) and actual date entries.",
+    "successful_procedure": null,
+    "failure_lessons": [
+      {
+        "trigger": "Hallucinating non-existent text by misinterpreting random characters as abbreviations for 'L.A.' when no such label exists in the document.",
+        "correction": "Verify the explicit presence of the target location label ('L.A.') before attempting extraction; if the label is absent, confirm that no textual evidence links other codes to it based on context clues like geography or address formats found within the document.",
+        "evidence": {
+          "failure_sample": 3,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      },
+      {
+        "trigger": "Misclassifying separate numerical sequences (likely ship numbers, identifiers, or unrelated dates) as relevant historical records without verifying spatial proximity to the location keyword.",
+        "correction": "Strictly filter steps containing only digits and short alphanumeric codes near the target area unless verified by contextual linking (address, city name); discard entries that lack semantic connection to the specified location or surrounding narrative text.",
+        "evidence": {
+          "failure_sample": 5,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extract dates associated with a specific location abbreviation from dense handwritten or semi-handwritten documents where the label may be implied, partially obscured, or require cross-referencing nearby codes. Requires careful manual inspection to distinguish between irrelevant code blocks (e.g., numbers, initials) and actual date entries.",
+    "failure_lesson_status": [
+      "hypothesis",
+      "hypothesis"
+    ],
+    "comparisons": [
+      {
+        "difference": "Hallucinating non-existent text by misinterpreting random characters as abbreviations for 'L.A.' when no such label exists in the document.",
+        "lesson": "Verify the explicit presence of the target location label ('L.A.') before attempting extraction; if the label is absent, confirm that no textual evidence links other codes to it based on context clues like geography or address formats found within the document.",
+        "failure_sample": 3,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      },
+      {
+        "difference": "Misclassifying separate numerical sequences (likely ship numbers, identifiers, or unrelated dates) as relevant historical records without verifying spatial proximity to the location keyword.",
+        "lesson": "Strictly filter steps containing only digits and short alphanumeric codes near the target area unless verified by contextual linking (address, city name); discard entries that lack semantic connection to the specified location or surrounding narrative text.",
+        "failure_sample": 5,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      }
+    ],
+    "procedure": {
+      "status": "hypothesis",
+      "steps": [],
+      "completion": "",
+      "success_sample": null,
+      "evidence_steps": []
+    },
+    "source_task_id": "63109",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0033",
+    "applicability": "Extracting visible text or metadata from a document image using direct attachment actions in the initial prompt response.",
+    "successful_procedure": {
+      "steps": [
+        "Attach the referenced document image to the question context via <answer>ATTACHMENT</>"
+      ],
+      "completion": "The system successfully processes the attached image and provides the requested top-right corner text.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting visible text or metadata from a document image using direct attachment actions in the initial prompt response.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Attach the referenced document image to the question context via <answer>ATTACHMENT</>"
+      ],
+      "completion": "The system successfully processes the attached image and provides the requested top-right corner text.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "64599",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0034",
+    "applicability": "Extract integer population figures (in thousands) from tables and output the raw number from the 'Total' or primary data column, omitting commas or unit text. Do not perform multiplication by 1000 to convert thousands to units.",
+    "successful_procedure": {
+      "steps": [
+        "{\"step\": \"Locate the row for the target entity (e.g., Pomona) under its relevant category column (e.g., Health District).\", \"prerequisite\": \"Entity name must match a row label in the provided table.\"},{ \"step\": \"Identify the value in the 'Total' data column associated with that row (e.g., Total¹).\": {\"prerequisite\": \"The header indicates this unit is 'in 000s' or 'in 1000s'.\"}}], \"completion\":\"<answer>281</answer>\", \"evidence\":{\"sample\":5,\"steps\":[1]}}} ,",
+        "failure_lessons:[{\"trigger\":\"Outputting a converted value like 281000 instead of the tabular source value 281.\", \"correction\":\"Return exactly the numerical string found in the table cell without performing arithmetic conversion.\", \"evidence\":{\"failure_sample\":4,\"failure_steps\":[1],\"success_sample\":5,\"success_steps\":[1]}}, {\"trigger\":\"Formatting numbers with commas (e.g., '281,000') when the table requires a standard integer format.\", \"correction\":\"Extract and output the sequence of digits only; remove any non-digit characters added during parsing.\", \"evidence\":{\"failure_sample\":6,\"failure_steps\":[1],\"success_sample\":8,\"success_steps\":[1]}}]} }"
+      ],
+      "completion": "<answer>281</answer>",
+      "evidence": {
+        "sample": 5,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Performing arithmetic on extracted values (multiplying by 1000) which changes the required magnitude.",
+        "correction": "Copy the raw numeric content of the cell as-is into the response.",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 5,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extract integer population figures (in thousands) from tables and output the raw number from the 'Total' or primary data column, omitting commas or unit text. Do not perform multiplication by 1000 to convert thousands to units.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Performing arithmetic on extracted values (multiplying by 1000) which changes the required magnitude.",
+        "lesson": "Copy the raw numeric content of the cell as-is into the response.",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": 5,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "{\"step\": \"Locate the row for the target entity (e.g., Pomona) under its relevant category column (e.g., Health District).\", \"prerequisite\": \"Entity name must match a row label in the provided table.\"},{ \"step\": \"Identify the value in the 'Total' data column associated with that row (e.g., Total¹).\": {\"prerequisite\": \"The header indicates this unit is 'in 000s' or 'in 1000s'.\"}}], \"completion\":\"<answer>281</answer>\", \"evidence\":{\"sample\":5,\"steps\":[1]}}} ,",
+        "failure_lessons:[{\"trigger\":\"Outputting a converted value like 281000 instead of the tabular source value 281.\", \"correction\":\"Return exactly the numerical string found in the table cell without performing arithmetic conversion.\", \"evidence\":{\"failure_sample\":4,\"failure_steps\":[1],\"success_sample\":5,\"success_steps\":[1]}}, {\"trigger\":\"Formatting numbers with commas (e.g., '281,000') when the table requires a standard integer format.\", \"correction\":\"Extract and output the sequence of digits only; remove any non-digit characters added during parsing.\", \"evidence\":{\"failure_sample\":6,\"failure_steps\":[1],\"success_sample\":8,\"success_steps\":[1]}}]} }"
+      ],
+      "completion": "<answer>281</answer>",
+      "success_sample": 5,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "60811",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0035",
+    "applicability": "Image-based questions requiring extraction of company names from the upper regions of printed financial or business documents where headers are clear and unambiguous.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the top-right corner of the document image as the primary location for the company name. 1. Locate the header text \"ITC Limited REPORT AND ACCOUNTS 2013\" within this region.",
+        "Extract the entity string immediately preceding 'REPORT' in the header ('ITC Limited').",
+        "Format the final response by placing the extracted entity inside the tag `<answer>...</answer>`."
+      ],
+      "completion": "The presence of the exact string 'ITC Limited enclosed within <answer>...</answer>' in the observation output, which corresponds to Ground Truth passing.",
+      "evidence": {
+        "sample": 7,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Image-based questions requiring extraction of company names from the upper regions of printed financial or business documents where headers are clear and unambiguous.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 7,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the top-right corner of the document image as the primary location for the company name. 1. Locate the header text \"ITC Limited REPORT AND ACCOUNTS 2013\" within this region.",
+        "Extract the entity string immediately preceding 'REPORT' in the header ('ITC Limited').",
+        "Format the final response by placing the extracted entity inside the tag `<answer>...</answer>`."
+      ],
+      "completion": "The presence of the exact string 'ITC Limited enclosed within <answer>...</answer>' in the observation output, which corresponds to Ground Truth passing.",
+      "success_sample": 7,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "57526",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0036",
+    "applicability": "Detecting the title text within the final rectangular boundary of a document image, regardless of its position (top or bottom) or visual formatting style.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the rightmost rectangular frame on the provided document page. Identify the textual content at the top or start of this specific rectangle. Extract the primary heading or label present in that area into the answer tag.",
+        "completion"
+      ],
+      "completion": "The system must provide the exact string found inside the last rectangle as the final output.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Detecting the title text within the final rectangular boundary of a document image, regardless of its position (top or bottom) or visual formatting style.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the rightmost rectangular frame on the provided document page. Identify the textual content at the top or start of this specific rectangle. Extract the primary heading or label present in that area into the answer tag.",
+        "completion"
+      ],
+      "completion": "The system must provide the exact string found inside the last rectangle as the final output.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "49279",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0037",
+    "applicability": "Applicable when the contact reason for a specific query is explicitly defined as 'Public Information Issue (Transferred)' and requires immediate validation or acknowledgment.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "Validate that the system response contains the exact string 'Public Information Issue (Transferred)' within an answer block, confirming successful information retrieval.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Verify the context is set to handle public information transfer queries."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Applicable when the contact reason for a specific query is explicitly defined as 'Public Information Issue (Transferred)' and requires immediate validation or acknowledgment.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Verify the context is set to handle public information transfer queries."
+      ],
+      "completion": "Validate that the system response contains the exact string 'Public Information Issue (Transferred)' within an answer block, confirming successful information retrieval.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "53468",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0038",
+    "applicability": "Extracting precise job titles from multi-part company documents where partial matches (e.g., 'President' vs 'President, [Company]') receive different validation outcomes based on expected format.",
+    "successful_procedure": {
+      "steps": [
+        "Analyze the document's layout to locate the \"Company Name & Title\" section corresponding to the target individual.\nIdentify both the full title string and the standalone role keyword if visually distinct.\nCompare these strings against the specific required phrase for the task goal.",
+        "completion",
+        "Return only the standalone role prefix (e.g., 'President') inside the answer tags, excluding the company name suffix.",
+        "evidence\":{\"sample\":8,",
+        "steps-[1]}}",
+        "failure_lessons':[{'trigger':'Validation rejection when including the company name in the output field.','correction':'Strictly extract and return only the hierarchical role or rank component, omitting affiliation details.','evidence':{'failure_sample':2 ,'failure_states':[1 ],'success_sample':3'  , 'success_steps'[0 ]} }]}'}}, {",
+        "initial_observation ': ",
+        "What is the title of George E. Wilber . Jr . ? \n\n<answer> < / >\n\n[ \" document image : q3042_d1204.png \" ]",
+        "attempts '[ { ",
+        "passed false \", ",
+        " steps \" [ { ",
+        " step 1 \", "
+      ],
+      "completion": "The user asked for the correction of a schema error.",
+      "evidence": {
+        "sample": 8,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Including company names causes validation failure.",
+        "correction": "Exclude company names; return only the title.",
+        "evidence": {
+          "failure_sample": 1,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 8,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting precise job titles from multi-part company documents where partial matches (e.g., 'President' vs 'President, [Company]') receive different validation outcomes based on expected format.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Including company names causes validation failure.",
+        "lesson": "Exclude company names; return only the title.",
+        "failure_sample": 1,
+        "failure_step": 1,
+        "success_sample": 8,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Analyze the document's layout to locate the \"Company Name & Title\" section corresponding to the target individual.\nIdentify both the full title string and the standalone role keyword if visually distinct.\nCompare these strings against the specific required phrase for the task goal.",
+        "completion",
+        "Return only the standalone role prefix (e.g., 'President') inside the answer tags, excluding the company name suffix.",
+        "evidence\":{\"sample\":8,",
+        "steps-[1]}}",
+        "failure_lessons':[{'trigger':'Validation rejection when including the company name in the output field.','correction':'Strictly extract and return only the hierarchical role or rank component, omitting affiliation details.','evidence':{'failure_sample':2 ,'failure_states':[1 ],'success_sample':3'  , 'success_steps'[0 ]} }]}'}}, {",
+        "initial_observation ': ",
+        "What is the title of George E. Wilber . Jr . ? \n\n<answer> < / >\n\n[ \" document image : q3042_d1204.png \" ]",
+        "attempts '[ { ",
+        "passed false \", ",
+        " steps \" [ { ",
+        " step 1 \", "
+      ],
+      "completion": "The user asked for the correction of a schema error.",
+      "success_sample": 8,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "3042",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0039",
+    "applicability": "Extracting a quantitative count (males) from explicit text within the 'Methods' section of a document containing patient demographics.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the sentence specifying total patients and gender breakdown in the specified section.",
+        "Identify the integer corresponding to 'males'.",
+        "Format the integer inside <answer>...</answer> tags."
+      ],
+      "completion": "The output contains exactly one paragraph with male count wrapped in <answer>561</answer>.",
+      "evidence": {
+        "sample": 8,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting a quantitative count (males) from explicit text within the 'Methods' section of a document containing patient demographics.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 8,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the sentence specifying total patients and gender breakdown in the specified section.",
+        "Identify the integer corresponding to 'males'.",
+        "Format the integer inside <answer>...</answer> tags."
+      ],
+      "completion": "The output contains exactly one paragraph with male count wrapped in <answer>561</answer>.",
+      "success_sample": 8,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "43600",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0040",
+    "applicability": "Extraction of a meeting room number from a document header containing text like 'Meeting Room 523' or numeric digits alone, within an interface requiring the answer in `<answer>` tags.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the text string explicitly stating the room designation (e.g., 'Meeting Room 523') or the standalone number (e.g., '523').",
+        "Extract the identifying value (either the full phrase or just the number).",
+        "Format the extracted value inside angle brackets as <value> and return it.",
+        "Optional but observed: Precede non-numeric values with the prefix 'Meeting Room ', though not strictly required if the value is fully explicit."
+      ],
+      "completion": "The action output contains the correct room identifier enclosed in <answer>...</answer>, matching the content found in the document header.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of a meeting room number from a document header containing text like 'Meeting Room 523' or numeric digits alone, within an interface requiring the answer in `<answer>` tags.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the text string explicitly stating the room designation (e.g., 'Meeting Room 523') or the standalone number (e.g., '523').",
+        "Extract the identifying value (either the full phrase or just the number).",
+        "Format the extracted value inside angle brackets as <value> and return it.",
+        "Optional but observed: Precede non-numeric values with the prefix 'Meeting Room ', though not strictly required if the value is fully explicit."
+      ],
+      "completion": "The action output contains the correct room identifier enclosed in <answer>...</answer>, matching the content found in the document header.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "50961",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0041",
+    "applicability": "Extracting alphanumeric text from document images when the target location (bottom right) and content are clearly visible and legible.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the target region: bottom right corner of the provided document image."
+      ],
+      "completion": "The extracted string matches the correct value 'DESIGN134418' within XML tags following <answer>...</answer>. Evidence ID: Sample 1, Steps: [1].",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting alphanumeric text from document images when the target location (bottom right) and content are clearly visible and legible.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the target region: bottom right corner of the provided document image."
+      ],
+      "completion": "The extracted string matches the correct value 'DESIGN134418' within XML tags following <answer>...</answer>. Evidence ID: Sample 1, Steps: [1].",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "46461",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0042",
+    "applicability": "Extraction of page numbers from document images where the number is visually present in standard locations (e.g., bottom right corner), provided sufficient visual clarity for resolution.",
+    "successful_procedure": {
+      "steps": [
+        "Observe the bottom right corner of the document image for any textual markers.",
+        "Read text to confirm specific page identifiers, such as '9' or '9/Page'.",
+        "Extract the numeric value directly visible or implied by the identifier.",
+        "Format the output within <answer>numeric_value</answer> tags."
+      ],
+      "completion": "The extracted digit or numerical identifier matches the expected format and resides inside <answer>...</answer> bounds.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of page numbers from document images where the number is visually present in standard locations (e.g., bottom right corner), provided sufficient visual clarity for resolution.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Observe the bottom right corner of the document image for any textual markers.",
+        "Read text to confirm specific page identifiers, such as '9' or '9/Page'.",
+        "Extract the numeric value directly visible or implied by the identifier.",
+        "Format the output within <answer>numeric_value</answer> tags."
+      ],
+      "completion": "The extracted digit or numerical identifier matches the expected format and resides inside <answer>...</answer> bounds.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "51221",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0043",
+    "applicability": "Extracting entity names (specifically organizational foundations) presented in mixed case or plain text within image documents, where the goal is to quote the exact visible string.",
+    "successful_procedure": {
+      "steps": [
+        "Step 1: Scan document region specified by clues (e.g., 'bottom of page', 'bottom left').",
+        "Step 2: Extract visible text exactly as rendered, preserving original casing and punctuation.",
+        "Step 3: Enclose only the extracted extraction within <answer>...</answer> tags."
+      ],
+      "completion": "The system returns a passed status for sample(s) utilizing exact string matches preserved from the source image.",
+      "evidence": {
+        "sample": 4,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Loss of capitalization cues or formatting specificity when attempting to reproduce the visual style manually without strict quoting.",
+        "correction": "Strictly adhere to the observed character case and format; do not auto-correct or translate case when replying with text inside answer tags.",
+        "evidence": {
+          "failure_sample": 3,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 4,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting entity names (specifically organizational foundations) presented in mixed case or plain text within image documents, where the goal is to quote the exact visible string.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Loss of capitalization cues or formatting specificity when attempting to reproduce the visual style manually without strict quoting.",
+        "lesson": "Strictly adhere to the observed character case and format; do not auto-correct or translate case when replying with text inside answer tags.",
+        "failure_sample": 3,
+        "failure_step": 1,
+        "success_sample": 4,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Step 1: Scan document region specified by clues (e.g., 'bottom of page', 'bottom left').",
+        "Step 2: Extract visible text exactly as rendered, preserving original casing and punctuation.",
+        "Step 3: Enclose only the extracted extraction within <answer>...</answer> tags."
+      ],
+      "completion": "The system returns a passed status for sample(s) utilizing exact string matches preserved from the source image.",
+      "success_sample": 4,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "59653",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0044",
+    "applicability": "Extraction of headquarters location from a document under the 'ADMINISTRATION' heading, including direct extraction and multi-step reasoning.",
+    "successful_procedure": {
+      "steps": [
+        "1. Identify the 'ADMINISTRATION' heading in the public goal.\n2. Scan the text immediately following or within that heading for explicit statements about headquarters location.\n3. Extract the specific city and state/country mentioned.\n4. Format the answer exactly as requested: <answer>City, State</answer>."
+      ],
+      "completion": "The final output contains the string 'Washington, D.C.' enclosed strictly within <answer>/</answer> tags.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Over-elaboration during the action step (adding explanatory bullets instead of just providing the answer).",
+        "correction": "Restrict the response to only the mandatory <answer>... </answer> format; omit any reasoning text before the answer block.",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 1,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of headquarters location from a document under the 'ADMINISTRATION' heading, including direct extraction and multi-step reasoning.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Over-elaboration during the action step (adding explanatory bullets instead of just providing the answer).",
+        "lesson": "Restrict the response to only the mandatory <answer>... </answer> format; omit any reasoning text before the answer block.",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "1. Identify the 'ADMINISTRATION' heading in the public goal.\n2. Scan the text immediately following or within that heading for explicit statements about headquarters location.\n3. Extract the specific city and state/country mentioned.\n4. Format the answer exactly as requested: <answer>City, State</answer>."
+      ],
+      "completion": "The final output contains the string 'Washington, D.C.' enclosed strictly within <answer>/</answer> tags.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "59481",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0045",
+    "applicability": "Extracting numeric page numbers from text documents when the number is formatted with non-digit prefixes/suffixes (e.g. '-3-') and must be normalized to pure digits.",
+    "successful_procedure": {
+      "steps": [
+        "[Prerequisite: Identify document content including footer/header regions]; [Action 1: Locate text at bottom center of document; Observation: Text reads '–3–`; [Action 2: Isolate the standalone digit character '3' within the sequence '$\text{sign}$'; [Constraint:] Do not include leading/trailing symbols or whitespace; [Output: Render as '3']"
+      ],
+      "completion": "The final answer tag contains a single positive integer string matching the detected page degree.",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "System returns symbolic representation of the page number containing delimiters (e.g., '-3-'), causing validation failure on strict digit comparison.",
+        "correction": "Parse and extract only the core numerical value, stripping all adjacent characters that are not digits (such as hyphens, asterisks, or currency symbols).",
+        "evidence": {
+          "failure_sample": 1,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting numeric page numbers from text documents when the number is formatted with non-digit prefixes/suffixes (e.g. '-3-') and must be normalized to pure digits.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "System returns symbolic representation of the page number containing delimiters (e.g., '-3-'), causing validation failure on strict digit comparison.",
+        "lesson": "Parse and extract only the core numerical value, stripping all adjacent characters that are not digits (such as hyphens, asterisks, or currency symbols).",
+        "failure_sample": 1,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "[Prerequisite: Identify document content including footer/header regions]; [Action 1: Locate text at bottom center of document; Observation: Text reads '–3–`; [Action 2: Isolate the standalone digit character '3' within the sequence '$\text{sign}$'; [Constraint:] Do not include leading/trailing symbols or whitespace; [Output: Render as '3']"
+      ],
+      "completion": "The final answer tag contains a single positive integer string matching the detected page degree.",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "53095",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0046",
+    "applicability": "Extracting specific categorical values from structured tables with multiple sub-conditions or alternative columns, particularly when the data layout contains hierarchical headers for different scenarios.",
+    "successful_procedure": null,
+    "failure_lessons": [
+      {
+        "trigger": "Attempting to provide an answer that lists all available sub-options (e.g., '1 or 2 inches') based on visible text but missing the correct single-target logic required by the validator.",
+        "correction": "Identify if only one row-column pair satisfies the user's implied constraint before generating the final answer; since every attempt failed despite consistent textual evidence of both options, no correction was verified as a solution.",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch01/train",
+    "training_epoch": 1,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting specific categorical values from structured tables with multiple sub-conditions or alternative columns, particularly when the data layout contains hierarchical headers for different scenarios.",
+    "failure_lesson_status": [
+      "hypothesis"
+    ],
+    "comparisons": [
+      {
+        "difference": "Attempting to provide an answer that lists all available sub-options (e.g., '1 or 2 inches') based on visible text but missing the correct single-target logic required by the validator.",
+        "lesson": "Identify if only one row-column pair satisfies the user's implied constraint before generating the final answer; since every attempt failed despite consistent textual evidence of both options, no correction was verified as a solution.",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      }
+    ],
+    "procedure": {
+      "status": "hypothesis",
+      "steps": [],
+      "completion": "",
+      "success_sample": null,
+      "evidence_steps": []
+    },
+    "source_task_id": "38920",
+    "epoch": 1
+  },
+  {
+    "task_id": "m0047",
+    "applicability": "Financial document extraction tasks requiring conversion of historical ledger amounts (Pounds, Shillings) into modern decimal formats or precise standard notations.",
+    "successful_procedure": null,
+    "failure_lessons": [
+      {
+        "trigger": "Extracting the wrong number from visual ambiguity where '282' and 'two hundred and eighty-two' were misinterpreted as 287 versus 282.",
+        "correction": "Explicitly transcribe all numerical components from the source text before converting to any single standard notation; do not guess digits missing due to writing errors or incomplete strokes.",
+        "evidence": {
+          "failure_sample": 3,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      },
+      {
+        "trigger": "Converting shillings incorrectly by treating them as decimals (0.5 per pound) when the requirement may be exact integer pounds and standard shillings, leading to values like 's.' vs 'd.' confusion.",
+        "correction": "If the prompt does not specify a specific output format (like pence or decimal pounds), preserve the explicit mixed-unit representation found in the text as the most accurate answer.",
+        "evidence": {
+          "failure_sample": 6,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      },
+      {
+        "trigger": "Attempting to deduce missing values (pence) based on external knowledge or assumed mathematical constraints rather than evidence in the image.",
+        "correction": "Do not fill in gaps with estimated data; if 'd' is omitted in the text, state that no pence are indicated.",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Financial document extraction tasks requiring conversion of historical ledger amounts (Pounds, Shillings) into modern decimal formats or precise standard notations.",
+    "failure_lesson_status": [
+      "hypothesis",
+      "hypothesis",
+      "hypothesis"
+    ],
+    "comparisons": [
+      {
+        "difference": "Extracting the wrong number from visual ambiguity where '282' and 'two hundred and eighty-two' were misinterpreted as 287 versus 282.",
+        "lesson": "Explicitly transcribe all numerical components from the source text before converting to any single standard notation; do not guess digits missing due to writing errors or incomplete strokes.",
+        "failure_sample": 3,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      },
+      {
+        "difference": "Converting shillings incorrectly by treating them as decimals (0.5 per pound) when the requirement may be exact integer pounds and standard shillings, leading to values like 's.' vs 'd.' confusion.",
+        "lesson": "If the prompt does not specify a specific output format (like pence or decimal pounds), preserve the explicit mixed-unit representation found in the text as the most accurate answer.",
+        "failure_sample": 6,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      },
+      {
+        "difference": "Attempting to deduce missing values (pence) based on external knowledge or assumed mathematical constraints rather than evidence in the image.",
+        "lesson": "Do not fill in gaps with estimated data; if 'd' is omitted in the text, state that no pence are indicated.",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      }
+    ],
+    "procedure": {
+      "status": "hypothesis",
+      "steps": [],
+      "completion": "",
+      "success_sample": null,
+      "evidence_steps": []
+    },
+    "source_task_id": "50877",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0048",
+    "applicability": "Public domain extraction of specific section page numbers from structured document images (Tables of Contents) containing hierarchical list items. Prerequisites: High-fidelity OCR or visual recognition of text alignment on 2D grids; Environment: Static image with clear typographic hierarchy.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "The response contains the exact integer '63' enclosed within strict XML tags <answer>...</answer>.",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Step 1: Identify the \"TABLE OF CONTENTS\" or specifically \"APPENDIX 2\" section in the document image.\nPrerequisite: Visual confirmation of a vertical grid layout listing sectors on the left and page numbers on the right.\nAction: Locate the row starting with the target label \"Coal Sector\".\nTransition: Trace horizontally from the \"Coal Sector\" label to its corresponding numeric value in the same row, ignoring header rows or unrelated sections like \"Characterization of Emissions\".\nFinal Action: Extract the number (63) and wrap it in the required output format <answer>63</answer>."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Public domain extraction of specific section page numbers from structured document images (Tables of Contents) containing hierarchical list items. Prerequisites: High-fidelity OCR or visual recognition of text alignment on 2D grids; Environment: Static image with clear typographic hierarchy.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Step 1: Identify the \"TABLE OF CONTENTS\" or specifically \"APPENDIX 2\" section in the document image.\nPrerequisite: Visual confirmation of a vertical grid layout listing sectors on the left and page numbers on the right.\nAction: Locate the row starting with the target label \"Coal Sector\".\nTransition: Trace horizontally from the \"Coal Sector\" label to its corresponding numeric value in the same row, ignoring header rows or unrelated sections like \"Characterization of Emissions\".\nFinal Action: Extract the number (63) and wrap it in the required output format <answer>63</answer>."
+      ],
+      "completion": "The response contains the exact integer '63' enclosed within strict XML tags <answer>...</answer>.",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "5474",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0049",
+    "applicability": "Extracting specific time-of-arrival data from document images containing travel schedules, including handling potential year mismatches in user queries against historical dates.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the 'TRAVEL SCHEDULE' or similar section in the public interface.\nVerify the query date (Dec. 14) aligns with a visible date on the record.\nIdentify the row marked as arrival at the specified destination.\nRead the value under the hour/clock column corresponding to that arrival line.\nFormat the extracted time followed by PM/AM inside angle brackets as per interface requirements."
+      ],
+      "completion": "The final answer enclosed in <answer>...</answer> matches the specific arrival time listed for Washington, D.C. (e.g., <answer>8:40 PM</answer>) without contradictions.",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting specific time-of-arrival data from document images containing travel schedules, including handling potential year mismatches in user queries against historical dates.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the 'TRAVEL SCHEDULE' or similar section in the public interface.\nVerify the query date (Dec. 14) aligns with a visible date on the record.\nIdentify the row marked as arrival at the specified destination.\nRead the value under the hour/clock column corresponding to that arrival line.\nFormat the extracted time followed by PM/AM inside angle brackets as per interface requirements."
+      ],
+      "completion": "The final answer enclosed in <answer>...</answer> matches the specific arrival time listed for Washington, D.C. (e.g., <answer>8:40 PM</answer>) without contradictions.",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "63700",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0050",
+    "applicability": "Extraction of specific title/designation from a provided document image containing employee rosters or organizational charts, where the query target is explicitly named. Valid under conditions where OCR/recognition can parse text fields accurately.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the search field `name` and input the exact query 'Ruth Leverton'. Locate the response field next to any recognized output area and retrieve the displayed value.",
+        "Verify the retrieved value against the context; if the system confirms identity without further prompts, extract that text.",
+        "If no automatic fill occurred in step 1, scan the visible region for the pattern `[Name] [Role/Title]`. Extract the second token associated with the name."
+      ],
+      "completion": "The system outputs or displays the string 'Assistant Director' adjacent to or following the entity 'Ruth Leverton', OR the extracted value matches the known ground truth found in successful samples (Samples: 1, 3, 4, 5, 6, 7, 8).",
+      "evidence": {
+        "sample": 4,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "The assistant responded with the entity's academic qualification ('Ph.D.') instead of their professional job title when queried directly.",
+        "correction": "Distinguish between academic degrees and occupational titles by examining full line items during extraction; prioritize lines containing keywords like 'Director', 'Manager', 'Chef' over those containing 'Degree', 'Ph.D.', etc.",
+        "evidence": {
+          "failure_sample": 2,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of specific title/designation from a provided document image containing employee rosters or organizational charts, where the query target is explicitly named. Valid under conditions where OCR/recognition can parse text fields accurately.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "The assistant responded with the entity's academic qualification ('Ph.D.') instead of their professional job title when queried directly.",
+        "lesson": "Distinguish between academic degrees and occupational titles by examining full line items during extraction; prioritize lines containing keywords like 'Director', 'Manager', 'Chef' over those containing 'Degree', 'Ph.D.', etc.",
+        "failure_sample": 2,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the search field `name` and input the exact query 'Ruth Leverton'. Locate the response field next to any recognized output area and retrieve the displayed value.",
+        "Verify the retrieved value against the context; if the system confirms identity without further prompts, extract that text.",
+        "If no automatic fill occurred in step 1, scan the visible region for the pattern `[Name] [Role/Title]`. Extract the second token associated with the name."
+      ],
+      "completion": "The system outputs or displays the string 'Assistant Director' adjacent to or following the entity 'Ruth Leverton', OR the extracted value matches the known ground truth found in successful samples (Samples: 1, 3, 4, 5, 6, 7, 8).",
+      "success_sample": 4,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "40714",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0051",
+    "applicability": "Extracting the state name from a mailing address or text snippet in standard document processing tasks.",
+    "successful_procedure": {
+      "steps": [
+        "<answer><Target State></answer>",
+        "based on <Observation of Text containing Address>"
+      ],
+      "completion": "The final answer must be exactly the specific US state name found within the provided text.",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting the state name from a mailing address or text snippet in standard document processing tasks.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "<answer><Target State></answer>",
+        "based on <Observation of Text containing Address>"
+      ],
+      "completion": "The final answer must be exactly the specific US state name found within the provided text.",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "61548",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0052",
+    "applicability": "Extract a multi-word quantity with units (e.g., \"10 mg\") from document text when the value is embedded in a line containing other product data.",
+    "successful_procedure": {
+      "steps": [
+        "<answer>Found Value<unit>]</answer>"
+      ],
+      "completion": "The output must be strictly inside <answer>...</answer> tags and contain the numeric value followed immediately by the unit string.",
+      "evidence": {
+        "sample": 7,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Model inferred quantity '10' but omitted explicit unit suffix 'mg' or used ambiguous formatting like '10.', causing automated parsing to fail.",
+        "correction": "Ensure the extracted text includes the full unit designation (e.g., '10 mg') within the answer tags, not just the number.",
+        "evidence": {
+          "failure_sample": 3,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 7,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extract a multi-word quantity with units (e.g., \"10 mg\") from document text when the value is embedded in a line containing other product data.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Model inferred quantity '10' but omitted explicit unit suffix 'mg' or used ambiguous formatting like '10.', causing automated parsing to fail.",
+        "lesson": "Ensure the extracted text includes the full unit designation (e.g., '10 mg') within the answer tags, not just the number.",
+        "failure_sample": 3,
+        "failure_step": 1,
+        "success_sample": 7,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "<answer>Found Value<unit>]</answer>"
+      ],
+      "completion": "The output must be strictly inside <answer>...</answer> tags and contain the numeric value followed immediately by the unit string.",
+      "success_sample": 7,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "56301",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0053",
+    "applicability": "Extraction of specific numerical metadata (page number) from a scanned document image based on a clear query in the TABLE OF CONTENTS.",
+    "successful_procedure": {
+      "steps": [
+        "Read the public goal asking for the page number of 'Sexuality changes in peri and post menopausal women' in the provided table of contents image. <br/>Retrieve the text content of the visible table of contents from the input image <image>. <br/>Locate the entry matching the exact text phrase 'Sexuality changes in peri and post menopausal women'. <br/>Extract the integer value immediately following this entry representing the page number. <br/>Format the output strictly as <answer>NUMBER</answer>."
+      ],
+      "completion": "The system returns the string '5' enclosed within the tags <answer> and </answer> with no preceding or succeeding text outside the tags, which is marked as passed by the evaluator.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of specific numerical metadata (page number) from a scanned document image based on a clear query in the TABLE OF CONTENTS.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Read the public goal asking for the page number of 'Sexuality changes in peri and post menopausal women' in the provided table of contents image. <br/>Retrieve the text content of the visible table of contents from the input image <image>. <br/>Locate the entry matching the exact text phrase 'Sexuality changes in peri and post menopausal women'. <br/>Extract the integer value immediately following this entry representing the page number. <br/>Format the output strictly as <answer>NUMBER</answer>."
+      ],
+      "completion": "The system returns the string '5' enclosed within the tags <answer> and </answer> with no preceding or succeeding text outside the tags, which is marked as passed by the evaluator.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "60467",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0054",
+    "applicability": "Extracting the mode value from a text-based document image, specifically 'TRANSMIT CONFIRMATION REPORT' files containing fields like NO., RECEIVER, MODE, etc.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "The final answer must contain the specific mode string (e.g., STD) enclosed in <answer>...</answer> tags after confirming the document type and locating the 'MODE' label.",
+      "evidence": {
+        "sample": 3,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Identify the document as a 'TRANSMIT CONFIRMATION REPORT' based on the header.\nLocate the line labeled 'MODE' within the list of fields.\nRead the value immediately following or associated with 'MODE'.\nOutput the extracted value strictly within <answer>VALUE</answer> format without additional conversational text or analysis."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting the mode value from a text-based document image, specifically 'TRANSMIT CONFIRMATION REPORT' files containing fields like NO., RECEIVER, MODE, etc.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the document as a 'TRANSMIT CONFIRMATION REPORT' based on the header.\nLocate the line labeled 'MODE' within the list of fields.\nRead the value immediately following or associated with 'MODE'.\nOutput the extracted value strictly within <answer>VALUE</answer> format without additional conversational text or analysis."
+      ],
+      "completion": "The final answer must contain the specific mode string (e.g., STD) enclosed in <answer>...</answer> tags after confirming the document type and locating the 'MODE' label.",
+      "success_sample": 3,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "6787",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0055",
+    "applicability": "OCR-based tasks requiring final answer extraction and exact name formatting from document images, where multiple attempts vary between a single direct output (success) or verbose reasoning steps (success/fail).",
+    "successful_procedure": {
+      "steps": [
+        "Extract the relevant table titled 'Attendance at Investor Services Committee Meetings during the financial year' from the document image.",
+        "List each director's attendance count found in the corresponding row/column of that table.",
+        "Compare all extracted numerical counts to identify the maximum value.",
+        "Retrieve the full name associated with the maximum count from the same record.",
+        "Place the formatted response inside <answer>...</answer> tags. Evidence shows samples 6 and 7 used explicit reasoning steps before reaching this state, while samples 1,2,3,5,8 succeeded primarily via direct retrieval."
+      ],
+      "completion": "The instruction returns exactly one line containing '<answer>K. N. Grant</answer>' (or similar correct format without extra text outside tags).",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Answer submitted without proper spacing or punctuation (e.g., 'K N Grant').",
+        "correction": "Ensure the entity name is returned with the original separators (e.g., '.' or space if present in source data) to match the expected ground truth string; do not normalize internal spacing unless explicitly required by the prompt interface.",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": null,
+          "success_steps": []
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "OCR-based tasks requiring final answer extraction and exact name formatting from document images, where multiple attempts vary between a single direct output (success) or verbose reasoning steps (success/fail).",
+    "failure_lesson_status": [
+      "hypothesis"
+    ],
+    "comparisons": [
+      {
+        "difference": "Answer submitted without proper spacing or punctuation (e.g., 'K N Grant').",
+        "lesson": "Ensure the entity name is returned with the original separators (e.g., '.' or space if present in source data) to match the expected ground truth string; do not normalize internal spacing unless explicitly required by the prompt interface.",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": null,
+        "success_step": null
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Extract the relevant table titled 'Attendance at Investor Services Committee Meetings during the financial year' from the document image.",
+        "List each director's attendance count found in the corresponding row/column of that table.",
+        "Compare all extracted numerical counts to identify the maximum value.",
+        "Retrieve the full name associated with the maximum count from the same record.",
+        "Place the formatted response inside <answer>...</answer> tags. Evidence shows samples 6 and 7 used explicit reasoning steps before reaching this state, while samples 1,2,3,5,8 succeeded primarily via direct retrieval."
+      ],
+      "completion": "The instruction returns exactly one line containing '<answer>K. N. Grant</answer>' (or similar correct format without extra text outside tags).",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "58750",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0056",
+    "applicability": "Extract numerical data from tables where the question requests a 'total' but the column header indicates units of thousands (e.g., 'in 1000s') and requires returning the raw integer cell value unconverted.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "Return the extracted integer value enclosed in <answer>...</answer> tags.",
+      "evidence": {
+        "sample": 2,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Locate the target entity (e.g., 'Pomona') in the first row identifier or health district columns of the document."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extract numerical data from tables where the question requests a 'total' but the column header indicates units of thousands (e.g., 'in 1000s') and requires returning the raw integer cell value unconverted.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the target entity (e.g., 'Pomona') in the first row identifier or health district columns of the document."
+      ],
+      "completion": "Return the extracted integer value enclosed in <answer>...</answer> tags.",
+      "success_sample": 2,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "60811",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0057",
+    "applicability": "Identify text written directly below a specific logo (RJReynolds) in a provided document image where the answer is visually clear and accessible.",
+    "successful_procedure": {
+      "steps": [
+        "{\"step\":1,\"action\":\"Locate the \"RJReynolds\" logo; observe the line of text immediately beneath it, which reads \"Tobacco Company\". Formulate and return this text within <answer>Tobacco Company</answer>.\",\"observation\":\"Visual inspection of the document image identifies the target text.\"}"
+      ],
+      "completion": "The returned string inside <answer>...</answer> exactly matches 'Tobacco Company'.",
+      "evidence": {
+        "sample": 8,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Identify text written directly below a specific logo (RJReynolds) in a provided document image where the answer is visually clear and accessible.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 8,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "{\"step\":1,\"action\":\"Locate the \"RJReynolds\" logo; observe the line of text immediately beneath it, which reads \"Tobacco Company\". Formulate and return this text within <answer>Tobacco Company</answer>.\",\"observation\":\"Visual inspection of the document image identifies the target text.\"}"
+      ],
+      "completion": "The returned string inside <answer>...</answer> exactly matches 'Tobacco Company'.",
+      "success_sample": 8,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "53696",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0058",
+    "applicability": "Extracting numeric integer values from document tables where columns are labeled explicitly (e.g., 'Men') and percentages align with absolute counts, provided no calculation is required beyond reading the value.",
+    "successful_procedure": {
+      "steps": [
+        "Identify the table section containing demographic breakdowns;",
+        "Locate the row corresponding to the target metric (e.g., 'Total Respondents');",
+        "Read the value under the column header matching the requested group (e.g., 'Men'), ignoring accompanying percentage text if present;",
+        "Format the extracted integer inside angle brackets as '<answer>x'</answer>"
+      ],
+      "completion": "The system confirms success when the <answer> tag wraps a valid integer matching the documented count.",
+      "evidence": {
+        "sample": 7,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting numeric integer values from document tables where columns are labeled explicitly (e.g., 'Men') and percentages align with absolute counts, provided no calculation is required beyond reading the value.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 7,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify the table section containing demographic breakdowns;",
+        "Locate the row corresponding to the target metric (e.g., 'Total Respondents');",
+        "Read the value under the column header matching the requested group (e.g., 'Men'), ignoring accompanying percentage text if present;",
+        "Format the extracted integer inside angle brackets as '<answer>x'</answer>"
+      ],
+      "completion": "The system confirms success when the <answer> tag wraps a valid integer matching the documented count.",
+      "success_sample": 7,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "64583",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0059",
+    "applicability": "Extracting specific question titles from documents containing mixed quote styles (straight vs curly quotes) and hierarchical section headings, where the goal is to locate the exact text labeled as a question.",
+    "successful_procedure": {
+      "steps": [
+        "Identify document sections with explicit question numbering labels (e.g., 'Question 1'); Locate the specific title string associated with that label. Ensure character encoding matches required output format (straight quotes)."
+      ],
+      "completion": "The final answer contains exactly one sentence matching the identified label in straight quotes: <answer>“Target Title”</answer>",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Using non-OCR or inconsistent quote characters leads to formatting mismatches when the evaluation expects standard ASCII quotes.",
+        "correction": "Explicitly normalize all extracted quotation marks to straight double quotes ('",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 5,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Relying solely on visual appearance without textual anchoring may cause hallucination of titles not officially tagged as questions.",
+        "correction": "Cross-reference potential answers against formal markers like 'Question X' and Section headers before extraction.",
+        "evidence": {
+          "failure_sample": 3,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 6,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Attempting interpretation before observation wastes steps when the target field is explicitly defined.",
+        "correction": "Observe the exact labeled content first; do not attempt internal rewriting unless error corrected.",
+        "evidence": {
+          "failure_sample": 4,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 7,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting specific question titles from documents containing mixed quote styles (straight vs curly quotes) and hierarchical section headings, where the goal is to locate the exact text labeled as a question.",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Using non-OCR or inconsistent quote characters leads to formatting mismatches when the evaluation expects standard ASCII quotes.",
+        "lesson": "Explicitly normalize all extracted quotation marks to straight double quotes ('",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": 5,
+        "success_step": 1
+      },
+      {
+        "difference": "Relying solely on visual appearance without textual anchoring may cause hallucination of titles not officially tagged as questions.",
+        "lesson": "Cross-reference potential answers against formal markers like 'Question X' and Section headers before extraction.",
+        "failure_sample": 3,
+        "failure_step": 1,
+        "success_sample": 6,
+        "success_step": 1
+      },
+      {
+        "difference": "Attempting interpretation before observation wastes steps when the target field is explicitly defined.",
+        "lesson": "Observe the exact labeled content first; do not attempt internal rewriting unless error corrected.",
+        "failure_sample": 4,
+        "failure_step": 1,
+        "success_sample": 7,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify document sections with explicit question numbering labels (e.g., 'Question 1'); Locate the specific title string associated with that label. Ensure character encoding matches required output format (straight quotes)."
+      ],
+      "completion": "The final answer contains exactly one sentence matching the identified label in straight quotes: <answer>“Target Title”</answer>",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "51134",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0060",
+    "applicability": "Document QA tasks requiring identification of Exhibit No. from textual stamps or labels using direct observation and extraction.",
+    "successful_procedure": {
+      "steps": [
+        "Observe the document image to locate stamped or labeled sections, specifically checking corners (e.g., bottom right) for text containing 'EXHIBIT NO.',",
+        "Identify any handwritten numbers following the label prefix within the stamp or margin,",
+        "Extract the numeric value found immediately after 'EXHIBIT NO.' as the designated exhibit number,"
+      ],
+      "completion": "<answer><number_value></answer>",
+      "evidence": {
+        "sample": 4,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Experiencing confusion between unrelated field values or incorrect region selection when observing the document layout,",
+        "correction": "Strictly scan only areas with typographic prefixes matching the target query string ('EXHIBIT NO.') and their immediate numerical successors,', ",
+        "evidence": {
+          "failure_sample": 2,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 4,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Attempting to extract random background characters, form numbers, or headers that do not share syntactic structure with the target label,",
+        "correction": "Filter visual elements by verifying they contain the specific query phrase first; if no such phrase exists, then search for similar patterns; exclude unmatched regions entirely,",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 6,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Document QA tasks requiring identification of Exhibit No. from textual stamps or labels using direct observation and extraction.",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Experiencing confusion between unrelated field values or incorrect region selection when observing the document layout,",
+        "lesson": "Strictly scan only areas with typographic prefixes matching the target query string ('EXHIBIT NO.') and their immediate numerical successors,', ",
+        "failure_sample": 2,
+        "failure_step": 1,
+        "success_sample": 4,
+        "success_step": 1
+      },
+      {
+        "difference": "Attempting to extract random background characters, form numbers, or headers that do not share syntactic structure with the target label,",
+        "lesson": "Filter visual elements by verifying they contain the specific query phrase first; if no such phrase exists, then search for similar patterns; exclude unmatched regions entirely,",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": 6,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Observe the document image to locate stamped or labeled sections, specifically checking corners (e.g., bottom right) for text containing 'EXHIBIT NO.',",
+        "Identify any handwritten numbers following the label prefix within the stamp or margin,",
+        "Extract the numeric value found immediately after 'EXHIBIT NO.' as the designated exhibit number,"
+      ],
+      "completion": "<answer><number_value></answer>",
+      "success_sample": 4,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "17150",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0061",
+    "applicability": "Extraction of agenda titles from document images where the title is explicitly stated as an answer request or header content.",
+    "successful_procedure": {
+      "steps": [
+        "Extract text revealing the requested output format (e.g., 'Return the final answer inside...') and the visual target (image) → Identify and quote the specific string identified as the agenda title in that image"
+      ],
+      "completion": "The response must contain only the exact title phrase enclosed within <answer>...</answer> tags, matching the document's stated title.",
+      "evidence": {
+        "sample": 4,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of agenda titles from document images where the title is explicitly stated as an answer request or header content.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 4,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Extract text revealing the requested output format (e.g., 'Return the final answer inside...') and the visual target (image) → Identify and quote the specific string identified as the agenda title in that image"
+      ],
+      "completion": "The response must contain only the exact title phrase enclosed within <answer>...</answer> tags, matching the document's stated title.",
+      "success_sample": 4,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "46299",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0062",
+    "applicability": "Task is to extract the number of males from a provided document image containing patient statistics, formatted within `<answer>...</answer>` tags. Requires only reading explicitly stated data in the 'Methods' section.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "Return an answer equal to 561 enclosed in <answer>...</answer> tags",
+      "evidence": {
+        "sample": 8,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Identify and read the sentence 'Total patients: 1,183 (622 females, 561 males)' found in the Methods section.",
+        "<answer>561</answer>"
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Task is to extract the number of males from a provided document image containing patient statistics, formatted within `<answer>...</answer>` tags. Requires only reading explicitly stated data in the 'Methods' section.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 8,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Identify and read the sentence 'Total patients: 1,183 (622 females, 561 males)' found in the Methods section.",
+        "<answer>561</answer>"
+      ],
+      "completion": "Return an answer equal to 561 enclosed in <answer>...</answer> tags",
+      "success_sample": 8,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "43600",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0063",
+    "applicability": "Extract publication dates of specific records from printed or scanned documents when direct text extraction is the sole requirement. The document state does not need to be in an unstructured OCR format, as long as the content is visible and can be copied directly.",
+    "successful_procedure": {
+      "steps": [
+        "{\"step\":1,\"action\":\"Read the provided document image carefully and scan for the table of contents (TOC) or index list.\",\"prerequisite\":\"Document must be displayed clearly\",\"observation\":\"Identify entry titles such as \\\"DePaola, D.P. and Alfano, M.C.\\\"\",{ \"step\":2,\"action\":\"Locate the line immediately following the identified title containing numerical data representing a range (e.g., May/June 1977).\",\"prerequisite\":\"Entry title found\",\"observation\":\"Verify the numbers are formatted as months and year.\",{ \"step\":3,\"action\":\"Copy the exact date string found.\",\"prerequisite\":\"Date located\",\"observation\":\"Ensure no extra characters or descriptions are included.\"} ]},{\"completion\":\"Output final answer inside <answer>...</answer> tags with the exact date value without surrounding text.\"},"
+      ],
+      "completion": "The output must strictly contain only `<answer><date></answer>`.",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extract publication dates of specific records from printed or scanned documents when direct text extraction is the sole requirement. The document state does not need to be in an unstructured OCR format, as long as the content is visible and can be copied directly.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 6,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "{\"step\":1,\"action\":\"Read the provided document image carefully and scan for the table of contents (TOC) or index list.\",\"prerequisite\":\"Document must be displayed clearly\",\"observation\":\"Identify entry titles such as \\\"DePaola, D.P. and Alfano, M.C.\\\"\",{ \"step\":2,\"action\":\"Locate the line immediately following the identified title containing numerical data representing a range (e.g., May/June 1977).\",\"prerequisite\":\"Entry title found\",\"observation\":\"Verify the numbers are formatted as months and year.\",{ \"step\":3,\"action\":\"Copy the exact date string found.\",\"prerequisite\":\"Date located\",\"observation\":\"Ensure no extra characters or descriptions are included.\"} ]},{\"completion\":\"Output final answer inside <answer>...</answer> tags with the exact date value without surrounding text.\"},"
+      ],
+      "completion": "The output must strictly contain only `<answer><date></answer>`.",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "3847",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0064",
+    "applicability": "Calculation of % H+ recovered from patient Z after administering Arginine-HCl based on provided document image.",
+    "successful_procedure": {
+      "steps": [
+        "Analyze input data in document_image. Perform required extraction and calculation to determine the specific outcome value 53. Format the result using the <answer>...</answer> tag with the computed value 53 immediately.",
+        "Observe system validation feedback confirming correctness if multiple independent runs succeed."
+      ],
+      "completion": "The output contains exactly one answer block displaying '53' and all eight sequential attempts pass without error evidence or corrections requested.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Calculation of % H+ recovered from patient Z after administering Arginine-HCl based on provided document image.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Analyze input data in document_image. Perform required extraction and calculation to determine the specific outcome value 53. Format the result using the <answer>...</answer> tag with the computed value 53 immediately.",
+        "Observe system validation feedback confirming correctness if multiple independent runs succeed."
+      ],
+      "completion": "The output contains exactly one answer block displaying '53' and all eight sequential attempts pass without error evidence or corrections requested.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "64152",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0065",
+    "applicability": "Extraction of entity names (e.g., company name) from document images where distractor text or incorrect entities cause hallucinations or extra-labeling.",
+    "successful_procedure": {
+      "steps": [
+        "Extract the exact string corresponding to the requested entity as it appears on the primary line,"
+      ],
+      "completion": "The return value matches the specific entity reference without adding titles, prefixes, or alternative names",
+      "evidence": {
+        "sample": 7,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Inclusion of title nouns like 'President' in the extracted answer when only the entity name is required",
+        "correction": "Isolate and return the plain noun phrase excluding functional titles unless explicitly part of the named entity",
+        "evidence": {
+          "failure_sample": 3,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 7,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Mis identification of the organizational name (hallucination of a different but similar entity name)",
+        "correction": "Verify against any visible labels matching the query pattern before returning an answer that may differ from observed evidence",
+        "evidence": {
+          "failure_sample": 8,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 2,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of entity names (e.g., company name) from document images where distractor text or incorrect entities cause hallucinations or extra-labeling.",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Inclusion of title nouns like 'President' in the extracted answer when only the entity name is required",
+        "lesson": "Isolate and return the plain noun phrase excluding functional titles unless explicitly part of the named entity",
+        "failure_sample": 3,
+        "failure_step": 1,
+        "success_sample": 7,
+        "success_step": 1
+      },
+      {
+        "difference": "Mis identification of the organizational name (hallucination of a different but similar entity name)",
+        "lesson": "Verify against any visible labels matching the query pattern before returning an answer that may differ from observed evidence",
+        "failure_sample": 8,
+        "failure_step": 1,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Extract the exact string corresponding to the requested entity as it appears on the primary line,"
+      ],
+      "completion": "The return value matches the specific entity reference without adding titles, prefixes, or alternative names",
+      "success_sample": 7,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "3041",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0066",
+    "applicability": "Scenarios requiring identification of page numbers from document images where the number is located in the bottom right corner with a 'page' label or similar indicator.",
+    "successful_procedure": {
+      "steps": [
+        "Locate the page number text element typically found in the bottom right corner of the provided document image.",
+        "Identify and extract the leading digit(s) forming the primary numeral (e.g., 9 from '9/Page').",
+        "Format the output as an integer within XML tags: <answer>9</answer>.",
+        "Submit the result immediately without additional processing steps if no ambiguity exists."
+      ],
+      "completion": "The final observable goal condition is the system returning a valid match score greater than zero alongside the correctly formatted <answer>9</answer> tag in the response.",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Scenarios requiring identification of page numbers from document images where the number is located in the bottom right corner with a 'page' label or similar indicator.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Locate the page number text element typically found in the bottom right corner of the provided document image.",
+        "Identify and extract the leading digit(s) forming the primary numeral (e.g., 9 from '9/Page').",
+        "Format the output as an integer within XML tags: <answer>9</answer>.",
+        "Submit the result immediately without additional processing steps if no ambiguity exists."
+      ],
+      "completion": "The final observable goal condition is the system returning a valid match score greater than zero alongside the correctly formatted <answer>9</answer> tag in the response.",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "51221",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0067",
+    "applicability": "Extracting the specific product brand and series name ('Scissors Menthol Fresh') from a document section to answer location-based queries where partial extraction (entity only) leads to incorrect completion criteria.",
+    "successful_procedure": {
+      "steps": [
+        "<answer>Scissors Menthol Fresh</answer>",
+        "<br>Locate the document image provided for query q57428_d4779.png.<br>Identify the text explicitly stating the launch locations Kerala and Tamil Nadu.<br>Confirm the associated context is labeled \"Scissors Menthol Fresh\" or contains this full phrase.<br>Return the answer block containing the full string: Scissors Menthol Fresh. "
+      ],
+      "completion": "The returned answer tag <answer>...</answer> must contain the exact phrase 'Scissors Menthol Fresh' to be considered successful.",
+      "evidence": {
+        "sample": 2,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Answer accepted as incomplete when only entity name provided (<answer>Scissors</answer>).",
+        "correction": "Include the entire distinguishing series name in the response to satisfy completeness verification.",
+        "evidence": {
+          "failure_sample": 1,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 2,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting the specific product brand and series name ('Scissors Menthol Fresh') from a document section to answer location-based queries where partial extraction (entity only) leads to incorrect completion criteria.",
+    "failure_lesson_status": [
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Answer accepted as incomplete when only entity name provided (<answer>Scissors</answer>).",
+        "lesson": "Include the entire distinguishing series name in the response to satisfy completeness verification.",
+        "failure_sample": 1,
+        "failure_step": 1,
+        "success_sample": 2,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "<answer>Scissors Menthol Fresh</answer>",
+        "<br>Locate the document image provided for query q57428_d4779.png.<br>Identify the text explicitly stating the launch locations Kerala and Tamil Nadu.<br>Confirm the associated context is labeled \"Scissors Menthol Fresh\" or contains this full phrase.<br>Return the answer block containing the full string: Scissors Menthol Fresh. "
+      ],
+      "completion": "The returned answer tag <answer>...</answer> must contain the exact phrase 'Scissors Menthol Fresh' to be considered successful.",
+      "success_sample": 2,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "57428",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0068",
+    "applicability": "Extraction of voice mail numbers for specific individuals ('Bill Duffy') from structured document images via name-based section navigation (e.g., 'II. RJR INFORMATION'). Success is guaranteed by consistent label proximity and numeric extraction.",
+    "failure_lessons": [],
+    "successful_procedure": {
+      "completion": "Output contains <answer>66909</answer>",
+      "evidence": {
+        "sample": 1,
+        "steps": [
+          1
+        ]
+      },
+      "steps": [
+        "Prerequisite: Load image containing personnel information.",
+        "Step 1: Locate the named entity ('Bill Duffy') within a target section header (e.g., 'RIJR INFORMATION', 'TRADE DIRECT MARKETING PROGRAM') in the document text.",
+        "Step 2: Scan the immediate line(s) below or adjacent to the name's occurrence for fields prefixed with standard labels such as 'Phone No.', 'Voice Mail', or 'Mail Address'.",
+        "Step 3: Extract the first digit sequence immediately following the explicit 'Voice Mail' label, ignoring surrounding delimiters like parentheses that may precede phone extensions.",
+        "Note: The extracted value must be non-zero and match the expected data type (integer)."
+      ]
+    },
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of voice mail numbers for specific individuals ('Bill Duffy') from structured document images via name-based section navigation (e.g., 'II. RJR INFORMATION'). Success is guaranteed by consistent label proximity and numeric extraction.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 1,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Prerequisite: Load image containing personnel information.",
+        "Step 1: Locate the named entity ('Bill Duffy') within a target section header (e.g., 'RIJR INFORMATION', 'TRADE DIRECT MARKETING PROGRAM') in the document text.",
+        "Step 2: Scan the immediate line(s) below or adjacent to the name's occurrence for fields prefixed with standard labels such as 'Phone No.', 'Voice Mail', or 'Mail Address'.",
+        "Step 3: Extract the first digit sequence immediately following the explicit 'Voice Mail' label, ignoring surrounding delimiters like parentheses that may precede phone extensions.",
+        "Note: The extracted value must be non-zero and match the expected data type (integer)."
+      ],
+      "completion": "Output contains <answer>66909</answer>",
+      "success_sample": 1,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "7621",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0069",
+    "applicability": "Extracting airline carrier codes from ticket images where the code is visually associated with labeled headers (e.g., 'CARRIER', 'AIRLINE CODE') or logos; applicable when multiple flight segments share a single consolidated carrier.",
+    "successful_procedure": {
+      "steps": [
+        "1. Scan the document for explicit text labels such as 'CARRIER' or 'AIRLINE CODE'. 2. Locate the value immediately following these labels within the flight details or summary section of the ticket. 3. Verify consistency across listed flight segments (e.g., LAGUARDIA to NASHVILLE) ensuring they point to the same two-letter entity (e.g., 'AA'). 4. Output the identified two-letter code using the required format <answer>CODENAME</>."
+      ],
+      "completion": "The final response contains exactly one enclosed string identifying the specific two-letter airline code matching the documented flights.",
+      "evidence": {
+        "sample": 7,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [
+      {
+        "trigger": "Responding with incorrect codes derived from non-standard fields, numerical booking references, or guesswork based on partial numbers alone.",
+        "correction": "Strictly prioritize the field explicitly labeled 'CARRIER' or paired with the official airline logo/text over alternative numeric identifiers like boxed booking reference numbers.",
+        "evidence": {
+          "failure_sample": 1,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 4,
+          "success_steps": [
+            1
+          ]
+        }
+      },
+      {
+        "trigger": "Submitting candidate values that do not conform to standard international airline identifier formats (two alphabetic characters), such as numerical sequences found in administrative sections.",
+        "correction": "Validate any extracted value against known three-character alphanumeric constraints (IATA codes are typically two letters); discard numeric-only entries even if prominent on the document.",
+        "evidence": {
+          "failure_sample": 2,
+          "failure_steps": [
+            1
+          ],
+          "success_sample": 3,
+          "success_steps": [
+            1
+          ]
+        }
+      }
+    ],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extracting airline carrier codes from ticket images where the code is visually associated with labeled headers (e.g., 'CARRIER', 'AIRLINE CODE') or logos; applicable when multiple flight segments share a single consolidated carrier.",
+    "failure_lesson_status": [
+      "paired_observations",
+      "paired_observations"
+    ],
+    "comparisons": [
+      {
+        "difference": "Responding with incorrect codes derived from non-standard fields, numerical booking references, or guesswork based on partial numbers alone.",
+        "lesson": "Strictly prioritize the field explicitly labeled 'CARRIER' or paired with the official airline logo/text over alternative numeric identifiers like boxed booking reference numbers.",
+        "failure_sample": 1,
+        "failure_step": 1,
+        "success_sample": 4,
+        "success_step": 1
+      },
+      {
+        "difference": "Submitting candidate values that do not conform to standard international airline identifier formats (two alphabetic characters), such as numerical sequences found in administrative sections.",
+        "lesson": "Validate any extracted value against known three-character alphanumeric constraints (IATA codes are typically two letters); discard numeric-only entries even if prominent on the document.",
+        "failure_sample": 2,
+        "failure_step": 1,
+        "success_sample": 3,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "1. Scan the document for explicit text labels such as 'CARRIER' or 'AIRLINE CODE'. 2. Locate the value immediately following these labels within the flight details or summary section of the ticket. 3. Verify consistency across listed flight segments (e.g., LAGUARDIA to NASHVILLE) ensuring they point to the same two-letter entity (e.g., 'AA'). 4. Output the identified two-letter code using the required format <answer>CODENAME</>."
+      ],
+      "completion": "The final response contains exactly one enclosed string identifying the specific two-letter airline code matching the documented flights.",
+      "success_sample": 7,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "61472",
+    "epoch": 2
+  },
+  {
+    "task_id": "m0070",
+    "applicability": "Extraction of department names from document images displaying label-value pairs where the value may be plain text or bolded text.",
+    "successful_procedure": {
+      "steps": [
+        "Obtain the target document image and identify all visible fields in the form structure.",
+        "Locate the specific field labeled 'Department Name' (or equivalent explicit label for the required attribute).",
+        "Read the textual content directly adjacent to or immediately below this specific label within the same visual grouping.",
+        "Verify if the content appears as underlined, bolded, or otherwise emphasized to distinguish it from surrounding metadata.",
+        "Transcribe the identified text exactly into the output string enclosed in <answer> tags."
+      ],
+      "completion": "The final output exactly matches '<answer>Eclipse Brand</answer>' representing the correct extracted value",
+      "evidence": {
+        "sample": 6,
+        "steps": [
+          1
+        ]
+      }
+    },
+    "failure_lessons": [],
+    "source_phase": "/home/tsinghua/LayerEvo/runs/docvqa_v17_skillopt_20261130/epoch02/train",
+    "training_epoch": 2,
+    "reflection_format": "compact-v1",
+    "task_pattern": "Extraction of department names from document images displaying label-value pairs where the value may be plain text or bolded text.",
+    "failure_lesson_status": [],
+    "comparisons": [
+      {
+        "difference": "Observed successful workflow",
+        "lesson": "Preserve the complete successful workflow",
+        "failure_sample": null,
+        "failure_step": null,
+        "success_sample": 6,
+        "success_step": 1
+      }
+    ],
+    "procedure": {
+      "status": "observed_success",
+      "steps": [
+        "Obtain the target document image and identify all visible fields in the form structure.",
+        "Locate the specific field labeled 'Department Name' (or equivalent explicit label for the required attribute).",
+        "Read the textual content directly adjacent to or immediately below this specific label within the same visual grouping.",
+        "Verify if the content appears as underlined, bolded, or otherwise emphasized to distinguish it from surrounding metadata.",
+        "Transcribe the identified text exactly into the output string enclosed in <answer> tags."
+      ],
+      "completion": "The final output exactly matches '<answer>Eclipse Brand</answer>' representing the correct extracted value",
+      "success_sample": 6,
+      "evidence_steps": [
+        1
+      ]
+    },
+    "source_task_id": "5673",
+    "epoch": 2
+  }
+]

@@ -1,0 +1,338 @@
+{
+  "purpose": "L1 evolution evidence is provenance; its presence never enables L2 for an L1-only arm",
+  "arms": [
+    {
+      "benchmark": "livemathematicianbench",
+      "rank": 1,
+      "variant": "v2.7.1",
+      "source_run": "livemathematicianbench_l1_v271_relay_20261202",
+      "source_epoch": 3,
+      "uses_case_memory": true,
+      "skill_sha256": "cdbc7910c1369a3e267b9bb2565a834447d7d64a98ddd8f8ebe59a7c70ffb951",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/livemathematicianbench_l1_v271_relay_20261202/epoch03/task039/experience_memory.json",
+          "sha256": "1d9080501a38ed2d9c48054f1183c04539361e00dcf219bc3ff34cf9f0e0fd70",
+          "records": 40
+        },
+        "l2_case_bank": {
+          "file": "case_memory_bank.json",
+          "source": "runs/livemathematicianbench_l1_v271_relay_20261202/epoch03/task039/experience_memory.json",
+          "sha256": "1d9080501a38ed2d9c48054f1183c04539361e00dcf219bc3ff34cf9f0e0fd70",
+          "records": 40
+        },
+        "l2_seed": {
+          "file": "seed_memory.json",
+          "source": "runs/livemathematicianbench_l1_v26_relay_20261202/epoch03/task052/experience_memory.json",
+          "sha256": "f27ad02d423a121edba106a8d267e51f7522397a01e860a636ef89820776b966",
+          "records": 33
+        }
+      }
+    },
+    {
+      "benchmark": "livemathematicianbench",
+      "rank": 2,
+      "variant": "v2.7",
+      "source_run": "livemathematicianbench_l1_v27_relay_20261202",
+      "source_epoch": 1,
+      "uses_case_memory": true,
+      "skill_sha256": "414df9f84b68a99e8530134a62453dc8ec36fd434e48a148f23cc4ba3ea1bf00",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/task050/experience_memory.json",
+          "sha256": "f721ec888abbfcc8478c9c6d9b2d43222c6a7749f350ff95d3938f7828d424a2",
+          "records": 24
+        },
+        "l2_case_bank": {
+          "file": "case_memory_bank.json",
+          "source": "runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/task050/experience_memory.json",
+          "sha256": "f721ec888abbfcc8478c9c6d9b2d43222c6a7749f350ff95d3938f7828d424a2",
+          "records": 24
+        },
+        "l2_seed": {
+          "file": "seed_memory.json",
+          "source": "runs/livemathematicianbench_l1_v26_relay_20261202/epoch03/task052/experience_memory.json",
+          "sha256": "f27ad02d423a121edba106a8d267e51f7522397a01e860a636ef89820776b966",
+          "records": 33
+        }
+      }
+    },
+    {
+      "benchmark": "livemathematicianbench",
+      "rank": 3,
+      "variant": "v2.8",
+      "source_run": "livemathematicianbench_l1_v28_relay_20261202",
+      "source_epoch": 3,
+      "uses_case_memory": true,
+      "skill_sha256": "7ba39f9dd73938bd3ca1500ba8b92901c7a1a0839ca59ca8f4966940cd4ba044",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/livemathematicianbench_l1_v28_relay_20261202/epoch03/task050/experience_memory.json",
+          "sha256": "ad9d1138ffe067a4339d1c584104a681ae69d671f9105b83e28df255dbca9c85",
+          "records": 35
+        },
+        "l2_case_bank": {
+          "file": "case_memory_bank.json",
+          "source": "runs/livemathematicianbench_l1_v28_relay_20261202/epoch03/task050/experience_memory.json",
+          "sha256": "ad9d1138ffe067a4339d1c584104a681ae69d671f9105b83e28df255dbca9c85",
+          "records": 35
+        },
+        "l2_seed": {
+          "file": "seed_memory.json",
+          "source": "runs/livemathematicianbench_l1_v26_relay_20261202/epoch03/task052/experience_memory.json",
+          "sha256": "f27ad02d423a121edba106a8d267e51f7522397a01e860a636ef89820776b966",
+          "records": 33
+        }
+      }
+    },
+    {
+      "benchmark": "docvqa",
+      "rank": 1,
+      "variant": "v1.7",
+      "source_run": "docvqa_v17_skillopt_20261130",
+      "source_epoch": 2,
+      "uses_case_memory": false,
+      "skill_sha256": "46f91d7800ad9d87367f557279897a34280814c08eecf84b95901f306fff97fb",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/docvqa_v17_skillopt_20261130/epoch02/task141/experience_memory.json",
+          "sha256": "be0937f00c71760211cd77d0250835f0e24f2d6fd238ff3b1032c52ad6a9a2e9",
+          "records": 70
+        }
+      }
+    },
+    {
+      "benchmark": "docvqa",
+      "rank": 2,
+      "variant": "v2.4",
+      "source_run": "docvqa_l1_v24_relay_20261202",
+      "source_epoch": 3,
+      "uses_case_memory": false,
+      "skill_sha256": "933496b95e95a2a74b83eda47ae55995abca7b6d7d0b6fdf12106cc261515ee5",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/docvqa_l1_v24_relay_20261202/epoch03/task160/experience_memory.json",
+          "sha256": "f7dcd8b8dea5e55f59695b729f5c25ee3faa103b1ebe7afedb047b1680497774",
+          "records": 480
+        }
+      }
+    },
+    {
+      "benchmark": "docvqa",
+      "rank": 3,
+      "variant": "v2.7.1",
+      "source_run": "docvqa_l1_v271_relay_20261202",
+      "source_epoch": 1,
+      "uses_case_memory": true,
+      "skill_sha256": "9d60ca8bd99b9b41d23731e548a45961341bc35dad11bf6ee842d94367048998",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/docvqa_l1_v271_relay_20261202/epoch01/task155/experience_memory.json",
+          "sha256": "e765abd60157a923a094377c8a230927d37d092ba4d1f05c56aa01c659746e25",
+          "records": 52
+        },
+        "l2_case_bank": {
+          "file": "case_memory_bank.json",
+          "source": "runs/docvqa_l1_v271_relay_20261202/epoch01/task155/experience_memory.json",
+          "sha256": "e765abd60157a923a094377c8a230927d37d092ba4d1f05c56aa01c659746e25",
+          "records": 52
+        },
+        "l2_seed": {
+          "file": "seed_memory.json",
+          "source": "runs/docvqa_l1_v26_relay_20261202/epoch03/task160/experience_memory.json",
+          "sha256": "ba9a659c83b01bacb4d994050bf4db255a8895b71c92bc3293d52ffc4eefabbd",
+          "records": 115
+        }
+      }
+    },
+    {
+      "benchmark": "searchqa",
+      "rank": 1,
+      "variant": "v2.6",
+      "source_run": "searchqa_l1_v26_relay_20261202",
+      "source_epoch": 3,
+      "uses_case_memory": false,
+      "skill_sha256": "f1d6e319ab9020e0e23933a801b752b2d74092e4032594b33e0fb8b9d091acc3",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/searchqa_l1_v26_relay_20261202/epoch03/task587/experience_memory.json",
+          "sha256": "250cd5143075504dd16e0fa428824da15fffe285fcf53355bb697c2477871202",
+          "records": 262
+        }
+      }
+    },
+    {
+      "benchmark": "searchqa",
+      "rank": 2,
+      "variant": "v2.1",
+      "source_run": "searchqa_l1_v21_relay_20261202",
+      "source_epoch": 2,
+      "uses_case_memory": false,
+      "skill_sha256": "2e9022d44feac4003195b11c7103d49c234e07827b72377ad57a2f85191337d5",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/searchqa_l1_v21_relay_20261202/epoch02/task598/experience_memory.json",
+          "sha256": "0610ddef708c15f2ddcf6192159aa41ef18607bd2d81a99d07d46be035a232d1",
+          "records": 423
+        }
+      }
+    },
+    {
+      "benchmark": "searchqa",
+      "rank": 3,
+      "variant": "v1.7",
+      "source_run": "searchqa_v17_skillopt_20261201",
+      "source_epoch": 2,
+      "uses_case_memory": false,
+      "skill_sha256": "8e82a09e59b841f6174d4960f85461db17459c5da47146b277f6fbd6f682d97e",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/searchqa_v17_skillopt_20261201/epoch02/task553/experience_memory.json",
+          "sha256": "20bc30c5ed92594519a9ceb85c6f4ca58331c66c5f33c79a0794357e5b55e293",
+          "records": 110
+        }
+      }
+    },
+    {
+      "benchmark": "officeqa",
+      "rank": 1,
+      "variant": "v2.4",
+      "source_run": "officeqa_l1_v24_40rounds_20261125",
+      "source_epoch": 3,
+      "uses_case_memory": false,
+      "skill_sha256": "6505c52e640bf6f908288be9d21ecc8d7e40059319585be7afc04e172baf08c3",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/officeqa_l1_v24_40rounds_20261125/epoch03/task074/experience_memory.json",
+          "sha256": "3a5af9bbc74be9ca65236b248c5fb6bfd73a8398a0cc25bd9ef0b6c3dbe7d2ca",
+          "records": 222
+        }
+      }
+    },
+    {
+      "benchmark": "officeqa",
+      "rank": 2,
+      "variant": "v2.6",
+      "source_run": "officeqa_l1_v26_40rounds_20261129",
+      "source_epoch": 1,
+      "uses_case_memory": false,
+      "skill_sha256": "90cebc6abb4241c04daebfdfe5fe8a0506f0bde9bca5de4738f91e6310a9e893",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/officeqa_l1_v26_40rounds_20261129/epoch01/task074/experience_memory.json",
+          "sha256": "edc10c3dc9733d2219f7db04b1c80efbe1ba44000a98f134629f3f6ce75f41ca",
+          "records": 34
+        }
+      }
+    },
+    {
+      "benchmark": "officeqa",
+      "rank": 3,
+      "variant": "v2.3",
+      "source_run": "officeqa_l1_v23_40rounds_20261125",
+      "source_epoch": 2,
+      "uses_case_memory": false,
+      "skill_sha256": "3cf6045134f9dcfc3014a02eea0b67cc3f8f522a869aa4d8ab554bbaab070a56",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/officeqa_l1_v23_40rounds_20261125/epoch02/task074/experience_memory.json",
+          "sha256": "1ebcbf91c205c11709c33bc577313c2274d15f02a90f36904de9a4f4ab51c817",
+          "records": 123
+        }
+      }
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 1,
+      "variant": "v2.7",
+      "source_run": "spreadsheetbench_l1_v27_20261126",
+      "source_epoch": 2,
+      "uses_case_memory": true,
+      "skill_sha256": "3b5e95d119dd9be54203f08f4160c79f410ebcadcf0e148d0e0f7282cc09d59c",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/spreadsheetbench_l1_v27_20261126/epoch02/task106/experience_memory.json",
+          "sha256": "94559bd1d930505f5c36730ef1334d5d68ed374ecfd689196c5101727e9d25d9",
+          "records": 68
+        },
+        "l2_case_bank": {
+          "file": "case_memory_bank.json",
+          "source": "runs/spreadsheetbench_l1_v27_20261126/epoch02/task106/experience_memory.json",
+          "sha256": "94559bd1d930505f5c36730ef1334d5d68ed374ecfd689196c5101727e9d25d9",
+          "records": 68
+        },
+        "l2_seed": {
+          "file": "seed_memory.json",
+          "source": "runs/spreadsheetbench_l1_v25_20261123/epoch03/task085/experience_memory.json",
+          "sha256": "1ecdf2caad5ac372d23705dc726ca3bb0f56c0d7d496878e80cede7bb671780a",
+          "records": 74
+        }
+      }
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 2,
+      "variant": "v2.1",
+      "source_run": "spreadsheetbench_l1_v21_20261122",
+      "source_epoch": 1,
+      "uses_case_memory": false,
+      "skill_sha256": "96d5cdbb4b754911642814f5b3bc888bd4d933c8e3c4cf4f3b7910f4ff80098f",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/spreadsheetbench_l1_v21_20261122/epoch01/task120/experience_memory.json",
+          "sha256": "7e3d8782f6760d99c012a1568d5069a141e734fd7e462d978451cf8bdd741c3d",
+          "records": 55
+        }
+      }
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 3,
+      "variant": "v2.9",
+      "source_run": "spreadsheetbench_l1_v29_20261203",
+      "source_epoch": 3,
+      "uses_case_memory": false,
+      "skill_sha256": "64707dfe8d46f83274ca307b14de441db5b5728f4eed9d8b93b95d82661d435e",
+      "assets": {
+        "l1_experience": {
+          "file": "l1_experience_memory.json",
+          "source": "runs/spreadsheetbench_l1_v29_20261203/epoch03/task102/experience_memory.json",
+          "sha256": "73459518a3ebfa9bb9bbaf932c2424fed2397846f068b1d1ebf803dd9889b09e",
+          "records": 90
+        }
+      }
+    },
+    {
+      "benchmark": "alfworld",
+      "rank": 1,
+      "availability": "pending_source_export",
+      "memory_exported": false
+    },
+    {
+      "benchmark": "alfworld",
+      "rank": 2,
+      "availability": "pending_source_export",
+      "memory_exported": false
+    },
+    {
+      "benchmark": "alfworld",
+      "rank": 3,
+      "availability": "pending_source_export",
+      "memory_exported": false
+    }
+  ]
+}

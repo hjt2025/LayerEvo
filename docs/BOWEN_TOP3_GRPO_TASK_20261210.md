@@ -64,6 +64,14 @@ python "$PACKAGE/validate_handoff.py" "$PACKAGE"
 
 包不包含模型、数据集、原始完整训练轨迹、权重、优化器和机器环境。目标机器仍需准备对应仓库、Qwen3.5-4B、依赖及数据。训练和评测沿用包内相同划分。不要依赖原机器 `/home/tsinghua/.../runs/` 路径；便携动态索引已有案例文本与向量，无需回读原经验文件。
 
+## 已同步的 skill 与经验库
+
+仓库目录 [artifacts/bowen_4bmk_top3_l1](../artifacts/bowen_4bmk_top3_l1/) 和压缩包同步保存 18 组已有 skill。原五基准的 15 组另附各自来源轮次的 `l1_experience_memory.json`；5 组带 L2 的配置还包含原始 `case_memory_bank.json`、`seed_memory.json` 和检索策略。`memory_sources.json` 记录文件 hash、训练记录数和来源，`MEMORY_INVENTORY.json` 汇总可用性。SpreadsheetBench 的便携动态索引同时直接提交到仓库，便于浏览和单独下载。
+
+这些经验快照与来源 skill 逐字核验一致，所有经验记录只允许训练划分。L1 演化经验是来源证据，不会因此给原本无 L2 的 10 组启用记忆。经验 JSON 中的原机 `source_phase` 路径用于追溯；静态注入直接读取已打包映射，动态注入读取便携索引，不能假设这些原始路径在新机器可访问。
+
+ALFWorld 的 3 组 skill 已同步，原始经验库依然需要在源机导出，继续保持待补标记；没有用其他实验的库充数。新增文件已同步进压缩包及校验清单。
+
 ## 在目标机器执行
 
 先在独立 checkout 中使用 `handoff.json` 记录的 BoWen commit，按原分支指南准备环境和数据。把包里的 `artifacts/`、`scripts/` 复制到 checkout 的对应目录，保留原包作为只读来源。数据、模型和旧脚本中机器专属路径须按目标机器配置。

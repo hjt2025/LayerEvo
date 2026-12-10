@@ -1,0 +1,17 @@
+{
+  "benchmark": "officeqa",
+  "rank": 3,
+  "variant": "v2.3",
+  "source_run": "officeqa_l1_v23_40rounds_20261125",
+  "source_epoch": 2,
+  "uses_case_memory": false,
+  "skill_sha256": "3cf6045134f9dcfc3014a02eea0b67cc3f8f522a869aa4d8ab554bbaab070a56",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/officeqa_l1_v23_40rounds_20261125/epoch02/task074/experience_memory.json",
+      "sha256": "1ebcbf91c205c11709c33bc577313c2274d15f02a90f36904de9a4f4ab51c817",
+      "records": 123
+    }
+  }
+}

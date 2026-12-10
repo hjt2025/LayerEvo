@@ -1,0 +1,10 @@
+{
+  "seed": "/home/tsinghua/LayerEvo/runs/livemathematicianbench_l1_v26_relay_20261202/epoch03/task052/experience_memory.json",
+  "sha256": "f27ad02d423a121edba106a8d267e51f7522397a01e860a636ef89820776b966",
+  "embedding": "Qwen3-Embedding-0.6B",
+  "retrieval": "cosine + BM25 RRF",
+  "top_k": 2,
+  "same_task_excluded": true,
+  "test_cases_indexed": false,
+  "injection": "per-model-call replacement; skill persistent"
+}

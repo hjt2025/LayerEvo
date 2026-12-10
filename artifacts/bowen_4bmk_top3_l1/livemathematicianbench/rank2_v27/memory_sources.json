@@ -1,0 +1,29 @@
+{
+  "benchmark": "livemathematicianbench",
+  "rank": 2,
+  "variant": "v2.7",
+  "source_run": "livemathematicianbench_l1_v27_relay_20261202",
+  "source_epoch": 1,
+  "uses_case_memory": true,
+  "skill_sha256": "414df9f84b68a99e8530134a62453dc8ec36fd434e48a148f23cc4ba3ea1bf00",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/task050/experience_memory.json",
+      "sha256": "f721ec888abbfcc8478c9c6d9b2d43222c6a7749f350ff95d3938f7828d424a2",
+      "records": 24
+    },
+    "l2_case_bank": {
+      "file": "case_memory_bank.json",
+      "source": "runs/livemathematicianbench_l1_v27_relay_20261202/epoch01/task050/experience_memory.json",
+      "sha256": "f721ec888abbfcc8478c9c6d9b2d43222c6a7749f350ff95d3938f7828d424a2",
+      "records": 24
+    },
+    "l2_seed": {
+      "file": "seed_memory.json",
+      "source": "runs/livemathematicianbench_l1_v26_relay_20261202/epoch03/task052/experience_memory.json",
+      "sha256": "f27ad02d423a121edba106a8d267e51f7522397a01e860a636ef89820776b966",
+      "records": 33
+    }
+  }
+}

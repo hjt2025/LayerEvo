@@ -1,0 +1,17 @@
+{
+  "benchmark": "searchqa",
+  "rank": 3,
+  "variant": "v1.7",
+  "source_run": "searchqa_v17_skillopt_20261201",
+  "source_epoch": 2,
+  "uses_case_memory": false,
+  "skill_sha256": "8e82a09e59b841f6174d4960f85461db17459c5da47146b277f6fbd6f682d97e",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/searchqa_v17_skillopt_20261201/epoch02/task553/experience_memory.json",
+      "sha256": "20bc30c5ed92594519a9ceb85c6f4ca58331c66c5f33c79a0794357e5b55e293",
+      "records": 110
+    }
+  }
+}

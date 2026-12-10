@@ -23,7 +23,9 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
 
 
-async def export(output, ref, alfworld_inventory=None):
+async def export(output, ref, alfworld_inventory=None, source_repo=None):
+    from scripts.bowen_8gpu.sync_existing_memory import sync, source_path
+    source_repo = (source_repo or REPO).resolve()
     revision = subprocess.check_output(['git', 'rev-parse', ref], cwd=REPO, text=True).strip()
     if output.exists():
         raise ValueError('Use a fresh output directory; never overwrite a frozen handoff')
@@ -77,16 +79,18 @@ async def export(output, ref, alfworld_inventory=None):
             from recipe.agent_benchmarks.case_retrieval import prepare_lookup
             from recipe.agent_benchmarks.run_suite import read
             from recipe.spreadsheet_evolution import v17 as sheet
-            source = REPO / 'runs' / entry['source_run']
+            source = source_repo / 'runs' / entry['source_run']
             epoch = entry['source_epoch']
             state = read(source / f'epoch{epoch:02d}/test/input.json')['policy']
             policy = read(source / 'case_memory_policy.json')
             items = {str(v['id']): v for v in read(sheet.BENCH / 'data/spreadsheetbench_verified_400/dataset.json')}
             for split, ids in [('train', train), ('test', splits['test'])]:
                 target = folder / 'dynamic' / split
-                augmented = await prepare_lookup(target, ids, state, Path(policy['seed']), train,
+                state['case_memory_bank_path'] = str(source_path(source_repo,
+                    state.get('case_memory_bank_path') or state['skill_memory_path']))
+                augmented = await prepare_lookup(target, ids, state, source_path(source_repo, policy['seed']), train,
                     lambda task: items[task]['instruction'],
-                    REPO / 'runs/case_memory_setup_20261126/embedding_cache', dynamic=True,
+                    source_repo / 'runs/case_memory_setup_20261126/embedding_cache', dynamic=True,
                     compact_contrastive=False)
                 index_path = Path(augmented['_case_memory_index'])
                 index = read(index_path)
@@ -94,6 +98,7 @@ async def export(output, ref, alfworld_inventory=None):
                 write_json(index_path, index)
                 if any(case['task_id'] not in set(train) for case in index['cases']):
                     raise ValueError('Held-out case in dynamic corpus')
+    sync(source_repo, output)
     write_json(output / 'handoff.json', {'source_ref': ref, 'source_revision': revision,
         'benchmarks': len(manifest), 'arms': len(rows), 'epochs': 3,
         'train_ready_arms': sum(row.get('train_ready', True) for row in rows),
@@ -102,7 +107,7 @@ async def export(output, ref, alfworld_inventory=None):
         'dynamic_training_status': 'existing runner is static; implement and verify dynamic training or explicitly record supported static fallback'})
     book = REPO / 'docs/BOWEN_TOP3_GRPO_TASK_20261210.md'
     (output / book.name).write_bytes(book.read_bytes())
-    for name in ['validate_handoff.py', 'materialize_index.py', 'export_alfworld_top3.py']:
+    for name in ['validate_handoff.py', 'materialize_index.py', 'export_alfworld_top3.py', 'sync_existing_memory.py']:
         path = REPO / 'scripts/bowen_8gpu' / name
         (output / name).write_bytes(path.read_bytes())
     files = sorted(p for p in output.rglob('*') if p.is_file())
@@ -118,10 +123,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, default=REPO / 'artifacts/bowen_handoff_20261210')
     parser.add_argument('--ref', default='origin/BoWen')
+    parser.add_argument('--source-repo', type=Path, default=REPO, help='Checkout containing the original training runs')
     parser.add_argument('--alfworld-inventory', type=Path, help='Existing package containing the recovered ALFWorld inventory')
     args = parser.parse_args()
     os.environ.setdefault('LAYEREVO_EMBEDDING_ENDPOINT', 'http://127.0.0.1:28197/v1/embeddings')
-    asyncio.run(export(args.output.resolve(), args.ref, args.alfworld_inventory))
+    asyncio.run(export(args.output.resolve(), args.ref, args.alfworld_inventory, args.source_repo))
 
 
 if __name__ == '__main__':

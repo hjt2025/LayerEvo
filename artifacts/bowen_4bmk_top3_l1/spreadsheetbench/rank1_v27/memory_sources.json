@@ -1,0 +1,29 @@
+{
+  "benchmark": "spreadsheetbench",
+  "rank": 1,
+  "variant": "v2.7",
+  "source_run": "spreadsheetbench_l1_v27_20261126",
+  "source_epoch": 2,
+  "uses_case_memory": true,
+  "skill_sha256": "3b5e95d119dd9be54203f08f4160c79f410ebcadcf0e148d0e0f7282cc09d59c",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/spreadsheetbench_l1_v27_20261126/epoch02/task106/experience_memory.json",
+      "sha256": "94559bd1d930505f5c36730ef1334d5d68ed374ecfd689196c5101727e9d25d9",
+      "records": 68
+    },
+    "l2_case_bank": {
+      "file": "case_memory_bank.json",
+      "source": "runs/spreadsheetbench_l1_v27_20261126/epoch02/task106/experience_memory.json",
+      "sha256": "94559bd1d930505f5c36730ef1334d5d68ed374ecfd689196c5101727e9d25d9",
+      "records": 68
+    },
+    "l2_seed": {
+      "file": "seed_memory.json",
+      "source": "runs/spreadsheetbench_l1_v25_20261123/epoch03/task085/experience_memory.json",
+      "sha256": "1ecdf2caad5ac372d23705dc726ca3bb0f56c0d7d496878e80cede7bb671780a",
+      "records": 74
+    }
+  }
+}

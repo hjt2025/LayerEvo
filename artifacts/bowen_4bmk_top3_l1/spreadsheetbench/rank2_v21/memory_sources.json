@@ -1,0 +1,17 @@
+{
+  "benchmark": "spreadsheetbench",
+  "rank": 2,
+  "variant": "v2.1",
+  "source_run": "spreadsheetbench_l1_v21_20261122",
+  "source_epoch": 1,
+  "uses_case_memory": false,
+  "skill_sha256": "96d5cdbb4b754911642814f5b3bc888bd4d933c8e3c4cf4f3b7910f4ff80098f",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/spreadsheetbench_l1_v21_20261122/epoch01/task120/experience_memory.json",
+      "sha256": "7e3d8782f6760d99c012a1568d5069a141e734fd7e462d978451cf8bdd741c3d",
+      "records": 55
+    }
+  }
+}

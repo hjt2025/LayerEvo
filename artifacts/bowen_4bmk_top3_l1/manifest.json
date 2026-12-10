@@ -24,7 +24,8 @@
       "skill_chars": 13171,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/livemathematicianbench/rank1_v271"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/livemathematicianbench/rank1_v271",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "livemathematicianbench",
@@ -49,7 +50,8 @@
       "skill_chars": 11890,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/livemathematicianbench/rank2_v27"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/livemathematicianbench/rank2_v27",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "livemathematicianbench",
@@ -76,7 +78,8 @@
       "skill_chars": 1202,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/livemathematicianbench/rank3_v28"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/livemathematicianbench/rank3_v28",
+      "memory_manifest": "memory_sources.json"
     }
   ],
   "docvqa": [
@@ -99,7 +102,8 @@
       "skill_chars": 20443,
       "officeqa_max_tool_turns": null,
       "reward": "docvqa_anls",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank1_v17"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank1_v17",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "docvqa",
@@ -120,7 +124,8 @@
       "skill_chars": 3666,
       "officeqa_max_tool_turns": null,
       "reward": "docvqa_anls",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank2_v24"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank2_v24",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "docvqa",
@@ -146,7 +151,8 @@
       "skill_chars": 21872,
       "officeqa_max_tool_turns": null,
       "reward": "docvqa_anls",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank3_v271"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank3_v271",
+      "memory_manifest": "memory_sources.json"
     }
   ],
   "searchqa": [
@@ -170,7 +176,8 @@
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
       "selection_note": "Selected E3 (922/1400, F1=74.34%) as highest non-empty evolved skill epoch (E1 retained empty baseline skill).",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/searchqa/rank1_v26"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/searchqa/rank1_v26",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "searchqa",
@@ -191,7 +198,8 @@
       "skill_chars": 19708,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/searchqa/rank2_v21"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/searchqa/rank2_v21",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "searchqa",
@@ -212,7 +220,8 @@
       "skill_chars": 8254,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/searchqa/rank3_v17"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/searchqa/rank3_v17",
+      "memory_manifest": "memory_sources.json"
     }
   ],
   "officeqa": [
@@ -235,7 +244,8 @@
       "skill_chars": 2532,
       "officeqa_max_tool_turns": 40,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank1_v24"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank1_v24",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "officeqa",
@@ -256,7 +266,8 @@
       "skill_chars": 1983,
       "officeqa_max_tool_turns": 40,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank2_v26"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank2_v26",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "officeqa",
@@ -277,7 +288,8 @@
       "skill_chars": 8175,
       "officeqa_max_tool_turns": 40,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank3_v23"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/officeqa/rank3_v23",
+      "memory_manifest": "memory_sources.json"
     }
   ],
   "spreadsheetbench": [
@@ -304,7 +316,8 @@
       "skill_chars": 20275,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank1_v27"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank1_v27",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "spreadsheetbench",
@@ -325,7 +338,8 @@
       "skill_chars": 21557,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank2_v21"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank2_v21",
+      "memory_manifest": "memory_sources.json"
     },
     {
       "benchmark": "spreadsheetbench",
@@ -346,7 +360,8 @@
       "skill_chars": 22277,
       "officeqa_max_tool_turns": null,
       "reward": "native_success",
-      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank3_v29"
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/spreadsheetbench/rank3_v29",
+      "memory_manifest": "memory_sources.json"
     }
   ],
   "alfworld": [

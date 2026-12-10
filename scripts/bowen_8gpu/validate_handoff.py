@@ -27,6 +27,18 @@ def validate(root, allow_pending=False):
         train = list(map(str, splits['train'] + splits['val']))
         test = list(map(str, splits['test']))
         assert not set(train) & set(test)
+        memory_receipt = folder / 'memory_sources.json'
+        if memory_receipt.exists():
+            evidence = json.loads(memory_receipt.read_text())
+            assert evidence['uses_case_memory'] == arm['uses_l2']
+            assert hashlib.sha256((folder / 'skill.md').read_bytes()).hexdigest() == evidence['skill_sha256']
+            for asset in evidence['assets'].values():
+                path = folder / asset['file']
+                assert path.resolve().is_relative_to(folder.resolve())
+                assert hashlib.sha256(path.read_bytes()).hexdigest() == asset['sha256']
+                records = json.loads(path.read_text())
+                assert len(records) == asset['records']
+                assert all(str(row['source_task_id']) in train for row in records)
         if arm['uses_l2']:
             for split, ids in [('train', train), ('test', test)]:
                 lookup = json.loads((folder / f'retrieved_cases_{split}.json').read_text())

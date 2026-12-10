@@ -21,5 +21,7 @@
   },
   "skill_chars": 13171,
   "officeqa_max_tool_turns": null,
-  "reward": "native_success"
+  "reward": "native_success",
+  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/livemathematicianbench/rank1_v271",
+  "memory_manifest": "memory_sources.json"
 }

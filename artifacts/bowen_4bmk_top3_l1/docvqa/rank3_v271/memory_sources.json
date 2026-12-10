@@ -1,0 +1,29 @@
+{
+  "benchmark": "docvqa",
+  "rank": 3,
+  "variant": "v2.7.1",
+  "source_run": "docvqa_l1_v271_relay_20261202",
+  "source_epoch": 1,
+  "uses_case_memory": true,
+  "skill_sha256": "9d60ca8bd99b9b41d23731e548a45961341bc35dad11bf6ee842d94367048998",
+  "assets": {
+    "l1_experience": {
+      "file": "l1_experience_memory.json",
+      "source": "runs/docvqa_l1_v271_relay_20261202/epoch01/task155/experience_memory.json",
+      "sha256": "e765abd60157a923a094377c8a230927d37d092ba4d1f05c56aa01c659746e25",
+      "records": 52
+    },
+    "l2_case_bank": {
+      "file": "case_memory_bank.json",
+      "source": "runs/docvqa_l1_v271_relay_20261202/epoch01/task155/experience_memory.json",
+      "sha256": "e765abd60157a923a094377c8a230927d37d092ba4d1f05c56aa01c659746e25",
+      "records": 52
+    },
+    "l2_seed": {
+      "file": "seed_memory.json",
+      "source": "runs/docvqa_l1_v26_relay_20261202/epoch03/task160/experience_memory.json",
+      "sha256": "ba9a659c83b01bacb4d994050bf4db255a8895b71c92bc3293d52ffc4eefabbd",
+      "records": 115
+    }
+  }
+}

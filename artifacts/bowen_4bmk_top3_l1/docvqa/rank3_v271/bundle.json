@@ -21,5 +21,7 @@
   },
   "skill_chars": 21872,
   "officeqa_max_tool_turns": null,
-  "reward": "docvqa_anls"
+  "reward": "docvqa_anls",
+  "bundle_dir": "artifacts/bowen_4bmk_top3_l1/docvqa/rank3_v271",
+  "memory_manifest": "memory_sources.json"
 }
