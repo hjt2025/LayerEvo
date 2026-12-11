@@ -286,7 +286,7 @@ With the same L1 v1.7 skill, bank and first-turn cases, ALFWorld scores **97/134
 
 The Pure L2 column is an inference-time evolved-skill-removal ablation using an existing evolved bank. ALFWorld retains the upstream hand-written initial prompt, so it is not a strict no-skill L2-only result; the ALFWorld recall comparisons also retain that prompt. LiveMath, DocVQA and SearchQA are single-turn: their Dynamic labels do not demonstrate repeated retrieval.
 
-GRPO conditioning is fixed L1 for OfficeQA, DocVQA and SearchQA, and fixed L1 plus initial case retrieval for LiveMath. SpreadsheetBench GRPO and ALFWorld Static + Contrastive GRPO have no complete result yet. The five remaining Dynamic + Contrastive inference groups are running or queued and are excluded from final scores.
+GRPO conditioning is fixed L1 for OfficeQA, DocVQA and SearchQA, and fixed L1 plus initial case retrieval for LiveMath. SpreadsheetBench GRPO and ALFWorld Static + Contrastive GRPO have no complete result yet. All six Dynamic + Contrastive groups are complete; the 2026-12-11 update below records their results.
 
 [Auditable values and source hashes](docs/assets/completed_experiments_20261210.json).
 <!-- completed-results-20261210:end -->
@@ -397,3 +397,35 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
   <br/>
   <sub>Maintained by the <strong>LayerEvo Contributors</strong></sub>
 </div>
+
+<!-- completed-results-20261211:start -->
+### Completed results update: 2026-12-11
+
+All six cloud Contrastive evaluations are complete without infrastructure errors. Scores are percentages; DocVQA uses ANLS.
+
+| Benchmark | Static + Contrastive | Dynamic + Contrastive | Difference (pp) |
+|---|---:|---:|---:|
+| ALFWorld | 72.39 | 67.91 | -4.48 |
+| SpreadsheetBench | 20.71 | 16.43 | -4.29 |
+| OfficeQA | 13.95 | 13.95 | +0.00 |
+| DocVQA | 87.45 | 87.37 | -0.08 |
+| LiveMath | 32.80 | 29.60 | -3.20 |
+| SearchQA | 65.00 | 63.93 | -1.07 |
+
+Ungated ALFWorld recall scores **94/134 (70.15%) with Static** and **91/134 (67.91%) with Dynamic**. Both connection-failed episodes succeeded after a user-authorized retry; all 132 valid original outcomes were retained. Original errors and retry traces remain available. ALFWorld supplementary recall retains the upstream hand-written initial prompt.
+
+LiveMath, DocVQA and SearchQA have one model call, so Dynamic is effectively initial retrieval. These differences do not isolate retrieval timing or control backend and sampling variability.
+
+| v3 benchmark | E2 complete test | E3 complete test | Current state |
+|---|---:|---:|---|
+| ALFWorld | — | — | running · E1 · reflection |
+| SpreadsheetBench | — | — | running · E2 · serial_skill_update |
+| OfficeQA | 4.65% | — | running · E3 · joint_train_roll |
+| DocVQA | 89.50% | — | running · E3 · serial_skill_update |
+| LiveMath | 33.60% | 36.00% | complete · E3 · complete |
+| SearchQA | — | — | running · E1 · serial_skill_update |
+
+v3 reuses no-skill/no-case training trajectories for E1 L1 updates with no test. E2/E3 update v2.1 L1 and the training-only bank, using gated per-turn replacement for multi-turn tasks and initial injection for single-turn tasks. Tests are reporting-only with no rollback. The original empty-L1 ALFWorld v3 run is excluded; its corrected run is independent. GRPO is paused; no new complete SpreadsheetBench or recall-conditioned ALFWorld GRPO score is reported.
+
+[Values and source hashes](docs/assets/completed_experiments_20261211.json).
+<!-- completed-results-20261211:end -->

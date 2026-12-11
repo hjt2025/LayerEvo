@@ -112,7 +112,7 @@ Reflections exceeding the model's context are summarized in batches before skill
 
 Skill synthesis trades specificity for reuse. Omitting details may remove useful local evidence, while retaining everything makes instructions less portable. LayerEvo preserves cases separately so that a skill and a case card can provide different interfaces to the same experience.
 
-The main experiments use one non-parametric evolution round. The framework can repeat acquisition and distillation from the updated agent for a user-specified budget, but the number of rounds is fixed before execution. Algorithm~\ref{alg:layerevo} describes this configurable process. Increasing $T$ is a change in adaptation budget, not a test-time search over which intermediate skill to report.
+The framework repeats acquisition and distillation for a configured round budget. Historical result configurations were selected from three evolution rounds using test scores and are exploratory. Algorithm~\ref{alg:layerevo} describes the staged interface; the v3 supplement instead follows a fixed three-round schedule without test-based rollback.
 
 \begin{algorithm}[t]
 \caption{LayerEvo with a fixed adaptation budget}
@@ -202,7 +202,7 @@ We report native metrics rather than averaging across benchmarks. DocVQA's mean 
 \subsection{Model, Configurations, and Budget}
 We use Qwen3.5-4B Instruct for execution, reflection, skill writing, and policy training~\citep{qwen2026qwen35}. During L1/L2 evolution its weights are fixed. The 0.6B embedding model supplies retrieval representations; it is a separate component and is not a teacher providing task solutions. ``No stronger teacher'' refers to adaptation-time trajectories, critiques, and skill generation, not to the pretraining history of the backbone.
 
-The main non-parametric budget is $T=1$ with eight rollouts per evolution task. Each configuration is finalized before test evaluation. Intermediate test scores do not control skill acceptance, early stopping, or checkpoint selection. For configurations with L3, evaluation follows completion of the prescribed policy-training schedule. The evolution-round budget, the per-task interaction limit, and GRPO epochs are recorded separately. Appendix~\ref{app:evolution-budget} summarizes these settings and their interpretation.
+Historical non-parametric runs use three rounds with eight rollouts per evolution task and test-score-based retention; their selected configurations are exploratory, not independently validation-selected. The fixed-input recall supplement freezes these skills and case banks. v3 uses E1 cold-start L1 updates without testing, then reporting-only E2/E3 tests with no rollback. No test trajectories enter reflection, case banks or RL. The evolution budget and GRPO epochs are distinct (Appendix~\ref{app:evolution-budget}).
 
 The no-skill configuration uses benchmark instructions and tools without a learned skill or case context. L1 supplies only the distilled skill. L1+L2 adds one of the three recall policies, and L1+L3 adds policy training under the fixed skill. The L1+L2 column in Table~\ref{tab:main} summarizes the highest result among the separately evaluated retrieval policies; Table~\ref{tab:l2_ablation} exposes all of them. This summary is not a learned rule for selecting a retrieval policy on a new task.
 
@@ -253,21 +253,21 @@ The OfficeQA transfer result may reflect a mismatch in tools, assumptions, or ex
     \toprule
     Benchmark & L1 & Static & Dynamic & S+C & D+C \\
     \midrule
-    ALFWorld & 47.76 & & & \textbf{72.39} & 67.91 \\
-    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & \\
-    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & \\
-    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & \\
-    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95  & \\
-    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & \\
+    ALFWorld & 47.76 & 70.15 & 67.91 & \textbf{72.39} & 67.91 \\
+    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & 16.43 \\
+    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & 29.60 \\
+    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & 87.37 \\
+    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95  & 13.95 \\
+    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & 63.93 \\
     \bottomrule
   \end{tabular}
-  \caption{Recall configurations across six benchmarks. S+C/D+C denote Static/Dynamic + Contrastive. Blank cells are pending; bold marks the highest reported score.}
+  \caption{Recall configurations across six benchmarks. S+C/D+C denote Static/Dynamic + Contrastive. D+C uses fixed previously selected skills/banks; bold marks the highest reported score.}
   \label{tab:l2_ablation}
 \end{table}
 
 On LiveMath, Dynamic gains 9.60 percentage points over L1 alone (Table~\ref{tab:l2_ablation}). On SpreadsheetBench, adding Static solves one additional task out of 280. L1 alone scores highest on the three QA benchmarks. On SearchQA, Static lowers exact match by 15.43 points relative to L1, and Contrastive recovers 13.79 of those points. The contrastive policy changes relevance filtering and case composition together.
 
-Figure~\ref{fig:recall-deltas} includes supplementary ALFWorld scores of 72.39 and 67.91 for Static and Dynamic with Contrastive recall. These retain the upstream initial prompt; their differences from L1 are descriptive. All three reported recall policies exceed L1 on LiveMath. By contrast, none exceeds L1 on DocVQA, OfficeQA, or SearchQA. The sign of the difference is therefore not determined by the presence of an experience bank alone.
+Figure~\ref{fig:recall-deltas} includes supplementary ALFWorld scores of 72.39 and 67.91 for Static and Dynamic with Contrastive recall. These retain the upstream initial prompt; their differences from L1 are descriptive. All four reported recall configurations exceed L1 on LiveMath. By contrast, none exceeds L1 on DocVQA, OfficeQA, or SearchQA. The sign of the difference is therefore not determined by the presence of an experience bank alone.
 
 \begin{figure}[t]
 \centering
@@ -323,7 +323,7 @@ Experience banks retain information from source tasks and may preserve sensitive
 \appendix
 \section{Evolution Budget and Evaluation Protocol}
 \label{app:evolution-budget}
-The evolution budget $T$ is configurable and defaults to one round in the main experiments. We recommend one to three rounds as a practical range for exploring the compute budget. This recommendation does not assert that a particular round is optimal on all tasks. When additional rounds are requested, each round collects new trajectories under the current non-parametric configuration; the configured number of rounds is completed before test evaluation.
+Evolution rounds and selection rules must be reported per experiment. Historical tables use test-selected configurations from three rounds; fixed-input recall compares frozen configurations. The v3 supplement prescribes three rounds, skips E1 testing and reports E2/E3 without rollback. These protocols are not a common validation-selected budget-matched study.
 
 \begin{table}[h]
 \centering\small
@@ -334,7 +334,7 @@ Setting & Value or policy \\
 Actor / reflector / skill writer & Qwen3.5-4B Instruct \\
 Initial learned skill & Empty \\
 Stronger adaptation teacher & None \\
-Evolution rounds $T$ & 1 in main experiments \\
+Evolution rounds $T$ & 3; distinct selection protocols \\
 Rollouts per evolution task $G$ & 8 \\
 Embedding model & Qwen3-Embedding-0.6B \\
 Dense / lexical candidate cap & 20 each \\
@@ -349,6 +349,34 @@ Final model & Last prescribed checkpoint \\
 \caption{Settings used to describe the reported configurations. GRPO epochs and within-episode interaction limits are separate from the evolution-round budget.}
 \end{table}
 
-The round budget and retrieval policy are fixed before a run. Intermediate evolution rounds do not evaluate the test split. L1/L2 configurations are evaluated after non-parametric adaptation; configurations with L3 complete the prescribed training schedule before evaluation. Skills and case banks are not updated from test trajectories. The no-recall configuration retains the skill but supplies no retrieved card.
+Historical configurations use test-score-based retention; v3 fixes the schedule and reports tests without rollback. Skills and banks are never updated from test trajectories. The no-recall condition supplies the skill without retrieved cards.
 
+% completed-results-20261211:start
+\section{Completed supplementary results: 11 December 2026}
+\label{app:dec11-results}
+All six Contrastive evaluations completed without infrastructure errors (Table~\ref{tab:l2_ablation}). Ungated ALFWorld Static scores 94/134 (70.15\%); Dynamic scores 91/134 (67.91\%). Two connection-failed episodes succeeded after user-authorized retries; all 132 valid original outcomes and the original error records were preserved. ALFWorld recall retains the upstream initial prompt.
+
+LiveMath, DocVQA and SearchQA make one model call; Dynamic is initial-only. Score differences cannot establish a per-turn retrieval effect and do not control backend or sampling variability.
+
+v3 follows a three-round schedule: E1 reuses no-skill/no-case training trajectories for L1 updates without testing; E2/E3 update L1 and a training-only case bank with reporting-only tests and no rollback. Multi-turn tasks use dynamic gated recall; single-turn tasks use initial recall. Only completed rounds are shown below.
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Benchmark & v3 E2 & v3 E3 \\
+\midrule
+ALFWorld & -- & -- \\
+SpreadsheetBench & -- & -- \\
+OfficeQA & 4.65 & -- \\
+DocVQA & 89.50 & -- \\
+LiveMath & 33.60 & 36.00 \\
+SearchQA & -- & -- \\
+\bottomrule
+\end{tabular}
+\caption{Completed v3 test rounds. DocVQA uses ANLS; other rows use native success/accuracy. Pending E3 is not a final score.}
+\end{table}
+The original ALFWorld v3 run retained an empty L1 due to a native-action reflection parsing error and is excluded. A corrected run is independent. GRPO is paused; partial training is not reported as a final result.
+\noindent Source snapshot: \path{docs/assets/completed_experiments_20261211.json}.
+
+% completed-results-20261211:end
 \end{document}

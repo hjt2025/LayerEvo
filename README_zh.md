@@ -284,7 +284,7 @@ ALFWorld 固定同一 L1 v1.7、经验库及首轮案例后，**Static + Contras
 
 “纯 L2”列指移除演化 skill、复用既有演化经验库的推理消融；ALFWorld 仍保留上游手工 initial prompt，因此不属于完全无技能的严格 L2-only。以上 ALFWorld 检索实验也保留该初始提示。单轮的 LiveMath、DocVQA、SearchQA 没有后续调用，不能用 Dynamic 标签证明逐轮重检的收益。
 
-GRPO 条件：OfficeQA、DocVQA、SearchQA 为固定 L1；LiveMath 为固定 L1＋开局检索（单轮）。SpreadsheetBench GRPO 与 ALFWorld Static + Contrastive GRPO 尚未完整出分，其余 5 组 Dynamic + Contrastive 推理仍在运行或排队，不填入最终成绩。
+GRPO 条件：OfficeQA、DocVQA、SearchQA 为固定 L1；LiveMath 为固定 L1＋开局检索（单轮）。SpreadsheetBench GRPO 与 ALFWorld Static + Contrastive GRPO 尚未完整出分，六组 Dynamic + Contrastive 已完成，见下方 2026-12-11 更新。
 
 [完整数值与来源哈希](docs/assets/completed_experiments_20261210.json)。
 <!-- completed-results-20261210:end -->
@@ -396,3 +396,35 @@ LayerEvo 基于 MIT 许可证**完全开源**。欢迎贡献以下内容：
   <br/>
   <sub>由 <strong>LayerEvo Contributors</strong> 维护</sub>
 </div>
+
+<!-- completed-results-20261211:start -->
+### 2026-12-11 完成结果更新
+
+云端六组 Contrastive 补充评测已完成，无基础设施错误。分数为百分制，DocVQA 为 ANLS。
+
+| 基准 | Static + Contrastive | Dynamic + Contrastive | 差值（pp） |
+|---|---:|---:|---:|
+| ALFWorld | 72.39 | 67.91 | -4.48 |
+| SpreadsheetBench | 20.71 | 16.43 | -4.29 |
+| OfficeQA | 13.95 | 13.95 | +0.00 |
+| DocVQA | 87.45 | 87.37 | -0.08 |
+| LiveMath | 32.80 | 29.60 | -3.20 |
+| SearchQA | 65.00 | 63.93 | -1.07 |
+
+ALFWorld 无门控检索为 Static **94/134（70.15%）**、Dynamic **91/134（67.91%）**。Dynamic 的两题连接异常经用户授权重试后均成功，其余 132 题未改动，原错误和重试记录保留。ALFWorld 检索补充实验保留上游手工 initial prompt。
+
+LiveMath、DocVQA、SearchQA 是单轮协议，Dynamic 标签实际只有开局检索；上述分差不能解释为逐轮检索的因果收益，亦未控制推理后端和采样方差。
+
+| v3 基准 | E2 完整测试 | E3 完整测试 | 当前状态 |
+|---|---:|---:|---|
+| ALFWorld | — | — | running · E1 · reflection |
+| SpreadsheetBench | — | — | running · E2 · serial_skill_update |
+| OfficeQA | 4.65% | — | running · E3 · joint_train_roll |
+| DocVQA | 89.50% | — | running · E3 · serial_skill_update |
+| LiveMath | 33.60% | 36.00% | complete · E3 · complete |
+| SearchQA | — | — | running · E1 · serial_skill_update |
+
+v3 采用 E1 复用无技能、无案例的训练轨迹，仅更新 L1、不测测试集；E2/E3 共同更新 v2.1 L1 与训练案例库，采用门控检索，多轮任务逐轮替换，单轮任务开局注入。固定日程，不按测试分数回退。旧 ALFWorld v3 因解析问题一直为空 L1，全部排除；修复组单独重跑，未完成不填分。GRPO 按用户要求暂停，SpreadsheetBench 与 ALFWorld 检索条件 GRPO 均无新增完整分数。
+
+[数值与来源哈希](docs/assets/completed_experiments_20261211.json)。
+<!-- completed-results-20261211:end -->

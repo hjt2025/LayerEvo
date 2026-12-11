@@ -1,0 +1,408 @@
+{
+  "as_of": "2026-12-11T10:37:05.531845+08:00",
+  "contrastive": {
+    "ALFWorld": {
+      "source": "runs/alfworld_l1_v17_dynamic_contrastive_20261210/summary.json",
+      "sha256": "58bfc6ca0999e8fb1e7a4ae7f2fdf787d7aaa91e7ce075a229bcf37684524fa3",
+      "dynamic": {
+        "state": "complete",
+        "total": 134,
+        "tasks": 134,
+        "samples_per_task": 1,
+        "passed": 91,
+        "accuracy": 0.6791044776119403,
+        "errors": 0,
+        "scope": "full test split baseline",
+        "format_errors": 643,
+        "attempts_per_trajectory": 1,
+        "maximum_environment_calls": 50,
+        "tasks_solved_at_least_once": 91,
+        "task_types": {
+          "look_at_obj_in_light": 18,
+          "pick_and_place_simple": 24,
+          "pick_clean_then_place_in_recep": 31,
+          "pick_cool_then_place_in_recep": 21,
+          "pick_heat_then_place_in_recep": 23,
+          "pick_two_obj_and_place": 17
+        },
+        "time": 1796883457.0862358
+      },
+      "effective_timing": "per-turn",
+      "static_source": {
+        "source": "runs/alfworld_cloud_suite_20261208/l1_v17_plus_l2_v28_contrastive/summary.json",
+        "sha256": "c7aaa079421b6d6470188abfc1ca5e9d59f612c8eea35ae5693f3b681cbb59c3"
+      },
+      "static": {
+        "state": "complete",
+        "total": 134,
+        "tasks": 134,
+        "samples_per_task": 1,
+        "passed": 97,
+        "accuracy": 0.7238805970149254,
+        "errors": 0,
+        "scope": "full test split baseline",
+        "format_errors": 775,
+        "attempts_per_trajectory": 1,
+        "maximum_environment_calls": 50,
+        "tasks_solved_at_least_once": 97,
+        "task_types": {
+          "look_at_obj_in_light": 18,
+          "pick_and_place_simple": 24,
+          "pick_clean_then_place_in_recep": 31,
+          "pick_cool_then_place_in_recep": 21,
+          "pick_heat_then_place_in_recep": 23,
+          "pick_two_obj_and_place": 17
+        },
+        "time": 1796747034.812822
+      }
+    },
+    "SpreadsheetBench": {
+      "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/spreadsheetbench/summary.json",
+      "sha256": "a8976d36dac9cbd33075cf5f8e5cd4494d2cc39c7a5744a5c747e9a52e42efe3",
+      "dynamic": {
+        "state": "complete",
+        "total": 280,
+        "passed": 46,
+        "accuracy": 0.16428571428571428,
+        "errors": 0
+      },
+      "effective_timing": "per-turn",
+      "static_source": {
+        "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/spreadsheetbench/source_spec.json",
+        "sha256": "8854eaba7d231efc9896d5630aaadc38c4b373b4bd94ca678e700b7bd10d6f1f"
+      },
+      "static": {
+        "state": "complete",
+        "total": 280,
+        "passed": 58,
+        "accuracy": 0.20714285714285716,
+        "errors": 0
+      }
+    },
+    "OfficeQA": {
+      "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/officeqa/summary.json",
+      "sha256": "e46b43950b24974690a07f08b13baa9d686bb22546f6333acdc52ce6231e41fd",
+      "dynamic": {
+        "state": "complete",
+        "total": 172,
+        "passed": 24,
+        "accuracy": 0.13953488372093023,
+        "errors": 0,
+        "metric": "SkillOpt normalized exact match"
+      },
+      "effective_timing": "per-turn",
+      "static_source": {
+        "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/officeqa/source_spec.json",
+        "sha256": "e6427c85de1f2f4d4b38c9ea3f22f154f2b72b9190103853a239f15fbdb0b9cf"
+      },
+      "static": {
+        "state": "complete",
+        "total": 172,
+        "passed": 24,
+        "accuracy": 0.13953488372093023,
+        "errors": 0,
+        "metric": "SkillOpt normalized exact match"
+      }
+    },
+    "DocVQA": {
+      "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/docvqa/summary.json",
+      "sha256": "63b3daf9e6625563f843bb321820a35dd4b7c32bdc4e9728e762946d53146619",
+      "dynamic": {
+        "state": "complete",
+        "total": 374,
+        "passed": 295,
+        "accuracy": 0.7887700534759359,
+        "mean_anls": 0.8737341610517667,
+        "errors": 0,
+        "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+      },
+      "effective_timing": "initial-only",
+      "static_source": {
+        "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/docvqa/source_spec.json",
+        "sha256": "a5536bad9f51b1fe89e9d09a448935162d6eb561fa4401a2222c40bd640032f9"
+      },
+      "static": {
+        "state": "complete",
+        "total": 374,
+        "passed": 306,
+        "accuracy": 0.8181818181818182,
+        "mean_anls": 0.8745289586462754,
+        "errors": 0,
+        "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+      }
+    },
+    "LiveMath": {
+      "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/livemathematicianbench/summary.json",
+      "sha256": "39995717fa9cd4ccbee8bd7ce02ac291382c0f1b16bfcf6eb3c2509664f3945e",
+      "dynamic": {
+        "state": "complete",
+        "total": 125,
+        "passed": 37,
+        "accuracy": 0.296,
+        "errors": 0,
+        "metric": "pinned SkillOpt shuffled-choice correctness"
+      },
+      "effective_timing": "initial-only",
+      "static_source": {
+        "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/livemathematicianbench/source_spec.json",
+        "sha256": "94e8b7e4821a0ee1bca2d7d8f06477ef36d86462ac88ae1da821d59962cd43a0"
+      },
+      "static": {
+        "state": "complete",
+        "total": 125,
+        "passed": 41,
+        "accuracy": 0.328,
+        "errors": 0,
+        "metric": "pinned SkillOpt shuffled-choice correctness"
+      }
+    },
+    "SearchQA": {
+      "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/searchqa/summary.json",
+      "sha256": "fd7ad5b20f4aeca740c177608e513d0f3ad683e6341e8226de107f8a2a7b89d9",
+      "dynamic": {
+        "state": "complete",
+        "total": 1400,
+        "passed": 895,
+        "accuracy": 0.6392857142857142,
+        "mean_f1": 0.726697994987467,
+        "mean_sub_em": 0.7664285714285715,
+        "errors": 0,
+        "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+      },
+      "effective_timing": "initial-only",
+      "static_source": {
+        "source": "runs/dynamic_contrastive_6bmk_cloud_20261210/searchqa/source_spec.json",
+        "sha256": "74a7538565afce9dc29927402bbb7324c5922c389c3e5b5d81eb45e42bfa16bd"
+      },
+      "static": {
+        "state": "complete",
+        "total": 1400,
+        "passed": 910,
+        "accuracy": 0.65,
+        "mean_f1": 0.7403464398970399,
+        "mean_sub_em": 0.7785714285714286,
+        "errors": 0,
+        "metric": "SkillOpt SearchQA SQuAD exact match (hard) + token F1 (soft)"
+      }
+    }
+  },
+  "v3": {
+    "ALFWorld": {
+      "status_at_collection": {
+        "state": "running",
+        "benchmark": "alfworld",
+        "time": 1796955165.4654922,
+        "stage": "reflection",
+        "epoch": 1
+      },
+      "epochs": []
+    },
+    "SpreadsheetBench": {
+      "status_at_collection": {
+        "state": "running",
+        "benchmark": "spreadsheetbench",
+        "time": 1796956584.855122,
+        "stage": "serial_skill_update",
+        "epoch": 2,
+        "task_index": 12,
+        "total": 120
+      },
+      "epochs": [
+        {
+          "source": "runs/v3_six_benchmarks_20261210/spreadsheetbench/epoch01/result.json",
+          "sha256": "c1e62695d2bc8aef2e144f1c5a96870c2b32aa09915222b909ded91e910e1698",
+          "epoch": 1,
+          "test": null,
+          "skill_characters": 21224
+        }
+      ]
+    },
+    "OfficeQA": {
+      "status_at_collection": {
+        "state": "running",
+        "benchmark": "officeqa",
+        "time": 1796950815.7580543,
+        "stage": "joint_train_roll",
+        "epoch": 3
+      },
+      "epochs": [
+        {
+          "source": "runs/v3_six_benchmarks_20261210/officeqa/epoch01/result.json",
+          "sha256": "1ac0432b7bfa3468e977871677ab8234583248becc43d880829c709991f0a581",
+          "epoch": 1,
+          "test": null,
+          "skill_characters": 18004
+        },
+        {
+          "source": "runs/v3_six_benchmarks_20261210/officeqa/epoch02/result.json",
+          "sha256": "0dad3403ed9021548703f0eb1cba43187eff4e515aab82f908b29aed819790c2",
+          "epoch": 2,
+          "test": {
+            "state": "complete",
+            "total": 172,
+            "passed": 8,
+            "accuracy": 0.046511627906976744,
+            "errors": 0,
+            "metric": "SkillOpt normalized exact match"
+          },
+          "skill_characters": 16007
+        }
+      ]
+    },
+    "DocVQA": {
+      "status_at_collection": {
+        "state": "running",
+        "benchmark": "docvqa",
+        "time": 1796956427.9832077,
+        "stage": "serial_skill_update",
+        "epoch": 3,
+        "task_index": 95,
+        "total": 160
+      },
+      "epochs": [
+        {
+          "source": "runs/v3_six_benchmarks_20261210/docvqa/epoch01/result.json",
+          "sha256": "7718e2792b792d92917a1915c72be9ac50375629be9342814110a016247630e8",
+          "epoch": 1,
+          "test": null,
+          "skill_characters": 6725
+        },
+        {
+          "source": "runs/v3_six_benchmarks_20261210/docvqa/epoch02/result.json",
+          "sha256": "f580051e606e20263451f35980993cdb560c683197045a6cf1f888b4f8186f22",
+          "epoch": 2,
+          "test": {
+            "state": "complete",
+            "total": 374,
+            "passed": 312,
+            "accuracy": 0.8342245989304813,
+            "mean_anls": 0.8949568724616489,
+            "errors": 0,
+            "metric": "SkillOpt DocVQA hard exact match (ANLS >= 0.999) + mean ANLS"
+          },
+          "skill_characters": 8355
+        }
+      ]
+    },
+    "LiveMath": {
+      "status_at_collection": {
+        "state": "complete",
+        "benchmark": "livemathematicianbench",
+        "time": 1796929101.8424797,
+        "stage": "complete",
+        "epoch": 3
+      },
+      "epochs": [
+        {
+          "source": "runs/v3_six_benchmarks_20261210/livemathematicianbench/epoch01/result.json",
+          "sha256": "c762af23253d1bb0cacc2c4db511f0bfab8fd2a3cc77f7e229f7e14665c0eb5f",
+          "epoch": 1,
+          "test": null,
+          "skill_characters": 14560
+        },
+        {
+          "source": "runs/v3_six_benchmarks_20261210/livemathematicianbench/epoch02/result.json",
+          "sha256": "4c76464e1b5f5c8ce4364f00a3a2e98df4437008ceb5b4176f6fe2c60ccf757c",
+          "epoch": 2,
+          "test": {
+            "state": "complete",
+            "total": 125,
+            "passed": 42,
+            "accuracy": 0.336,
+            "errors": 0,
+            "metric": "pinned SkillOpt shuffled-choice correctness"
+          },
+          "skill_characters": 16716
+        },
+        {
+          "source": "runs/v3_six_benchmarks_20261210/livemathematicianbench/epoch03/result.json",
+          "sha256": "3841335bbedcec7796f7e73ed8db9fe22ef9f4b236c78b8b2b7df38a36ad6e80",
+          "epoch": 3,
+          "test": {
+            "state": "complete",
+            "total": 125,
+            "passed": 45,
+            "accuracy": 0.36,
+            "errors": 0,
+            "metric": "pinned SkillOpt shuffled-choice correctness"
+          },
+          "skill_characters": 16728
+        }
+      ]
+    },
+    "SearchQA": {
+      "status_at_collection": {
+        "state": "running",
+        "benchmark": "searchqa",
+        "time": 1796956543.2594018,
+        "stage": "serial_skill_update",
+        "epoch": 1,
+        "task_index": 517,
+        "total": 600
+      },
+      "epochs": []
+    }
+  },
+  "excluded": {
+    "alfworld_v3_original": "all L1 updates skipped due to native-action parser; replaced by isolated corrected rerun"
+  },
+  "grpo_status": "paused by user; no new complete SpreadsheetBench or ALFWorld L1+L2 GRPO scores",
+  "alfworld_dynamic_ungated": {
+    "source": "runs/alfworld_cloud_suite_20261208/l1_v17_plus_l2_v271_dynamic/test/summary.json",
+    "sha256": "d3cd38e5d92ce4bc764b2dd12b9a4226f755b2d40bdb00489a6b208895a8b39b",
+    "test": {
+      "state": "complete",
+      "total": 134,
+      "tasks": 134,
+      "samples_per_task": 1,
+      "passed": 91,
+      "accuracy": 0.6791044776119403,
+      "errors": 0,
+      "scope": "full test split baseline",
+      "format_errors": 750,
+      "attempts_per_trajectory": 1,
+      "maximum_environment_calls": 50,
+      "tasks_solved_at_least_once": 91,
+      "task_types": {
+        "look_at_obj_in_light": 18,
+        "pick_and_place_simple": 24,
+        "pick_clean_then_place_in_recep": 31,
+        "pick_cool_then_place_in_recep": 21,
+        "pick_heat_then_place_in_recep": 23,
+        "pick_two_obj_and_place": 17
+      },
+      "time": 1796956062.5885725,
+      "infrastructure_retried_tasks": 2,
+      "retained_original_tasks": 132,
+      "retry_provenance": "/home/tsinghua/LayerEvo/runs/alfworld_cloud_suite_20261208/l1_v17_plus_l2_v271_dynamic/infrastructure_retry_20261211/status.json"
+    },
+    "infrastructure_retry": "two user-authorized failed episodes retried; 132 valid original task outcomes retained"
+  },
+  "alfworld_static_ungated": {
+    "source": "runs/alfworld_cloud_suite_20261208/l1_v17_plus_l2_v27_static/summary.json",
+    "sha256": "871fb20c40120219f29fe0dcd9eb3bc40e6de06fa486ec372bc888002e41681d",
+    "test": {
+      "state": "complete",
+      "total": 134,
+      "tasks": 134,
+      "samples_per_task": 1,
+      "passed": 94,
+      "accuracy": 0.7014925373134329,
+      "errors": 0,
+      "scope": "full test split baseline",
+      "format_errors": 523,
+      "attempts_per_trajectory": 1,
+      "maximum_environment_calls": 50,
+      "tasks_solved_at_least_once": 94,
+      "task_types": {
+        "look_at_obj_in_light": 18,
+        "pick_and_place_simple": 24,
+        "pick_clean_then_place_in_recep": 31,
+        "pick_cool_then_place_in_recep": 21,
+        "pick_heat_then_place_in_recep": 23,
+        "pick_two_obj_and_place": 17
+      },
+      "time": 1796745635.6346958
+    }
+  }
+}
