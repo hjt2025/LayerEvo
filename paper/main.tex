@@ -323,10 +323,11 @@ Experience banks retain information from source tasks and may preserve sensitive
 \appendix
 \section{Evolution Budget and Evaluation Protocol}
 \label{app:evolution-budget}
-Evolution rounds and selection rules must be reported per experiment. Historical tables use test-selected configurations from three rounds; fixed-input recall compares frozen configurations. The v3 supplement prescribes three rounds, skips E1 testing and reports E2/E3 without rollback. These protocols are not a common validation-selected budget-matched study.
+Evolution rounds and selection rules must be reported per experiment. Historical tables use test-selected configurations from three rounds; fixed-input recall compares frozen configurations. The v3 runs prescribe three rounds, skips E1 testing and reports E2/E3 without rollback. These protocols are not a common validation-selected budget-matched study.
 
 \begin{table}[h]
 \centering\small
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}ll@{}}
 \toprule
 Setting & Value or policy \\
@@ -351,32 +352,4 @@ Final model & Last prescribed checkpoint \\
 
 Historical configurations use test-score-based retention; v3 fixes the schedule and reports tests without rollback. Skills and banks are never updated from test trajectories. The no-recall condition supplies the skill without retrieved cards.
 
-% completed-results-20261211:start
-\section{Completed supplementary results: 11 December 2026}
-\label{app:dec11-results}
-All six Contrastive evaluations completed without infrastructure errors (Table~\ref{tab:l2_ablation}). Ungated ALFWorld Static scores 94/134 (70.15\%); Dynamic scores 91/134 (67.91\%). Two connection-failed episodes succeeded after user-authorized retries; all 132 valid original outcomes and the original error records were preserved. ALFWorld recall retains the upstream initial prompt.
-
-LiveMath, DocVQA and SearchQA make one model call; Dynamic is initial-only. Score differences cannot establish a per-turn retrieval effect and do not control backend or sampling variability.
-
-v3 follows a three-round schedule: E1 reuses no-skill/no-case training trajectories for L1 updates without testing; E2/E3 update L1 and a training-only case bank with reporting-only tests and no rollback. Multi-turn tasks use dynamic gated recall; single-turn tasks use initial recall. Only completed rounds are shown below.
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{lrr}
-\toprule
-Benchmark & v3 E2 & v3 E3 \\
-\midrule
-ALFWorld & -- & -- \\
-SpreadsheetBench & -- & -- \\
-OfficeQA & 4.65 & -- \\
-DocVQA & 89.50 & -- \\
-LiveMath & 33.60 & 36.00 \\
-SearchQA & -- & -- \\
-\bottomrule
-\end{tabular}
-\caption{Completed v3 test rounds. DocVQA uses ANLS; other rows use native success/accuracy. Pending E3 is not a final score.}
-\end{table}
-The original ALFWorld v3 run retained an empty L1 due to a native-action reflection parsing error and is excluded. A corrected run is independent. GRPO is paused; partial training is not reported as a final result.
-\noindent Source snapshot: \path{docs/assets/completed_experiments_20261211.json}.
-
-% completed-results-20261211:end
 \end{document}

@@ -355,32 +355,4 @@ ALFWorld GRPO 周期 & 6 \\
 
 历史配置使用测试分数保留，v3 则固定日程且测试不触发回退。skill 与案例库不使用测试轨迹更新。关闭检索的配置保留 skill，但不提供检索案例。
 
-% completed-results-20261211:start
-\section{2026 年 12 月 11 日补充结果}
-\label{app:dec11-results}
-六组 Contrastive 评测均已完成且无基础设施错误，分数见表~\ref{tab:l2_ablation}。无门控 ALFWorld 的 Static 为 94/134（70.15\%），Dynamic 为 91/134（67.91\%）。两道连接失败题经用户授权重试后成功，其余 132 道有效结果保持不变，原错误记录保留。ALFWorld 检索实验保留上游 initial prompt。
-
-LiveMath、DocVQA 和 SearchQA 只有一次模型调用，因此 Dynamic 实际为开局检索。Static/Dynamic 的差异不能归因于逐轮检索，且尚未控制推理后端与采样方差。
-
-v3 使用三轮固定日程：E1 复用无技能、无案例训练轨迹，仅更新 L1、不评测；E2/E3 更新 L1 与训练案例库并逐轮评测，测试仅用于报告，不用于回退。多轮任务使用动态门控检索，单轮任务开局检索。下表仅列完整轮次，横线表示未完成。
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{lrr}
-\toprule
-Benchmark & v3 E2 & v3 E3 \\
-\midrule
-ALFWorld & -- & -- \\
-SpreadsheetBench & -- & -- \\
-OfficeQA & 4.65 & -- \\
-DocVQA & 89.50 & -- \\
-LiveMath & 33.60 & 36.00 \\
-SearchQA & -- & -- \\
-\bottomrule
-\end{tabular}
-\caption{v3 完整测试轮次，DocVQA 为 ANLS，其他为原生通过率／准确率。未完成的 E3 不作为最终成绩。}
-\end{table}
-旧 ALFWorld v3 因原生动作反思解析错误导致 L1 为空，排除全部旧分数；修复组独立重跑。GRPO 已暂停，未将部分训练轮次当作最终结果。
-\noindent Source snapshot: \path{docs/assets/completed_experiments_20261211.json}.
-
-% completed-results-20261211:end
 \end{document}

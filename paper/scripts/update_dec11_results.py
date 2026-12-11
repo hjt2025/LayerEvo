@@ -97,29 +97,6 @@ def md(data, chinese):
     return text
 
 
-def tex_block(data, chinese):
-    text = ('\\section{2026 年 12 月 11 日补充结果}\n' if chinese else '\\section{Completed supplementary results: 11 December 2026}\n')
-    text += '\\label{app:dec11-results}\n'
-    text += ('六组 Contrastive 评测均已完成且无基础设施错误，分数见表~\\ref{tab:l2_ablation}。无门控 ALFWorld 的 Static 为 94/134（70.15\\%），Dynamic 为 91/134（67.91\\%）。两道连接失败题经用户授权重试后成功，其余 132 道有效结果保持不变，原错误记录保留。ALFWorld 检索实验保留上游 initial prompt。\n\n'
-             if chinese else 'All six Contrastive evaluations completed without infrastructure errors (Table~\\ref{tab:l2_ablation}). Ungated ALFWorld Static scores 94/134 (70.15\\%); Dynamic scores 91/134 (67.91\\%). Two connection-failed episodes succeeded after user-authorized retries; all 132 valid original outcomes and the original error records were preserved. ALFWorld recall retains the upstream initial prompt.\n\n')
-    text += ('LiveMath、DocVQA 和 SearchQA 只有一次模型调用，因此 Dynamic 实际为开局检索。Static/Dynamic 的差异不能归因于逐轮检索，且尚未控制推理后端与采样方差。\n\n'
-             if chinese else 'LiveMath, DocVQA and SearchQA make one model call; Dynamic is initial-only. Score differences cannot establish a per-turn retrieval effect and do not control backend or sampling variability.\n\n')
-    text += ('v3 使用三轮固定日程：E1 复用无技能、无案例训练轨迹，仅更新 L1、不评测；E2/E3 更新 L1 与训练案例库并逐轮评测，测试仅用于报告，不用于回退。多轮任务使用动态门控检索，单轮任务开局检索。下表仅列完整轮次，横线表示未完成。\n'
-             if chinese else 'v3 follows a three-round schedule: E1 reuses no-skill/no-case training trajectories for L1 updates without testing; E2/E3 update L1 and a training-only case bank with reporting-only tests and no rollback. Multi-turn tasks use dynamic gated recall; single-turn tasks use initial recall. Only completed rounds are shown below.\n')
-    text += '\\begin{table}[ht]\n\\centering\\small\n\\begin{tabular}{lrr}\n\\toprule\nBenchmark & v3 E2 & v3 E3 \\\\\n\\midrule\n'
-    for name, row in data['v3'].items():
-        scores = {e['epoch']: metric(e['test']) for e in row['epochs'] if e['test']}
-        text += name + ' & ' + ' & '.join(f'{scores[e]:.2f}' if e in scores else '--' for e in (2,3)) + ' \\\\\n'
-    text += '\\bottomrule\n\\end{tabular}\n'
-    text += ('\\caption{v3 完整测试轮次，DocVQA 为 ANLS，其他为原生通过率／准确率。未完成的 E3 不作为最终成绩。}\n' if chinese
-             else '\\caption{Completed v3 test rounds. DocVQA uses ANLS; other rows use native success/accuracy. Pending E3 is not a final score.}\n')
-    text += '\\end{table}\n'
-    text += ('旧 ALFWorld v3 因原生动作反思解析错误导致 L1 为空，排除全部旧分数；修复组独立重跑。GRPO 已暂停，未将部分训练轮次当作最终结果。\n'
-             if chinese else 'The original ALFWorld v3 run retained an empty L1 due to a native-action reflection parsing error and is excluded. A corrected run is independent. GRPO is paused; partial training is not reported as a final result.\n')
-    text += '\\noindent Source snapshot: \\path{docs/assets/completed_experiments_20261211.json}.\n'
-    return text
-
-
 def update(data):
     for name in ['README.md','README_zh.md','LayerEvo_论文初稿_v0.1.md']:
         path = ROOT / name; text = path.read_text()
@@ -130,7 +107,7 @@ def update(data):
         text = splice(text,'<!-- completed-results-20261211:start -->','<!-- completed-results-20261211:end -->',md(data,name!='README.md'))
         path.write_text(text)
     for filename in ['main.tex','main_zh.tex']:
-        path = ROOT / 'paper' / filename; text = path.read_text();chinese=filename=='main_zh.tex'
+        path = ROOT / 'paper' / filename; text = path.read_text()
         def replace_row(match):
             line=match.group();cells=line.split('&');name=cells[0].strip()
             mapping={'ALFWorld':'ALFWorld','Spreadsheet':'SpreadsheetBench','LiveMath':'LiveMath','DocVQA':'DocVQA','OfficeQA':'OfficeQA','SearchQA':'SearchQA'}
@@ -146,9 +123,12 @@ def update(data):
         text=text.replace('All three reported recall policies exceed L1 on LiveMath.', 'All four reported recall configurations exceed L1 on LiveMath.')
         text=text.replace('已报告的三种检索策略在 LiveMath 上均高于 L1','已报告的四种检索配置在 LiveMath 上均高于 L1')
         start='% completed-results-20261211:start';end='% completed-results-20261211:end'
-        block=tex_block(data,chinese)
-        if start in text:text=splice(text,start,end,block)
-        else:text=text.replace('\\end{document}',start+'\n'+block+'\n'+end+'\n\\end{document}')
+        # Keep supplementary run details in README and the result snapshot.
+        # The manuscript intentionally retains only Appendix A.
+        if start in text:
+            before, rest = text.split(start, 1)
+            _, after = rest.split(end, 1)
+            text = before.rstrip() + '\n\n' + after.lstrip()
         path.write_text(text)
 
 
