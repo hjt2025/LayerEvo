@@ -65,6 +65,19 @@ def operation_views(rows):
             if not row['passed']:
                 excluded.append(deepcopy(step))
                 continue
+            if 'environment_action' in step:
+                # Native ALFWorld records plain commands, not tool-call JSON or code.
+                observation = str(step.get('observation') or '').strip()
+                if (step['environment_action'] is True and step.get('format_error') is False
+                        and str(step.get('action') or '').strip() and observation
+                        and not failed_feedback(observation)
+                        and not re.search(r"nothing happens|invalid action|don't understand", observation, re.I)):
+                    kept.append({'action': step['action'], 'observation': step['observation']})
+                    indices.append(index)
+                    observed_operations += 1
+                else:
+                    excluded.append(deepcopy(step))
+                continue
             try:
                 action = json.loads(step['action'])
             except (ValueError, TypeError):

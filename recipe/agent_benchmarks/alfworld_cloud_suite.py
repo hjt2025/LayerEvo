@@ -152,6 +152,9 @@ async def run_phase1_arm(output_root: Path, arm: str, v17_skills: str) -> dict:
     result = {
         'state': 'complete',
         'arm': arm,
+        **({'display_name': 'Static + Contrastive', 'retrieval_timing': 'static',
+            'selection_mode': 'contrastive-compact-v28'}
+           if arm == 'l1_v17_plus_l2_v28_contrastive' else {}),
         'l1_skill_source': str(V17_SKILL_PATH),
         'l1_skill_chars': len(v17_skills),
         'test': test_summary,
@@ -177,6 +180,7 @@ async def run_suite(
     api_base: str = DEFAULT_API_BASE,
     phase1_arms: tuple[str, ...] = PHASE1_ARMS,
     phase2_variants: tuple[str, ...] = PHASE2_VARIANTS,
+    reuse_source: Path | None = None,
 ) -> dict:
     os.environ['LAYEREVO_EXTERNAL_BACKEND'] = '1'
     os.environ['LAYEREVO_INFERENCE_BASE_URL'] = api_base
@@ -225,7 +229,7 @@ async def run_suite(
         flush()
         source = await ensure_alfworld_source()
         marker = source / 'baseline/summary.json'
-        first_run_root: Path | None = None
+        first_run_root: Path | None = reuse_source
         for variant in phase2_variants:
             tag = variant.replace('.', '')
             label = f'{tag}_cloud_20261208'
@@ -239,7 +243,7 @@ async def run_suite(
             flush()
             try:
                 if not (run_root / 'summary.json').exists():
-                    reuse = {'alfworld': first_run_root} if (first_run_root and first_run_root != run_root) else None
+                    reuse = first_run_root if (first_run_root and first_run_root != run_root) else None
                     await skillopt_v21.run(
                         ctrl_root,
                         marker,
@@ -286,6 +290,7 @@ def main() -> None:
     parser.add_argument('--api-base', type=str, default=DEFAULT_API_BASE)
     parser.add_argument('--phase1', nargs='*', default=list(PHASE1_ARMS))
     parser.add_argument('--phase2', nargs='*', default=list(PHASE2_VARIANTS))
+    parser.add_argument('--reuse-source', type=Path, help='Completed no-skill training trajectory source')
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -296,6 +301,7 @@ def main() -> None:
         api_base=args.api_base,
         phase1_arms=tuple(args.phase1),
         phase2_variants=tuple(args.phase2),
+        reuse_source=args.reuse_source,
     ))
 
 

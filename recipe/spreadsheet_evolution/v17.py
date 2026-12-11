@@ -51,9 +51,11 @@ async def command(args, env=None):
         raise RuntimeError('Spreadsheet benchmark subprocess failed')
 
 
-async def phase(root, ids, state, samples, label):
+async def phase(root, ids, state, samples, label, *, api_base=None, model=None):
     descriptor = {'ids': ids, 'policy': state, 'samples': samples, 'rounds': MAX_CODE_GENERATION_ROUNDS,
                   'temperature': 1., 'thinking': False}
+    if api_base is not None or model is not None:
+        descriptor.update(api_base=api_base, model=model)
     config = root / 'input.json'
     if config.exists() and read(config) != descriptor:
         raise ValueError('Cached phase uses different policy or tasks')
@@ -79,8 +81,8 @@ async def phase(root, ids, state, samples, label):
                    'INPUT_NAME': '{idx}_{id}_init.xlsx,initial.xlsx,{idx}_{id}_input.xlsx',
                    'PROVIDER': 'openai',
                    'MAX_SERVICE_ERRORS_PCT': '0', 'RUNNER_WAIT_SECONDS': '86400',
-                   'MODEL': 'qwen3.5-4b' if state.get('adapter') else 'qwen35-raw',
-                   'BASE_URL': 'http://127.0.0.1:18092/v1',
+                   'MODEL': model or ('qwen3.5-4b' if state.get('adapter') else 'qwen35-raw'),
+                   'BASE_URL': api_base or 'http://127.0.0.1:18092/v1',
                    'CONCURRENCY': str(concurrency_limit('spreadsheetbench',
                         int(os.environ.get('SPREADSHEET_CONCURRENCY', '16')), maximum=48)),
                    'MAX_TOKENS': str(MAX_OUTPUT_TOKENS), 'DISABLE_THINKING': '1',
@@ -216,7 +218,8 @@ async def run(root, after, phase_runner=phase, reflection_runner=reflect,
     splits = read(root / 'splits.json'); split_validator(splits)
     train = splits['train'] + splits['val']
     current = {'skills': '', 'skill_entries': [], 'omit_initial_skill': True, 'workflow': {}, 'adapter': None}
-    await DualBackend(root, tool_calling=True).ensure(None)
+    if os.environ.get('LAYEREVO_EXTERNAL_BACKEND') != '1':
+        await DualBackend(root, tool_calling=True).ensure(None)
     model = compact_l1.reflector(base_url=reflection_base_url, model='qwen35-raw',
                                 api_key='EMPTY', temperature=1., max_tokens=4096, timeout=1200)
     if reflection_input_tokens is not None:

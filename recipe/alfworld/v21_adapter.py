@@ -248,7 +248,16 @@ async def phase(root, ids, state, samples, label):
         **({'case_memory_index_sha256': state['_case_memory_index_sha256']} if state.get('_case_memory_index_sha256') else {}),
     }
     if (root / 'input.json').exists() and read(root / 'input.json') != descriptor:
-        raise ValueError('ALFWorld cached phase policy mismatch')
+        cached = read(root / 'input.json')
+        receipt_path = root.parent.parent / 'trajectory_reuse.json'
+        same_policy = ({k: v for k, v in cached.items() if k != 'label'} ==
+                       {k: v for k, v in descriptor.items() if k != 'label'})
+        pinned = (read(receipt_path).get('sha256', {}).get('input.json')
+                  if receipt_path.exists() else None)
+        if not (same_policy and pinned == hashlib.sha256((root / 'input.json').read_bytes()).hexdigest()):
+            raise ValueError('ALFWorld cached phase policy mismatch')
+        # Reused cold trajectories retain their original label and bytes, including hardlinks.
+        descriptor = cached
     write(root / 'input.json', descriptor)
     if (root / 'summary.json').exists():
         return read(root / 'summary.json')

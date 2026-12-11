@@ -330,6 +330,8 @@ async def run(root, after, sources=None, reuse_from=None, variant='v2.1', backen
         if variant == 'v2.6':
             from recipe.agent_benchmarks.skill_replay import make_gate
             reflection_options['candidate_gate'] = make_gate(adapter.phase, tag)
+        if os.environ.get('LAYEREVO_EXTERNAL_BACKEND') == '1':
+            reflection_options['reflection_base_url'] = os.environ['LAYEREVO_INFERENCE_BASE_URL']
         async def reflect_with_contract(model, phase, ids, analysis_output):
             if variant in {'v2.6', 'v2.8'}:
                 from layerevo.evolution.skill_generalization import bind_policy as bind_contract

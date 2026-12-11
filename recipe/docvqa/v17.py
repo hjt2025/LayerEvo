@@ -129,8 +129,8 @@ def _estimate_text_tokens(system: str, user_text: str) -> int:
 async def episode(client, item: dict, state: dict, sample: int) -> dict:
     extra_suffix = ''
     if state.get('_case_memory_file'):
-        from recipe.agent_benchmarks.case_retrieval import for_task
-        extra_suffix = for_task(state, item['id'])
+        from recipe.agent_benchmarks.case_retrieval import initial_context
+        extra_suffix = await initial_context(state, item['id'], sample)
     messages, user_text, est_image_tokens = public_messages(item, state, extra_user_suffix=extra_suffix)
     text_tokens = _estimate_text_tokens(messages[0]['content'], user_text)
     est_prompt_tokens = text_tokens + est_image_tokens
@@ -165,7 +165,7 @@ async def episode(client, item: dict, state: dict, sample: int) -> dict:
     }
 
 
-async def phase(root, ids, state, samples, label):
+async def phase(root, ids, state, samples, label, *, api_base=None):
     descriptor = {
         'ids': ids,
         'policy': state,
@@ -174,6 +174,8 @@ async def phase(root, ids, state, samples, label):
         'max_completion_tokens': MAX_COMPLETION_TOKENS,
         'image_detail': 'auto',
     }
+    if api_base is not None:
+        descriptor['api_base'] = api_base
     if (root / 'input.json').exists() and read(root / 'input.json') != descriptor:
         raise ValueError('Cached DocVQA phase protocol changed')
     write(root / 'input.json', descriptor)
@@ -184,7 +186,7 @@ async def phase(root, ids, state, samples, label):
     completed = 0
     passed = 0
     total_anls = 0.0
-    async with AsyncOpenAI(base_url='http://127.0.0.1:18092/v1', api_key='EMPTY', timeout=1200, max_retries=2) as client:
+    async with AsyncOpenAI(base_url=api_base or 'http://127.0.0.1:18092/v1', api_key='EMPTY', timeout=1200, max_retries=2) as client:
         for sample in range(1, samples + 1):
             async def one(task):
                 nonlocal completed, passed, total_anls
@@ -203,7 +205,8 @@ async def phase(root, ids, state, samples, label):
                     'passed': passed, 'mean_anls': total_anls / completed, 'time': time.time(),
                 })
                 return row
-            rows = await asyncio.gather(*(one(task) for task in ids))
+            from recipe.agent_benchmarks.concurrency import gather_cancel_on_error
+            rows = await gather_cancel_on_error(*(one(task) for task in ids))
             write(root / f'sample{sample:02d}.json', rows)
     total = len(ids) * samples
     summary = {

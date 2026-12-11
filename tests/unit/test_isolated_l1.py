@@ -189,3 +189,31 @@ def test_failure_aware_all_failure_reaches_organization_materialization_and_revi
     assert 'unknown answer tool' in result['skills']
     assert read(tmp_path/'update/experience_memory.json')[0]['skill_uses_failure_lessons'] is True
     assert current['skills'] == '' and row['successful_procedure'] is None
+
+
+def test_native_environment_commands_are_success_evidence_without_model_narration():
+    def native(action, observation, **kwargs):
+        return {'action': action, 'observation': observation, 'environment_action': True,
+                'format_error': False, 'raw_model_output': 'UNSUPPORTED_MODEL_NARRATION', **kwargs}
+    rows = [{'sample': 1, 'passed': True, 'initial_observation': 'Household task', 'steps': [
+        native('go to desk 1', 'You arrive at desk 1.'),
+        native('take book 1 from desk 1', 'You take book 1 from desk 1.'),
+        native('put book 1', 'Nothing happens.'),
+        native('inventory', 'You carry book 1.', format_error=True),
+        native('look', '', environment_action=False),
+    ]}]
+    before = deepcopy(rows)
+    positive, other, provenance = isolated.operation_views(rows)
+    assert [s['action'] for s in positive[0]['steps']] == ['go to desk 1', 'take book 1 from desk 1']
+    assert 'UNSUPPORTED_MODEL_NARRATION' not in json.dumps(positive)
+    assert provenance[0]['included_original_steps'] == [1, 2]
+    assert len(other[0]['steps']) == 3
+    assert rows == before
+    rows[0]['passed'] = False
+    assert isolated.operation_views(rows)[0] == []
+
+
+def test_plain_narration_is_not_promoted_to_a_native_action():
+    rows = [{'sample': 1, 'passed': True, 'initial_observation': 'Household task',
+             'steps': [{'action': 'I went to desk 1', 'observation': 'Claimed success'}]}]
+    assert isolated.operation_views(rows)[0] == []

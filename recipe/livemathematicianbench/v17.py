@@ -58,8 +58,8 @@ async def episode(client, item, state, sample, seed):
     shuffled = offline.ChoiceShuffler()._shuffle_item_choices(item,seed)
     extra_suffix = ''
     if state.get('_case_memory_file'):
-        from recipe.agent_benchmarks.case_retrieval import for_task
-        extra_suffix = for_task(state, item['id'])
+        from recipe.agent_benchmarks.case_retrieval import initial_context
+        extra_suffix = await initial_context(state, item['id'], sample)
     messages = public_messages(shuffled,state,extra_user_suffix=extra_suffix)
     tokens = len(tokenizer().apply_chat_template(messages,tokenize=True,
         return_dict=False,add_generation_prompt=True,enable_thinking=False))
@@ -80,13 +80,15 @@ async def episode(client, item, state, sample, seed):
         'usage':response.usage.model_dump() if response.usage else {}}
 
 
-async def phase(root, ids, state, samples, label):
+async def phase(root, ids, state, samples, label, *, api_base=None):
     epoch = next((int(p[5:]) for p in root.parts if p.startswith('epoch') and p[5:].isdigit()),0)
     seed = 42+1000*epoch if samples==8 else 42
     descriptor = {'ids':ids,'policy':state,'samples':samples,'max_turns':1,
         'max_completion_tokens':16384,'shuffle_choices':True,'shuffle_seed':seed,
         'shuffle_scope':'same permutation for all eight attempts of one task in an epoch',
         'use_theorem':False,'use_sketch':False}
+    if api_base is not None:
+        descriptor['api_base'] = api_base
     if (root/'input.json').exists() and read(root/'input.json') != descriptor:
         raise ValueError('Cached math phase protocol changed')
     write(root/'input.json',descriptor)
@@ -95,7 +97,7 @@ async def phase(root, ids, state, samples, label):
     items={r['id']:r for r in read(DATA)}
     semaphore=asyncio.Semaphore(int(os.environ.get('LIVEMATH_CONCURRENCY','16')))
     completed=passed=0
-    async with AsyncOpenAI(base_url='http://127.0.0.1:18092/v1',api_key='EMPTY',timeout=1200,max_retries=2) as client:
+    async with AsyncOpenAI(base_url=api_base or 'http://127.0.0.1:18092/v1',api_key='EMPTY',timeout=1200,max_retries=2) as client:
         for sample in range(1,samples+1):
             async def one(task):
                 nonlocal completed,passed
@@ -110,7 +112,8 @@ async def phase(root, ids, state, samples, label):
                 write(root/'status.json',{'state':'running','completed':completed,'total':len(ids)*samples,
                                          'passed':passed,'time':time.time()})
                 return row
-            rows=await asyncio.gather(*(one(task) for task in ids))
+            from recipe.agent_benchmarks.concurrency import gather_cancel_on_error
+            rows=await gather_cancel_on_error(*(one(task) for task in ids))
             write(root/f'sample{sample:02d}.json',rows)
     summary={'state':'complete','total':len(ids)*samples,'passed':passed,
              'accuracy':passed/(len(ids)*samples),'errors':0,'metric':'pinned SkillOpt shuffled-choice correctness'}

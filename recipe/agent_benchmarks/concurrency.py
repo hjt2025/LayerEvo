@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 from pathlib import Path
 
 POLICY = Path.home()/'.config/layerevo/concurrency.json'
@@ -7,10 +8,22 @@ POLICY = Path.home()/'.config/layerevo/concurrency.json'
 
 def limit(name, default, maximum=64, path=None):
     try:
-        value = json.loads((path or POLICY).read_text())[name]
+        policy = path or Path(os.environ.get('LAYEREVO_CONCURRENCY_CONFIG', str(POLICY)))
+        value = json.loads(policy.read_text())[name]
         return min(maximum, max(1, value)) if type(value) is int else default
     except (OSError, ValueError, KeyError):
         return default
+
+
+async def gather_cancel_on_error(*coroutines):
+    tasks = [asyncio.create_task(coroutine) for coroutine in coroutines]
+    try:
+        return await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
 
 class Slots:

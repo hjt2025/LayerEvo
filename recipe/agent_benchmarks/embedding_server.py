@@ -15,7 +15,8 @@ def main():
     from transformers import AutoModel, AutoTokenizer
     torch.set_num_threads(4)
     tokenizer = AutoTokenizer.from_pretrained(args.model, padding_side='left', local_files_only=True)
-    model = AutoModel.from_pretrained(args.model, dtype=torch.bfloat16,
+    dtype = torch.float32 if args.device == 'cpu' else torch.bfloat16
+    model = AutoModel.from_pretrained(args.model, dtype=dtype,
         local_files_only=True, attn_implementation='sdpa').to(args.device).eval()
     lock = threading.Lock()
 

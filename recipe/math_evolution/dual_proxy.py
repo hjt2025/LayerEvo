@@ -239,38 +239,40 @@ def candidate_endpoints(endpoints, aliases, path, body, method, turn):
 
 
 def forward_to_replicas(opener, endpoints, path, body, method, model_aliases=None, optional_gpu_timeout=180,
-                        health=None):
+                        health=None, primary_endpoints=(), primary_timeout=3300):
     if not endpoints:
         raise ValueError('At least one inference endpoint is required')
     data, code, endpoint = b'{"error":"No compatible inference replica"}', 503, endpoints[-1]
     for endpoint in endpoints:
         forwarded = body
         aliases = (model_aliases or {}).get(endpoint)
+        optional = bool(aliases) and endpoint not in primary_endpoints
         if aliases and body is not None:
             payload = json.loads(body)
             if payload.get('model') not in aliases:
                 continue
             payload['model'] = aliases[payload['model']]
             forwarded = json.dumps(payload).encode()
-        if aliases and health and not health.ready(endpoint, opener):
+        if optional and health and not health.ready(endpoint, opener):
             continue
         request = urllib.request.Request(endpoint + path, data=forwarded, method=method,
             headers={'Content-Type': 'application/json', 'Authorization': 'Bearer EMPTY'})
         try:
-            with opener.open(request, timeout=optional_gpu_timeout if aliases else 3300) as response:
-                if aliases and health:
+            timeout = primary_timeout if endpoint in primary_endpoints or not aliases else optional_gpu_timeout
+            with opener.open(request, timeout=timeout) as response:
+                if optional and health:
                     health.succeeded(endpoint)
                 return response.read(), response.status, endpoint
         except urllib.error.HTTPError as error:
             data, code = error.read(), error.code
             error.close()
-            if aliases and health and (code >= 500 or code in {401, 403, 404, 408, 429}):
+            if optional and health and (code >= 500 or code in {401, 403, 404, 408, 429}):
                 health.failed(endpoint, f'HTTP {code}')
             if code < 500 and code != 429 and not aliases:
                 return data, code, endpoint
         except Exception as error:
             data, code = json.dumps({'error': str(error)}).encode(), 503
-            if aliases and health:
+            if optional and health:
                 health.failed(endpoint, error)
     return data, code, endpoint
 
@@ -310,6 +312,7 @@ def main():
     parser.add_argument('--replica-config', type=Path)
     parser.add_argument('--supplement-config', type=Path)
     parser.add_argument('--optional-gpu-timeout', type=float, default=180)
+    parser.add_argument('--primary-timeout', type=float, default=3300)
     parser.add_argument('--admission-config', type=Path,
                         default=Path.home()/'.config/layerevo/inference_admission.json')
     parser.add_argument('--max-context-tokens', type=int)
@@ -405,7 +408,8 @@ def main():
                 candidates = scheduler.acquire(candidates, weights_now, key=key)
                 try:
                     result = forward_to_replicas(opener, candidates, self.path, body, self.command,
-                        model_aliases=aliases_now, optional_gpu_timeout=args.optional_gpu_timeout, health=health)
+                        model_aliases=aliases_now, optional_gpu_timeout=args.optional_gpu_timeout, health=health,
+                        primary_endpoints=args.endpoints, primary_timeout=args.primary_timeout)
                 finally:
                     scheduler.release(candidates[0])
                 if key is not None and result[1] == 200 and result[2] != candidates[0]:

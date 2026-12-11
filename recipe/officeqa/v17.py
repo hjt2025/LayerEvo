@@ -160,9 +160,11 @@ async def episode(client, item, state, sample):
             'oracle_parsed_pages_included': bool(oracle)}
 
 
-async def phase(root, ids, state, samples, label):
+async def phase(root, ids, state, samples, label, *, api_base=None):
     descriptor = {'ids': ids, 'policy': state, 'samples': samples, 'search_mode': 'offline',
                   'use_local_tools': True, 'max_tool_turns': MAX_TOOL_TURNS, 'max_completion_tokens': MAX_COMPLETION_TOKENS}
+    if api_base is not None:
+        descriptor['api_base'] = api_base
     if (root / 'input.json').exists() and read(root / 'input.json') != descriptor:
         raise ValueError('OfficeQA cached phase policy mismatch')
     write(root / 'input.json', descriptor)
@@ -170,8 +172,8 @@ async def phase(root, ids, state, samples, label):
         return read(root / 'summary.json')
     all_items = items(); semaphore = Slots('officeqa', int(os.environ.get('OFFICEQA_CONCURRENCY', '8')), maximum=32)
     completed = 0; passed = 0
-    base_url = os.environ.get('LAYEREVO_INFERENCE_BASE_URL', 'http://127.0.0.1:18092/v1')
-    async with AsyncOpenAI(base_url=base_url, api_key='EMPTY', timeout=1200, max_retries=2) as client:
+    base_url = api_base or os.environ.get('LAYEREVO_INFERENCE_BASE_URL', 'http://127.0.0.1:18092/v1')
+    async with AsyncOpenAI(base_url=base_url, api_key='EMPTY', timeout=1200, max_retries=6) as client:
         for sample in range(1, samples+1):
             async def one(task):
                 nonlocal completed, passed
@@ -186,7 +188,8 @@ async def phase(root, ids, state, samples, label):
                 write(root / 'status.json', {'state': 'running', 'completed': completed,
                     'total': len(ids)*samples, 'passed': passed, 'time': time.time()})
                 return row
-            rows = await asyncio.gather(*(one(task) for task in ids))
+            from recipe.agent_benchmarks.concurrency import gather_cancel_on_error
+            rows = await gather_cancel_on_error(*(one(task) for task in ids))
             write(root / f'sample{sample:02d}.json', rows)
     summary = {'state': 'complete', 'total': len(ids)*samples, 'passed': passed,
                'accuracy': passed/(len(ids)*samples), 'errors': 0, 'metric': 'SkillOpt normalized exact match'}
