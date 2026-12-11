@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 386" width="800" height="386">
+<title>ALFWorld: put a clean bowl in cabinet</title>
+<desc>Three logged attempts: no skill fails at 50 steps, L1 fails at 50 steps, L1 plus L3 succeeds at 8 steps.</desc>
+<rect x="0" y="0" width="800" height="386" rx="0" fill="#ffffff" stroke="#ffffff"/>
+<rect x="8" y="8" width="784" height="48" rx="7" fill="#f0f9ff" stroke="#7dd3fc"/>
+<text x="22" y="30" font-family="Liberation Sans, Arial, sans-serif" font-size="17" fill="#0f172a" font-weight="bold">ALFWorld  |  Put a clean bowl in cabinet</text>
+<text x="22" y="48" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#475569" font-weight="normal">Same held-out task and initial state  /  Original step indices; omitted steps are not renumbered</text>
+<rect x="8" y="67" width="254" height="274" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="20" y="91" font-family="Liberation Sans, Arial, sans-serif" font-size="15" fill="#334155" font-weight="bold">No skill</text>
+<text x="20" y="110" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#64748b" font-weight="normal">Recall disabled</text>
+<path d="M20 119 L250 119" stroke="#cbd5e1" fill="none"/>
+<text x="20" y="140" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">04  go to cabinet 1</text>
+<text x="20" y="160" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">05  take bowl 1 from cabinet 1</text>
+<text x="20" y="182" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">   ... no cleaning action ...</text>
+<text x="20" y="204" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">08  move bowl 1 to cabinet 1</text>
+<text x="20" y="226" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">Bowl returned without cleaning.</text>
+<text x="20" y="246" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#475569" font-weight="normal">09-50  Repeated checks; no success</text>
+<rect x="18" y="279" width="234" height="51" rx="5" fill="#fef2f2" stroke="#fca5a5"/>
+<text x="29" y="299" font-family="Liberation Sans, Arial, sans-serif" font-size="14" fill="#dc2626" font-weight="bold">FAILURE  |  50 steps</text>
+<text x="29" y="318" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">3 format errors  |  limit reached</text>
+<rect x="273" y="67" width="254" height="274" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+<text x="285" y="91" font-family="Liberation Sans, Arial, sans-serif" font-size="15" fill="#2563eb" font-weight="bold">L1: persistent skill</text>
+<text x="285" y="110" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#64748b" font-weight="normal">Recall disabled</text>
+<path d="M285 119 L515 119" stroke="#93c5fd" fill="none"/>
+<text x="285" y="140" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">06  take bowl 1 from cabinet 1</text>
+<text x="285" y="160" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">07  go to sinkbasin 1</text>
+<text x="285" y="181" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">08  clean bowl 1 with</text>
+<text x="285" y="196" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">    sinkbasin 1</text>
+<text x="285" y="217" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">10  move bowl 1 to cabinet 6</text>
+<text x="285" y="238" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">Feedback: Nothing happens.</text>
+<text x="285" y="259" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#475569" font-weight="normal">Still at sink; bowl not placed.</text>
+<rect x="283" y="279" width="234" height="51" rx="5" fill="#fef2f2" stroke="#fca5a5"/>
+<text x="294" y="299" font-family="Liberation Sans, Arial, sans-serif" font-size="14" fill="#dc2626" font-weight="bold">FAILURE  |  50 steps</text>
+<text x="294" y="318" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">38 format errors  |  limit reached</text>
+<rect x="538" y="67" width="254" height="274" rx="7" fill="#f5f3ff" stroke="#c4b5fd"/>
+<text x="550" y="91" font-family="Liberation Sans, Arial, sans-serif" font-size="15" fill="#7c3aed" font-weight="bold">L1 + L3: fixed-skill GRPO</text>
+<text x="550" y="110" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#64748b" font-weight="normal">Recall disabled</text>
+<path d="M550 119 L780 119" stroke="#c4b5fd" fill="none"/>
+<text x="550" y="140" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">03  take bowl 1 from cabinet 1</text>
+<text x="550" y="160" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">04  go to sinkbasin 1</text>
+<text x="550" y="181" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">05  clean bowl 1 with</text>
+<text x="550" y="196" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">    sinkbasin 1</text>
+<text x="550" y="218" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">07  go to cabinet 1</text>
+<text x="550" y="238" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">08  move bowl 1 to cabinet 1</text>
+<text x="550" y="259" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#059669" font-weight="normal">Feedback: bowl moved to cabinet.</text>
+<rect x="548" y="279" width="234" height="51" rx="5" fill="#ecfdf5" stroke="#6ee7b7"/>
+<text x="559" y="299" font-family="Liberation Sans, Arial, sans-serif" font-size="14" fill="#059669" font-weight="bold">SUCCESS  |  8 steps</text>
+<text x="559" y="318" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#059669" font-weight="normal">0 format errors</text>
+<text x="12" y="363" font-family="Liberation Sans, Arial, sans-serif" font-size="13" fill="#334155" font-weight="normal">L1 and L1+L3: identical skill text, base prompt, sampling seed, and 50-step limit.</text>
+<text x="12" y="381" font-family="Liberation Sans, Arial, sans-serif" font-size="13" fill="#334155" font-weight="normal">All 134 paired tasks: 26 recovered, 10 regressed; successes increase from 64 to 80.</text>
+</svg>
