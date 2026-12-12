@@ -1,51 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 386" width="800" height="386">
-<title>ALFWorld: put a clean bowl in cabinet</title>
-<desc>Three logged attempts: no skill fails at 50 steps, L1 fails at 50 steps, L1 plus L3 succeeds at 8 steps.</desc>
-<rect x="0" y="0" width="800" height="386" rx="0" fill="#ffffff" stroke="#ffffff"/>
-<rect x="8" y="8" width="784" height="48" rx="7" fill="#f0f9ff" stroke="#7dd3fc"/>
-<text x="22" y="30" font-family="Liberation Sans, Arial, sans-serif" font-size="17" fill="#0f172a" font-weight="bold">ALFWorld  |  Put a clean bowl in cabinet</text>
-<text x="22" y="48" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#475569" font-weight="normal">Same held-out task and initial state  /  Original step indices; omitted steps are not renumbered</text>
-<rect x="8" y="67" width="254" height="274" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
-<text x="20" y="91" font-family="Liberation Sans, Arial, sans-serif" font-size="15" fill="#334155" font-weight="bold">No skill</text>
-<text x="20" y="110" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#64748b" font-weight="normal">Recall disabled</text>
-<path d="M20 119 L250 119" stroke="#cbd5e1" fill="none"/>
-<text x="20" y="140" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">04  go to cabinet 1</text>
-<text x="20" y="160" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">05  take bowl 1 from cabinet 1</text>
-<text x="20" y="182" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">   ... no cleaning action ...</text>
-<text x="20" y="204" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">08  move bowl 1 to cabinet 1</text>
-<text x="20" y="226" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">Bowl returned without cleaning.</text>
-<text x="20" y="246" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#475569" font-weight="normal">09-50  Repeated checks; no success</text>
-<rect x="18" y="279" width="234" height="51" rx="5" fill="#fef2f2" stroke="#fca5a5"/>
-<text x="29" y="299" font-family="Liberation Sans, Arial, sans-serif" font-size="14" fill="#dc2626" font-weight="bold">FAILURE  |  50 steps</text>
-<text x="29" y="318" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">3 format errors  |  limit reached</text>
-<rect x="273" y="67" width="254" height="274" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
-<text x="285" y="91" font-family="Liberation Sans, Arial, sans-serif" font-size="15" fill="#2563eb" font-weight="bold">L1: persistent skill</text>
-<text x="285" y="110" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#64748b" font-weight="normal">Recall disabled</text>
-<path d="M285 119 L515 119" stroke="#93c5fd" fill="none"/>
-<text x="285" y="140" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">06  take bowl 1 from cabinet 1</text>
-<text x="285" y="160" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">07  go to sinkbasin 1</text>
-<text x="285" y="181" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">08  clean bowl 1 with</text>
-<text x="285" y="196" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">    sinkbasin 1</text>
-<text x="285" y="217" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">10  move bowl 1 to cabinet 6</text>
-<text x="285" y="238" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">Feedback: Nothing happens.</text>
-<text x="285" y="259" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#475569" font-weight="normal">Still at sink; bowl not placed.</text>
-<rect x="283" y="279" width="234" height="51" rx="5" fill="#fef2f2" stroke="#fca5a5"/>
-<text x="294" y="299" font-family="Liberation Sans, Arial, sans-serif" font-size="14" fill="#dc2626" font-weight="bold">FAILURE  |  50 steps</text>
-<text x="294" y="318" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#dc2626" font-weight="normal">38 format errors  |  limit reached</text>
-<rect x="538" y="67" width="254" height="274" rx="7" fill="#f5f3ff" stroke="#c4b5fd"/>
-<text x="550" y="91" font-family="Liberation Sans, Arial, sans-serif" font-size="15" fill="#7c3aed" font-weight="bold">L1 + L3: fixed-skill GRPO</text>
-<text x="550" y="110" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#64748b" font-weight="normal">Recall disabled</text>
-<path d="M550 119 L780 119" stroke="#c4b5fd" fill="none"/>
-<text x="550" y="140" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">03  take bowl 1 from cabinet 1</text>
-<text x="550" y="160" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">04  go to sinkbasin 1</text>
-<text x="550" y="181" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">05  clean bowl 1 with</text>
-<text x="550" y="196" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">    sinkbasin 1</text>
-<text x="550" y="218" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">07  go to cabinet 1</text>
-<text x="550" y="238" font-family="monospace" font-size="12" fill="#0f172a" font-weight="normal">08  move bowl 1 to cabinet 1</text>
-<text x="550" y="259" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#059669" font-weight="normal">Feedback: bowl moved to cabinet.</text>
-<rect x="548" y="279" width="234" height="51" rx="5" fill="#ecfdf5" stroke="#6ee7b7"/>
-<text x="559" y="299" font-family="Liberation Sans, Arial, sans-serif" font-size="14" fill="#059669" font-weight="bold">SUCCESS  |  8 steps</text>
-<text x="559" y="318" font-family="Liberation Sans, Arial, sans-serif" font-size="12" fill="#059669" font-weight="normal">0 format errors</text>
-<text x="12" y="363" font-family="Liberation Sans, Arial, sans-serif" font-size="13" fill="#334155" font-weight="normal">L1 and L1+L3: identical skill text, base prompt, sampling seed, and 50-step limit.</text>
-<text x="12" y="381" font-family="Liberation Sans, Arial, sans-serif" font-size="13" fill="#334155" font-weight="normal">All 134 paired tasks: 26 recovered, 10 regressed; successes increase from 64 to 80.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 408" width="750" height="408">
+<title>Put a clean bowl in a cabinet</title>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<rect x="1" y="1" width="748" height="406" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="16" y="29" font-size="21" font-weight="700" fill="#14283e">Put a clean bowl in a cabinet</text>
+<text x="628" y="27" font-size="17" font-weight="700" fill="#52657a">ALFWorld</text>
+<rect x="13" y="43" width="310" height="139" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+<rect x="332" y="43" width="405" height="139" rx="7" fill="#f0fdfa" stroke="#73c7b9"/>
+<text x="25" y="66" font-size="16" font-weight="700" fill="#174b97">Distilled skill</text>
+<text x="25" y="91" font-size="14" font-weight="700" fill="#174b97">r028</text>
+<text x="73" y="91" font-size="14" font-weight="400" fill="#24364a">Take the object to the sink.</text>
+<text x="73" y="111" font-size="14" font-weight="400" fill="#24364a">Clean it with the sink basin.</text>
+<text x="25" y="139" font-size="14" font-weight="700" fill="#174b97">r021</text>
+<text x="73" y="139" font-size="14" font-weight="400" fill="#24364a">Go to the destination.</text>
+<text x="73" y="159" font-size="14" font-weight="400" fill="#24364a">Then place the object there.</text>
+<text x="345" y="66" font-size="16" font-weight="700" fill="#125c52">Training cases shown to L1 + L2</text>
+<text x="345" y="91" font-size="14" font-weight="700" fill="#126153">Plate / success</text>
+<text x="345" y="110" font-size="14" font-weight="400" fill="#24364a">Wash the plate, walk to the fridge,</text>
+<text x="345" y="126" font-size="14" font-weight="400" fill="#24364a">open it, and put the plate inside.</text>
+<text x="345" y="145" font-size="14" font-weight="700" fill="#934b33">Apple / failure</text>
+<text x="345" y="161" font-size="14" font-weight="400" fill="#24364a">The card labels one placement command invalid.</text>
+<text x="345" y="176" font-size="13" font-weight="400" fill="#74402f">The log shows the unwashed apple on the table.</text>
+<text x="17" y="205" font-size="16" font-weight="700" fill="#14283e">Test episode</text>
+<text x="17" y="229" font-size="13" font-weight="700" fill="#42576c">Configuration</text>
+<text x="162" y="229" font-size="13" font-weight="700" fill="#42576c">Cleaning</text>
+<text x="324" y="229" font-size="13" font-weight="700" fill="#42576c">Placement attempt</text>
+<text x="587" y="229" font-size="13" font-weight="700" fill="#42576c">Outcome</text>
+<rect x="13" y="237" width="724" height="32" rx="0" fill="#f4f7fa" stroke="#f4f7fa"/>
+<text x="17" y="258" font-size="14" font-weight="700" fill="#24364a">No skill</text>
+<text x="162" y="258" font-size="14" font-weight="400" fill="#24364a">Skipped</text>
+<text x="324" y="258" font-size="14" font-weight="400" fill="#24364a">8   Returns the unwashed bowl</text>
+<text x="587" y="258" font-size="14" font-weight="700" fill="#934b33">Failed · 50 steps</text>
+<text x="17" y="290" font-size="14" font-weight="700" fill="#24364a">L1</text>
+<text x="162" y="290" font-size="14" font-weight="400" fill="#24364a">8   Cleans bowl</text>
+<text x="324" y="290" font-size="14" font-weight="400" fill="#24364a">10   Tries to place it from the sink</text>
+<text x="587" y="290" font-size="14" font-weight="700" fill="#934b33">Failed · 50 steps</text>
+<rect x="13" y="301" width="724" height="32" rx="0" fill="#f4f7fa" stroke="#f4f7fa"/>
+<text x="17" y="322" font-size="14" font-weight="700" fill="#24364a">L1 + L2</text>
+<text x="162" y="322" font-size="14" font-weight="400" fill="#24364a">9   Cleans bowl</text>
+<text x="324" y="322" font-size="14" font-weight="400" fill="#24364a">10–11   Goes to cabinet 1 and places it</text>
+<text x="587" y="322" font-size="14" font-weight="700" fill="#126153">Won · 11 steps</text>
+<text x="17" y="354" font-size="14" font-weight="700" fill="#24364a">L1 + L3</text>
+<text x="162" y="354" font-size="14" font-weight="400" fill="#24364a">5   Cleans bowl</text>
+<text x="324" y="354" font-size="14" font-weight="400" fill="#24364a">7–8   Goes to cabinet 1 and places it</text>
+<text x="587" y="354" font-size="14" font-weight="700" fill="#126153">Won · 8 steps</text>
+<text x="17" y="386" font-size="14" font-weight="400" fill="#24364a">L1 + L2 also received the SkillOpt starting instructions, including the clean-and-deliver sequence.</text>
+</g>
 </svg>

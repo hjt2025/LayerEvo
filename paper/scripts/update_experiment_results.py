@@ -206,11 +206,11 @@ def update_tex(data):
         text = text.replace('静态 & 动态 & 对比', '静态 & 动态 & 静态对比')
         text = text.replace('Static & Dynamic & Contrastive', 'Static & Dynamic & Static+Contr.')
         if chinese:
-            note = '补充的三周期 GRPO 使用此前按测试分数选定并冻结的技能／案例配置，报告最终检查点。LiveMath 包含开局案例检索。'
-            marker = r'\subsection{基线与比较边界}'
+            note = '补充的三周期 GRPO 实验固定此前选出的技能与案例设置，报告最终检查点。LiveMath 在任务开始时检索案例。'
+            marker = r'\subsection{基线}'
         else:
-            note = 'Additional three-epoch GRPO runs use previously test-selected, frozen skill/case configurations and report the final checkpoint. LiveMath includes initial case recall.'
-            marker = r'\subsection{Baselines and Comparison Boundaries}'
+            note = 'For the supplementary three-epoch GRPO runs, we report the final checkpoint with the previously selected skill and case settings held fixed. LiveMath uses initial case retrieval.'
+            marker = r'\subsection{Baselines}'
         start, end = '% completed-run-protocol:start', '% completed-run-protocol:end'
         protocol_block = start + '\n' + note + '\n' + end + '\n\n'
         if start in text:
