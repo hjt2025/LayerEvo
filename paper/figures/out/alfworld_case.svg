@@ -1,48 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 408" width="750" height="408">
-<title>Put a clean bowl in a cabinet</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 339" width="750" height="339">
+<title>Heat a potato and put it in the garbage can</title>
 <g font-family="Liberation Sans, Arial, sans-serif">
-<rect x="1" y="1" width="748" height="406" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-<text x="16" y="29" font-size="21" font-weight="700" fill="#14283e">Put a clean bowl in a cabinet</text>
-<text x="628" y="27" font-size="17" font-weight="700" fill="#52657a">ALFWorld</text>
-<rect x="13" y="43" width="310" height="139" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
-<rect x="332" y="43" width="405" height="139" rx="7" fill="#f0fdfa" stroke="#73c7b9"/>
-<text x="25" y="66" font-size="16" font-weight="700" fill="#174b97">Distilled skill</text>
-<text x="25" y="91" font-size="14" font-weight="700" fill="#174b97">r028</text>
-<text x="73" y="91" font-size="14" font-weight="400" fill="#24364a">Take the object to the sink.</text>
-<text x="73" y="111" font-size="14" font-weight="400" fill="#24364a">Clean it with the sink basin.</text>
-<text x="25" y="139" font-size="14" font-weight="700" fill="#174b97">r021</text>
-<text x="73" y="139" font-size="14" font-weight="400" fill="#24364a">Go to the destination.</text>
-<text x="73" y="159" font-size="14" font-weight="400" fill="#24364a">Then place the object there.</text>
-<text x="345" y="66" font-size="16" font-weight="700" fill="#125c52">Training cases shown to L1 + L2</text>
-<text x="345" y="91" font-size="14" font-weight="700" fill="#126153">Plate / success</text>
-<text x="345" y="110" font-size="14" font-weight="400" fill="#24364a">Wash the plate, walk to the fridge,</text>
-<text x="345" y="126" font-size="14" font-weight="400" fill="#24364a">open it, and put the plate inside.</text>
-<text x="345" y="145" font-size="14" font-weight="700" fill="#934b33">Apple / failure</text>
-<text x="345" y="161" font-size="14" font-weight="400" fill="#24364a">The card labels one placement command invalid.</text>
-<text x="345" y="176" font-size="13" font-weight="400" fill="#74402f">The log shows the unwashed apple on the table.</text>
-<text x="17" y="205" font-size="16" font-weight="700" fill="#14283e">Test episode</text>
-<text x="17" y="229" font-size="13" font-weight="700" fill="#42576c">Configuration</text>
-<text x="162" y="229" font-size="13" font-weight="700" fill="#42576c">Cleaning</text>
-<text x="324" y="229" font-size="13" font-weight="700" fill="#42576c">Placement attempt</text>
-<text x="587" y="229" font-size="13" font-weight="700" fill="#42576c">Outcome</text>
-<rect x="13" y="237" width="724" height="32" rx="0" fill="#f4f7fa" stroke="#f4f7fa"/>
-<text x="17" y="258" font-size="14" font-weight="700" fill="#24364a">No skill</text>
-<text x="162" y="258" font-size="14" font-weight="400" fill="#24364a">Skipped</text>
-<text x="324" y="258" font-size="14" font-weight="400" fill="#24364a">8   Returns the unwashed bowl</text>
-<text x="587" y="258" font-size="14" font-weight="700" fill="#934b33">Failed · 50 steps</text>
-<text x="17" y="290" font-size="14" font-weight="700" fill="#24364a">L1</text>
-<text x="162" y="290" font-size="14" font-weight="400" fill="#24364a">8   Cleans bowl</text>
-<text x="324" y="290" font-size="14" font-weight="400" fill="#24364a">10   Tries to place it from the sink</text>
-<text x="587" y="290" font-size="14" font-weight="700" fill="#934b33">Failed · 50 steps</text>
-<rect x="13" y="301" width="724" height="32" rx="0" fill="#f4f7fa" stroke="#f4f7fa"/>
-<text x="17" y="322" font-size="14" font-weight="700" fill="#24364a">L1 + L2</text>
-<text x="162" y="322" font-size="14" font-weight="400" fill="#24364a">9   Cleans bowl</text>
-<text x="324" y="322" font-size="14" font-weight="400" fill="#24364a">10–11   Goes to cabinet 1 and places it</text>
-<text x="587" y="322" font-size="14" font-weight="700" fill="#126153">Won · 11 steps</text>
-<text x="17" y="354" font-size="14" font-weight="700" fill="#24364a">L1 + L3</text>
-<text x="162" y="354" font-size="14" font-weight="400" fill="#24364a">5   Cleans bowl</text>
-<text x="324" y="354" font-size="14" font-weight="400" fill="#24364a">7–8   Goes to cabinet 1 and places it</text>
-<text x="587" y="354" font-size="14" font-weight="700" fill="#126153">Won · 8 steps</text>
-<text x="17" y="386" font-size="14" font-weight="400" fill="#24364a">L1 + L2 also received the SkillOpt starting instructions, including the clean-and-deliver sequence.</text>
+<rect x="1" y="1" width="748" height="337" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="16" y="28" font-size="20" font-weight="700" fill="#14283e">Heat a potato and put it in the garbage can</text>
+<text x="647" y="27" font-size="16" font-weight="700" fill="#52657a">ALFWorld</text>
+<rect x="13" y="42" width="261" height="126" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+<text x="25" y="66" font-size="16" font-weight="700" fill="#174b97">L1  |  Learned rule</text>
+<text x="25" y="91" font-size="14" font-weight="700" fill="#174b97">r029</text>
+<text x="25" y="113" font-size="14" font-weight="400" fill="#24364a">Check the microwave interlock</text>
+<text x="25" y="132" font-size="14" font-weight="400" fill="#24364a">before using the appliance.</text>
+<text x="25" y="154" font-size="13" font-weight="400" fill="#354f69">Cited by the agent at step 7.</text>
+<rect x="282" y="42" width="455" height="126" rx="7" fill="#f0fdfa" stroke="#73c7b9"/>
+<text x="294" y="66" font-size="16" font-weight="700" fill="#125c52">L2  |  Training cases retrieved at step 7</text>
+<text x="294" y="89" font-size="14" font-weight="700" fill="#126153">Hot potato to fridge  /  success</text>
+<text x="294" y="108" font-size="14" font-weight="400" fill="#24364a">Heat the potato while holding it, then deliver it to the fridge.</text>
+<text x="294" y="129" font-size="14" font-weight="700" fill="#934b33">Hot tomato to counter  /  failure</text>
+<text x="294" y="147" font-size="14" font-weight="400" fill="#24364a">Card: heating failed. The source log shows the tomato</text>
+<text x="294" y="163" font-size="14" font-weight="400" fill="#24364a">was inside the microwave when the command was issued.</text>
+<text x="16" y="192" font-size="16" font-weight="700" fill="#14283e">Two attempts on the same test task</text>
+<text x="18" y="214" font-size="13" font-weight="700" fill="#42576c">Run and step</text>
+<text x="160" y="214" font-size="13" font-weight="700" fill="#42576c">Command sent to the environment</text>
+<text x="451" y="214" font-size="13" font-weight="700" fill="#42576c">Environment response</text>
+<rect x="13" y="222" width="724" height="26" rx="0" fill="#f4f7fa" stroke="#f4f7fa"/>
+<text x="18" y="240" font-size="14" font-weight="700" fill="#24364a">Round 2 · Step 8</text>
+<text x="160" y="240" font-size="14" font-weight="400" fill="#24364a">move potato 1 to microwave 1</text>
+<text x="451" y="240" font-size="14" font-weight="400" fill="#934b33">Nothing happens.</text>
+<text x="18" y="267" font-size="14" font-weight="700" fill="#24364a">Round 3 · Step 7</text>
+<text x="160" y="267" font-size="14" font-weight="400" fill="#24364a">heat potato 1 with microwave 1</text>
+<text x="451" y="267" font-size="14" font-weight="400" fill="#126153">Potato heated.</text>
+<rect x="13" y="276" width="724" height="26" rx="0" fill="#f4f7fa" stroke="#f4f7fa"/>
+<text x="18" y="294" font-size="14" font-weight="700" fill="#24364a">Round 3 · Step 9</text>
+<text x="160" y="294" font-size="14" font-weight="400" fill="#24364a">move potato 1 to garbagecan 1</text>
+<text x="451" y="294" font-size="14" font-weight="400" fill="#126153">Potato placed. Task complete.</text>
+<text x="17" y="323" font-size="14" font-weight="400" fill="#24364a">Round 2 reached the 50-step limit. Round 3 completed the task in 9 steps.</text>
 </g>
 </svg>

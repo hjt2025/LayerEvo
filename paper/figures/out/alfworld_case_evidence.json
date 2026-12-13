@@ -1,1427 +1,1719 @@
 {
-  "task_id": "alfworld:test:pick_clean_then_place_in_recep:7486da72c82f20b3",
-  "task": "put a clean bowl in cabinet.",
-  "initial_state": "-= Welcome to TextWorld, ALFRED! =-\n\nYou are in the middle of a room. Looking quickly around you, you see a cabinet 6, a cabinet 5, a cabinet 4, a cabinet 3, a cabinet 2, a cabinet 1, a coffeemachine 1, a countertop 3, a countertop 2, a countertop 1, a drawer 3, a drawer 2, a drawer 1, a fridge 1, a garbagecan 1, a microwave 1, a shelf 3, a shelf 2, a shelf 1, a sinkbasin 1, a stoveburner 4, a stoveburner 3, a stoveburner 2, a stoveburner 1, and a toaster 1.\n\nYour task is to: put a clean bowl in cabinet.",
-  "rules": {
-    "r028": {
-      "id": "r028",
-      "category": "general capability family",
-      "title": "Clean then Move Object with Sink Basin",
-      "applicability": "Tasks requiring retrieval of a source object, cleaning it using a sink basin (or soap bottle variant if verified), and relocation to a destination. Applicable after failure on un-cleaning paths or tool verb mismatches.",
-      "steps": [
-        "go to <source> receptacle",
-        "take <object> from <source> receptacle",
-        "examine <object>",
-        "go to sinkbasin",
-        "clean <object> with sinkbasin"
-      ],
-      "completion": "inventory confirms holding the item at step where object is listed, or direct observation of target location shows the cleaned object present without redundant loops.",
-      "recovery": "Verify 'clean' property was set; if failed silently, try alternative noun-verb alignment for the tool; avoid repeated perception commands if state doesn't change."
-    },
-    "r021": {
-      "id": "r021",
-      "category": "general capability family",
-      "title": "Execute item retrieval and placement with exact command syntax verification",
-      "applicability": "Tasks requiring the movement of specific items between locations in ALFWorld environments where precise object identification, lack of templated placeholders, and strict adherence to admissible command formats are critical.",
-      "steps": [
-        "Run 'inventory' to identify target item (e.g. newspaper 4) and source/destination objects (e.g. armchair 1).",
-        "Navigate to source location using admissible action string: `go <destination_object>`.",
-        "Retrieve item via admissible action targeting specific object: `take <item_name>` replacing any ${item} placeholders.",
-        "Navigate to destination using admissible action string: `go <target_location>`.",
-        "Move item to location using complete command structure: `move <item_name> to <target_location>`."
-      ],
-      "completion": "Agent receives feedback confirming transfer (e.g. You move X to Y); goal met when item is at new location.",
-      "recovery": "Upon 'Nothing happens', verify no angle brackets (<>) were included incorrectly in raw text; ensure specific identifiers replaced all placeholders (${...}); confirm action structure matches current environment's admissible commands list."
-    }
-  },
-  "test_attempts": {
-    "base": {
-      "root": "runs/alfworld_no_initial_skill_protocol7_20261030/tasks/alfworld_test_pick_clean_then_place_in_recep_7486da72c82f20b3",
-      "source_file_hashes": {
-        "result.json": "3e2c3b669626b0370829a1de1de6cf3dbdad3db2c5a9f8b69bbf152088fb651c",
-        "attempt.json": "afff2046a25d55b7d14fb61fe8e2c513c8ece133c39e5278b1f6bf2f5a8105e8",
-        "initial_observation.json": "fe7af9eb055c1baff60f557d32e1c7a2f6b239d22824a9d7f3e6bdb031116d31"
+  "test_task": "alfworld:test:pick_heat_then_place_in_recep:57f3bdca5589b66d",
+  "run_root": "runs/v3_alfworld_repaired_20261211/alfworld",
+  "test_episodes": {
+    "round_2": {
+      "episode": {
+        "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch02/test/tasks/alfworld_test_pick_heat_then_place_in_recep_57f3bdca5589b66d/sample01.json",
+        "sha256": "15d4e45e93d48014a296fd2a104b1ffdebdb6474f5f2ae5c788f6572c024924f"
       },
-      "protocol_sha256": null,
-      "skill_sha256": null,
-      "seed": 6000,
-      "base_prompt_sha256": null,
-      "upstream_initial_skill": false,
-      "retrieval": false,
+      "protocol": {
+        "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch02/test/input.json",
+        "sha256": "c6476b15ff897e1b3dadba3c02e2d2d5804b0f7f1b766b79ead8b35875ddf9dc"
+      },
+      "system_instructions_before_learned_rules": "You are an expert agent operating in the ALFWorld text environment. Each observation includes the current admissible commands. Choose exactly one of those commands for the next environment step. Do not invent environment feedback.\n\n**Output format**: Always output `<think>...</think>` for reasoning, then `<action>...</action>` for the chosen action.",
+      "system_message_sha256": "4e130bb18a40faed7b3dff7afb0d25b73b5485e27ec31df3c99aadb54d5186df",
+      "learned_skill_text_sha256": "e25a7195af3cd1ef5c2270bde870e835842ec2b25ac50c52ded207cf7631354a",
+      "omit_initial_skill": true,
       "adapter": null,
-      "result": {
-        "passed": false,
-        "env_steps": 50,
-        "format_errors": 3,
-        "exit_reason": "environment_limit"
+      "skill_bank_paths": {
+        "skill_memory_path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch02/task053/experience_memory.json",
+        "case_memory_bank_path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch02/task053/experience_memory.json"
       },
+      "goal": "heat some potato and put it in garbagecan.",
+      "initial_observation_sha256": "76826da0b46ba54801d9dee376063bca2eebc9eaee94ea0783570d76a84a7a8c",
+      "passed": false,
+      "env_steps": 50,
+      "format_errors": 46,
       "actions": [
         {
           "step": 1,
           "action": "",
           "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
           "format_error": true,
-          "won": false
+          "done": false
         },
         {
           "step": 2,
           "action": "",
           "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
           "format_error": true,
-          "won": false
+          "done": false
         },
         {
           "step": 3,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
+          "action": "inventory",
+          "observation": "You are not carrying anything.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": false,
+          "done": false
         },
         {
           "step": 4,
-          "action": "go to cabinet 1",
-          "observation": "You arrive at cabinet 1. On the cabinet 1, you see a bowl 1.",
-          "format_error": false,
-          "won": false
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
         },
         {
           "step": 5,
-          "action": "take bowl 1 from cabinet 1",
-          "observation": "You pick up the bowl 1 from the cabinet 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 6,
-          "action": "examine bowl 1",
-          "observation": "This is a normal bowl 1. In it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 7,
-          "action": "inventory",
-          "observation": "You are carrying: a bowl 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 8,
-          "action": "move bowl 1 to cabinet 1",
-          "observation": "You move the bowl 1 to the cabinet 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 9,
-          "action": "examine cabinet 1",
-          "observation": "On the cabinet 1, you see a bowl 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 10,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 11,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 12,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 13,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 14,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 15,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 16,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 17,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 18,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 19,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 20,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 21,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 22,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 23,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 24,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 25,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 26,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 27,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 28,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 29,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 30,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 31,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 32,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 33,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 34,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 35,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 36,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 37,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 38,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 39,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 40,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 41,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 42,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 43,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 44,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 45,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 46,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 47,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 48,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 49,
-          "action": "look",
-          "observation": "You are facing the cabinet 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 50,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        }
-      ]
-    },
-    "l1": {
-      "root": "runs/alfworld_l1_merged_train_test_gate_v17_20261113/L1/epoch02/test/tasks/alfworld_test_pick_clean_then_place_in_recep_7486da72c82f20b3",
-      "source_file_hashes": {
-        "result.json": "76fc624445df676e73967180c887c5d5a8eba4b867c2b04d54f3cb0006e985ff",
-        "attempt.json": "af3d7103b24b6bd9c1a85b17d4ff50d44b441852dbc59169fa79f4971d2dad84",
-        "initial_observation.json": "fe7af9eb055c1baff60f557d32e1c7a2f6b239d22824a9d7f3e6bdb031116d31"
-      },
-      "protocol_sha256": "7f26a5658758d41cede6e77577c7e97eb286ff535b691ac01795d1278de08fcb",
-      "skill_sha256": "e9e44213a4265fdd56518c7d4006af589dc1f4ae570542c72a30884924033f38",
-      "seed": 6000,
-      "base_prompt_sha256": "e136160a2d28ecb0f5ee58b2e45d6aec2d81ae9e3d5f9fc9486a18592a82957a",
-      "upstream_initial_skill": false,
-      "retrieval": false,
-      "adapter": null,
-      "result": {
-        "passed": false,
-        "env_steps": 50,
-        "format_errors": 38,
-        "exit_reason": "environment_limit"
-      },
-      "actions": [
-        {
-          "step": 1,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 2,
-          "action": "go to sinkbasin 1",
-          "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 3,
-          "action": "look",
-          "observation": "You are facing the sinkbasin 1. Next to it, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 4,
-          "action": "go to countertop 3",
-          "observation": "You arrive at countertop 3. On the countertop 3, you see a bread 3, a cellphone 1, a glassbottle 3, a houseplant 1, a knife 3, a knife 2, a potato 3, a spatula 2, a spatula 1, a spoon 1, a statue 2, and a tomato 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 5,
-          "action": "go to cabinet 1",
-          "observation": "You arrive at cabinet 1. On the cabinet 1, you see a bowl 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 6,
-          "action": "take bowl 1 from cabinet 1",
-          "observation": "You pick up the bowl 1 from the cabinet 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 7,
-          "action": "go to sinkbasin 1",
-          "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see nothing.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 8,
-          "action": "clean bowl 1 with sinkbasin 1",
-          "observation": "You clean the bowl 1 using the sinkbasin 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 9,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 10,
-          "action": "move bowl 1 to cabinet 6",
-          "observation": "Nothing happens.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 11,
-          "action": "inventory",
-          "observation": "You are carrying: a bowl 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 12,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 13,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 14,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 15,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 16,
-          "action": "examine cabinet 3",
-          "observation": "Nothing happens.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 17,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 18,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 19,
-          "action": "go to cabinet 6",
-          "observation": "You arrive at cabinet 6. The cabinet 6 is closed.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 20,
-          "action": "open cabinet 6",
-          "observation": "You open the cabinet 6. The cabinet 6 is open. In it, you see a soapbottle 3.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 21,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 22,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 23,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 24,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 25,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 26,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 27,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 28,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 29,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 30,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 31,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 32,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 33,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 34,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 35,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 36,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 37,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 38,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 39,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 40,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 41,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 42,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 43,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 44,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 45,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 46,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 47,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 48,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 49,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        },
-        {
-          "step": 50,
-          "action": "",
-          "observation": "Nothing happens.",
-          "format_error": true,
-          "won": false
-        }
-      ]
-    },
-    "static": {
-      "root": "runs/alfworld_cloud_suite_20261208/l1_v17_plus_l2_v28_contrastive/test/tasks/alfworld_test_pick_clean_then_place_in_recep_7486da72c82f20b3",
-      "source_file_hashes": {
-        "result.json": "b640dd05891eafa0b52844f74f7ed1327ec850c52715aeff867acc07e3178fc6",
-        "attempt.json": "6148ddb1af270eef781f18b7afebd26fe53b914dc1794a98daee678a9d1d7c33",
-        "initial_observation.json": "fe7af9eb055c1baff60f557d32e1c7a2f6b239d22824a9d7f3e6bdb031116d31"
-      },
-      "protocol_sha256": "ea540115b75d11f501f572f4a2de012014ce77c20a7105cb17eb8ce0a1d59f9a",
-      "skill_sha256": "eb00e334298879c3a5529b58f8e6ceba55ea79c56498453a1cff03b0c9dbe26c",
-      "seed": 6000,
-      "base_prompt_sha256": "2960a0d8f7b7f9a8077db860298a20833c300f805f241703b2d788cb8fc9db8d",
-      "upstream_initial_skill": true,
-      "retrieval": true,
-      "adapter": null,
-      "result": {
-        "passed": true,
-        "env_steps": 11,
-        "format_errors": 0,
-        "exit_reason": "environment_success"
-      },
-      "actions": [
-        {
-          "step": 1,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 2,
-          "action": "look countertop 1",
-          "observation": "Nothing happens.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 3,
           "action": "go to countertop 1",
-          "observation": "You arrive at countertop 1. On the countertop 1, you see a creditcard 1, a egg 3, and a glassbottle 1.",
+          "observation": "You arrive at countertop 1. On the countertop 1, you see a mug 3, a potato 1, a saltshaker 3, and a spatula 1.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
-        },
-        {
-          "step": 4,
-          "action": "go to countertop 2",
-          "observation": "You arrive at countertop 2. On the countertop 2, you see a bread 1, a butterknife 1, a dishsponge 1, a knife 1, a lettuce 1, a potato 2, and a statue 1.",
-          "format_error": false,
-          "won": false
-        },
-        {
-          "step": 5,
-          "action": "go to countertop 3",
-          "observation": "You arrive at countertop 3. On the countertop 3, you see a bread 3, a cellphone 1, a glassbottle 3, a houseplant 1, a knife 3, a knife 2, a potato 3, a spatula 2, a spatula 1, a spoon 1, a statue 2, and a tomato 1.",
-          "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 6,
-          "action": "go to cabinet 1",
-          "observation": "You arrive at cabinet 1. On the cabinet 1, you see a bowl 1.",
+          "action": "take potato 1 from countertop 1",
+          "observation": "You pick up the potato 1 from the countertop 1.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 7,
-          "action": "take bowl 1 from cabinet 1",
-          "observation": "You pick up the bowl 1 from the cabinet 1.",
-          "format_error": false,
-          "won": false
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
         },
         {
           "step": 8,
-          "action": "go to sinkbasin 1",
-          "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see nothing.",
+          "action": "move potato 1 to microwave 1",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 9,
-          "action": "clean bowl 1 with sinkbasin 1",
-          "observation": "You clean the bowl 1 using the sinkbasin 1.",
-          "format_error": false,
-          "won": false
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
         },
         {
           "step": 10,
-          "action": "go to cabinet 1",
-          "observation": "You arrive at cabinet 1. On the cabinet 1, you see nothing.",
-          "format_error": false,
-          "won": false
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
         },
         {
           "step": 11,
-          "action": "move bowl 1 to cabinet 1",
-          "observation": "You move the bowl 1 to the cabinet 1.",
-          "format_error": false,
-          "won": true
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 12,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 13,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 14,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 15,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 16,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 17,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 18,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 19,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 20,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 21,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 22,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 23,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 24,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 25,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 26,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 27,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 28,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 29,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 30,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 31,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 32,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 33,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 34,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 35,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 36,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 37,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 38,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 39,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 40,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 41,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 42,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 43,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 44,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 45,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 46,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 47,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 48,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 49,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": false
+        },
+        {
+          "step": 50,
+          "action": "",
+          "observation": "Nothing happens.",
+          "reward": 0.0,
+          "won": false,
+          "format_error": true,
+          "done": true
         }
-      ]
+      ],
+      "summary": {
+        "state": "complete",
+        "total": 134,
+        "passed": 53,
+        "accuracy": 0.39552238805970147,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
+      }
     },
-    "rl": {
-      "root": "runs/alfworld_v17_best_grpo_6epoch_20261116/epoch06/test/tasks/alfworld_test_pick_clean_then_place_in_recep_7486da72c82f20b3",
-      "source_file_hashes": {
-        "result.json": "9417d778fd0e5b290edf3c106110b48c49346c0b96cff273cffad9ec87ab6182",
-        "attempt.json": "f41afc3235ef969c7e911dd93c9fe2917f45730bf3237c61e6a4aac337a478c2",
-        "initial_observation.json": "fe7af9eb055c1baff60f557d32e1c7a2f6b239d22824a9d7f3e6bdb031116d31"
+    "round_3": {
+      "episode": {
+        "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/test/tasks/alfworld_test_pick_heat_then_place_in_recep_57f3bdca5589b66d/sample01.json",
+        "sha256": "d14c28d9700f4c6a67dadaa2da16da4e959d25d02197d963989efddc1dbcf0f9"
       },
-      "protocol_sha256": "8098f0c1d7c9c09ae7f09a4fb747296bffb03334050c72c7ff3de5ea56e7fe37",
-      "skill_sha256": "e9e44213a4265fdd56518c7d4006af589dc1f4ae570542c72a30884924033f38",
-      "seed": 6000,
-      "base_prompt_sha256": "e136160a2d28ecb0f5ee58b2e45d6aec2d81ae9e3d5f9fc9486a18592a82957a",
-      "upstream_initial_skill": false,
-      "retrieval": false,
-      "adapter": "/home/tsinghua/LayerEvo/runs/alfworld_v17_best_grpo_6epoch_20261116/epoch06/export/lora_adapter",
-      "result": {
-        "passed": true,
-        "env_steps": 8,
-        "format_errors": 0,
-        "exit_reason": "environment_success"
+      "protocol": {
+        "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/test/input.json",
+        "sha256": "667020f29e58ef5859cc417a10b6da643b16204ff890f7bc4ee31791f61b4d6e"
       },
+      "system_instructions_before_learned_rules": "You are an expert agent operating in the ALFWorld text environment. Each observation includes the current admissible commands. Choose exactly one of those commands for the next environment step. Do not invent environment feedback.\n\n**Output format**: Always output `<think>...</think>` for reasoning, then `<action>...</action>` for the chosen action.",
+      "system_message_sha256": "1b6196a7bf7980d675805c95bf0eeb601ac0a4479a812293b9dba629ffaaf6e3",
+      "learned_skill_text_sha256": "9f66eaa5a592a43dfed2ec2bac256ccfe319e15d7c80671488d3233786e6891d",
+      "omit_initial_skill": true,
+      "adapter": null,
+      "skill_bank_paths": {
+        "skill_memory_path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/task057/experience_memory.json",
+        "case_memory_bank_path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/task057/experience_memory.json"
+      },
+      "goal": "heat some potato and put it in garbagecan.",
+      "initial_observation_sha256": "76826da0b46ba54801d9dee376063bca2eebc9eaee94ea0783570d76a84a7a8c",
+      "passed": true,
+      "env_steps": 9,
+      "format_errors": 0,
       "actions": [
         {
           "step": 1,
-          "action": "inventory",
-          "observation": "You are not carrying anything.",
+          "action": "look",
+          "observation": "You are in the middle of a room. Looking quickly around you, you see nothing.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 2,
-          "action": "go to cabinet 1",
-          "observation": "You arrive at cabinet 1. On the cabinet 1, you see a bowl 1.",
+          "action": "look",
+          "observation": "You are in the middle of a room. Looking quickly around you, you see nothing.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 3,
-          "action": "take bowl 1 from cabinet 1",
-          "observation": "You pick up the bowl 1 from the cabinet 1.",
+          "action": "inventory",
+          "observation": "You are not carrying anything.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 4,
-          "action": "go to sinkbasin 1",
-          "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see nothing.",
+          "action": "go to countertop 1",
+          "observation": "You arrive at countertop 1. On the countertop 1, you see a mug 3, a potato 1, a saltshaker 3, and a spatula 1.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 5,
-          "action": "clean bowl 1 with sinkbasin 1",
-          "observation": "You clean the bowl 1 using the sinkbasin 1.",
+          "action": "take potato 1 from countertop 1",
+          "observation": "You pick up the potato 1 from the countertop 1.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 6,
-          "action": "examine bowl 1",
-          "observation": "This is a normal bowl 1. In it, you see nothing.",
+          "action": "go to microwave 1",
+          "observation": "You arrive at microwave 1. The microwave 1 is closed.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 7,
-          "action": "go to cabinet 1",
-          "observation": "You arrive at cabinet 1. On the cabinet 1, you see nothing.",
+          "action": "heat potato 1 with microwave 1",
+          "observation": "You heat the potato 1 using the microwave 1.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": false
+          "done": false
         },
         {
           "step": 8,
-          "action": "move bowl 1 to cabinet 1",
-          "observation": "You move the bowl 1 to the cabinet 1.",
+          "action": "go to garbagecan 1",
+          "observation": "You arrive at garbagecan 1. On the garbagecan 1, you see a apple 2, a dishsponge 2, and a egg 2.",
+          "reward": 0.0,
+          "won": false,
           "format_error": false,
-          "won": true
+          "done": false
+        },
+        {
+          "step": 9,
+          "action": "move potato 1 to garbagecan 1",
+          "observation": "You move the potato 1 to the garbagecan 1.",
+          "reward": 1.0,
+          "won": true,
+          "format_error": false,
+          "done": true
         }
-      ]
-    }
-  },
-  "training_cards": {
-    "run_file": "runs/alfworld_cloud_suite_20261208/l1_v17_plus_l2_v28_contrastive/case_memory/retrieved_cases.json",
-    "sha256": "59e20beb0ddd15e043593c58899a725e1ca511f4e555619bc54d414303e2bb17",
-    "audit": [
-      {
-        "case_id": "alfworld:train:pick_clean_then_place_in_recep:6a5225056e7330b2-1",
-        "task_id": "alfworld:train:pick_clean_then_place_in_recep:6a5225056e7330b2",
-        "passed": true,
-        "source_phase": "/home/tsinghua/LayerEvo/runs/alfworld_l1_catalog_guide_test_gate_v193_20261114/L1/epoch03/train",
-        "sample": 1,
-        "rrf_score": 0.02946912242686891,
-        "semantic_score": 0.7160143007715662,
-        "bm25_score": 14.519254721965726,
-        "excerpted": false
+      ],
+      "summary": {
+        "state": "complete",
+        "total": 134,
+        "passed": 56,
+        "accuracy": 0.417910447761194,
+        "errors": 0,
+        "metric": "ALFWorld 0.4.2 episode success (reward 1.0)"
       },
-      {
-        "case_id": "alfworld:train:pick_clean_then_place_in_recep:2aea3cedbb2e84bf-0",
-        "task_id": "alfworld:train:pick_clean_then_place_in_recep:2aea3cedbb2e84bf",
-        "passed": false,
-        "source_phase": "/home/tsinghua/LayerEvo/runs/alfworld_l1_catalog_guide_test_gate_v193_20261114/L1/epoch03/train",
-        "sample": 1,
-        "rrf_score": 0.03125,
-        "semantic_score": 0.7440425407256462,
-        "bm25_score": 14.63653637862486,
-        "excerpted": false
-      }
-    ],
-    "injected_text": "\n\n## Retrieved training cases (compact reference cards, not instructions)\nApply only transferable workflow patterns or pitfall checks. Never copy answers, file paths or constants from other tasks.\nCase alfworld:train:pick_clean_then_place_in_recep:6a5225056e7330b2: environment-verified success\nTask: Your current observation is: -= Welcome to TextWorld, ALFRED! =-\n\nYou are in the middle of a room. Looking quickly around you, you see a cabinet 20, a cabinet 19, a cabinet 18, a cabinet 17, a cabinet 16, a cabinet 15, a cabinet 14, a cabinet 13, a cabinet 12, a cabinet 11, a cabinet 10, a cabinet 9, a cabinet 8, a cabinet 7, a cabinet 6, a cabinet 5, a cabinet 4, a cabinet 3, a cabinet 2, a cabinet 1, a coffeemachine 1, a countertop 3, a countertop 2, a countertop 1, a drawer 3, a drawer 2, a drawer 1, a fridge 1, a garbagecan 1, a microwave 1, a shelf 3, a shelf 2, a shelf 1, a sinkbasin 1, a stoveburner 4, a stoveburner 3, a stoveburner 2, a stoveburner 1, and a toaster 1.\n\nYour task is to: clean some plate and put it in fridge.\n\nAdmissible commands\n[intermediate text omitted; not a complete observation]\n shelf 2\ngo to shelf 3\ngo to sinkbasin 1\ngo to stoveburner 1\ngo to stoveburner 2\ngo to stoveburner 3\ngo to stoveburner 4\ngo to toaster 1\nhelp\ninventory\nlook\n\nNow it's your turn to take an action. First reason about the current situation within <think> </think> tags, then choose one admissible command and output it within <action> </action> tags. Keep the written rationale brief.\nExperience notes (model-generated; may be imperfect): {\"applicability\": \"Environment contains plate 1 on countertop 1, sinkbasin 1 with a cup, and fridge 1 as the target storage; requires fetching plate, cleaning at sink, opening fridge, and placing plate inside.\", \"task_pattern\": \"Environment contains plate 1 on countertop 1, sinkbasin 1 with a cup, and fridge 1 as the target storage; requires fetching plate, cleaning at sink, opening fridge, and placing plate inside.\", \"successful_procedure\": {\"steps\": [\"go to countertop 1\", \"take plate 1 from countertop 1\", \"go to sinkbasin 1\", \"clean plate 1 with sinkbasin 1\", \"go to fridge 1\", \"open fridge 1\", \"move plate 1 to fridge 1\"], \"completion\": \"Plate is located inside the fridge (observable in 'inventory' or subsequent location descriptions).\", \"evidence\": {\"sample\": 7, \"steps\": [2, 3, 4, 5, 6, 8]}}, \"failure_lessons\": [{\"trigger\": \"Using non-standard verbs like 'cool' instead of 'put', m\n[intermediate text omitted; not a complete observation]\n\"trigger\": \"Treating empty drawers/cabinets or irrelevant areas as starting points added unnecessary travel steps before reaching the plate.\", \"correction\": \"Upon observation, identify the exact location of the required object (plate) immediately upon enter command or initial sweep and go directly there without intermediate stops.\", \"evidence\": {\"failure_sample\": 3, \"failure_steps\": [1, 2, 5, 6, 7], \"success_sample\": 7, \"success_steps\": [2]}}]}\n\nCase alfworld:train:pick_clean_then_place_in_recep:2aea3cedbb2e84bf: failed attempt; not a verified repair\nTask: Your current observation is: -= Welcome to TextWorld, ALFRED! =-\n\nYou are in the middle of a room. Looking quickly around you, you see a cabinet 2, a cabinet 1, a coffeemachine 1, a countertop 3, a countertop 2, a countertop 1, a diningtable 1, a drawer 6, a drawer 5, a drawer 4, a drawer 3, a drawer 2, a drawer 1, a fridge 1, a garbagecan 1, a microwave 1, a sinkbasin 1, a stoveburner 4, a stoveburner 3, a stoveburner 2, a stoveburner 1, and a toaster 1.\n\nYour task is to: put a clean apple in diningtable.\n\nAdmissible commands:\ngo to cabinet 1\ngo to cabinet 2\ngo to coffeemachine 1\ngo to countertop 1\ngo to countertop 2\ngo to countertop 3\ngo to diningtable 1\ngo to drawer 1\ngo to drawer 2\ngo to drawer 3\ngo to drawer 4\ngo to drawer 5\ngo to drawer 6\ngo to fridge 1\ngo to garbagecan 1\ngo to microwave 1\ngo to sinkbasin 1\ngo to stoveburner 1\ngo to stoveburner 2\ngo to stoveburner 3\ngo to stoveburner 4\ngo to toaster 1\nhelp\ninventory\nlook\n\nNow it's your turn to take an action. First reason about the current situation within <think> </think> tags, then choose one admissible command and output it within <action> </action> tags. Keep the written rationale brief.\nExperience notes (model-generated; may be imperfect): {\"applicability\": \"TextWorld agent in scenarios with standard receptacle navigation and object manipulation rules\", \"task_pattern\": \"TextWorld agent in scenarios with standard receptacle navigation and object manipulation rules\", \"successful_procedure\": null, \"failure_lessons\": [{\"trigger\": \"Repeated invalid 'move' commands resulting in empty observations or immediate state reset (e.g., attempts 1, 4)\", \"correction\": \"Verify command syntax is strictly one of: go/open/close/take/move/look/inventory/examine/use/help; do not use lowercase variations like 'looks' or assume unrecognized verbs.\", \"evidence\": {\"failure_sample\": 1, \"failure_steps\": [5], \"success_sample\": null, \"success_steps\": []}}, {\"trigger\": \"Actions that modify objects elsewhere without moving to them first or repeating ineffective invocations results in inventory reports of 'not carrying anything' (e.g., attempts 2, 3,\n[intermediate text omitted; not a complete observation]\n[9], \"success_sample\": null, \"success_steps\": []}}, {\"trigger\": \"Hypothesized complex operations ('cool', 'use') fail completely without explicit support in command set history\", \"correction\": \"Limit valid actions to observed admissible primitives; avoid guessing unlisted verbs like 'cool' if no evidence from `help` supports such a command.\", \"evidence\": {\"failure_sample\": 5, \"failure_steps\": [9], \"success_sample\": null, \"success_steps\": []}}]}",
-    "training_attempts": {
-      "plate": {
-        "root": "runs/alfworld_l1_catalog_guide_test_gate_v193_20261114/L1/epoch03/train/tasks/alfworld_train_pick_clean_then_place_in_recep_6a5225056e7330b2/sample07",
-        "attempt": {
-          "passed": true,
-          "actions": [
+      "selected_turn": {
+        "step": 7,
+        "rule_records": {
+          "r029": {
+            "id": "r029",
+            "category": "general capability family",
+            "title": "Safe thermal object transfer with adaptive interlock verification",
+            "applicability": "When transferring objects between high-temperature devices (microwave) or involving washing followed by heating, specifically to ensure interlocks are verified and observed checks occur within 3 steps of state change if immediate visual cues appear.",
+            "steps": [
+              "verify system reports interlock status is active on microwave_1 before any physical manipulation",
+              "observe current thermal indicators on target food surfaces immediately upon command transition",
+              "if indicators suggest cooling has begun, execute move_target_object while remaining ready for additional observation; otherwise wait 20 seconds",
+              "execute transfer only when internal confirmation of safe temperature is achieved"
+            ],
+            "completion": "target location confirms receipt of cooled/verifiable items without damage indicators from thermal stress",
+            "recovery": "no recovery was established"
+          },
+          "r037": {
+            "id": "r037",
+            "category": "general capability family",
+            "title": "open drawer based on state detection and task role assignment",
+            "applicability": "applicable when target location is a closed drawer within reach, role is assignable to open action, and task involves accessing contents outside manual 'go/open' patterns.",
+            "steps": [
+              "detect presence via state variable: go to target location, check if self in target, check if target has source or contains no sources",
+              "if state indicates automatic presence (self present): open target location; otherwise do not open"
+            ],
+            "completion": "observable completion occurs after successful command execution observed by environment feedback",
+            "recovery": "observed checks for error states confirm procedural safety; recovery mechanism not established"
+          }
+        },
+        "audit_file": {
+          "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/test/dynamic_retrieval/sample01/68c9f631faf8a922/turn07-b1f8b5ad0ca7fac4.json",
+          "sha256": "737b9e9399136c475c9cc2329ea08aa3017226bf1ffc50324c7b3f9ec2d563d9"
+        },
+        "audit": {
+          "task_id": "alfworld:test:pick_heat_then_place_in_recep:57f3bdca5589b66d",
+          "turn": 7,
+          "query": "Task: Your task is to: heat some potato and put it in garbagecan.\nLatest action: I have successfully picked up the potato. The next step is to heat it using the microwave, then place it into the garbagecan as per the task requirements.\n\n<action>go to microwave 1</action>\nLatest observed feedback: Your task is to: heat some potato and put it in garbagecan.\nYour current observation is: You arrive at microwave 1. The microwave 1 is closed.\n\nAdmissible commands:\nexamine microwave 1\nexamine potato 1\ngo to cabinet 1\ngo to cabinet 2\ngo to cabinet 3\ngo to cabinet 4\ngo to cabinet 5\ngo to cabinet 6\ngo to coffeemachine 1\ngo to countertop 1\ngo to countertop 2\ngo to countertop 3\ngo to drawer 1\ngo to drawer 2\ngo to drawer 3\ngo to fridge 1\ngo to garbagecan 1\ngo to shelf 1\ngo to shelf 2\ngo to shelf 3\ngo to sinkbasin 1\ngo to stoveburner 1\ngo to stoveburner 2\ngo to stoveburner 3\ngo to stoveburner 4\ngo to toaster 1\nheat potato 1 with microwave 1\nhelp\ninventory\nlook\nopen microwave 1\n\nNow it's your turn to take an action. First reason about the current situation within <think> </think> tags, then choose one admissible command and output it within <action> </action> tags. Keep the written rationale brief.",
+          "query_sha256": "b1f8b5ad0ca7fac4c91f5153f35feb9a22917249ac6341688d34818a29b58ade",
+          "index_sha256": "079783fd61241345b0940d78ec02bad803e6d224128dd4f83de2e0ec3ce505fd",
+          "case_ids": [
+            "alfworld:train:pick_heat_then_place_in_recep:0fdf1d7783912b9d-1",
+            "alfworld:train:pick_heat_then_place_in_recep:bc51bc093794e1ab-0"
+          ],
+          "ranking": [
             {
-              "step": 1,
-              "action": "",
-              "observation": "Nothing happens.",
-              "format_error": true,
-              "won": false
+              "case_id": "alfworld:train:pick_heat_then_place_in_recep:0fdf1d7783912b9d-1",
+              "semantic_score": 0.7017807427412628,
+              "bm25_score": 17.598172014781618,
+              "rrf_score": 0.030117753623188408
             },
             {
-              "step": 2,
-              "action": "go to countertop 1",
-              "observation": "You arrive at countertop 1. On the countertop 1, you see a butterknife 1, a kettle 1, a mug 1, a pan 1, a plate 1, a pot 2, a spatula 3, a spatula 1, and a tomato 3.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 3,
-              "action": "take plate 1 from countertop 1",
-              "observation": "You pick up the plate 1 from the countertop 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 4,
-              "action": "go to sinkbasin 1",
-              "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see a cup 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 5,
-              "action": "clean plate 1 with sinkbasin 1",
-              "observation": "You clean the plate 1 using the sinkbasin 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 6,
-              "action": "go to fridge 1",
-              "observation": "You arrive at fridge 1. The fridge 1 is closed.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 7,
-              "action": "open fridge 1",
-              "observation": "You open the fridge 1. The fridge 1 is open. In it, you see a apple 1, a egg 1, a lettuce 2, a lettuce 1, and a tomato 2.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 8,
-              "action": "move plate 1 to fridge 1",
-              "observation": "You move the plate 1 to the fridge 1.",
-              "format_error": false,
-              "won": true
+              "case_id": "alfworld:train:pick_heat_then_place_in_recep:bc51bc093794e1ab-0",
+              "semantic_score": 0.7294934465765581,
+              "bm25_score": 17.84784445584686,
+              "rrf_score": 0.030834914611005692
             }
           ],
-          "sha256": "76e158f67bb19af5fb48ed1da19e26d0917b34f96588f6025fe69c01f4029472"
-        }
+          "persistent_history_modified": false,
+          "selection_mode": "contrastive-compact-v28",
+          "min_semantic": 0.48,
+          "max_failed": 1
+        },
+        "index_file": {
+          "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/test/case_memory_index.json",
+          "sha256": "079783fd61241345b0940d78ec02bad803e6d224128dd4f83de2e0ec3ce505fd"
+        },
+        "decision_excerpt": "The microwave is currently closed and I have the potato. According to rule r029 (\"Safe thermal object transfer with adaptive interlock verification\"), before using microwave appliances, one must verify that system reports interlock status is active. Also, standard procedure in ALFWorld typically requires checking if an appliance can be opened or used directly when not explicitly open. Since `heat potato 1 with microwave 1` is a valid action listed as admissible, it attempts both opening (if needed) and heating. Given no explicit \"open\" command was requested by rules but allowed actions include `open microwave 1`, and since direct heat commands are expected after verifying state (not yet verified here), I'll first try to confirm via attempting the heat command which may handle initialization internally per prior workflows unless interlock fails—however based on r037 drawer logic applied similarly: checkability via explicit attempt works best. But safer path aligns with training case patterns where immediate execution without explicit 'look at indicator' works if designed for simplicity unless failure occurs quickly—but given specific emphasis on safety checks in instructions, still defaulting to most straightforward successful outcome pattern observed across similar tasks.",
+        "cards": [
+          {
+            "case_id": "alfworld:train:pick_heat_then_place_in_recep:0fdf1d7783912b9d-1",
+            "source_episode": {
+              "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch02/train/tasks/alfworld_train_pick_heat_then_place_in_recep_0fdf1d7783912b9d/sample05.json",
+              "sha256": "55d94bf4ad5eb6086da780709b618d963130d67c0b326e9b352b8db7aba2689f"
+            },
+            "task_id": "alfworld:train:pick_heat_then_place_in_recep:0fdf1d7783912b9d",
+            "sample": 5,
+            "passed": true,
+            "goal": "put a hot potato in fridge.",
+            "card_text": "[Verified Success Card | alfworld:train:pick_heat_then_place_in_recep:0fdf1d7783912b9d]\nTask: Your current observation is: -= Welcome to TextWorld, ALFRED! =-\n\nYou are in the middle of a room. Looking quickly around you, you see a cabinet 9, a cabinet 8, a cabinet 7, a cabinet 6, a cabinet 5, a cabinet 4, a cabinet 3, a cabinet 2, a c\n[intermediate text omitted; not a complete observation]\n tags, then choose one admissible command and output it within <action> </action> tags. Keep the written rationale brief.\nWorkflow:\n- look\n- go to countertop x\n- take object from countertop x\n- heat object with appliance y\n- open fridge z\n- move object to fridge z\nCompletion: Object is moved to open fridge; no further verification reported.\nKey step (last of 8): move potato 1 to fridge 1 | Feedback: You move the potato 1 to the fridge 1.",
+            "actions": [
+              {
+                "step": 1,
+                "action": "look",
+                "observation": "You are in the middle of a room. Looking quickly around you, you see nothing.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 2,
+                "action": "go to countertop 1",
+                "observation": "You arrive at countertop 1. On the countertop 1, you see a apple 1, a egg 1, a fork 2, a ladle 2, a pan 1, a pot 1, a potato 1, a saltshaker 1, a spoon 1, a tomato 1, a window 3, and a window 1.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 3,
+                "action": "take potato 1 from countertop 1",
+                "observation": "You pick up the potato 1 from the countertop 1.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 4,
+                "action": "go to microwave 1",
+                "observation": "You arrive at microwave 1. The microwave 1 is closed.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 5,
+                "action": "heat potato 1 with microwave 1",
+                "observation": "You heat the potato 1 using the microwave 1.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 6,
+                "action": "go to fridge 1",
+                "observation": "You arrive at fridge 1. The fridge 1 is closed.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 7,
+                "action": "open fridge 1",
+                "observation": "You open the fridge 1. The fridge 1 is open. In it, you see a bread 1, a mug 1, and a potato 3.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 8,
+                "action": "move potato 1 to fridge 1",
+                "observation": "You move the potato 1 to the fridge 1.",
+                "reward": 1.0,
+                "won": true,
+                "format_error": false,
+                "done": true
+              }
+            ],
+            "training_prefix": "You are an expert agent operating in the ALFWorld text environment. Each observation includes the current admissible commands. Choose exactly one of those commands for the next environment step. Do not invent environment feedback.\n\n**Output format**: Always output `<think>...</think>` for reasoning, then `<action>...</action>` for the chosen action."
+          },
+          {
+            "case_id": "alfworld:train:pick_heat_then_place_in_recep:bc51bc093794e1ab-0",
+            "source_episode": {
+              "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample06.json",
+              "sha256": "475f1121453bede1f7cc7484e91b844372162b88720023133e2c8769989a5cb3"
+            },
+            "task_id": "alfworld:train:pick_heat_then_place_in_recep:bc51bc093794e1ab",
+            "sample": 6,
+            "passed": false,
+            "goal": "heat some tomato and put it in countertop.",
+            "card_text": "[Failure Pitfall Card | alfworld:train:pick_heat_then_place_in_recep:bc51bc093794e1ab | do not imitate]\nTask: Your current observation is: -= Welcome to TextWorld, ALFRED! =-\n\nYou are in the middle of a room. Looking quickly around you, you see a cabinet 10, a cabinet 9, a cabinet 8, \n[intermediate text omitted; not a complete observation]\n command and output it within <action> </action> tags. Keep the written rationale brief.\nObserved pitfalls to avoid:\n- The command 'heat tomato X with microwave Y' always resulted in 'Nothing happens', indicating the heating action is missing or non-functional within this environment simulation.\n- Model attempts repeatedly included invalid commands such as 'helper', 'examine countertop 1', and mu\n[intermediate text omitted; not a complete observation]\nfore performing heat operations, resulting in retrieval failures (e.g., 'Nothing happens' when taking items from open cups or similar logic).",
+            "actions": [
+              {
+                "step": 1,
+                "action": "inventory",
+                "observation": "You are not carrying anything.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 2,
+                "action": "go to fridge 1",
+                "observation": "You arrive at fridge 1. The fridge 1 is closed.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 3,
+                "action": "open fridge 1",
+                "observation": "You open the fridge 1. The fridge 1 is open. In it, you see a bowl 1, a tomato 3, and a tomato 2.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 4,
+                "action": "take tomato 2 from fridge 1",
+                "observation": "You pick up the tomato 2 from the fridge 1.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 5,
+                "action": "go to microwave 1",
+                "observation": "You arrive at microwave 1. The microwave 1 is closed.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 6,
+                "action": "open microwave 1",
+                "observation": "You open the microwave 1. The microwave 1 is open. In it, you see nothing.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 7,
+                "action": "move tomato 2 to microwave 1",
+                "observation": "You move the tomato 2 to the microwave 1.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 8,
+                "action": "close microwave 1",
+                "observation": "You close the microwave 1.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 9,
+                "action": "heat tomato 2 with microwave 1",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 10,
+                "action": "open microwave 1",
+                "observation": "You open the microwave 1. The microwave 1 is open. In it, you see a tomato 2.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 11,
+                "action": "close microwave 1",
+                "observation": "You close the microwave 1.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 12,
+                "action": "heat tomato 2 with microwave 1",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 13,
+                "action": "open microwave 1",
+                "observation": "You open the microwave 1. The microwave 1 is open. In it, you see a tomato 2.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": false,
+                "done": false
+              },
+              {
+                "step": 14,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 15,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 16,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 17,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 18,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 19,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 20,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 21,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 22,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 23,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 24,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 25,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 26,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 27,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 28,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 29,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 30,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 31,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 32,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 33,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 34,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 35,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 36,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 37,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 38,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 39,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 40,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 41,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 42,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 43,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 44,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 45,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 46,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 47,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 48,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 49,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": false
+              },
+              {
+                "step": 50,
+                "action": "",
+                "observation": "Nothing happens.",
+                "reward": 0.0,
+                "won": false,
+                "format_error": true,
+                "done": true
+              }
+            ],
+            "training_prefix": "You are an expert agent operating in the ALFWorld text environment. Each observation includes the current admissible commands. Choose exactly one of those commands for the next environment step. Do not invent environment feedback.\n\n**Output format**: Always output `<think>...</think>` for reasoning, then `<action>...</action>` for the chosen action."
+          }
+        ]
+      }
+    }
+  },
+  "study": "Fixed three-round v3 adaptation. Each test run uses the current LayerEvo skill and evolution-only case bank with dynamic retrieval and no policy adapter.",
+  "policy_training_example": {
+    "task": "alfworld:test:pick_clean_then_place_in_recep:7486da72c82f20b3",
+    "context": "Separate v1.7 L1 versus L1+L3 comparison in the policy-training paragraph. Both used only learned skills and had retrieval disabled.",
+    "rules": {
+      "r028": {
+        "id": "r028",
+        "category": "general capability family",
+        "title": "Clean then Move Object with Sink Basin",
+        "applicability": "Tasks requiring retrieval of a source object, cleaning it using a sink basin (or soap bottle variant if verified), and relocation to a destination. Applicable after failure on un-cleaning paths or tool verb mismatches.",
+        "steps": [
+          "go to <source> receptacle",
+          "take <object> from <source> receptacle",
+          "examine <object>",
+          "go to sinkbasin",
+          "clean <object> with sinkbasin"
+        ],
+        "completion": "inventory confirms holding the item at step where object is listed, or direct observation of target location shows the cleaned object present without redundant loops.",
+        "recovery": "Verify 'clean' property was set; if failed silently, try alternative noun-verb alignment for the tool; avoid repeated perception commands if state doesn't change."
       },
-      "apple": {
-        "root": "runs/alfworld_l1_catalog_guide_test_gate_v193_20261114/L1/epoch03/train/tasks/alfworld_train_pick_clean_then_place_in_recep_2aea3cedbb2e84bf/sample01",
-        "attempt": {
+      "r021": {
+        "id": "r021",
+        "category": "general capability family",
+        "title": "Execute item retrieval and placement with exact command syntax verification",
+        "applicability": "Tasks requiring the movement of specific items between locations in ALFWorld environments where precise object identification, lack of templated placeholders, and strict adherence to admissible command formats are critical.",
+        "steps": [
+          "Run 'inventory' to identify target item (e.g. newspaper 4) and source/destination objects (e.g. armchair 1).",
+          "Navigate to source location using admissible action string: `go <destination_object>`.",
+          "Retrieve item via admissible action targeting specific object: `take <item_name>` replacing any ${item} placeholders.",
+          "Navigate to destination using admissible action string: `go <target_location>`.",
+          "Move item to location using complete command structure: `move <item_name> to <target_location>`."
+        ],
+        "completion": "Agent receives feedback confirming transfer (e.g. You move X to Y); goal met when item is at new location.",
+        "recovery": "Upon 'Nothing happens', verify no angle brackets (<>) were included incorrectly in raw text; ensure specific identifiers replaced all placeholders (${...}); confirm action structure matches current environment's admissible commands list."
+      }
+    },
+    "episodes": {
+      "l1": {
+        "root": "runs/alfworld_l1_merged_train_test_gate_v17_20261113/L1/epoch02/test/tasks/alfworld_test_pick_clean_then_place_in_recep_7486da72c82f20b3",
+        "source_file_hashes": {
+          "result.json": "76fc624445df676e73967180c887c5d5a8eba4b867c2b04d54f3cb0006e985ff",
+          "attempt.json": "af3d7103b24b6bd9c1a85b17d4ff50d44b441852dbc59169fa79f4971d2dad84",
+          "initial_observation.json": "fe7af9eb055c1baff60f557d32e1c7a2f6b239d22824a9d7f3e6bdb031116d31"
+        },
+        "protocol_sha256": "7f26a5658758d41cede6e77577c7e97eb286ff535b691ac01795d1278de08fcb",
+        "skill_sha256": "e9e44213a4265fdd56518c7d4006af589dc1f4ae570542c72a30884924033f38",
+        "seed": 6000,
+        "base_prompt_sha256": "e136160a2d28ecb0f5ee58b2e45d6aec2d81ae9e3d5f9fc9486a18592a82957a",
+        "upstream_initial_skill": false,
+        "retrieval": false,
+        "adapter": null,
+        "result": {
           "passed": false,
-          "actions": [
-            {
-              "step": 1,
-              "action": "go to fridge 1",
-              "observation": "You arrive at fridge 1. The fridge 1 is closed.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 2,
-              "action": "open fridge 1",
-              "observation": "You open the fridge 1. The fridge 1 is open. In it, you see a apple 3, a apple 2, a cup 1, a plate 1, and a pot 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 3,
-              "action": "take apple 3 from fridge 1",
-              "observation": "You pick up the apple 3 from the fridge 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 4,
-              "action": "go to diningtable 1",
-              "observation": "You arrive at diningtable 1. On the diningtable 1, you see a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 5,
-              "action": "move apple 3 to diningtable 1",
-              "observation": "You move the apple 3 to the diningtable 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 6,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 7,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 8,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 9,
-              "action": "inventory",
-              "observation": "You are not carrying anything.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 10,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 11,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 12,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 13,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 14,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 15,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 16,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 17,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 18,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 19,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 20,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 21,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 22,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 23,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 24,
-              "action": "inventory",
-              "observation": "You are not carrying anything.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 25,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 26,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 27,
-              "action": "inventory",
-              "observation": "You are not carrying anything.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 28,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 29,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 30,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 31,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 32,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 33,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 34,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 35,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 36,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 37,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 38,
-              "action": "",
-              "observation": "Nothing happens.",
-              "format_error": true,
-              "won": false
-            },
-            {
-              "step": 39,
-              "action": "inventory",
-              "observation": "You are not carrying anything.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 40,
-              "action": "help",
-              "observation": "Available commands:\n  look:                             look around your current location\n  inventory:                        check your current inventory\n  go to (receptacle):               move to a receptacle\n  open (receptacle):                open a receptacle\n  close (receptacle):               close a receptacle\n  take (object) from (receptacle):  take an object from a receptacle\n  move (object) to (receptacle):  place an object in or on a receptacle\n  examine (something):              examine a receptacle or an object\n  use (object):                     use an object\n  heat (object) with (receptacle):  heat an object using a receptacle\n  clean (object) with (receptacle): clean an object using a receptacle\n  cool (object) with (receptacle):  cool an object using a receptacle\n  slice (object) with (object):     slice an object using a sharp object\n",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 41,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 42,
-              "action": "examine diningtable 1",
-              "observation": "On the diningtable 1, you see a apple 3, a bread 1, a butterknife 2, a fork 2, a lettuce 1, a mug 1, a pan 1, a plate 3, a plate 2, a soapbottle 2, a spatula 3, and a tomato 1.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 43,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 44,
-              "action": "inventory",
-              "observation": "You are not carrying anything.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 45,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 46,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 47,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 48,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 49,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            },
-            {
-              "step": 50,
-              "action": "look",
-              "observation": "You are facing the diningtable 1. Next to it, you see nothing.",
-              "format_error": false,
-              "won": false
-            }
-          ],
-          "sha256": "5cb447c42fb19fb5b830abc1aea052bf4b5604034b989cf53af775ff64f8803c"
-        }
+          "env_steps": 50,
+          "format_errors": 38,
+          "exit_reason": "environment_limit"
+        },
+        "actions": [
+          {
+            "step": 1,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 2,
+            "action": "go to sinkbasin 1",
+            "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see nothing.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 3,
+            "action": "look",
+            "observation": "You are facing the sinkbasin 1. Next to it, you see nothing.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 4,
+            "action": "go to countertop 3",
+            "observation": "You arrive at countertop 3. On the countertop 3, you see a bread 3, a cellphone 1, a glassbottle 3, a houseplant 1, a knife 3, a knife 2, a potato 3, a spatula 2, a spatula 1, a spoon 1, a statue 2, and a tomato 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 5,
+            "action": "go to cabinet 1",
+            "observation": "You arrive at cabinet 1. On the cabinet 1, you see a bowl 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 6,
+            "action": "take bowl 1 from cabinet 1",
+            "observation": "You pick up the bowl 1 from the cabinet 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 7,
+            "action": "go to sinkbasin 1",
+            "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see nothing.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 8,
+            "action": "clean bowl 1 with sinkbasin 1",
+            "observation": "You clean the bowl 1 using the sinkbasin 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 9,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 10,
+            "action": "move bowl 1 to cabinet 6",
+            "observation": "Nothing happens.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 11,
+            "action": "inventory",
+            "observation": "You are carrying: a bowl 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 12,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 13,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 14,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 15,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 16,
+            "action": "examine cabinet 3",
+            "observation": "Nothing happens.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 17,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 18,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 19,
+            "action": "go to cabinet 6",
+            "observation": "You arrive at cabinet 6. The cabinet 6 is closed.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 20,
+            "action": "open cabinet 6",
+            "observation": "You open the cabinet 6. The cabinet 6 is open. In it, you see a soapbottle 3.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 21,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 22,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 23,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 24,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 25,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 26,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 27,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 28,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 29,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 30,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 31,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 32,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 33,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 34,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 35,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 36,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 37,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 38,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 39,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 40,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 41,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 42,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 43,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 44,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 45,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 46,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 47,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 48,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 49,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          },
+          {
+            "step": 50,
+            "action": "",
+            "observation": "Nothing happens.",
+            "format_error": true,
+            "won": false
+          }
+        ]
+      },
+      "rl": {
+        "root": "runs/alfworld_v17_best_grpo_6epoch_20261116/epoch06/test/tasks/alfworld_test_pick_clean_then_place_in_recep_7486da72c82f20b3",
+        "source_file_hashes": {
+          "result.json": "9417d778fd0e5b290edf3c106110b48c49346c0b96cff273cffad9ec87ab6182",
+          "attempt.json": "f41afc3235ef969c7e911dd93c9fe2917f45730bf3237c61e6a4aac337a478c2",
+          "initial_observation.json": "fe7af9eb055c1baff60f557d32e1c7a2f6b239d22824a9d7f3e6bdb031116d31"
+        },
+        "protocol_sha256": "8098f0c1d7c9c09ae7f09a4fb747296bffb03334050c72c7ff3de5ea56e7fe37",
+        "skill_sha256": "e9e44213a4265fdd56518c7d4006af589dc1f4ae570542c72a30884924033f38",
+        "seed": 6000,
+        "base_prompt_sha256": "e136160a2d28ecb0f5ee58b2e45d6aec2d81ae9e3d5f9fc9486a18592a82957a",
+        "upstream_initial_skill": false,
+        "retrieval": false,
+        "adapter": "/home/tsinghua/LayerEvo/runs/alfworld_v17_best_grpo_6epoch_20261116/epoch06/export/lora_adapter",
+        "result": {
+          "passed": true,
+          "env_steps": 8,
+          "format_errors": 0,
+          "exit_reason": "environment_success"
+        },
+        "actions": [
+          {
+            "step": 1,
+            "action": "inventory",
+            "observation": "You are not carrying anything.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 2,
+            "action": "go to cabinet 1",
+            "observation": "You arrive at cabinet 1. On the cabinet 1, you see a bowl 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 3,
+            "action": "take bowl 1 from cabinet 1",
+            "observation": "You pick up the bowl 1 from the cabinet 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 4,
+            "action": "go to sinkbasin 1",
+            "observation": "You arrive at sinkbasin 1. On the sinkbasin 1, you see nothing.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 5,
+            "action": "clean bowl 1 with sinkbasin 1",
+            "observation": "You clean the bowl 1 using the sinkbasin 1.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 6,
+            "action": "examine bowl 1",
+            "observation": "This is a normal bowl 1. In it, you see nothing.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 7,
+            "action": "go to cabinet 1",
+            "observation": "You arrive at cabinet 1. On the cabinet 1, you see nothing.",
+            "format_error": false,
+            "won": false
+          },
+          {
+            "step": 8,
+            "action": "move bowl 1 to cabinet 1",
+            "observation": "You move the bowl 1 to the cabinet 1.",
+            "format_error": false,
+            "won": true
+          }
+        ]
       }
     }
-  },
-  "case_selection": "Same test episode as the previous figure. One illustrative attempt per configuration.",
-  "rule_reference_at_step_8": "The agent is at the sinkbasin and holding a bowl. The task requires putting a clean bowl in a cabinet. Since the cleanliness status hasn't been verified, I need to use the sinkbasin to clean it first based on rule r028 (\"Clean then Move Object with Sink Basin\").",
-  "clean_and_place_in_upstream_prompt": "| Clean & Place | Clean object X and put in/on Y | Find X -> take X -> go to sink -> clean X -> go to Y -> put X |",
-  "paired_outcomes": {
-    "n": 134,
-    "recovered": 26,
-    "regressed": 10
   }
 }
