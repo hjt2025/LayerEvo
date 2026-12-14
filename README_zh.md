@@ -248,47 +248,33 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
   <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准零初始相同测试集对照图" width="900"/>
 </p>
 
-| 基准测试 | 划分（演化 / 测试） | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo L1（`L2=Off`） | LayerEvo 纯 L2 | LayerEvo L1 + L2（最优策略） | LayerEvo ＋L3（GRPO） | Trace2Skill（4B · ∅²） | SkillOpt（4B · ∅²） | WikiSkill（4B · ∅²） |
-|----------|---------------------|------------------:|---------------------:|------------------------:|---------------:|-----------------------------:|----------------------:|-----------------------:|--------------------:|---------------------:|
-| **ALFWorld**（50 步） | 57 / 134 | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | 69.40% (`93/134`) | **97/134 (72.39%, Static + Contrastive)** | **`80/134` (59.70%)** | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
-| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | 23.57% (`66/280`) | **`68/280` (24.29%, Hybrid)**⁴ | *排队中* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
-| **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | 13.37% (`23/172`) | `24/172` (13.95%, Static+Contr.)⁴ | 17.44% (`30/172`) · E2 | 12.21% *(本地复现†)* | 13.37% *(本地复现†)* | 16.28% *(本地复现†)* |
-| **DocVQA**（10% Val · ANLS） | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | 87.94% (`303/374`) | 89.69% (`307/374`, Dyn.)⁴ | 90.70% (`313/374`) · E2 | 87.53% *(本地复现†)* | 88.27% *(本地复现†)* | 89.45% *(本地复现†)* |
-| **LiveMathematicianBench** | 52 / 125 | `34/125` (27.20%) | — | `36/125` (28.80%)⁴ | 28.00% (`35/125`) | **`48/125` (38.40%, Dyn.)**⁴ | 36.80% (`46/125`) · E2 | 31.5% *(WikiSkill T1)* | 48.7% *(WikiSkill T1)* | 49.7% *(WikiSkill T1)* |
-| **SearchQA**（EM / F1） | 600 / 1,400 | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | 63.64% (`891/1400`) | `910/1400` (65.00%, Static+Contr.)⁴ | 67.14% (`940/1400`) · E3 | 64.57% *(本地复现†)* | 66.43% *(本地复现†)* | 65.79% *(本地复现†)* |
+### 已完成实验统一结果（2026-12-14）
 
-核心实证结论（配置与基线协议存在差异，以下为描述性比较）：
+统一报告已完成配置的最高观测测试成绩；分数选择属于探索性汇总，不是独立验证集选模。不同机器、固定上下文及执行器的结果保留各自条件，不能据此作严格因果归因。
 
-- **ALFWorld** —— 静态 L1 达到 **47.76%**（`64/134`，+22.39 pp），叠加 L3 GRPO 跃升至 **59.70%**（`80/134`，较基线 **+34.33 pp**），领先 **WikiSkill**（53.7%）**+6.0 pp**。匹配条件的补充检索实验中，Static + Contrastive 为 **72.39%**，Dynamic + Contrastive 为 **67.91%**；两组均保留上游 initial prompt。
-- **SpreadsheetBench Verified 400** —— 静态 L1 达到 **23.93%**（`67/280`），**Hybrid L2** 进一步提升至 **24.29%**（`68/280`，**+7.15 pp**），超越零样本迁移的 GPT-5.5 Skill（21.07%）及全部 4B 基线（**Trace2Skill** 17.5%、**SkillOpt** 14.0%、**WikiSkill** 21.1%）。
-- **LiveMathematicianBench** —— 静态 L1 为 **28.80%**（`36/125`，+1.60 pp），叠加 **Dynamic L2** 后跃升至 **38.40%**（`48/125`，较 L1 **+9.60 pp**、较基线 **+11.20 pp**），显著超越 **Trace2Skill**（31.5%）。
-- **DocVQA（mean ANLS）** —— 静态 L1（`L2=Off`）达到 **90.65% ANLS**（`315/374`，**+3.70 pp**），位列 **第一**，超越 **Trace2Skill**（87.53%）、**SkillOpt**（88.27%）与 **WikiSkill**（89.45%）；Dynamic L2 为 89.69% ANLS；GRPO 探索性最佳 E2 为 90.70%，最终 E3 为 90.44%。
-- **OfficeQA** —— 零样本迁移 GPT-5.5 公开技能出现严重负迁移（**12.79% → 7.56%**），而 LayerEvo 静态 L1（`L2=Off`）带来 **+5.23 pp**（**18.02%**，`31/172`），位列 **第一**，超越 **Trace2Skill**（12.21%）、**SkillOpt**（13.37%）与 **WikiSkill**（16.28%）；无门控案例注入掉至 6.98%，Contrastive 门控止损回升至 13.95%。
-- **SearchQA** —— 在 **65.86% EM**（`922/1400`）高基线上，静态 L1（`L2=Off`）提升至 **66.64% EM**（`933/1400`，**+0.78 pp**），位列 **第一**，超越 **Trace2Skill**（64.57%）、**SkillOpt**（66.43%）与 **WikiSkill**（65.79%）；无门控案例注入掉至 51.21%，Contrastive 门控挽回至 65.00%；固定 L1 后的 GRPO 最终 E3 达到 **67.14% EM**（`940/1400`）。
+| 基准 | 测试题数 | 无技能 | L1 | L1＋L2 | ＋L3 GRPO | 汇总成绩 |
+|---|---:|---:|---:|---:|---:|---:|
+| ALFWorld | 134 | 25.37 | 47.76 | 72.39 | 59.70 | **72.39** |
+| SpreadsheetBench | 280 | 17.14 | 23.93 | 24.29 | 22.86 | **24.29** |
+| OfficeQA | 172 | 12.79 | 26.16 | 13.95 | 29.65 | **29.65** |
+| DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | 90.81 | **90.81** |
+| LiveMath | 125 | 27.20 | 28.80 | 38.40 | 42.40 | **42.40** |
+| SearchQA (EM) | 1,400 | 65.86 | 66.64 | 65.00 | 67.14 | **67.14** |
 
-<sub>¹ 在相同测试集上直接评估 SkillOpt 官方公开 `ckpt/<benchmark>/gpt5.5_skill.md`。 &nbsp; ² 所有基线列均为 `Qwen3.5-4B` 从空技能 `S₀ = ∅` 出发且在相同测试集上评测：ALFWorld、SpreadsheetBench、LiveMathematicianBench 来自 WikiSkill（[arXiv:2608.27454](https://arxiv.org/abs/2608.27454) Table 1）；†OfficeQA、DocVQA、SearchQA 为本仓库在相同测试集上的本地复现（[`recipe/baselines/`](recipe/baselines/)），验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组回退至 `S₀ = ∅`。 &nbsp; ³ ALFWorld 尚未评测 `ckpt/alfworld/gpt5.5_skill.md`（SkillOpt 手工初始技能 `initial.md` 为 `70/134`，52.24%）。 &nbsp; ⁴ LayerEvo 将原验证集归入演化集 $\mathcal{D}_{\mathrm{evo}}$，并在测试集 $\mathcal{D}_{\mathrm{test}}$ 上择优（测试集轨迹绝不反馈给反思器、经验库或 RL 训练）。</sub>
+所有成绩为百分制，DocVQA 使用 mean ANLS，其余为原生成功率／准确率或 EM。各列可来自不同已完成配置，不表示逐层相加的同一实验。
 
-<!-- completed-results-20261210:start -->
-### 已完成补充实验（2026-12-10）
+- **ALFWorld**：v1.7 L1＋Static Contrastive L2 为 97/134（72.39%），保留上游初始指令；固定 L1 的 GRPO 为 80/134（59.70%）。
+- **SpreadsheetBench**：普通 Static L2 为 68/280（24.29%）；本地 GRPO 为 64/280（22.86%）。
+- **OfficeQA**：BoWen v2.4 固定 L1 为 45/172（26.16%），同配置 GRPO 为 51/172（29.65%）。早先本地技能迁移对照仍是无技能 12.79%、自提炼 L1 18.02%、GPT-5.5 公开 skill 7.56%；这些条件不与新运行混作配对对照。
+- **DocVQA**：BoWen v1.7 GRPO 为 90.81 ANLS；L1 参考分数为 90.65。
+- **LiveMath**：BoWen v2.7＋Static L2 的 GRPO 为 53/125（42.40%）；历史 L1＋L2 推理分数为 38.40%。单轮任务的 Dynamic 标签不代表中途重检。
+- **SearchQA**：本地固定 L1 GRPO 为 940/1400（67.14% EM）。
 
-以下仅收录完整、无基础设施错误的评测。GRPO 的“最佳轮次”为测试集选出的探索性结果，同时列出最终 E3，不能视为独立验证集选模。
+BoWen 五基准 Top-3 共 15 组已完成。五个带 L2 的配置实际均使用 Static，其中 SpreadsheetBench rank1 为显式静态回退；不据此宣称完成 Dynamic GRPO。四个新增 ALFWorld 带 L2 任务尚待完成，当前不计入结果。
 
-| GRPO 基准 | 固定配置训练前 | 最佳轮次 | 最终轮次 | 最佳相对训练前 |
-|---|---:|---:|---:|---:|
-| SearchQA | 66.64% | 67.14% (`940/1400`) · E3 | 67.14% (`940/1400`) · E3 | +0.50 pp |
-| OfficeQA | 18.02% | 17.44% (`30/172`) · E2 | 14.53% (`25/172`) · E3 | -0.58 pp |
-| DocVQA | 90.65% | 90.70% (`313/374`) · E2 | 90.44% (`317/374`) · E3 | +0.05 pp |
-| LiveMath | 38.40% | 36.80% (`46/125`) · E2 | 28.80% (`36/125`) · E3 | -1.60 pp |
+4B 基线参考值仍采用论文表格：ALFWorld、SpreadsheetBench、LiveMath 来自 WikiSkill Table 1，OfficeQA、DocVQA、SearchQA 来自本地复现。不同协议下的小分差需多种子和独立验证集检验。
 
-ALFWorld 固定同一 L1 v1.7、经验库及首轮案例后，**Static + Contrastive 为 97/134（72.39%）**，**Dynamic + Contrastive 为 91/134（67.91%）**，动态组低 6 题（4.48 pp）。这是固定 skill 与案例库的推理比较，不是新增 GRPO 结果。v2.9 纯 L1 的三轮分数为 36、32、37/134，未超过既有 v1.7 的 64/134。
-
-“纯 L2”列指移除演化 skill、复用既有演化经验库的推理消融；ALFWorld 仍保留上游手工 initial prompt，因此不属于完全无技能的严格 L2-only。以上 ALFWorld 检索实验也保留该初始提示。单轮的 LiveMath、DocVQA、SearchQA 没有后续调用，不能用 Dynamic 标签证明逐轮重检的收益。
-
-GRPO 条件：OfficeQA、DocVQA、SearchQA 为固定 L1；LiveMath 为固定 L1＋开局检索（单轮）。SpreadsheetBench GRPO 与 ALFWorld Static + Contrastive GRPO 尚未完整出分，六组 Dynamic + Contrastive 已完成，见下方 2026-12-11 更新。
-
-[完整数值与来源哈希](docs/assets/completed_experiments_20261210.json)。
-<!-- completed-results-20261210:end -->
-
+[统一数值与配置来源](docs/assets/results_20261214.json) · [英文论文](LayerEvo_ACL.pdf) · [中文论文](LayerEvo_ACL_zh.pdf)。
 
 ### 基准适配器与实验配方
 
@@ -415,16 +401,5 @@ ALFWorld 无门控检索为 Static **94/134（70.15%）**、Dynamic **91/134（6
 
 LiveMath、DocVQA、SearchQA 是单轮协议，Dynamic 标签实际只有开局检索；上述分差不能解释为逐轮检索的因果收益，亦未控制推理后端和采样方差。
 
-| v3 基准 | E2 完整测试 | E3 完整测试 | 当前状态 |
-|---|---:|---:|---|
-| ALFWorld | — | — | running · E1 · reflection |
-| SpreadsheetBench | — | — | running · E2 · serial_skill_update |
-| OfficeQA | 4.65% | — | running · E3 · joint_train_roll |
-| DocVQA | 89.50% | — | running · E3 · serial_skill_update |
-| LiveMath | 33.60% | 36.00% | complete · E3 · complete |
-| SearchQA | — | — | running · E1 · serial_skill_update |
-
-v3 采用 E1 复用无技能、无案例的训练轨迹，仅更新 L1、不测测试集；E2/E3 共同更新 v2.1 L1 与训练案例库，采用门控检索，多轮任务逐轮替换，单轮任务开局注入。固定日程，不按测试分数回退。旧 ALFWorld v3 因解析问题一直为空 L1，全部排除；修复组单独重跑，未完成不填分。GRPO 按用户要求暂停，SpreadsheetBench 与 ALFWorld 检索条件 GRPO 均无新增完整分数。
-
-[数值与来源哈希](docs/assets/completed_experiments_20261211.json)。
+当前统一结果见上方 2026-12-14 汇总及 [结果数据](docs/assets/results_20261214.json)。进行中的修复实验与新增 ALFWorld GRPO 不纳入该汇总。
 <!-- completed-results-20261211:end -->

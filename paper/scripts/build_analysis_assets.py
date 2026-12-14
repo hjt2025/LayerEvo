@@ -39,7 +39,7 @@ def build():
     rows = {}
     for line in table.splitlines():
         cells = line.split("&")
-        label = re.sub(r"\$\^\\ddagger\$", "", cells[0].strip())
+        label = re.sub(r"\$\^\\(?:ddagger|dagger)\$", "", cells[0].strip())
         if label not in BENCHMARKS:
             continue
         if len(cells) != len(COLUMNS) + 1 or label in rows:
@@ -50,36 +50,47 @@ def build():
     labels = list(BENCHMARKS)
     scores = np.array([rows[label] for label in labels], dtype=float)
     delta = scores[:, 1:] - scores[:, :1]
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "pdf.fonttype": 42})
-    fig, ax = plt.subplots(figsize=(3.35, 2.45))
-    cmap = plt.get_cmap("RdBu").copy()
-    cmap.set_bad("#eef0f2")
-    finite = delta[np.isfinite(delta)]
-    limit = max(16.0, float(np.ceil(np.max(np.abs(finite))))) if finite.size else 16.0
-    ax.imshow(np.ma.masked_invalid(delta), cmap=cmap, vmin=-limit, vmax=limit, aspect="auto")
-    ax.set_xticks(range(4), ["Static", "Dynamic", "Static +\nContr.", "Dynamic +\nContr."])
-    ax.tick_params(axis="x", labelsize=8)
-    ax.set_yticks(range(len(labels)), labels)
-    ax.tick_params(axis="both", length=0, pad=5)
-    for i in range(len(labels)):
-        for j in range(delta.shape[1]):
-            if not np.isfinite(delta[i, j]):
-                continue
-            ax.text(j, i, f"{delta[i, j]:+.2f}", ha="center", va="center",
-                    color="white" if abs(delta[i, j]) > 0.60 * limit else "#172b3a", fontsize=8)
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    ax.set_xticks(np.arange(-0.5, delta.shape[1], 1), minor=True)
-    ax.set_yticks(np.arange(-0.5, len(labels), 1), minor=True)
-    ax.grid(which="minor", color="white", linewidth=1.5)
-    ax.tick_params(which="minor", length=0)
-    ax.set_title("Change from L1 (score points)", fontsize=9, pad=10)
-    fig.tight_layout(pad=0.5)
     output = PAPER / "figures/out"
     output.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output / "recall_deltas.pdf", bbox_inches="tight")
-    fig.savefig(output / "recall_deltas.png", dpi=240, bbox_inches="tight")
-    plt.close(fig)
+    for lang in ("en", "zh"):
+        is_zh = lang == "zh"
+        plt.rcParams.update({
+            "font.family": "sans-serif",
+            "font.sans-serif": ["Noto Sans CJK SC", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
+            "axes.unicode_minus": False,
+            "font.size": 9,
+            "pdf.fonttype": 42,
+        })
+        fig, ax = plt.subplots(figsize=(3.35, 2.38))
+        cmap = plt.get_cmap("RdBu").copy()
+        cmap.set_bad("#eef0f2")
+        finite = delta[np.isfinite(delta)]
+        limit = max(16.0, float(np.ceil(np.max(np.abs(finite))))) if finite.size else 16.0
+        ax.imshow(np.ma.masked_invalid(delta), cmap=cmap, vmin=-limit, vmax=limit, aspect="auto")
+        xlabels = ["静态", "动态", "静态对比", "动态对比"] if is_zh else ["Static", "Dynamic", "Static +\nContr.", "Dynamic +\nContr."]
+        ax.set_xticks(range(4), xlabels)
+        ax.tick_params(axis="x", labelsize=8)
+        ax.set_yticks(range(len(labels)), labels)
+        ax.tick_params(axis="both", length=0, pad=5)
+        for i in range(len(labels)):
+            for j in range(delta.shape[1]):
+                if not np.isfinite(delta[i, j]):
+                    continue
+                ax.text(j, i, f"{delta[i, j]:+.2f}", ha="center", va="center",
+                        color="white" if abs(delta[i, j]) > 0.60 * limit else "#172b3a", fontsize=8)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        ax.set_xticks(np.arange(-0.5, delta.shape[1], 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, len(labels), 1), minor=True)
+        ax.grid(which="minor", color="white", linewidth=1.5)
+        ax.tick_params(which="minor", length=0)
+        title = "加入检索后相对 L1 的分差" if is_zh else "Change from L1 (score points)"
+        ax.set_title(title, fontsize=9, pad=9)
+        fig.tight_layout(pad=0.45)
+        stem = "recall_deltas_zh" if is_zh else "recall_deltas"
+        fig.savefig(output / f"{stem}.pdf", bbox_inches="tight")
+        fig.savefig(output / f"{stem}.png", dpi=240, bbox_inches="tight")
+        plt.close(fig)
     (output / "recall_deltas.json").write_text(json.dumps({
         "source": "main.tex:tab:l2_ablation", "benchmarks": labels,
         "columns": list(COLUMNS),
