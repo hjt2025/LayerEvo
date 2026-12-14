@@ -250,29 +250,27 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 ### 已完成实验统一结果（2026-12-14）
 
-统一报告已完成配置的最高观测测试成绩；分数选择属于探索性汇总，不是独立验证集选模。不同机器、固定上下文及执行器的结果保留各自条件，不能据此作严格因果归因。
+所有 GRPO 结果均严格以**末轮检查点成绩**为准（ALFWorld 为第 6 轮，其余基准为第 3 轮），不取中间轮次峰值。不同机器、固定上下文及执行器的结果保留各自条件，各列按对应已完成配置汇总。
 
-| 基准 | 测试题数 | 无技能 | L1 | L1＋L2 | ＋L3 GRPO | 汇总成绩 |
-|---|---:|---:|---:|---:|---:|---:|
-| ALFWorld | 134 | 25.37 | 47.76 | 72.39 | 59.70 | **72.39** |
-| SpreadsheetBench | 280 | 17.14 | 23.93 | 24.29 | 22.86 | **24.29** |
-| OfficeQA | 172 | 12.79 | 26.16 | 13.95 | 29.65 | **29.65** |
-| DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | 90.81 | **90.81** |
-| LiveMath | 125 | 27.20 | 28.80 | 38.40 | 42.40 | **42.40** |
-| SearchQA (EM) | 1,400 | 65.86 | 66.64 | 65.00 | 67.14 | **67.14** |
+| 基准 | 测试题数 | 无技能 | L1 | L1＋L2 | ＋L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ALFWorld | 134 | 25.37 | 47.76 | **72.39** | 59.70 | 42.80 | 45.30 | 53.70 |
+| SpreadsheetBench | 280 | 17.14 | 23.93 | **24.29** | 22.86 | 17.50 | 14.00 | 21.10 |
+| OfficeQA | 172 | 12.79 | 26.16 | 13.95 | **29.65** | 12.21 | 13.37 | 16.28 |
+| DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | **90.81** | 87.53 | 88.27 | 89.45 |
+| LiveMath | 125 | 27.20 | 28.80 | 38.40 | 41.60 | 31.50 | 48.70 | **49.70** |
+| SearchQA (EM) | 1,400 | 65.86 | 66.64 | 65.00 | **67.14** | 64.57 | 66.43 | 65.79 |
 
-所有成绩为百分制，DocVQA 使用 mean ANLS，其余为原生成功率／准确率或 EM。各列可来自不同已完成配置，不表示逐层相加的同一实验。
+所有成绩均为百分制（DocVQA 为平均 ANLS，其余为原生成功率、准确率或 EM）。
 
-- **ALFWorld**：v1.7 L1＋Static Contrastive L2 为 97/134（72.39%），保留上游初始指令；固定 L1 的 GRPO 为 80/134（59.70%）。
-- **SpreadsheetBench**：普通 Static L2 为 68/280（24.29%）；本地 GRPO 为 64/280（22.86%）。
-- **OfficeQA**：BoWen v2.4 固定 L1 为 45/172（26.16%），同配置 GRPO 为 51/172（29.65%）。早先本地技能迁移对照仍是无技能 12.79%、自提炼 L1 18.02%、GPT-5.5 公开 skill 7.56%；这些条件不与新运行混作配对对照。
-- **DocVQA**：BoWen v1.7 GRPO 为 90.81 ANLS；L1 参考分数为 90.65。
-- **LiveMath**：BoWen v2.7＋Static L2 的 GRPO 为 53/125（42.40%）；历史 L1＋L2 推理分数为 38.40%。单轮任务的 Dynamic 标签不代表中途重检。
-- **SearchQA**：本地固定 L1 GRPO 为 940/1400（67.14% EM）。
+- **ALFWorld**：L1＋Static Contrastive L2 为 97/134（72.39%，保留上游初始指令）；固定 L1 的 GRPO 第 6 轮末轮为 80/134（59.70%）。
+- **SpreadsheetBench**：Static L2 为 68/280（24.29%）；本地 GRPO 第 3 轮末轮为 64/280（22.86%）。
+- **OfficeQA**：BoWen v2.4 固定 L1 为 45/172（26.16%），同配置 GRPO 第 3 轮末轮达 51/172（29.65%）。早先本地技能迁移对照为无技能 12.79%、自提炼 L1 18.02%、GPT-5.5 公开技能 7.56%。
+- **DocVQA**：BoWen v1.7 GRPO 第 3 轮末轮达 90.81 ANLS（L1 参考分数为 90.65）。
+- **LiveMath**：BoWen v2.7＋Static L2 的 GRPO 第 3 轮末轮达 52/125（41.60%，较训练前 35.20% 提升 +6.40 pp）；早先 L1＋L2 推理分数为 38.40%。
+- **SearchQA**：本地固定 L1 GRPO 第 3 轮末轮达 940/1,400（67.14% EM）。
 
-BoWen 五基准 Top-3 共 15 组已完成。沿用来源版本命名：**v2.7＝Static，v2.7.1＝Dynamic，v2.8＝Static＋Contrastive**。LiveMath 和 DocVQA 的 v2.7.1 保留 Dynamic 名称，单轮协议只有一次开局检索机会。四个新增 ALFWorld 带 L2 任务尚待完成，当前不计入结果。
-
-4B 基线参考值仍采用论文表格：ALFWorld、SpreadsheetBench、LiveMath 来自 WikiSkill Table 1，OfficeQA、DocVQA、SearchQA 来自本地复现。不同协议下的小分差需多种子和独立验证集检验。
+BoWen 五基准 Top-3 共 15 组已完成，沿用来源版本命名（**v2.7＝Static，v2.7.1＝Dynamic，v2.8＝Static＋Contrastive**；单轮基准仅有开局检索）。四个新增 ALFWorld 带 L2 GRPO 任务尚待完成，当前不计入结果。
 
 [统一数值与配置来源](docs/assets/results_20261214.json) · [英文论文](LayerEvo_ACL.pdf) · [中文论文](LayerEvo_ACL_zh.pdf)。
 
@@ -336,7 +334,7 @@ LayerEvo/
 |:----:|------|:----:|
 | **1** | 可组合运行时：处理器流水线、多提供商、SFT/RL 桥接、Lab UI | ![done](https://img.shields.io/badge/-完成-22c55e?style=flat-square) |
 | **2** | 进化引擎：画像、探测、跨层搜索、门控、归档 | ![current](https://img.shields.io/badge/-当前-22c55e?style=flat-square) |
-| **3** | 实验：Qwen3.5-4B 六基准套件（6/6 L1 全部完成；ALFWorld 历史 GRPO 与四组补充 GRPO 已完成；SpreadsheetBench 待完整出分） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
+| **3** | 实验：Qwen3.5-4B 六基准套件（6/6 L1 全部完成；六基准 GRPO 均已出分；新增 ALFWorld 带 L2 GRPO 待完成） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
 | **4** | 生态：跨宿主部署、社区 Bundle 注册表 | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
 
 ### 仓库内实现
@@ -374,32 +372,3 @@ LayerEvo 基于 MIT 许可证**完全开源**。欢迎贡献以下内容：
   license = {MIT},
 }
 ```
-
----
-
-<div align="center">
-  <strong>LayerEvo</strong> —— <em>画像。探测。搜索。晋升。</em>
-  <br/>
-  <sub>由 <strong>LayerEvo Contributors</strong> 维护</sub>
-</div>
-
-<!-- completed-results-20261211:start -->
-### 2026-12-11 完成结果更新
-
-云端六组 Contrastive 补充评测已完成，无基础设施错误。分数为百分制，DocVQA 为 ANLS。
-
-| 基准 | Static + Contrastive | Dynamic + Contrastive | 差值（pp） |
-|---|---:|---:|---:|
-| ALFWorld | 72.39 | 67.91 | -4.48 |
-| SpreadsheetBench | 20.71 | 16.43 | -4.29 |
-| OfficeQA | 13.95 | 13.95 | +0.00 |
-| DocVQA | 87.45 | 87.37 | -0.08 |
-| LiveMath | 32.80 | 29.60 | -3.20 |
-| SearchQA | 65.00 | 63.93 | -1.07 |
-
-ALFWorld 无门控检索为 Static **94/134（70.15%）**、Dynamic **91/134（67.91%）**。Dynamic 的两题连接异常经用户授权重试后均成功，其余 132 题未改动，原错误和重试记录保留。ALFWorld 检索补充实验保留上游手工 initial prompt。
-
-LiveMath、DocVQA、SearchQA 是单轮协议，Dynamic 标签实际只有开局检索；上述分差不能解释为逐轮检索的因果收益，亦未控制推理后端和采样方差。
-
-当前统一结果见上方 2026-12-14 汇总及 [结果数据](docs/assets/results_20261214.json)。进行中的修复实验与新增 ALFWorld GRPO 不纳入该汇总。
-<!-- completed-results-20261211:end -->

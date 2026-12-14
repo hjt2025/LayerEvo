@@ -1,97 +1,131 @@
-"""Generate docs/assets/qwen35_4b_benchmarks.png (6-benchmark Qwen3.5-4B comparison)."""
+"""Generate the original 2x3 six-benchmark Qwen3.5-4B comparison chart (GitHub + Paper)."""
 
-from pathlib import Path
 import json
-import numpy as np
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 
 REPO = Path(__file__).resolve().parents[3]
-OUT = REPO / "docs" / "assets" / "qwen35_4b_benchmarks.png"
+DATA_JSON = REPO / "docs" / "assets" / "results_20261214.json"
+OUT_PNG = REPO / "docs" / "assets" / "qwen35_4b_benchmarks.png"
+OUT_SVG = REPO / "docs" / "assets" / "qwen35_4b_benchmarks.svg"
+OUT_PDF_EN = REPO / "paper" / "figures" / "out" / "qwen35_4b_benchmarks.pdf"
+OUT_PDF_ZH = REPO / "paper" / "figures" / "out" / "qwen35_4b_benchmarks_zh.pdf"
 
-plt.rcParams.update({
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans"],
-    "axes.edgecolor": "#cbd5e1",
-    "axes.linewidth": 0.9,
-})
-
-LABELS = ["Local\nBase", "Trace2Skill", "SkillOpt", "WikiSkill", "LayerEvo"]
 COLORS = ["#94a3b8", "#f59e0b", "#8b5cf6", "#14b8a6", "#1d63ed"]
 
-DATA = [
-    {
-        "title": "ALFWorld (50 steps · 134 test)",
-        "ylabel": "Success Rate (%)",
-        "vals": [25.37, 42.80, 45.30, 53.70, 72.39],
-        "ylim": (0, 86),
-        "badge": "Static + Contrastive",
-        "local": False,
-    },
-    {
-        "title": "SpreadsheetBench V400 (280 test)",
-        "ylabel": "Exact Match (%)",
-        "vals": [17.14, 17.50, 14.00, 21.10, 24.29],
-        "ylim": (0, 31),
-        "badge": "+7.1 pp · #1 Pure 4B",
-        "local": False,
-    },
-    {
-        "title": "OfficeQA (172 test)",
-        "ylabel": "Normalized EM (%)",
-        "vals": [12.79, 12.21, 13.37, 16.28, 18.02],
-        "ylim": (0, 22),
-        "badge": "+5.2 pp · #1 Pure 4B",
-        "local": True,
-    },
-    {
-        "title": "DocVQA (10% Val · 374 test)",
-        "ylabel": "Mean ANLS (%)",
-        "vals": [86.95, 87.53, 88.27, 89.45, 90.70],
-        "ylim": (82, 93.2),
-        "badge": "GRPO best E2 · ANLS",
-        "local": True,
-    },
-    {
-        "title": "LiveMathematicianBench (125 test)",
-        "ylabel": "Accuracy (%)",
-        "vals": [27.20, 31.50, 48.70, 49.70, 38.40],
-        "ylim": (0, 62),
-        "badge": "+11.2 pp · > Trace2Skill",
-        "local": False,
-    },
-    {
-        "title": "SearchQA (1,400 test)",
-        "ylabel": "SQuAD EM (%)",
-        "vals": [65.86, 64.57, 66.43, 65.79, 67.14],
-        "ylim": (60, 70.5),
-        "badge": "GRPO E3 · +1.3 pp",
-        "local": True,
-    },
-]
+
+def build_items(results):
+    return [
+        {
+            "key": "alfworld",
+            "title_en": "ALFWorld (50 steps · 134 test)",
+            "title_zh": "ALFWorld（50 步 · 134 题）",
+            "ylabel_en": "Success Rate (%)",
+            "ylabel_zh": "通过率（%）",
+            "vals": [25.37, 42.80, 45.30, 53.70, results["alfworld"]["final_score"]],
+            "ylim": (0, 88),
+            "badge_en": f"+{results['alfworld']['gain_over_no_skill']:.1f} pp · #1 Pure 4B",
+            "badge_zh": f"+{results['alfworld']['gain_over_no_skill']:.1f} pp · 4B 第一",
+            "local": False,
+        },
+        {
+            "key": "spreadsheetbench",
+            "title_en": "SpreadsheetBench V400 (280 test)",
+            "title_zh": "SpreadsheetBench V400（280 题）",
+            "ylabel_en": "Exact Match (%)",
+            "ylabel_zh": "通过率（%）",
+            "vals": [17.14, 17.50, 14.00, 21.10, results["spreadsheetbench"]["final_score"]],
+            "ylim": (0, 31),
+            "badge_en": f"+{results['spreadsheetbench']['gain_over_no_skill']:.1f} pp · #1 Pure 4B",
+            "badge_zh": f"+{results['spreadsheetbench']['gain_over_no_skill']:.1f} pp · 4B 第一",
+            "local": False,
+        },
+        {
+            "key": "officeqa",
+            "title_en": "OfficeQA (172 test)",
+            "title_zh": "OfficeQA（172 题）",
+            "ylabel_en": "Normalized EM (%)",
+            "ylabel_zh": "归一化 EM（%）",
+            "vals": [12.79, 12.21, 13.37, 16.28, results["officeqa"]["final_score"]],
+            "ylim": (0, 37),
+            "badge_en": f"+{results['officeqa']['gain_over_no_skill']:.1f} pp · #1 Pure 4B",
+            "badge_zh": f"+{results['officeqa']['gain_over_no_skill']:.1f} pp · 4B 第一",
+            "local": True,
+        },
+        {
+            "key": "docvqa",
+            "title_en": "DocVQA (10% Val · 374 test)",
+            "title_zh": "DocVQA（374 题）",
+            "ylabel_en": "Mean ANLS (%)",
+            "ylabel_zh": "平均 ANLS（%）",
+            "vals": [86.95, 87.53, 88.27, 89.45, results["docvqa"]["final_score"]],
+            "ylim": (82, 93.4),
+            "badge_en": f"+{results['docvqa']['gain_over_no_skill']:.1f} pp · #1 Pure 4B",
+            "badge_zh": f"+{results['docvqa']['gain_over_no_skill']:.1f} pp · 4B 第一",
+            "local": True,
+        },
+        {
+            "key": "livemathematicianbench",
+            "title_en": "LiveMathematicianBench (125 test)",
+            "title_zh": "LiveMathematicianBench（125 题）",
+            "ylabel_en": "Accuracy (%)",
+            "ylabel_zh": "准确率（%）",
+            "vals": [27.20, 31.50, 48.70, 49.70, results["livemathematicianbench"]["final_score"]],
+            "ylim": (0, 62),
+            "badge_en": f"+{results['livemathematicianbench']['gain_over_no_skill']:.1f} pp · > Trace2Skill",
+            "badge_zh": f"+{results['livemathematicianbench']['gain_over_no_skill']:.1f} pp · 超越 Trace2Skill",
+            "local": False,
+        },
+        {
+            "key": "searchqa",
+            "title_en": "SearchQA (1,400 test)",
+            "title_zh": "SearchQA（1,400 题）",
+            "ylabel_en": "SQuAD EM (%)",
+            "ylabel_zh": "SQuAD EM（%）",
+            "vals": [65.86, 64.57, 66.43, 65.79, results["searchqa"]["final_score"]],
+            "ylim": (60, 70.5),
+            "badge_en": f"+{results['searchqa']['gain_over_no_skill']:.1f} pp · #1 Pure 4B",
+            "badge_zh": f"+{results['searchqa']['gain_over_no_skill']:.1f} pp · 4B 第一",
+            "local": True,
+        },
+    ]
 
 
-def main():
-    snapshot = json.loads((REPO / 'docs/assets/completed_experiments_20261210.json').read_text())
-    DATA[0]['vals'][-1] = snapshot['alfworld_contrastive']['Static + Contrastive']['test']['accuracy'] * 100
-    DATA[3]['vals'][-1] = snapshot['grpo']['DocVQA']['best']['mean_anls'] * 100
-    DATA[5]['vals'][-1] = snapshot['grpo']['SearchQA']['best']['accuracy'] * 100
-    fig, axes = plt.subplots(2, 3, figsize=(13.2, 6.8), dpi=220)
+def render(items, lang="en", for_paper=False):
+    is_zh = lang == "zh"
+    plt.rcParams.update({
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Noto Sans CJK SC", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
+        "axes.unicode_minus": False,
+        "axes.edgecolor": "#cbd5e1",
+        "axes.linewidth": 0.9,
+        "pdf.fonttype": 42,
+    })
+
+    labels = ["无技能\n基线", "Trace2Skill", "SkillOpt", "WikiSkill", "LayerEvo"] if is_zh else [
+        "Local\nBase", "Trace2Skill", "SkillOpt", "WikiSkill", "LayerEvo"
+    ]
+
+    figsize = (12.8, 5.8) if for_paper else (13.2, 6.8)
+    fig, axes = plt.subplots(2, 3, figsize=figsize, dpi=220)
     fig.patch.set_facecolor("white")
 
-    for ax, item in zip(axes.flat, DATA):
-        x = np.arange(len(LABELS))
+    for ax, item in zip(axes.flat, items):
+        x = np.arange(len(labels))
         vals = item["vals"]
         bars = ax.bar(x, vals, width=0.58, color=COLORS, edgecolor="none", zorder=3)
 
         ax.set_ylim(*item["ylim"])
-        ax.set_title(item["title"], fontsize=10.5, fontweight="bold", color="#0f172a", pad=8)
-        ax.set_ylabel(item["ylabel"], fontsize=8.8, color="#334155")
+        ax.set_title(item["title_zh" if is_zh else "title_en"], fontsize=10.4, fontweight="bold", color="#0f172a", pad=8)
+        ax.set_ylabel(item["ylabel_zh" if is_zh else "ylabel_en"], fontsize=8.8, color="#334155")
 
         xlabels = [
             (lbl + "†" if item["local"] and lbl in ("Trace2Skill", "SkillOpt", "WikiSkill") else lbl)
-            for lbl in LABELS
+            for lbl in labels
         ]
         ax.set_xticks(x)
         ax.set_xticklabels(xlabels, fontsize=8.0, color="#334155")
@@ -118,30 +152,52 @@ def main():
             )
 
         ax.text(
-            0.03, 0.93, item["badge"],
+            0.03, 0.93, item["badge_zh" if is_zh else "badge_en"],
             transform=ax.transAxes, ha="left", va="top",
             fontsize=8.0, fontweight="bold", color="#1d4ed8",
             bbox=dict(boxstyle="round,pad=0.28", facecolor="#eff6ff", edgecolor="#bfdbfe", linewidth=0.8),
         )
 
-    fig.suptitle(
-        "LayerEvo on Qwen3.5-4B — Best Completed Configurations (2026-12-10)",
-        fontsize=12.6, fontweight="bold", color="#0f172a", y=0.975,
-    )
-    fig.text(
-        0.5, 0.014,
-        "Best completed configurations are summarized; GRPO best checkpoints are exploratory and test-selected. "
-        "ALFWorld recall retains the upstream initial prompt and reuses an evolved bank.\n"
-        "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill Table 1. "
-        "†QA baselines: local reproductions. Values and source hashes: docs/assets/completed_experiments_20261210.json.",
-        ha="center", va="bottom", fontsize=7.6, color="#64748b", style="italic",
-    )
+    if not for_paper:
+        fig.suptitle(
+            "LayerEvo on Qwen3.5-4B Instruct — Zero-Initial-Skill Self-Evolution (S₀ = ∅, Same Test Splits)",
+            fontsize=12.4, fontweight="bold", color="#0f172a", y=0.975,
+        )
+        fig.text(
+            0.5, 0.014,
+            "All methods use Qwen3.5-4B starting from empty skill S₀ = ∅ (zero external teacher) on the same test splits; "
+            "GRPO entries use final-epoch checkpoints (E3/E6).\n"
+            "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill Table 1. "
+            "†OfficeQA, DocVQA & SearchQA baselines: local Qwen3.5-4B reproductions (recipe/baselines/).",
+            ha="center", va="bottom", fontsize=7.6, color="#64748b", style="italic",
+        )
+        plt.tight_layout(rect=[0.01, 0.055, 0.99, 0.935], h_pad=1.6, w_pad=1.4)
+    else:
+        plt.tight_layout(rect=[0.005, 0.01, 0.995, 0.99], h_pad=1.35, w_pad=1.25)
 
-    plt.tight_layout(rect=[0.01, 0.055, 0.99, 0.935], h_pad=1.6, w_pad=1.4)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT, dpi=220, facecolor="white")
+    return fig
+
+
+def main():
+    data = json.loads(DATA_JSON.read_text())
+    items = build_items(data["results"])
+
+    # GitHub README PNG + SVG (with title and footnote)
+    fig = render(items, lang="en", for_paper=False)
+    OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT_PNG, dpi=220, facecolor="white")
+    fig.savefig(OUT_SVG, facecolor="white")
     plt.close(fig)
-    print("Saved:", OUT)
+    OUT_SVG.write_text("\n".join(line.rstrip() for line in OUT_SVG.read_text().splitlines()) + "\n")
+
+    # Paper vector PDFs (EN + ZH, clean without redundant suptitle since LaTeX provides caption)
+    OUT_PDF_EN.parent.mkdir(parents=True, exist_ok=True)
+    for lang, out_pdf in (("en", OUT_PDF_EN), ("zh", OUT_PDF_ZH)):
+        fig_p = render(items, lang=lang, for_paper=True)
+        fig_p.savefig(out_pdf, bbox_inches="tight", facecolor="white")
+        plt.close(fig_p)
+
+    print("Saved:", OUT_PNG, OUT_SVG, OUT_PDF_EN, OUT_PDF_ZH)
 
 
 if __name__ == "__main__":

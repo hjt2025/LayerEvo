@@ -251,29 +251,27 @@ We compare all **6 of 6 benchmarks** on the **same test splits** against **Qwen3
 
 ### Completed experiment results (2026-12-14)
 
-We report highest observed test scores among completed configurations. Selection is exploratory rather than independently validation-selected. Hardware, frozen context and executor differences prevent treating these as matched causal comparisons.
+All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, epoch 3 on all other benchmarks) rather than peak intermediate epochs. Hardware, frozen context, and executor settings differ across local and BoWen runs, so columns are summarized per completed configuration rather than as a single matched ablation.
 
-| Benchmark | Test n | No skill | L1 | L1 + L2 | +L3 GRPO | Reported score |
-|---|---:|---:|---:|---:|---:|---:|
-| ALFWorld | 134 | 25.37 | 47.76 | 72.39 | 59.70 | **72.39** |
-| SpreadsheetBench | 280 | 17.14 | 23.93 | 24.29 | 22.86 | **24.29** |
-| OfficeQA | 172 | 12.79 | 26.16 | 13.95 | 29.65 | **29.65** |
-| DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | 90.81 | **90.81** |
-| LiveMath | 125 | 27.20 | 28.80 | 38.40 | 42.40 | **42.40** |
-| SearchQA (EM) | 1,400 | 65.86 | 66.64 | 65.00 | 67.14 | **67.14** |
+| Benchmark | Test n | No skill | L1 | L1 + L2 | +L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ALFWorld | 134 | 25.37 | 47.76 | **72.39** | 59.70 | 42.80 | 45.30 | 53.70 |
+| SpreadsheetBench | 280 | 17.14 | 23.93 | **24.29** | 22.86 | 17.50 | 14.00 | 21.10 |
+| OfficeQA | 172 | 12.79 | 26.16 | 13.95 | **29.65** | 12.21 | 13.37 | 16.28 |
+| DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | **90.81** | 87.53 | 88.27 | 89.45 |
+| LiveMath | 125 | 27.20 | 28.80 | 38.40 | 41.60 | 31.50 | 48.70 | **49.70** |
+| SearchQA (EM) | 1,400 | 65.86 | 66.64 | 65.00 | **67.14** | 64.57 | 66.43 | 65.79 |
 
-Scores use a 0--100 scale: mean ANLS for DocVQA, native accuracy/success or EM elsewhere. Columns may represent different completed configurations rather than a single additive ablation.
+Scores use a 0–100 scale (mean ANLS for DocVQA; native success, accuracy, or EM elsewhere).
 
-- **ALFWorld**: v1.7 L1 + Static Contrastive L2 scores 97/134 (72.39%), retaining upstream initial instructions; fixed-L1 GRPO scores 80/134 (59.70%).
-- **SpreadsheetBench**: Static L2 scores 68/280 (24.29%); local GRPO scores 64/280 (22.86%).
-- **OfficeQA**: BoWen v2.4 fixed L1 scores 45/172 (26.16%), and its GRPO configuration scores 51/172 (29.65%). The separate historical local transfer comparison remains 12.79% without a skill, 18.02% with self-distilled L1, and 7.56% with the public GPT-5.5 skill; it is not paired with the newer run.
-- **DocVQA**: BoWen v1.7 GRPO reaches 90.81 ANLS; the L1 reference is 90.65.
-- **LiveMath**: BoWen v2.7 GRPO with Static L2 reaches 53/125 (42.40%); the historical L1 + L2 inference score is 38.40%. Dynamic labels on single-turn tasks do not establish mid-episode retrieval.
-- **SearchQA**: local fixed-L1 GRPO reaches 940/1400 (67.14% EM).
+- **ALFWorld**: L1 + Static Contrastive L2 scores 97/134 (72.39%, retaining upstream initial instructions); fixed-L1 GRPO scores 80/134 (59.70% at epoch 6).
+- **SpreadsheetBench**: Static L2 scores 68/280 (24.29%); local GRPO scores 64/280 (22.86% at epoch 3).
+- **OfficeQA**: BoWen v2.4 fixed L1 scores 45/172 (26.16%), and its GRPO run reaches 51/172 (29.65% at epoch 3). In the earlier local transfer check, the same 4B model scored 12.79% without a skill, 18.02% with self-distilled L1, and 7.56% with the public GPT-5.5 skill.
+- **DocVQA**: BoWen v1.7 GRPO reaches 90.81 ANLS at epoch 3 (L1 reference: 90.65).
+- **LiveMath**: BoWen v2.7 GRPO with Static L2 reaches 52/125 (41.60% at epoch 3, up from 35.20% before RL); the earlier L1 + L2 inference score is 38.40%.
+- **SearchQA**: local fixed-L1 GRPO reaches 940/1,400 (67.14% EM at epoch 3).
 
-All fifteen BoWen five-benchmark Top-3 configurations are complete. We retain their source-version policy names: **v2.7 = Static; v2.7.1 = Dynamic; v2.8 = Static + Contrastive**. LiveMath and DocVQA v2.7.1 keep the Dynamic label even though their single-turn protocol offers only initial retrieval. Four additional L2-aware ALFWorld tasks remain pending and are excluded.
-
-The manuscript retains its 4B comparators: published WikiSkill Table 1 values for ALFWorld, SpreadsheetBench and LiveMath, and local reproductions for OfficeQA, DocVQA and SearchQA. Protocol differences, repeated seeds and independent validation matter when interpreting small margins.
+All fifteen BoWen five-benchmark Top-3 configurations are complete, retaining their source-version policy labels (**v2.7 = Static; v2.7.1 = Dynamic; v2.8 = Static + Contrastive**; single-turn benchmarks only retrieve once at episode start). Four additional L2-aware ALFWorld GRPO runs remain pending and are excluded.
 
 [Unified values and configuration provenance](docs/assets/results_20261214.json) · [English paper](LayerEvo_ACL.pdf) · [Chinese paper](LayerEvo_ACL_zh.pdf).
 
@@ -375,32 +373,3 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
   license = {MIT},
 }
 ```
-
----
-
-<div align="center">
-  <strong>LayerEvo</strong> — <em>Profile. Probe. Search. Promote.</em>
-  <br/>
-  <sub>Maintained by the <strong>LayerEvo Contributors</strong></sub>
-</div>
-
-<!-- completed-results-20261211:start -->
-### Completed results update: 2026-12-11
-
-All six cloud Contrastive evaluations are complete without infrastructure errors. Scores are percentages; DocVQA uses ANLS.
-
-| Benchmark | Static + Contrastive | Dynamic + Contrastive | Difference (pp) |
-|---|---:|---:|---:|
-| ALFWorld | 72.39 | 67.91 | -4.48 |
-| SpreadsheetBench | 20.71 | 16.43 | -4.29 |
-| OfficeQA | 13.95 | 13.95 | +0.00 |
-| DocVQA | 87.45 | 87.37 | -0.08 |
-| LiveMath | 32.80 | 29.60 | -3.20 |
-| SearchQA | 65.00 | 63.93 | -1.07 |
-
-Ungated ALFWorld recall scores **94/134 (70.15%) with Static** and **91/134 (67.91%) with Dynamic**. Both connection-failed episodes succeeded after a user-authorized retry; all 132 valid original outcomes were retained. Original errors and retry traces remain available. ALFWorld supplementary recall retains the upstream hand-written initial prompt.
-
-LiveMath, DocVQA and SearchQA have one model call, so Dynamic is effectively initial retrieval. These differences do not isolate retrieval timing or control backend and sampling variability.
-
-Current consolidated scores appear in the 2026-12-14 summary and [result data](docs/assets/results_20261214.json). Ongoing repairs and additional ALFWorld GRPO tasks are excluded.
-<!-- completed-results-20261211:end -->
