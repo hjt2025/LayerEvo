@@ -1,3 +1,5 @@
+> 新主算法任务见 [BoWen v4 最终算法任务书](BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md)。本文件保留历史独立任务口径；其中的 train＋val、逐轮测试或回退许可均不得用于 v4。
+
 # BoWen 训练任务书：既有 Top-3 配置的三轮 GRPO
 
 > **2026-12-14 ALFWorld 更新：现在是四个任务，按 [独立四组任务书](BOWEN_ALFWORLD_FOUR_GRPO_TASK_20261214.md) 执行。先跑 v1.7 L1＋Static Contrastive L2（历史参考 97/134，含原上游初始指令），再跑原 Top-3 的 v2.8 E1、v2.7 E3、v2.7.1 E2。四组各三轮 GRPO。任务 1 的 skill／171 条经验／静态映射已经交付在 `artifacts/bowen_alfworld_four_grpo_20261214/`；其余三组仍须源机找回原库。不要执行旧五基准包来代替这四组。**

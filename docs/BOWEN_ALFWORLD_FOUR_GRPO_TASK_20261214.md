@@ -1,3 +1,5 @@
+> 新主算法任务见 [BoWen v4 最终算法任务书](BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md)。本文件保留历史独立任务口径；其中的 train＋val、逐轮测试或回退许可均不得用于 v4。
+
 # BoWen 独立任务书：ALFWorld 四组带 L2 的三轮 GRPO（v1.7 Static 优先）
 
 日期：2026-12-14。执行地点：BoWen 自己的训练机器。

@@ -1,3 +1,5 @@
+> **BoWen v4 main algorithm task (2026-12-14):** [Chinese implementation and training taskbook](docs/BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md). Train-only learning; held-out validation selection; strict Static/Dynamic L2; two selected test evaluations per benchmark.
+
 <table align="center" border="0" cellspacing="0" cellpadding="0"><tr><td align="center" valign="middle">
 <img src="docs/assets/layerevo_logo.png" alt="LayerEvo Logo" width="72"/>
 </td><td align="left" valign="middle">
