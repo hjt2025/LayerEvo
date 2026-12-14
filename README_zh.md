@@ -245,7 +245,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 ### Qwen3.5-4B 六基准测试套件（零初始技能 · 相同测试集对照）
 
 <p align="center">
-  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准零初始相同测试集对照图" width="900"/>
+  <img src="docs/assets/qwen35_4b_benchmarks_zh.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准零初始相同测试集对照图" width="900"/>
 </p>
 
 ### 已完成实验统一结果（2026-12-14）

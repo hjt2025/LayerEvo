@@ -12,6 +12,8 @@ REPO = Path(__file__).resolve().parents[3]
 DATA_JSON = REPO / "docs" / "assets" / "results_20261214.json"
 OUT_PNG = REPO / "docs" / "assets" / "qwen35_4b_benchmarks.png"
 OUT_SVG = REPO / "docs" / "assets" / "qwen35_4b_benchmarks.svg"
+OUT_PNG_ZH = REPO / "docs" / "assets" / "qwen35_4b_benchmarks_zh.png"
+OUT_SVG_ZH = REPO / "docs" / "assets" / "qwen35_4b_benchmarks_zh.svg"
 OUT_PDF_EN = REPO / "paper" / "figures" / "out" / "qwen35_4b_benchmarks.pdf"
 OUT_PDF_ZH = REPO / "paper" / "figures" / "out" / "qwen35_4b_benchmarks_zh.pdf"
 
@@ -99,7 +101,7 @@ def render(items, lang="en", for_paper=False):
     is_zh = lang == "zh"
     plt.rcParams.update({
         "font.family": "sans-serif",
-        "font.sans-serif": ["Noto Sans CJK SC", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
+        "font.sans-serif": ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
         "axes.unicode_minus": False,
         "axes.edgecolor": "#cbd5e1",
         "axes.linewidth": 0.9,
@@ -159,18 +161,30 @@ def render(items, lang="en", for_paper=False):
         )
 
     if not for_paper:
-        fig.suptitle(
-            "LayerEvo on Qwen3.5-4B Instruct — Zero-Initial-Skill Self-Evolution (S₀ = ∅, Same Test Splits)",
-            fontsize=12.4, fontweight="bold", color="#0f172a", y=0.975,
-        )
-        fig.text(
-            0.5, 0.014,
-            "All methods use Qwen3.5-4B starting from empty skill S₀ = ∅ (zero external teacher) on the same test splits; "
-            "GRPO entries use final-epoch checkpoints (E3/E6).\n"
-            "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill Table 1. "
-            "†OfficeQA, DocVQA & SearchQA baselines: local Qwen3.5-4B reproductions (recipe/baselines/).",
-            ha="center", va="bottom", fontsize=7.6, color="#64748b", style="italic",
-        )
+        if is_zh:
+            fig.suptitle(
+                r"LayerEvo 在 Qwen3.5-4B Instruct 上的六基准零初始技能自进化对照（$S_0 = \emptyset$ · 相同测试集）",
+                fontsize=12.0, fontweight="bold", color="#0f172a", y=0.975,
+            )
+            fig.text(
+                0.5, 0.014,
+                r"所有方法均基于 Qwen3.5-4B 从零初始技能 $S_0 = \emptyset$ 出发（无外部教师）并在相同测试集评测；GRPO 项严格以末轮检查点为准（E3/E6）。" + "\n"
+                "ALFWorld、SpreadsheetBench 与 LiveMath 基线引自 WikiSkill Table 1；†OfficeQA、DocVQA 与 SearchQA 基线为本地 Qwen3.5-4B 复现（recipe/baselines/）。",
+                ha="center", va="bottom", fontsize=7.6, color="#64748b",
+            )
+        else:
+            fig.suptitle(
+                "LayerEvo on Qwen3.5-4B Instruct — Zero-Initial-Skill Self-Evolution (S₀ = ∅, Same Test Splits)",
+                fontsize=12.4, fontweight="bold", color="#0f172a", y=0.975,
+            )
+            fig.text(
+                0.5, 0.014,
+                "All methods use Qwen3.5-4B starting from empty skill S₀ = ∅ (zero external teacher) on the same test splits; "
+                "GRPO entries use final-epoch checkpoints (E3/E6).\n"
+                "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill Table 1. "
+                "†OfficeQA, DocVQA & SearchQA baselines: local Qwen3.5-4B reproductions (recipe/baselines/).",
+                ha="center", va="bottom", fontsize=7.6, color="#64748b", style="italic",
+            )
         plt.tight_layout(rect=[0.01, 0.055, 0.99, 0.935], h_pad=1.6, w_pad=1.4)
     else:
         plt.tight_layout(rect=[0.005, 0.01, 0.995, 0.99], h_pad=1.35, w_pad=1.25)
@@ -182,13 +196,14 @@ def main():
     data = json.loads(DATA_JSON.read_text())
     items = build_items(data["results"])
 
-    # GitHub README PNG + SVG (with title and footnote)
-    fig = render(items, lang="en", for_paper=False)
+    # GitHub README PNG + SVG (EN + ZH, with title and footnote)
     OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT_PNG, dpi=220, facecolor="white")
-    fig.savefig(OUT_SVG, facecolor="white")
-    plt.close(fig)
-    OUT_SVG.write_text("\n".join(line.rstrip() for line in OUT_SVG.read_text().splitlines()) + "\n")
+    for lang, out_png, out_svg in (("en", OUT_PNG, OUT_SVG), ("zh", OUT_PNG_ZH, OUT_SVG_ZH)):
+        fig = render(items, lang=lang, for_paper=False)
+        fig.savefig(out_png, dpi=220, facecolor="white")
+        fig.savefig(out_svg, facecolor="white")
+        plt.close(fig)
+        out_svg.write_text("\n".join(line.rstrip() for line in out_svg.read_text().splitlines()) + "\n")
 
     # Paper vector PDFs (EN + ZH, clean without redundant suptitle since LaTeX provides caption)
     OUT_PDF_EN.parent.mkdir(parents=True, exist_ok=True)
@@ -197,7 +212,7 @@ def main():
         fig_p.savefig(out_pdf, bbox_inches="tight", facecolor="white")
         plt.close(fig_p)
 
-    print("Saved:", OUT_PNG, OUT_SVG, OUT_PDF_EN, OUT_PDF_ZH)
+    print("Saved:", OUT_PNG, OUT_SVG, OUT_PNG_ZH, OUT_SVG_ZH, OUT_PDF_EN, OUT_PDF_ZH)
 
 
 if __name__ == "__main__":
