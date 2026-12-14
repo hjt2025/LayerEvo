@@ -1,7 +1,6 @@
 {
   "source": "main.tex:tab:l2_ablation",
   "benchmarks": [
-    "ALFWorld",
     "Spreadsheet",
     "LiveMath",
     "DocVQA",
@@ -16,13 +15,6 @@
     "Dynamic + Contrastive"
   ],
   "scores": [
-    [
-      47.76,
-      70.15,
-      67.91,
-      72.39,
-      67.91
-    ],
     [
       23.93,
       24.29,
@@ -61,12 +53,6 @@
   ],
   "delta_from_L1": [
     [
-      22.39,
-      20.15,
-      24.63,
-      20.15
-    ],
-    [
       0.36,
       -2.14,
       -3.22,
@@ -98,6 +84,5 @@
     ]
   ],
   "missing_value": null,
-  "missing_display": "blank cell; pending evaluation under the main protocol",
-  "ALFWorld_scope": "Supplementary recall retains the upstream initial prompt; differences from the L1 reference are descriptive, not matched ablations."
+  "scope": "Five zero-initial-skill benchmarks (S0=empty); ALFWorld recall runs with upstream initial instructions excluded."
 }

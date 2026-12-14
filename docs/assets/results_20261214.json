@@ -15,7 +15,7 @@
       "test_n": 134,
       "no_skill": 25.37313433,
       "L1": 47.76119403,
-      "L1_L2": 72.3880597,
+      "L1_L2": 41.79104478,
       "L3": {
         "score": 59.70149253731343,
         "passed": 80,
@@ -26,8 +26,9 @@
         "source_sha256": "f2c163c536b1c9b42e47440863fb7b14632cc1d891a10bf0e75bd9ef61e5486d",
         "final_epoch": 6
       },
-      "gain_over_no_skill": 47.01492537,
-      "final_score": 72.3880597
+      "gain_over_no_skill": 34.32835821,
+      "final_score": 59.70149254,
+      "L1_L2_source": "runs/v3_alfworld_repaired_20261211/alfworld/summary.json (strict S0=empty, E3)"
     },
     "spreadsheetbench": {
       "metric": "success/accuracy",

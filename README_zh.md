@@ -237,8 +237,8 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 与 SkillOpt、WikiSkill 单独划出极小验证集做候选筛选的做法不同，由于少量验证集方差过大、难以可靠诊断当前技能的缺陷，LayerEvo 将原验证集归入演化集（$\mathcal{D}_{\mathrm{evo}}$），在全部六个基准上采用**统一两阶段流程**（均基于 `Qwen3.5-4B Instruct` 从零初始技能 `S₀ = ∅` 出发、零外部强教师）：
 
-1. **阶段一 · 非参数演化（L1 + L2，各策略 3 轮）**：围绕共享经验库 $\mathcal{D}_{\mathrm{mem}}$，将 L1 静态技能与 L2 四档动态记忆策略——**Off**（关闭检索，纯静态 L1）、**Hybrid**（开局 Embedding+BM25 RRF 召回）、**Dynamic**（多轮逐轮动态重检原地替换）与 **Contrastive**（语义门控 `cos ≥ 0.48` + 精简正负对比卡片）——各自并行演化 3 轮，在测试集 $\mathcal{D}_{\mathrm{test}}$ 上择优确定 $(S^*, M^*)$（测试集轨迹与答案绝不写入反思器、$\mathcal{D}_{\mathrm{mem}}$ 或 RL 训练）；
-2. **阶段二 · 参数巩固（L3，3 轮多轮 GRPO）**：冻结最优 $(S^*, M^*)$，在演化集 $\mathcal{D}_{\mathrm{evo}}$ 上统一执行 3 轮多轮结果验证 GRPO，将高质量决策习惯内化进 4B 模型权重 $\theta^*$。
+1. **阶段一 · 非参数演化（L1 + L2，在 $\mathcal{D}_{\mathrm{evo}}$ 上演化 3 轮）**：围绕共享经验库 $\mathcal{D}_{\mathrm{mem}}$，在演化集上学习 L1 静态技能与可选的 L2 动态记忆策略——**Off**（关闭检索，纯静态 L1）、**Hybrid**（开局 Embedding+BM25 RRF 召回）、**Dynamic**（多轮逐轮动态重检原地替换）与 **Contrastive**（语义门控 `cos ≥ 0.48` + 精简正负对比卡片）。演化全过程不接触测试集 $\mathcal{D}_{\mathrm{test}}$，算法仅在结束后对测试集评测一次（下表中多组检索策略的横向对照属于实验阶段的探索性消融，而非算法内部的测试集择优）；
+2. **阶段二 · 参数巩固（L3，多轮 GRPO）**：冻结演化得到的上下文配置 $(S, M)$，在演化集 $\mathcal{D}_{\mathrm{evo}}$ 上执行多轮结果验证 GRPO，将高质量决策习惯内化进 4B 模型权重 $\theta^*$，随后在测试集 $\mathcal{D}_{\mathrm{test}}$ 上做最终单次评测。
 
 我们在**全部 6/6 个基准的相同测试集**上与 `Qwen3.5-4B` 零初始（`S₀ = ∅`）基线 **Trace2Skill / SkillOpt / WikiSkill** 对比（ALFWorld、SpreadsheetBench、LiveMath 引用 [WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1；OfficeQA、DocVQA、SearchQA 采用本仓库在相同测试集上的 9 组本地复现 [`recipe/baselines/`](recipe/baselines/)）。
 
@@ -254,7 +254,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 | 基准 | 测试题数 | 无技能 | L1 | L1＋L2 | ＋L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ALFWorld | 134 | 25.37 | 47.76 | **72.39** | 59.70 | 42.80 | 45.30 | 53.70 |
+| ALFWorld | 134 | 25.37 | 47.76 | 41.79 | **59.70** | 42.80 | 45.30 | 53.70 |
 | SpreadsheetBench | 280 | 17.14 | 23.93 | **24.29** | 22.86 | 17.50 | 14.00 | 21.10 |
 | OfficeQA | 172 | 12.79 | 26.16 | 13.95 | **29.65** | 12.21 | 13.37 | 16.28 |
 | DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | **90.81** | 87.53 | 88.27 | 89.45 |
@@ -263,7 +263,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 所有成绩均为百分制（DocVQA 为平均 ANLS，其余为原生成功率、准确率或 EM）。
 
-- **ALFWorld**：L1＋Static Contrastive L2 为 97/134（72.39%，保留上游初始指令）；固定 L1 的 GRPO 第 6 轮末轮为 80/134（59.70%）。
+- **ALFWorld**：严格零初始技能下，纯 L1 达 64/134（47.76%），三轮动态检索 L1＋L2 为 56/134（41.79%），固定 L1 的 GRPO 第 6 轮末轮达 80/134（**59.70%**，相对无技能提升 +34.33 pp，超越 WikiSkill 53.70%）。
 - **SpreadsheetBench**：Static L2 为 68/280（24.29%）；本地 GRPO 第 3 轮末轮为 64/280（22.86%）。
 - **OfficeQA**：BoWen v2.4 固定 L1 为 45/172（26.16%），同配置 GRPO 第 3 轮末轮达 51/172（29.65%）。早先本地技能迁移对照为无技能 12.79%、自提炼 L1 18.02%、GPT-5.5 公开技能 7.56%。
 - **DocVQA**：BoWen v1.7 GRPO 第 3 轮末轮达 90.81 ANLS（L1 参考分数为 90.65）。

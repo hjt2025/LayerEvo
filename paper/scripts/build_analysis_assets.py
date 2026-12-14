@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 PAPER = Path(__file__).resolve().parents[1]
-BENCHMARKS = ("ALFWorld", "Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA")
+BENCHMARKS = ("Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA")
 COLUMNS = ("L1", "Static", "Dynamic", "Static + Contrastive", "Dynamic + Contrastive")
 
 
@@ -46,7 +46,7 @@ def build():
             raise ValueError(f"Malformed or duplicate benchmark row: {line}")
         rows[label] = [parse_score(cell) for cell in cells[1:]]
     if set(rows) != set(BENCHMARKS):
-        raise ValueError(f"Expected all six benchmark rows; missing {set(BENCHMARKS) - set(rows)}")
+        raise ValueError(f"Expected all five benchmark rows; missing {set(BENCHMARKS) - set(rows)}")
     labels = list(BENCHMARKS)
     scores = np.array([rows[label] for label in labels], dtype=float)
     delta = scores[:, 1:] - scores[:, :1]
@@ -61,7 +61,7 @@ def build():
             "font.size": 9,
             "pdf.fonttype": 42,
         })
-        fig, ax = plt.subplots(figsize=(3.35, 2.38))
+        fig, ax = plt.subplots(figsize=(3.35, 2.15))
         cmap = plt.get_cmap("RdBu").copy()
         cmap.set_bad("#eef0f2")
         finite = delta[np.isfinite(delta)]
@@ -96,10 +96,9 @@ def build():
         "columns": list(COLUMNS),
         "scores": json_values(scores), "delta_from_L1": json_values(delta),
         "missing_value": None,
-        "missing_display": "blank cell; pending evaluation under the main protocol",
-        "ALFWorld_scope": "Supplementary recall retains the upstream initial prompt; differences from the L1 reference are descriptive, not matched ablations.",
+        "scope": "Five zero-initial-skill benchmarks (S0=empty); ALFWorld recall runs with upstream initial instructions excluded.",
     }, indent=2, allow_nan=False))
-    print("Generated six-benchmark recall-difference figure; missing results remain blank.")
+    print("Generated five-benchmark zero-initial-skill recall-difference figures (EN + ZH).")
 
 
 if __name__ == "__main__":

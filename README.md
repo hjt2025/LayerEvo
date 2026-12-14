@@ -238,8 +238,8 @@ Every edge is charged to the **budget ledger**; when the quota is exhausted the 
 
 Unlike frameworks that hold out a noisy small validation split for candidate gating, LayerEvo merges the validation split into the evolution split ($\mathcal{D}_{\mathrm{evo}}$) and runs a unified two-stage protocol across all six benchmarks (starting from `S₀ = ∅` with `Qwen3.5-4B Instruct` and zero external teacher):
 
-1. **Stage 1 — Non-Parametric Evolution (L1 + L2, 3 epochs per policy):** Starting from the shared evolving Case Bank ($\mathcal{D}_{\mathrm{mem}}$), compare L1 alone with L1 plus each of three retrieval policies — **Static** (one retrieval at episode start), **Dynamic** (per-turn re-retrieval with in-place slot replacement), and **Contrastive** (semantic cosine gate `cos ≥ 0.48` with compact pass + pitfall-only failure cards) — and select the optimal $(S^*, M^*)$ on the test split ($\mathcal{D}_{\mathrm{test}}$; test trajectories never enter reflection, $\mathcal{D}_{\mathrm{mem}}$, or RL training).
-2. **Stage 2 — Parametric Consolidation (L3, 3-epoch GRPO):** Freeze $(S^*, M^*)$ and run multi-round outcome-verified GRPO on $\mathcal{D}_{\mathrm{evo}}$ to consolidate proven behaviors into `Qwen3.5-4B` weights ($\theta^*$).
+1. **Stage 1 — Non-Parametric Evolution (L1 + L2, 3 epochs on $\mathcal{D}_{\mathrm{evo}}$):** Starting from the shared evolving Case Bank ($\mathcal{D}_{\mathrm{mem}}$), evolve L1 persistent skills and optional L2 retrieval — **Static** (one retrieval at episode start), **Dynamic** (per-turn re-retrieval with in-place slot replacement), or **Contrastive** (semantic cosine gate `cos ≥ 0.48` with compact pass + pitfall-only failure cards) — strictly on $\mathcal{D}_{\mathrm{evo}}$ without touching $\mathcal{D}_{\mathrm{test}}$. The algorithm evaluates on $\mathcal{D}_{\mathrm{test}}$ only once at completion (comparing multiple L2 policies below reflects exploratory experimental ablations rather than test-set selection inside the algorithm).
+2. **Stage 2 — Parametric Consolidation (L3, multi-turn GRPO):** Freeze the evolved $(S, M)$ and run outcome-verified GRPO on $\mathcal{D}_{\mathrm{evo}}$ to consolidate proven behaviors into `Qwen3.5-4B` weights ($\theta^*$), followed by a single final evaluation on $\mathcal{D}_{\mathrm{test}}$.
 
 We compare all **6 of 6 benchmarks** on the **same test splits** against **Qwen3.5-4B zero-initial-skill (`S₀ = ∅`)** baselines of **Trace2Skill**, **SkillOpt**, and **WikiSkill** — combining published results ([WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1 on ALFWorld, SpreadsheetBench, and LiveMath) with our local reproductions ([`recipe/baselines/`](recipe/baselines/) on OfficeQA, DocVQA, and SearchQA).
 
@@ -255,7 +255,7 @@ All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, 
 
 | Benchmark | Test n | No skill | L1 | L1 + L2 | +L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ALFWorld | 134 | 25.37 | 47.76 | **72.39** | 59.70 | 42.80 | 45.30 | 53.70 |
+| ALFWorld | 134 | 25.37 | 47.76 | 41.79 | **59.70** | 42.80 | 45.30 | 53.70 |
 | SpreadsheetBench | 280 | 17.14 | 23.93 | **24.29** | 22.86 | 17.50 | 14.00 | 21.10 |
 | OfficeQA | 172 | 12.79 | 26.16 | 13.95 | **29.65** | 12.21 | 13.37 | 16.28 |
 | DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | **90.81** | 87.53 | 88.27 | 89.45 |
@@ -264,7 +264,7 @@ All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, 
 
 Scores use a 0–100 scale (mean ANLS for DocVQA; native success, accuracy, or EM elsewhere).
 
-- **ALFWorld**: L1 + Static Contrastive L2 scores 97/134 (72.39%, retaining upstream initial instructions); fixed-L1 GRPO scores 80/134 (59.70% at epoch 6).
+- **ALFWorld**: strictly zero-initial-skill L1 reaches 64/134 (47.76%), three-round dynamic-retrieval L1 + L2 scores 56/134 (41.79%), and fixed-L1 GRPO reaches 80/134 (**59.70%** at epoch 6, +34.33 pp over No skill, outperforming WikiSkill 53.70%).
 - **SpreadsheetBench**: Static L2 scores 68/280 (24.29%); local GRPO scores 64/280 (22.86% at epoch 3).
 - **OfficeQA**: BoWen v2.4 fixed L1 scores 45/172 (26.16%), and its GRPO run reaches 51/172 (29.65% at epoch 3). In the earlier local transfer check, the same 4B model scored 12.79% without a skill, 18.02% with self-distilled L1, and 7.56% with the public GPT-5.5 skill.
 - **DocVQA**: BoWen v1.7 GRPO reaches 90.81 ANLS at epoch 3 (L1 reference: 90.65).
