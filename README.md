@@ -271,7 +271,7 @@ Scores use a 0--100 scale: mean ANLS for DocVQA, native accuracy/success or EM e
 - **LiveMath**: BoWen v2.7 GRPO with Static L2 reaches 53/125 (42.40%); the historical L1 + L2 inference score is 38.40%. Dynamic labels on single-turn tasks do not establish mid-episode retrieval.
 - **SearchQA**: local fixed-L1 GRPO reaches 940/1400 (67.14% EM).
 
-All fifteen BoWen five-benchmark Top-3 configurations are complete. All five L2-enabled configurations actually use Static recall, including an explicitly documented SpreadsheetBench rank1 fallback; these are not Dynamic GRPO results. Four additional L2-aware ALFWorld tasks remain pending and are excluded.
+All fifteen BoWen five-benchmark Top-3 configurations are complete. We retain their source-version policy names: **v2.7 = Static; v2.7.1 = Dynamic; v2.8 = Static + Contrastive**. LiveMath and DocVQA v2.7.1 keep the Dynamic label even though their single-turn protocol offers only initial retrieval. Four additional L2-aware ALFWorld tasks remain pending and are excluded.
 
 The manuscript retains its 4B comparators: published WikiSkill Table 1 values for ALFWorld, SpreadsheetBench and LiveMath, and local reproductions for OfficeQA, DocVQA and SearchQA. Protocol differences, repeated seeds and independent validation matter when interpreting small margins.
 

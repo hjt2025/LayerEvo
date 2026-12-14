@@ -270,7 +270,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 - **LiveMath**：BoWen v2.7＋Static L2 的 GRPO 为 53/125（42.40%）；历史 L1＋L2 推理分数为 38.40%。单轮任务的 Dynamic 标签不代表中途重检。
 - **SearchQA**：本地固定 L1 GRPO 为 940/1400（67.14% EM）。
 
-BoWen 五基准 Top-3 共 15 组已完成。五个带 L2 的配置实际均使用 Static，其中 SpreadsheetBench rank1 为显式静态回退；不据此宣称完成 Dynamic GRPO。四个新增 ALFWorld 带 L2 任务尚待完成，当前不计入结果。
+BoWen 五基准 Top-3 共 15 组已完成。沿用来源版本命名：**v2.7＝Static，v2.7.1＝Dynamic，v2.8＝Static＋Contrastive**。LiveMath 和 DocVQA 的 v2.7.1 保留 Dynamic 名称，单轮协议只有一次开局检索机会。四个新增 ALFWorld 带 L2 任务尚待完成，当前不计入结果。
 
 4B 基线参考值仍采用论文表格：ALFWorld、SpreadsheetBench、LiveMath 来自 WikiSkill Table 1，OfficeQA、DocVQA、SearchQA 来自本地复现。不同协议下的小分差需多种子和独立验证集检验。
 

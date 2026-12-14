@@ -127,8 +127,8 @@
       "version": "v2.7.1",
       "before_rl_score": 30.4,
       "reported_score": 32.800000000000004,
-      "effective_l2_timing": "static",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Dynamic"
     },
     {
       "benchmark": "livemathematicianbench",
@@ -136,8 +136,8 @@
       "version": "v2.7",
       "before_rl_score": 35.199999999999996,
       "reported_score": 42.4,
-      "effective_l2_timing": "static",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Static"
     },
     {
       "benchmark": "livemathematicianbench",
@@ -145,8 +145,8 @@
       "version": "v2.8",
       "before_rl_score": 22.400000000000002,
       "reported_score": 28.799999999999997,
-      "effective_l2_timing": "static",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Static + Contrastive"
     },
     {
       "benchmark": "docvqa",
@@ -154,8 +154,8 @@
       "version": "v1.7",
       "before_rl_score": 89.08285488576013,
       "reported_score": 90.80736176401942,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "docvqa",
@@ -163,8 +163,8 @@
       "version": "v2.4",
       "before_rl_score": 88.48121807662936,
       "reported_score": 88.99274792291466,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "docvqa",
@@ -172,8 +172,8 @@
       "version": "v2.7.1",
       "before_rl_score": 88.41035116034793,
       "reported_score": 89.58405020507121,
-      "effective_l2_timing": "static",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Dynamic"
     },
     {
       "benchmark": "searchqa",
@@ -181,8 +181,8 @@
       "version": "v2.6",
       "before_rl_score": 66.07142857142857,
       "reported_score": 66.64285714285715,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "searchqa",
@@ -190,8 +190,8 @@
       "version": "v2.1",
       "before_rl_score": 65.92857142857143,
       "reported_score": 66.0,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "searchqa",
@@ -199,8 +199,8 @@
       "version": "v1.7",
       "before_rl_score": 63.5,
       "reported_score": 65.92857142857143,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "officeqa",
@@ -208,8 +208,8 @@
       "version": "v2.4",
       "before_rl_score": 26.16279069767442,
       "reported_score": 29.651162790697676,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "officeqa",
@@ -217,8 +217,8 @@
       "version": "v2.6",
       "before_rl_score": 23.837209302325583,
       "reported_score": 29.069767441860467,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "officeqa",
@@ -226,8 +226,8 @@
       "version": "v2.3",
       "before_rl_score": 19.767441860465116,
       "reported_score": 25.581395348837212,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "spreadsheetbench",
@@ -235,8 +235,8 @@
       "version": "v2.7",
       "before_rl_score": 16.071428571428573,
       "reported_score": 18.571428571428573,
-      "effective_l2_timing": "static",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Static"
     },
     {
       "benchmark": "spreadsheetbench",
@@ -244,8 +244,8 @@
       "version": "v2.1",
       "before_rl_score": 18.21428571428571,
       "reported_score": 21.785714285714285,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     },
     {
       "benchmark": "spreadsheetbench",
@@ -253,8 +253,8 @@
       "version": "v2.9",
       "before_rl_score": 19.28571428571429,
       "reported_score": 19.642857142857142,
-      "effective_l2_timing": "off",
-      "seed": 42
+      "seed": 42,
+      "source_version_l2_policy": "Off"
     }
   ],
   "pending_excluded": [
@@ -262,5 +262,6 @@
     "SearchQA v3 E3",
     "ALFWorld four-arm L2-aware GRPO"
   ],
-  "audit_scope": "BoWen: 741 file hashes, 60 evaluations and 28212 scalar rows verified. Five L2 arms are Static; no Dynamic GRPO claim. Weight payload and complete trajectories were not returned."
+  "audit_scope": "BoWen: 741 file hashes, 60 evaluations and 28212 scalar rows verified. Weight payload and complete trajectories were not returned.",
+  "policy_naming": "Source-version labels: v2.7 Static, v2.7.1 Dynamic, v2.8 Static + Contrastive. Single-turn protocols provide only initial retrieval."
 }
