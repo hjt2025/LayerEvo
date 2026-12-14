@@ -1,0 +1,33 @@
+{
+  "state": "complete",
+  "arm": "l1_v17_plus_l2_v28_contrastive",
+  "l1_skill_source": "/home/tsinghua/LayerEvo/runs/alfworld_v17_best_grpo_20261115/fixed_skill.md",
+  "l1_skill_chars": 15095,
+  "test": {
+    "state": "complete",
+    "total": 134,
+    "tasks": 134,
+    "samples_per_task": 1,
+    "passed": 97,
+    "accuracy": 0.7238805970149254,
+    "errors": 0,
+    "scope": "full test split baseline",
+    "format_errors": 775,
+    "attempts_per_trajectory": 1,
+    "maximum_environment_calls": 50,
+    "tasks_solved_at_least_once": 97,
+    "task_types": {
+      "look_at_obj_in_light": 18,
+      "pick_and_place_simple": 24,
+      "pick_clean_then_place_in_recep": 31,
+      "pick_cool_then_place_in_recep": 21,
+      "pick_heat_then_place_in_recep": 23,
+      "pick_two_obj_and_place": 17
+    },
+    "time": 1796747034.812822
+  },
+  "updated_at": 1796747034.8130474,
+  "display_name": "Static + Contrastive",
+  "retrieval_timing": "static",
+  "selection_mode": "contrastive-compact-v28"
+}

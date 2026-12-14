@@ -1,0 +1,93 @@
+{
+  "benchmark": "alfworld",
+  "tasks": 4,
+  "epochs_per_task": 3,
+  "post_training_evaluations": 12,
+  "before_training_evaluations": 4,
+  "total_test_scalar_rows": 2144,
+  "planned_rollouts": 5472,
+  "order": [
+    {
+      "benchmark": "alfworld",
+      "task_order": 1,
+      "variant": "v1.7 L1 + Static Contrastive L2",
+      "bundle_dir": "artifacts/bowen_alfworld_four_grpo_20261214/task1_v17_static_contrastive",
+      "uses_case_memory": true,
+      "requested_timing": "static",
+      "effective_l2_timing": "static",
+      "omit_initial_skill": false,
+      "source_reference_score": {
+        "passed": 97,
+        "total": 134,
+        "accuracy": 0.7238805970149254,
+        "purpose": "historical reference; re-evaluate Before-RL on BoWen hardware"
+      },
+      "skill_source": "runs/alfworld_v17_best_grpo_20261115/fixed_skill.md",
+      "skill_sha256": "eb00e334298879c3a5529b58f8e6ceba55ea79c56498453a1cff03b0c9dbe26c",
+      "case_memory_source": "runs/alfworld_l1_catalog_guide_test_gate_v193_20261114/L1/epoch03/guide/experience_memory.json",
+      "experience_records": 171,
+      "case_count": 43,
+      "retrieval_case_source_split": "train only (39 tasks); train+val=57 are GRPO prompts",
+      "selection_mode": "contrastive-compact-v28",
+      "min_semantic": 0.48,
+      "max_failed": 1,
+      "top_k": 2,
+      "requested_grpo_epochs": 3,
+      "availability": "source_assets_exported",
+      "assets_ready": true,
+      "train_ready": false,
+      "training_adapter_status": "Verify L2-aware ALFWorld runner and native reset/prompt separation before training",
+      "initial_adapter": null,
+      "source_trace_paths_are_provenance_only": true,
+      "asset_sha256": {
+        "case_memory_bank.json": "76ce8c346720c278e6571b68098f8b8899e63b2a64027c8953dfa90544ddb4a4",
+        "cases.json": "facee2c51e3989d88e015b15881f7e9d6e37963923552de9f3ac2720f21c3d4d",
+        "retrieval_audit_test.json": "59e20beb0ddd15e043593c58899a725e1ca511f4e555619bc54d414303e2bb17",
+        "retrieval_audit_train.json": "845ea79f7e78b73a5308a3ceeeb212faa9f972c4ea470ada3b55b9a2095c8d76",
+        "retrieved_cases_test.json": "eac0b261c20bde1228b383f0fdcfd50487846e1f77e1735f35c5a5484b474bc6",
+        "retrieved_cases_train.json": "d04b243ac039d1b66ab53bc946f2af0aa4fb711db11a1f146ae9ce54ec63695a",
+        "runtime_system_prompt.json": "358773b6bc63f977434e4e6f40096ef393713baea615258b4e5371d0b1206462",
+        "skill.md": "eb00e334298879c3a5529b58f8e6ceba55ea79c56498453a1cff03b0c9dbe26c",
+        "source_summary.json": "c7aaa079421b6d6470188abfc1ca5e9d59f612c8eea35ae5693f3b681cbb59c3",
+        "splits.json": "6dbb139c57c53b84188be2ae02f78fe4a45d76f34a19ba344d9fb39ab04cdb74",
+        "upstream_system_prompt.txt": "2960a0d8f7b7f9a8077db860298a20833c300f805f241703b2d788cb8fc9db8d"
+      }
+    },
+    {
+      "task_order": 2,
+      "original_top3_rank": 1,
+      "variant": "v2.8",
+      "source_epoch": 1,
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/alfworld/rank1_v28",
+      "skill_sha256": "75f21508a76f5af56fd0cd620db62641e37b0d6a21a78060131bb00232705ddb",
+      "uses_case_memory": true,
+      "requested_timing": "dynamic",
+      "availability": "pending_source_export",
+      "required_case_memory_bank": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v28/epoch01/task053/experience_memory.json"
+    },
+    {
+      "task_order": 3,
+      "original_top3_rank": 2,
+      "variant": "v2.7",
+      "source_epoch": 3,
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/alfworld/rank2_v27",
+      "skill_sha256": "8ece24771d2383ad64b2a1233844ef00e51d67409434da075cec92c27f53ec6d",
+      "uses_case_memory": true,
+      "requested_timing": "dynamic",
+      "availability": "pending_source_export",
+      "required_case_memory_bank": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v27/epoch03/task055/experience_memory.json"
+    },
+    {
+      "task_order": 4,
+      "original_top3_rank": 3,
+      "variant": "v2.7.1",
+      "source_epoch": 2,
+      "bundle_dir": "artifacts/bowen_4bmk_top3_l1/alfworld/rank3_v271",
+      "skill_sha256": "a309fe57cac17d8987bd55eab35b3a842d85d1c464086f71fdeb56420c7c3afc",
+      "uses_case_memory": true,
+      "requested_timing": "dynamic",
+      "availability": "pending_source_export",
+      "required_case_memory_bank": "/mnt/bn/tt-search-ads-nas/amadeuswang/frontier_research/LayerEvo/runs/alfworld_l1_bowen_v271/epoch02/task037/experience_memory.json"
+    }
+  ]
+}

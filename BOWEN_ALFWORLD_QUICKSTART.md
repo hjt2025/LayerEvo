@@ -1,5 +1,7 @@
 # BoWen 8×H100 / 8×A100 实验一键启动指南（ALFWorld v2.x L1 迁移 + Top-3 L1 + 6 轮 RL）
 
+> **2026-12-14：本次 ALFWorld 补跑以 [四组独立任务书](docs/BOWEN_ALFWORLD_FOUR_GRPO_TASK_20261214.md) 为准：v1.7 Static＋Contrastive 优先，然后原 Top-3，各 3 轮且训练／评测必须带对应 L2。下文历史 Stage 1／六轮脚本不代表本次任务已支持带 L2 训练。**
+
 > **给 AI Coding Agent（Claude Code / Codex / Antigravity）的一键启动指令**
 >
 > 如果你准备直接让 AI 帮你跑完整个流程，直接把下面这段话发给它即可：
