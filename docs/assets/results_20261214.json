@@ -1,0 +1,273 @@
+{
+  "as_of": "2026-12-14",
+  "reporting": "Final-epoch test scores among completed configurations (E6 on ALFWorld GRPO, E3 on other GRPO runs). Native metrics and protocol differences retained.",
+  "benchmark_order": [
+    "alfworld",
+    "spreadsheetbench",
+    "officeqa",
+    "docvqa",
+    "livemathematicianbench",
+    "searchqa"
+  ],
+  "results": {
+    "alfworld": {
+      "metric": "success/accuracy",
+      "test_n": 134,
+      "no_skill": 25.37313433,
+      "L1": 47.76119403,
+      "L1_L2": 72.3880597,
+      "L3": {
+        "score": 59.70149253731343,
+        "passed": 80,
+        "total": 134,
+        "version": "v1.7 fixed L1",
+        "conditioning": "L1 only",
+        "source": "local",
+        "source_sha256": "f2c163c536b1c9b42e47440863fb7b14632cc1d891a10bf0e75bd9ef61e5486d",
+        "final_epoch": 6
+      },
+      "gain_over_no_skill": 47.01492537,
+      "final_score": 72.3880597
+    },
+    "spreadsheetbench": {
+      "metric": "success/accuracy",
+      "test_n": 280,
+      "no_skill": 17.14285714,
+      "L1": 23.92857143,
+      "L1_L2": 24.28571429,
+      "L3": {
+        "score": 22.857142857142858,
+        "passed": 64,
+        "total": 280,
+        "version": "v2.7 + Static L2",
+        "conditioning": "static L2",
+        "source": "local",
+        "source_sha256": "3e48a559de1a40393deb275c9034db5ec25569ae6f04a59881adb4c1ca8a17e7",
+        "final_epoch": 3
+      },
+      "gain_over_no_skill": 7.14285715,
+      "final_score": 24.28571429
+    },
+    "officeqa": {
+      "metric": "EM",
+      "test_n": 172,
+      "no_skill": 12.79069767,
+      "L1": 26.1627907,
+      "L1_L2": 13.95348837,
+      "L3": {
+        "score": 29.651162790697676,
+        "passed": 51,
+        "total": 172,
+        "version": "v2.4",
+        "conditioning": "off",
+        "source": "BoWen",
+        "source_sha256": "83ed60d261ad520a038b35975989e06c93020f18e6347eb72666baee82fc8541",
+        "final_epoch": 3
+      },
+      "gain_over_no_skill": 16.86046512,
+      "L1_source": "BoWen v2.4 fixed L1 reproduction, L2 off",
+      "final_score": 29.65116279
+    },
+    "docvqa": {
+      "metric": "mean ANLS",
+      "test_n": 374,
+      "no_skill": 86.94725234,
+      "L1": 90.64711823,
+      "L1_L2": 89.69,
+      "L3": {
+        "score": 90.80736176401942,
+        "passed": 324,
+        "total": 374,
+        "version": "v1.7",
+        "conditioning": "off",
+        "source": "BoWen",
+        "source_sha256": "105e6e0f0101d4d0799ad0da36297ab1ad965fcf78fa8ed94526cdfd6be2efd6",
+        "final_epoch": 3
+      },
+      "gain_over_no_skill": 3.86010942,
+      "final_score": 90.80736176
+    },
+    "livemathematicianbench": {
+      "metric": "success/accuracy",
+      "test_n": 125,
+      "no_skill": 27.2,
+      "L1": 28.8,
+      "L1_L2": 38.4,
+      "L3": {
+        "score": 41.6,
+        "passed": 52,
+        "total": 125,
+        "version": "v2.7",
+        "conditioning": "static",
+        "source": "BoWen",
+        "source_sha256": "def33ad39085873fc8e1e1383f25461e9e0b7c5c770b6ab5e3a312e9df4c17ba",
+        "final_epoch": 3
+      },
+      "gain_over_no_skill": 14.4,
+      "final_score": 41.6
+    },
+    "searchqa": {
+      "metric": "EM",
+      "test_n": 1400,
+      "no_skill": 65.85714286,
+      "L1": 66.64285714,
+      "L1_L2": 65.0,
+      "L3": {
+        "score": 67.14285714285714,
+        "passed": 940,
+        "total": 1400,
+        "version": "v2.1 fixed L1",
+        "conditioning": "L1 only",
+        "source": "local",
+        "source_sha256": "0e73b0c22c8cdf560c83ff6d826959017230e941648a453ac57483173f921f61",
+        "final_epoch": 3
+      },
+      "gain_over_no_skill": 1.28571428,
+      "final_score": 67.14285714
+    }
+  },
+  "BoWen_completed_arms": [
+    {
+      "benchmark": "livemathematicianbench",
+      "rank": 1,
+      "version": "v2.7.1",
+      "before_rl_score": 30.4,
+      "seed": 42,
+      "source_version_l2_policy": "Dynamic",
+      "final_e3_score": 29.599999999999998
+    },
+    {
+      "benchmark": "livemathematicianbench",
+      "rank": 2,
+      "version": "v2.7",
+      "before_rl_score": 35.199999999999996,
+      "seed": 42,
+      "source_version_l2_policy": "Static",
+      "final_e3_score": 41.6
+    },
+    {
+      "benchmark": "livemathematicianbench",
+      "rank": 3,
+      "version": "v2.8",
+      "before_rl_score": 22.400000000000002,
+      "seed": 42,
+      "source_version_l2_policy": "Static + Contrastive",
+      "final_e3_score": 26.400000000000002
+    },
+    {
+      "benchmark": "docvqa",
+      "rank": 1,
+      "version": "v1.7",
+      "before_rl_score": 89.08285488576013,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 90.80736176401942
+    },
+    {
+      "benchmark": "docvqa",
+      "rank": 2,
+      "version": "v2.4",
+      "before_rl_score": 88.48121807662936,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 88.66300416588861
+    },
+    {
+      "benchmark": "docvqa",
+      "rank": 3,
+      "version": "v2.7.1",
+      "before_rl_score": 88.41035116034793,
+      "seed": 42,
+      "source_version_l2_policy": "Dynamic",
+      "final_e3_score": 86.8716491640283
+    },
+    {
+      "benchmark": "searchqa",
+      "rank": 1,
+      "version": "v2.6",
+      "before_rl_score": 66.07142857142857,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 66.64285714285715
+    },
+    {
+      "benchmark": "searchqa",
+      "rank": 2,
+      "version": "v2.1",
+      "before_rl_score": 65.92857142857143,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 66.0
+    },
+    {
+      "benchmark": "searchqa",
+      "rank": 3,
+      "version": "v1.7",
+      "before_rl_score": 63.5,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 65.92857142857143
+    },
+    {
+      "benchmark": "officeqa",
+      "rank": 1,
+      "version": "v2.4",
+      "before_rl_score": 26.16279069767442,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 29.651162790697676
+    },
+    {
+      "benchmark": "officeqa",
+      "rank": 2,
+      "version": "v2.6",
+      "before_rl_score": 23.837209302325583,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 27.325581395348834
+    },
+    {
+      "benchmark": "officeqa",
+      "rank": 3,
+      "version": "v2.3",
+      "before_rl_score": 19.767441860465116,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 22.093023255813954
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 1,
+      "version": "v2.7",
+      "before_rl_score": 16.071428571428573,
+      "seed": 42,
+      "source_version_l2_policy": "Static",
+      "final_e3_score": 18.571428571428573
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 2,
+      "version": "v2.1",
+      "before_rl_score": 18.21428571428571,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 18.21428571428571
+    },
+    {
+      "benchmark": "spreadsheetbench",
+      "rank": 3,
+      "version": "v2.9",
+      "before_rl_score": 19.28571428571429,
+      "seed": 42,
+      "source_version_l2_policy": "Off",
+      "final_e3_score": 19.642857142857142
+    }
+  ],
+  "pending_excluded": [
+    "OfficeQA v3 repair",
+    "SearchQA v3 E3",
+    "ALFWorld four-arm L2-aware GRPO"
+  ],
+  "audit_scope": "BoWen: 741 file hashes, 60 evaluations and 28212 scalar rows verified. Weight payload and complete trajectories were not returned.",
+  "policy_naming": "Source-version labels: v2.7 Static, v2.7.1 Dynamic, v2.8 Static + Contrastive. Single-turn protocols provide only initial retrieval."
+}

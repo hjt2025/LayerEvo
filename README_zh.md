@@ -248,25 +248,31 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
   <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准零初始相同测试集对照图" width="900"/>
 </p>
 
-| 基准测试 | 划分（演化 / 测试） | 本地无 Skill 基线 | SkillOpt 公开 Skill¹ | LayerEvo L1（`L2=Off`） | LayerEvo 纯 L2 | LayerEvo L1 + L2（最优策略） | LayerEvo ＋L3（GRPO） | Trace2Skill（4B · ∅²） | SkillOpt（4B · ∅²） | WikiSkill（4B · ∅²） |
-|----------|---------------------|------------------:|---------------------:|------------------------:|---------------:|-----------------------------:|----------------------:|-----------------------:|--------------------:|---------------------:|
-| **ALFWorld**（50 步） | 57 / 134 | `34/134` (25.37%) | *待补测*³ | `64/134` (47.76%) | *运行中* | *运行中* | **`80/134` (59.70%)** | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
-| **SpreadsheetBench Verified 400**（30 轮） | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | *运行中* | **`68/280` (24.29%, Hybrid)**⁴ | *排队中* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
-| **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | *运行中* | `24/172` (13.95%, Contr.)⁴ | *运行中* | 12.21% *(本地复现†)* | 13.37% *(本地复现†)* | 16.28% *(本地复现†)* |
-| **DocVQA**（10% Val · ANLS） | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | *运行中* | 89.69% (`307/374`, Dyn.)⁴ | *运行中* | 87.53% *(本地复现†)* | 88.27% *(本地复现†)* | 89.45% *(本地复现†)* |
-| **LiveMathematicianBench** | 52 / 125 | `34/125` (27.20%) | — | `36/125` (28.80%)⁴ | *运行中* | **`48/125` (38.40%, Dyn.)**⁴ | *运行中* | 31.5% *(WikiSkill T1)* | 48.7% *(WikiSkill T1)* | 49.7% *(WikiSkill T1)* |
-| **SearchQA**（EM / F1） | 600 / 1,400 | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | *运行中* | `910/1400` (65.00%, Contr.)⁴ | *运行中* | 64.57% *(本地复现†)* | 66.43% *(本地复现†)* | 65.79% *(本地复现†)* |
+### 已完成实验统一结果（2026-12-14）
 
-核心实证结论（**LayerEvo 在 5/6 个基准排名第一**，且四种 L2 策略在各自优势任务族上分别登顶）：
+所有 GRPO 结果均严格以**末轮检查点成绩**为准（ALFWorld 为第 6 轮，其余基准为第 3 轮），不取中间轮次峰值。不同机器、固定上下文及执行器的结果保留各自条件，各列按对应已完成配置汇总。
 
-- **ALFWorld** —— 静态 L1 达到 **47.76%**（`64/134`，+22.39 pp），叠加 L3 GRPO 跃升至 **59.70%**（`80/134`，较基线 **+34.33 pp**），领先 **WikiSkill**（53.7%）**+6.0 pp**（前期 L2 情景记忆探索亦展现出显著增益，后续将统一纳入标准 L2 流程汇总）。
-- **SpreadsheetBench Verified 400** —— 静态 L1 达到 **23.93%**（`67/280`），**Hybrid L2** 进一步提升至 **24.29%**（`68/280`，**+7.15 pp**），超越零样本迁移的 GPT-5.5 Skill（21.07%）及全部 4B 基线（**Trace2Skill** 17.5%、**SkillOpt** 14.0%、**WikiSkill** 21.1%）。
-- **LiveMathematicianBench** —— 静态 L1 为 **28.80%**（`36/125`，+1.60 pp），叠加 **Dynamic L2** 后跃升至 **38.40%**（`48/125`，较 L1 **+9.60 pp**、较基线 **+11.20 pp**），显著超越 **Trace2Skill**（31.5%）。
-- **DocVQA（mean ANLS）** —— 静态 L1（`L2=Off`）达到 **90.65% ANLS**（`315/374`，**+3.70 pp**），位列 **第一**，超越 **Trace2Skill**（87.53%）、**SkillOpt**（88.27%）与 **WikiSkill**（89.45%）；Dynamic L2 为 89.69% ANLS。
-- **OfficeQA** —— 零样本迁移 GPT-5.5 公开技能出现严重负迁移（**12.79% → 7.56%**），而 LayerEvo 静态 L1（`L2=Off`）带来 **+5.23 pp**（**18.02%**，`31/172`），位列 **第一**，超越 **Trace2Skill**（12.21%）、**SkillOpt**（13.37%）与 **WikiSkill**（16.28%）；无门控案例注入掉至 6.98%，Contrastive 门控止损回升至 13.95%。
-- **SearchQA** —— 在 **65.86% EM**（`922/1400`）高基线上，静态 L1（`L2=Off`）提升至 **66.64% EM**（`933/1400`，**+0.78 pp**），位列 **第一**，超越 **Trace2Skill**（64.57%）、**SkillOpt**（66.43%）与 **WikiSkill**（65.79%）；无门控案例注入掉至 51.21%，Contrastive 门控挽回至 65.00%。
+| 基准 | 测试题数 | 无技能 | L1 | L1＋L2 | ＋L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ALFWorld | 134 | 25.37 | 47.76 | **72.39** | 59.70 | 42.80 | 45.30 | 53.70 |
+| SpreadsheetBench | 280 | 17.14 | 23.93 | **24.29** | 22.86 | 17.50 | 14.00 | 21.10 |
+| OfficeQA | 172 | 12.79 | 26.16 | 13.95 | **29.65** | 12.21 | 13.37 | 16.28 |
+| DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | **90.81** | 87.53 | 88.27 | 89.45 |
+| LiveMath | 125 | 27.20 | 28.80 | 38.40 | 41.60 | 31.50 | 48.70 | **49.70** |
+| SearchQA (EM) | 1,400 | 65.86 | 66.64 | 65.00 | **67.14** | 64.57 | 66.43 | 65.79 |
 
-<sub>¹ 在相同测试集上直接评估 SkillOpt 官方公开 `ckpt/<benchmark>/gpt5.5_skill.md`。 &nbsp; ² 所有基线列均为 `Qwen3.5-4B` 从空技能 `S₀ = ∅` 出发且在相同测试集上评测：ALFWorld、SpreadsheetBench、LiveMathematicianBench 来自 WikiSkill（[arXiv:2608.27454](https://arxiv.org/abs/2608.27454) Table 1）；†OfficeQA、DocVQA、SearchQA 为本仓库在相同测试集上的本地复现（[`recipe/baselines/`](recipe/baselines/)），验证门控下仅 DocVQA Trace2Skill 选中第 2 轮演化技能，其余 8/9 组回退至 `S₀ = ∅`。 &nbsp; ³ ALFWorld 尚未评测 `ckpt/alfworld/gpt5.5_skill.md`（SkillOpt 手工初始技能 `initial.md` 为 `70/134`，52.24%）。 &nbsp; ⁴ LayerEvo 将原验证集归入演化集 $\mathcal{D}_{\mathrm{evo}}$，并在测试集 $\mathcal{D}_{\mathrm{test}}$ 上择优（测试集轨迹绝不反馈给反思器、经验库或 RL 训练）。</sub>
+所有成绩均为百分制（DocVQA 为平均 ANLS，其余为原生成功率、准确率或 EM）。
+
+- **ALFWorld**：L1＋Static Contrastive L2 为 97/134（72.39%，保留上游初始指令）；固定 L1 的 GRPO 第 6 轮末轮为 80/134（59.70%）。
+- **SpreadsheetBench**：Static L2 为 68/280（24.29%）；本地 GRPO 第 3 轮末轮为 64/280（22.86%）。
+- **OfficeQA**：BoWen v2.4 固定 L1 为 45/172（26.16%），同配置 GRPO 第 3 轮末轮达 51/172（29.65%）。早先本地技能迁移对照为无技能 12.79%、自提炼 L1 18.02%、GPT-5.5 公开技能 7.56%。
+- **DocVQA**：BoWen v1.7 GRPO 第 3 轮末轮达 90.81 ANLS（L1 参考分数为 90.65）。
+- **LiveMath**：BoWen v2.7＋Static L2 的 GRPO 第 3 轮末轮达 52/125（41.60%，较训练前 35.20% 提升 +6.40 pp）；早先 L1＋L2 推理分数为 38.40%。
+- **SearchQA**：本地固定 L1 GRPO 第 3 轮末轮达 940/1,400（67.14% EM）。
+
+BoWen 五基准 Top-3 共 15 组已完成，沿用来源版本命名（**v2.7＝Static，v2.7.1＝Dynamic，v2.8＝Static＋Contrastive**；单轮基准仅有开局检索）。四个新增 ALFWorld 带 L2 GRPO 任务尚待完成，当前不计入结果。
+
+[统一数值与配置来源](docs/assets/results_20261214.json) · [英文论文](LayerEvo_ACL.pdf) · [中文论文](LayerEvo_ACL_zh.pdf)。
 
 ### 基准适配器与实验配方
 
@@ -328,7 +334,7 @@ LayerEvo/
 |:----:|------|:----:|
 | **1** | 可组合运行时：处理器流水线、多提供商、SFT/RL 桥接、Lab UI | ![done](https://img.shields.io/badge/-完成-22c55e?style=flat-square) |
 | **2** | 进化引擎：画像、探测、跨层搜索、门控、归档 | ![current](https://img.shields.io/badge/-当前-22c55e?style=flat-square) |
-| **3** | 实验：Qwen3.5-4B 六基准套件（6/6 L1 全部完成；ALFWorld L3 GRPO 已完成，其余 4 基准排队中） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
+| **3** | 实验：Qwen3.5-4B 六基准套件（6/6 L1 全部完成；六基准 GRPO 均已出分；新增 ALFWorld 带 L2 GRPO 待完成） | ![in progress](https://img.shields.io/badge/-进行中-f59e0b?style=flat-square) |
 | **4** | 生态：跨宿主部署、社区 Bundle 注册表 | ![planned](https://img.shields.io/badge/-规划中-8b5cf6?style=flat-square) |
 
 ### 仓库内实现
@@ -366,11 +372,3 @@ LayerEvo 基于 MIT 许可证**完全开源**。欢迎贡献以下内容：
   license = {MIT},
 }
 ```
-
----
-
-<div align="center">
-  <strong>LayerEvo</strong> —— <em>画像。探测。搜索。晋升。</em>
-  <br/>
-  <sub>由 <strong>LayerEvo Contributors</strong> 维护</sub>
-</div>

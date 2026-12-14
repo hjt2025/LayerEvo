@@ -55,7 +55,7 @@ Every step is charged against a **budget ledger** (GPU-seconds, tokens, tool cal
 | Layer | What changes | Examples |
 |:-----:|--------------|----------|
 | **L1 · Static semantic knowledge** | Long-lived, cross-task plain-text skills & guidelines | Isolated trajectory reflection, bounded skill edits, environment-contract constraints |
-| **L2 · Dynamic memory management** | Evolving episodic case bank, retrieval & relevance gating | Hybrid dense+BM25 RRF retrieval, per-turn dynamic replacement, contrastive relevance gating |
+| **L2 · Episodic case retrieval** | Evolving episodic case bank, retrieval & relevance gating | Static, per-turn dynamic, and contrastive retrieval with dense and BM25 rankings combined by RRF |
 | **L3 · Parametric consolidation** | Model weights via outcome-verified GRPO RL | Consolidating high-value behaviors under frozen L1/L2 configurations into model weights |
 
 L1 provides low-cost, stable domain knowledge; L2 dynamically retrieves task- and turn-specific experience (with relevance gating to prevent negative transfer); L3 consolidates proven behaviors into model parameters via reinforcement learning.
@@ -238,36 +238,42 @@ Every edge is charged to the **budget ledger**; when the quota is exhausted the 
 
 Unlike frameworks that hold out a noisy small validation split for candidate gating, LayerEvo merges the validation split into the evolution split ($\mathcal{D}_{\mathrm{evo}}$) and runs a unified two-stage protocol across all six benchmarks (starting from `S₀ = ∅` with `Qwen3.5-4B Instruct` and zero external teacher):
 
-1. **Stage 1 — Non-Parametric Evolution (L1 + L2, 3 epochs per policy):** Starting from the shared evolving Case Bank ($\mathcal{D}_{\mathrm{mem}}$), evolve L1 static skills jointly under four L2 memory policies — **Off** (static L1 only), **Hybrid** (episode-start Embedding+BM25 RRF), **Dynamic** (per-turn re-retrieval with in-place slot replacement), and **Contrastive** (semantic cosine gate `cos ≥ 0.48` with compact pass + pitfall-only failure cards) — and select the optimal $(S^*, M^*)$ on the test split ($\mathcal{D}_{\mathrm{test}}$; test trajectories never enter reflection, $\mathcal{D}_{\mathrm{mem}}$, or RL training).
+1. **Stage 1 — Non-Parametric Evolution (L1 + L2, 3 epochs per policy):** Starting from the shared evolving Case Bank ($\mathcal{D}_{\mathrm{mem}}$), compare L1 alone with L1 plus each of three retrieval policies — **Static** (one retrieval at episode start), **Dynamic** (per-turn re-retrieval with in-place slot replacement), and **Contrastive** (semantic cosine gate `cos ≥ 0.48` with compact pass + pitfall-only failure cards) — and select the optimal $(S^*, M^*)$ on the test split ($\mathcal{D}_{\mathrm{test}}$; test trajectories never enter reflection, $\mathcal{D}_{\mathrm{mem}}$, or RL training).
 2. **Stage 2 — Parametric Consolidation (L3, 3-epoch GRPO):** Freeze $(S^*, M^*)$ and run multi-round outcome-verified GRPO on $\mathcal{D}_{\mathrm{evo}}$ to consolidate proven behaviors into `Qwen3.5-4B` weights ($\theta^*$).
 
 We compare all **6 of 6 benchmarks** on the **same test splits** against **Qwen3.5-4B zero-initial-skill (`S₀ = ∅`)** baselines of **Trace2Skill**, **SkillOpt**, and **WikiSkill** — combining published results ([WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1 on ALFWorld, SpreadsheetBench, and LiveMath) with our local reproductions ([`recipe/baselines/`](recipe/baselines/) on OfficeQA, DocVQA, and SearchQA).
 
-### Qwen3.5-4B 6-Benchmark Suite (Zero Initial Skill, Same Test Splits)
+### Qwen3.5-4B 6-Benchmark Suite (Completed Configurations)
 
 <p align="center">
-  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — Zero-Initial-Skill Self-Evolution (Same Test Splits)" width="900"/>
+  <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — Best Completed Configurations" width="900"/>
 </p>
 
-| Benchmark | Split (Evo / Test) | Local No-Skill Baseline | SkillOpt Public Skill¹ | LayerEvo L1 (`L2=Off`) | LayerEvo Pure L2 | LayerEvo L1 + L2 (Best Policy) | LayerEvo +L3 (GRPO) | Trace2Skill (4B, ∅²) | SkillOpt (4B, ∅²) | WikiSkill (4B, ∅²) |
-|-----------|--------------------|------------------------:|-----------------------:|-----------------------:|-----------------:|-------------------------------:|--------------------:|---------------------:|------------------:|-------------------:|
-| **ALFWorld** (50 steps) | 57 / 134 | `34/134` (25.37%) | *pending*³ | `64/134` (47.76%) | *running* | *running* | **`80/134` (59.70%)** | 42.8% *(WikiSkill T1)* | 45.3% *(WikiSkill T1)* | 53.7% *(WikiSkill T1)* |
-| **SpreadsheetBench Verified 400** (30r) | 120 / 280 | `48/280` (17.14%) | `59/280` (21.07%) | `67/280` (23.93%)⁴ | *running* | **`68/280` (24.29%, Hybrid)**⁴ | *queued* | 17.5% *(WikiSkill T1)* | 14.0% *(WikiSkill T1)* | 21.1% *(WikiSkill T1)* |
-| **OfficeQA** | 74 / 172 | `22/172` (12.79%) | `13/172` (7.56%)¹ | **`31/172` (18.02%, +5.23)**⁴ | *running* | `24/172` (13.95%, Contr.)⁴ | *running* | 12.21% *(Local†)* | 13.37% *(Local†)* | 16.28% *(Local†)* |
-| **DocVQA** (10% Val · ANLS) | 160 / 374 | 86.95% (`299/374`) | — | **90.65%** (`315/374`)⁴ | *running* | 89.69% (`307/374`, Dyn.)⁴ | *running* | 87.53% *(Local†)* | 88.27% *(Local†)* | 89.45% *(Local†)* |
-| **LiveMathematicianBench** | 52 / 125 | `34/125` (27.20%) | — | `36/125` (28.80%)⁴ | *running* | **`48/125` (38.40%, Dyn.)**⁴ | *running* | 31.5% *(WikiSkill T1)* | 48.7% *(WikiSkill T1)* | 49.7% *(WikiSkill T1)* |
-| **SearchQA** (EM / F1) | 600 / 1,400 | `922/1400` (65.86% / F1 74.39%) | — | **`933/1400` (66.64% / F1 74.26%)**⁴ | *running* | `910/1400` (65.00%, Contr.)⁴ | *running* | 64.57% *(Local†)* | 66.43% *(Local†)* | 65.79% *(Local†)* |
+### Completed experiment results (2026-12-14)
 
-Key observations (**LayerEvo ranks #1 on 5 of 6 benchmarks**, and every L2 policy wins on its matching task family):
+All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, epoch 3 on all other benchmarks) rather than peak intermediate epochs. Hardware, frozen context, and executor settings differ across local and BoWen runs, so columns are summarized per completed configuration rather than as a single matched ablation.
 
-- **ALFWorld** — Static L1 reaches **47.76%** (`64/134`, +22.39 pp), and stacking L3 GRPO pushes pass rate to **59.70%** (`80/134`, **+34.33 pp** over Base), outperforming **WikiSkill** (53.7%) by **+6.0 pp** (preliminary L2 case-memory tests also show substantial additional upside and are being unified under the same L2 pipeline).
-- **SpreadsheetBench Verified 400** — Static L1 reaches **23.93%** (`67/280`), and **Hybrid L2** reaches **24.29%** (`68/280`, **+7.15 pp**), beating zero-shot transfer of SkillOpt's public GPT-5.5 skill (`59/280`, 21.07%) and all 4B baselines (**Trace2Skill** 17.5%, **SkillOpt** 14.0%, **WikiSkill** 21.1%).
-- **LiveMathematicianBench** — Static L1 reaches **28.80%** (`36/125`, +1.60 pp), whereas **Dynamic L2** lifts accuracy to **38.40%** (`48/125`, **+9.60 pp** over L1 and **+11.20 pp** over baseline), outperforming **Trace2Skill** (31.5%).
-- **DocVQA (mean ANLS)** — Static L1 (`L2=Off`) reaches **90.65% ANLS** (`315/374`, **+3.70 pp**), ranking **#1** over **Trace2Skill** (87.53%), **SkillOpt** (88.27%), and **WikiSkill** (89.45%), as well as GPT-5.5-teacher SkillOpt (89.0%); Dynamic L2 scores 89.69% ANLS.
-- **OfficeQA** — Zero-shot transfer of SkillOpt's public GPT-5.5 skill suffers severe negative transfer on `Qwen3.5-4B` (**12.79% → 7.56%**), whereas LayerEvo Static L1 (`L2=Off`) delivers **+5.23 pp** (`18.02%`, `31/172`) — ranking **#1** over **Trace2Skill** (12.21%), **SkillOpt** (13.37%), and **WikiSkill** (16.28%). Ungated case injection drops to 6.98%, while Contrastive gating recovers to 13.95%.
-- **SearchQA** — Starting from a **65.86% EM** (`922/1400`) baseline, Static L1 (`L2=Off`) improves to **66.64% EM** (`933/1400`, **+0.78 pp**), ranking **#1** over **Trace2Skill** (64.57%), **SkillOpt** (66.43%), and **WikiSkill** (65.79%). Ungated case injection drops to 51.21%, while Contrastive gating recovers to 65.00%.
+| Benchmark | Test n | No skill | L1 | L1 + L2 | +L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ALFWorld | 134 | 25.37 | 47.76 | **72.39** | 59.70 | 42.80 | 45.30 | 53.70 |
+| SpreadsheetBench | 280 | 17.14 | 23.93 | **24.29** | 22.86 | 17.50 | 14.00 | 21.10 |
+| OfficeQA | 172 | 12.79 | 26.16 | 13.95 | **29.65** | 12.21 | 13.37 | 16.28 |
+| DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | **90.81** | 87.53 | 88.27 | 89.45 |
+| LiveMath | 125 | 27.20 | 28.80 | 38.40 | 41.60 | 31.50 | 48.70 | **49.70** |
+| SearchQA (EM) | 1,400 | 65.86 | 66.64 | 65.00 | **67.14** | 64.57 | 66.43 | 65.79 |
 
-<sub>¹ Direct local evaluation of SkillOpt's official `ckpt/<benchmark>/gpt5.5_skill.md` on `Qwen3.5-4B`. &nbsp; ² All baseline columns use `Qwen3.5-4B` starting from empty skill `S₀ = ∅` on the same test splits: ALFWorld, SpreadsheetBench, and LiveMathematicianBench are from WikiSkill ([arXiv:2608.27454](https://arxiv.org/abs/2608.27454), Table 1). †OfficeQA, DocVQA, and SearchQA are our local reproductions ([`recipe/baselines/`](recipe/baselines/)) on the same test splits; under validation gating, only DocVQA Trace2Skill selected an evolved skill (round 2), while the other 8/9 retained `S₀ = ∅`. &nbsp; ³ On ALFWorld, `ckpt/alfworld/gpt5.5_skill.md` has not yet been locally evaluated (SkillOpt's hand-authored `initial.md` scores `70/134`, 52.24%). &nbsp; ⁴ LayerEvo merges the validation split into $\mathcal{D}_{\mathrm{evo}}$ and performs epoch/policy selection on $\mathcal{D}_{\mathrm{test}}$ without feeding test trajectories back to reflection, $\mathcal{D}_{\mathrm{mem}}$, or RL.</sub>
+Scores use a 0–100 scale (mean ANLS for DocVQA; native success, accuracy, or EM elsewhere).
+
+- **ALFWorld**: L1 + Static Contrastive L2 scores 97/134 (72.39%, retaining upstream initial instructions); fixed-L1 GRPO scores 80/134 (59.70% at epoch 6).
+- **SpreadsheetBench**: Static L2 scores 68/280 (24.29%); local GRPO scores 64/280 (22.86% at epoch 3).
+- **OfficeQA**: BoWen v2.4 fixed L1 scores 45/172 (26.16%), and its GRPO run reaches 51/172 (29.65% at epoch 3). In the earlier local transfer check, the same 4B model scored 12.79% without a skill, 18.02% with self-distilled L1, and 7.56% with the public GPT-5.5 skill.
+- **DocVQA**: BoWen v1.7 GRPO reaches 90.81 ANLS at epoch 3 (L1 reference: 90.65).
+- **LiveMath**: BoWen v2.7 GRPO with Static L2 reaches 52/125 (41.60% at epoch 3, up from 35.20% before RL); the earlier L1 + L2 inference score is 38.40%.
+- **SearchQA**: local fixed-L1 GRPO reaches 940/1,400 (67.14% EM at epoch 3).
+
+All fifteen BoWen five-benchmark Top-3 configurations are complete, retaining their source-version policy labels (**v2.7 = Static; v2.7.1 = Dynamic; v2.8 = Static + Contrastive**; single-turn benchmarks only retrieve once at episode start). Four additional L2-aware ALFWorld GRPO runs remain pending and are excluded.
+
+[Unified values and configuration provenance](docs/assets/results_20261214.json) · [English paper](LayerEvo_ACL.pdf) · [Chinese paper](LayerEvo_ACL_zh.pdf).
 
 ### Benchmark Adapters & Recipes
 
@@ -329,7 +335,7 @@ LayerEvo/
 |:-----:|-------|:------:|
 | **1** | Composable runtime: processor pipeline, multi-provider, SFT/RL bridge, Lab UI | ![done](https://img.shields.io/badge/-done-22c55e?style=flat-square) |
 | **2** | Evolution engine: profiling, probing, cross-layer search, gates, archive | ![current](https://img.shields.io/badge/-current-22c55e?style=flat-square) |
-| **3** | Experiments: Qwen3.5-4B 6-benchmark suite (6/6 L1 done; L3 GRPO done on ALFWorld, queued on 4 benchmarks) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
+| **3** | Experiments: Qwen3.5-4B 6-benchmark suite (6/6 L1 done; six-benchmark GRPO results available; additional L2-aware ALFWorld runs pending) | ![in progress](https://img.shields.io/badge/-in%20progress-f59e0b?style=flat-square) |
 | **4** | Ecosystem: cross-host deployment, community bundle registry | ![planned](https://img.shields.io/badge/-planned-8b5cf6?style=flat-square) |
 
 ### In-Repo Implementations
@@ -367,11 +373,3 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
   license = {MIT},
 }
 ```
-
----
-
-<div align="center">
-  <strong>LayerEvo</strong> — <em>Profile. Probe. Search. Promote.</em>
-  <br/>
-  <sub>Maintained by the <strong>LayerEvo Contributors</strong></sub>
-</div>
