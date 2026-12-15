@@ -29,7 +29,7 @@ def build_items(results):
             "ylabel_en": "Success Rate (%)",
             "ylabel_zh": "通过率（%）",
             "vals": [25.37, 42.80, 45.30, 53.70, results["alfworld"]["final_score"]],
-            "ylim": (0, 72),
+            "ylim": (0, 82),
             "badge_en": f"+{results['alfworld']['gain_over_no_skill']:.1f} pp · #1 Pure 4B",
             "badge_zh": f"+{results['alfworld']['gain_over_no_skill']:.1f} pp · 4B 第一",
             "local": False,
