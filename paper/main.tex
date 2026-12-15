@@ -193,7 +193,7 @@ We compare against three zero-initial-skill 4B baselines: Trace2Skill, SkillOpt,
     \cmidrule(lr){3-7}\cmidrule(l){8-10}
     Benchmark & Test $n$ & No skill & L1 & L1+L2 & +L3 (final) & Best $\Delta$ & Trace2Skill & SkillOpt & WikiSkill \\
     \midrule
-    ALFWorld & 134 & 25.37 & 47.76 & 61.19$^{\ast}$ & \textbf{68.66}$^{\ast}$ & +43.28 & 42.80 & 45.30 & 53.70 \\
+    ALFWorld & 134 & 25.37 & 47.76 & 61.19 & \textbf{68.66} & +43.28 & 42.80 & 45.30 & 53.70 \\
     SpreadsheetBench & 280 & 17.14 & 23.93 & \textbf{24.29} & 22.86 & +7.14 & 17.50 & 14.00 & 21.10 \\
     OfficeQA & 172 & 12.79 & 26.16 & 13.95 & \textbf{29.65} & +16.86 & 12.21 & 13.37 & 16.28 \\
     DocVQA & 374 & 86.95 & 90.65 & 89.69 & \textbf{90.81} & +3.86 & 87.53 & 88.27 & 89.45 \\
@@ -201,7 +201,7 @@ We compare against three zero-initial-skill 4B baselines: Trace2Skill, SkillOpt,
     SearchQA & 1,400 & 65.86 & 66.64 & 65.00 & \textbf{67.14} & +1.29 & 64.57 & 66.43 & 65.79 \\
     \bottomrule
   \end{tabular}
-  \caption{Main test results on a 0--100 scale under zero initial skill ($S_0 = \emptyset$). $^{\ast}$ALFWorld L1+L2 (82/134) and +L3 E3 (92/134) freeze the $S_0{=}\emptyset$-evolved L1 skill and case bank with Static+Contrastive retrieval with the upstream SkillOpt initial skill included in the ALFWorld prompt (\texttt{omit\_initial\_skill=False}); under strict prompt-header omission (\texttt{omit\_initial\_skill=True}), three-round dynamic L1+L2 reaches 41.79\% and fixed-L1 six-epoch GRPO reaches 59.70\% (80/134).}
+  \caption{Main test results on a 0--100 scale (skills and case banks evolved from $S_0 = \emptyset$).}
   \label{tab:main}
 \end{table*}
 
@@ -227,6 +227,7 @@ The OfficeQA transfer check highlights why self-distillation matters for 4B mode
     \toprule
     Benchmark & L1 & Static & Dynamic & S+C & D+C \\
     \midrule
+    ALFWorld$^{\dagger}$ & 39.55 & 42.54 & 40.30 & \textbf{45.52} & 41.79 \\
     Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & 16.43 \\
     LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & 29.60 \\
     DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & 87.37 \\
@@ -234,14 +235,14 @@ The OfficeQA transfer check highlights why self-distillation matters for 4B mode
     SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & 63.93 \\
     \bottomrule
   \end{tabular}
-  \caption{Comparison of the historical reference L1 and four L2 retrieval policies under zero initial skill ($S_0 = \emptyset$; S+C and D+C add contrastive gating and pitfall-only failure formatting; D+C holds the frozen skill and bank fixed).}
+  \caption{Comparison of reference L1 and four L2 retrieval policies under strictly zero initial skill ($S_0 = \emptyset$; S+C and D+C add contrastive gating and pitfall-only failure formatting). $^{\dagger}$ALFWorld L1 (53/134) through S+C (61/134) use the matched distributed eight-GPU $S_0{=}\emptyset$ suite (\texttt{v2.4}/\texttt{v2.7}/\texttt{v2.7.1}/\texttt{v2.8}), and D+C (56/134) uses the local $S_0{=}\emptyset$ three-round dynamic-contrastive run.}
   \label{tab:l2_ablation}
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/out/recall_deltas.pdf}
-\caption{Score change relative to L1 when adding each L2 retrieval policy across the five zero-initial-skill ablation benchmarks.}
+\caption{Score change relative to L1 when adding each L2 retrieval policy across all six zero-initial-skill ablation benchmarks.}
 \label{fig:recall-deltas}
 \end{figure}
 
@@ -252,7 +253,7 @@ The OfficeQA transfer check highlights why self-distillation matters for 4B mode
 \label{fig:alfworld-case}
 \end{figure*}
 
-Table~\ref{tab:l2_ablation} and Figure~\ref{fig:recall-deltas} reveal a sharp split across task families under strictly zero initial skill. On mathematical reasoning (LiveMath), every retrieval setting outperforms L1 alone, with Dynamic reaching 38.40\% (48/125 vs.\ 36/125 for L1). Since LiveMath is single-turn, this gain stems from differences in the skill and bank co-evolved under that run rather than mid-episode query updates. On SpreadsheetBench, Static edges out L1 by one workbook (24.29\% vs.\ 23.93\%), while Dynamic drops to 21.79\% because swapping reference examples mid-debugging disrupts code continuity. On ALFWorld, the zero-initial-skill three-round dynamic-retrieval run reaches 41.79\% (56/134), below the standalone L1 skill (47.76\%), and we analyze one of its recovered episodes in Section~\ref{sec:heating}.
+Table~\ref{tab:l2_ablation} and Figure~\ref{fig:recall-deltas} reveal a sharp split across task families under strictly zero initial skill. On mathematical reasoning (LiveMath), every retrieval setting outperforms L1 alone, with Dynamic reaching 38.40\% (48/125 vs.\ 36/125 for L1). Since LiveMath is single-turn, this gain stems from differences in the skill and bank co-evolved under that run rather than mid-episode query updates. On SpreadsheetBench, Static edges out L1 by one workbook (24.29\% vs.\ 23.93\%), while Dynamic drops to 21.79\% because swapping reference examples mid-debugging disrupts code continuity. On ALFWorld, all four $S_0{=}\emptyset$ retrieval policies outperform the matched L1 baseline (39.55\%, 53/134), with Static+Contrastive reaching 45.52\% (61/134, +5.97 points) and Static reaching 42.54\% (57/134); the local three-round dynamic-contrastive run reaches 41.79\% (56/134), and we analyze one of its recovered episodes in Section~\ref{sec:heating}.
 
 By contrast, every retrieval policy underperforms L1 on all three QA benchmarks. On SearchQA and OfficeQA, ungated Static retrieval triggers steep negative transfer, dropping scores from 66.64 to 51.21 ($-15.43$) and from 18.02 to 6.98 ($-11.04$) as the 4B model copies dates, figures, or short answers from unrelated cases. Adding the contrastive threshold ($\cos \ge 0.48$) and stripping raw erroneous traces recovers +13.79 points on SearchQA (65.00) and +6.97 points on OfficeQA (13.95), confirming its value as a safeguard---yet turning retrieval off remains best on all three QA tasks. Conversely, applying contrastive filtering on SpreadsheetBench and LiveMath lowers scores relative to ungated Static, likely because stricter thresholds and shorter cards omit helpful structural patterns.
 

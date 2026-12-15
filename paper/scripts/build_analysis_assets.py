@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 PAPER = Path(__file__).resolve().parents[1]
-BENCHMARKS = ("Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA")
+BENCHMARKS = ("ALFWorld", "Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA")
 COLUMNS = ("L1", "Static", "Dynamic", "Static + Contrastive", "Dynamic + Contrastive")
 
 
@@ -39,14 +39,14 @@ def build():
     rows = {}
     for line in table.splitlines():
         cells = line.split("&")
-        label = re.sub(r"\$\^\\(?:ddagger|dagger)\$", "", cells[0].strip())
+        label = re.sub(r"\$\^\{?\\(?:ddagger|dagger)\}?\$$", "", cells[0].strip())
         if label not in BENCHMARKS:
             continue
         if len(cells) != len(COLUMNS) + 1 or label in rows:
             raise ValueError(f"Malformed or duplicate benchmark row: {line}")
         rows[label] = [parse_score(cell) for cell in cells[1:]]
     if set(rows) != set(BENCHMARKS):
-        raise ValueError(f"Expected all five benchmark rows; missing {set(BENCHMARKS) - set(rows)}")
+        raise ValueError(f"Expected all six benchmark rows; missing {set(BENCHMARKS) - set(rows)}")
     labels = list(BENCHMARKS)
     scores = np.array([rows[label] for label in labels], dtype=float)
     delta = scores[:, 1:] - scores[:, :1]
@@ -61,7 +61,7 @@ def build():
             "font.size": 9,
             "pdf.fonttype": 42,
         })
-        fig, ax = plt.subplots(figsize=(3.35, 2.15))
+        fig, ax = plt.subplots(figsize=(3.35, 2.45))
         cmap = plt.get_cmap("RdBu").copy()
         cmap.set_bad("#eef0f2")
         finite = delta[np.isfinite(delta)]
@@ -96,9 +96,9 @@ def build():
         "columns": list(COLUMNS),
         "scores": json_values(scores), "delta_from_L1": json_values(delta),
         "missing_value": None,
-        "scope": "Five zero-initial-skill benchmarks (S0=empty); ALFWorld recall runs with upstream initial instructions excluded.",
+        "scope": "All six zero-initial-skill benchmarks (S0=empty); ALFWorld L1..S+C from matched BoWen v2.x suite, D+C from local v3.",
     }, indent=2, allow_nan=False))
-    print("Generated five-benchmark zero-initial-skill recall-difference figures (EN + ZH).")
+    print("Generated six-benchmark zero-initial-skill recall-difference figures (EN + ZH).")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 {
   "source": "main.tex:tab:l2_ablation",
   "benchmarks": [
+    "ALFWorld",
     "Spreadsheet",
     "LiveMath",
     "DocVQA",
@@ -15,6 +16,13 @@
     "Dynamic + Contrastive"
   ],
   "scores": [
+    [
+      39.55,
+      42.54,
+      40.3,
+      45.52,
+      41.79
+    ],
     [
       23.93,
       24.29,
@@ -53,6 +61,12 @@
   ],
   "delta_from_L1": [
     [
+      2.99,
+      0.75,
+      5.97,
+      2.24
+    ],
+    [
       0.36,
       -2.14,
       -3.22,
@@ -84,5 +98,5 @@
     ]
   ],
   "missing_value": null,
-  "scope": "Five zero-initial-skill benchmarks (S0=empty); ALFWorld recall runs with upstream initial instructions excluded."
+  "scope": "All six zero-initial-skill benchmarks (S0=empty); ALFWorld L1..S+C from matched BoWen v2.x suite, D+C from local v3."
 }

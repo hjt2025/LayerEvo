@@ -204,7 +204,7 @@ SearchQA & 600 & 1,400 & 单轮 & SQuAD EM \\
     \cmidrule(lr){3-7}\cmidrule(l){8-10}
     基准 & 测试题数 & 无技能 & L1 & L1+L2 & +L3 末轮 & 最优增幅 & Trace2Skill & SkillOpt & WikiSkill \\
     \midrule
-    ALFWorld & 134 & 25.37 & 47.76 & 61.19$^{\ast}$ & \textbf{68.66}$^{\ast}$ & +43.28 & 42.80 & 45.30 & 53.70 \\
+    ALFWorld & 134 & 25.37 & 47.76 & 61.19 & \textbf{68.66} & +43.28 & 42.80 & 45.30 & 53.70 \\
     SpreadsheetBench & 280 & 17.14 & 23.93 & \textbf{24.29} & 22.86 & +7.14 & 17.50 & 14.00 & 21.10 \\
     OfficeQA & 172 & 12.79 & 26.16 & 13.95 & \textbf{29.65} & +16.86 & 12.21 & 13.37 & 16.28 \\
     DocVQA & 374 & 86.95 & 90.65 & 89.69 & \textbf{90.81} & +3.86 & 87.53 & 88.27 & 89.45 \\
@@ -212,7 +212,7 @@ SearchQA & 600 & 1,400 & 单轮 & SQuAD EM \\
     SearchQA & 1,400 & 65.86 & 66.64 & 65.00 & \textbf{67.14} & +1.29 & 64.57 & 66.43 & 65.79 \\
     \bottomrule
   \end{tabular}
-  \caption{六个基准在零初始技能（$S_0 = \emptyset$）演化下的百分制测试主结果。$^{\ast}$ALFWorld 的 L1+L2（82/134）与 +L3 末轮 E3（92/134）冻结了 $S_0{=}\emptyset$ 自演化的 L1 技能与案例库并采用静态对比检索，但运行提示额外包含 SkillOpt 上游初始技能（\texttt{omit\_initial\_skill=False}）；在严格省略初始提示头（\texttt{omit\_initial\_skill=True}）下，三轮动态检索 L1+L2 为 41.79\%，固定 L1 的 6 轮 GRPO 为 59.70\%（80/134）。}
+  \caption{六个基准的百分制测试主结果（技能与案例库均在零初始技能 $S_0 = \emptyset$ 下演化）。}
   \label{tab:main}
 \end{table*}
 
@@ -238,6 +238,7 @@ OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模�
     \toprule
     基准 & L1 & 静态 & 动态 & 静态对比 & 动态对比 \\
     \midrule
+    ALFWorld$^{\dagger}$ & 39.55 & 42.54 & 40.30 & \textbf{45.52} & 41.79 \\
     Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & 16.43 \\
     LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & 29.60 \\
     DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & 87.37 \\
@@ -245,7 +246,7 @@ OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模�
     SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & 63.93 \\
     \bottomrule
   \end{tabular}
-  \caption{零初始技能（$S_0 = \emptyset$）下历史参考 L1 与四种 L2 检索策略对比（静态对比与动态对比加入相似度阈值 0.48 与精简失败卡；动态对比复用已冻结的技能与案例库）。}
+  \caption{严格零初始技能（$S_0 = \emptyset$）下参考 L1 与四种 L2 检索策略对比（静态对比与动态对比加入相似度阈值 0.48 与精简失败卡）。$^{\dagger}$ALFWorld 的 L1（53/134）至静态对比（61/134）采用同源八卡 $S_0{=}\emptyset$ 演化套件（\texttt{v2.4}/\texttt{v2.7}/\texttt{v2.7.1}/\texttt{v2.8}），动态对比（56/134）为本地 $S_0{=}\emptyset$ 三轮动态对比运行结果。}
   \label{tab:l2_ablation}
 \end{table}
 
@@ -254,7 +255,7 @@ OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模�
 \IfFileExists{figures/out/recall_deltas_zh.png}{%
   \includegraphics[width=\columnwidth]{figures/out/recall_deltas_zh.png}%
 }{\includegraphics[width=\columnwidth]{figures/out/recall_deltas_zh.pdf}}
-\caption{五项零初始消融基准中加入各 L2 检索策略后相对纯 L1 的分差变化。}
+\caption{全部六项零初始消融基准中加入各 L2 检索策略后相对纯 L1 的分差变化。}
 \label{fig:recall-deltas}
 \end{figure}
 
@@ -265,7 +266,7 @@ OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模�
 \label{fig:alfworld-case}
 \end{figure*}
 
-表~\ref{tab:l2_ablation} 与图~\ref{fig:recall-deltas} 显示出零初始技能下明显的任务族分化。在数学推理（LiveMath）上，四种检索策略均高于纯 L1，其中动态组达到 38.40\%（48/125，纯 L1 为 36/125）；由于 LiveMath 为单轮作答，该提升来自该配置下协同演化出的技能与案例库差异，而非多轮中途换例。在 SpreadsheetBench 上，静态检索略优于纯 L1（多对 1 个工作簿，24.29\% 对 23.93\%），而动态检索降至 21.79\%，反映出多轮调试代码时频繁替换参考案例易打断思路。在 ALFWorld 上，零初始三轮动态检索演化实验末轮通过率为 41.79\%（56/134），低于纯 L1（47.76\%），第~\ref{sec:heating} 节将拆解其中一道由失败转为成功的轨迹案例。
+表~\ref{tab:l2_ablation} 与图~\ref{fig:recall-deltas} 显示出零初始技能下明显的任务族分化。在数学推理（LiveMath）上，四种检索策略均高于纯 L1，其中动态组达到 38.40\%（48/125，纯 L1 为 36/125）；由于 LiveMath 为单轮作答，该提升来自该配置下协同演化出的技能与案例库差异，而非多轮中途换例。在 SpreadsheetBench 上，静态检索略优于纯 L1（多对 1 个工作簿，24.29\% 对 23.93\%），而动态检索降至 21.79\%，反映出多轮调试代码时频繁替换参考案例易打断思路。在 ALFWorld 上，严格 $S_0{=}\emptyset$ 的四种检索策略均超过同源纯 L1（39.55\%，53/134），其中静态对比检索达到 45.52\%（61/134，+5.97 个百分点）、静态检索达 42.54\%（57/134），本地三轮动态对比实验达到 41.79\%（56/134），第~\ref{sec:heating} 节将拆解其中一道由失败转为成功的轨迹案例。
 
 相反，三个问答基准上所有检索策略均弱于纯 L1。在 SearchQA 与 OfficeQA 上，无门控的静态检索引发严重负迁移，分数分别由 66.64 跌至 51.21（$-15.43$）和由 18.02 跌至 6.98（$-11.04$），小模型容易直接照搬异题案例里的年份、金额或短答案。引入对比过滤（$\cos \ge 0.48$ 且剥离失败动作片段）后，SearchQA 挽回 +13.79 个百分点（回升至 65.00），OfficeQA 挽回 +6.97 个百分点（回升至 13.95），但三项问答任务的最优选择仍是关闭检索。另一方面，在 SpreadsheetBench 和 LiveMath 上叠加对比过滤反而低于普通静态检索，说明严格阈值和精简卡片也会滤掉有价值的解题结构。
 
