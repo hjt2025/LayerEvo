@@ -7,9 +7,14 @@ import re
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 import numpy as np
 
 PAPER = Path(__file__).resolve().parents[1]
+# Embed TrueType CJK fonts so both PDF and browser viewers render the same glyphs.
+for font_path in (PAPER / "figures" / "fonts").glob("figure_zh_*.ttf"):
+    font_manager.fontManager.addfont(font_path)
+
 BENCHMARKS = ("ALFWorld", "Spreadsheet", "LiveMath", "DocVQA", "OfficeQA", "SearchQA")
 COLUMNS = ("L1", "Static", "Dynamic", "Static + Contrastive", "Dynamic + Contrastive")
 
@@ -56,7 +61,7 @@ def build():
         is_zh = lang == "zh"
         plt.rcParams.update({
             "font.family": "sans-serif",
-            "font.sans-serif": ["Noto Sans CJK SC", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
+            "font.sans-serif": ["LayerEvo Figure", "Noto Sans CJK SC", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
             "axes.unicode_minus": False,
             "font.size": 9,
             "pdf.fonttype": 42,

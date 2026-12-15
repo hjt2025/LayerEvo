@@ -12,8 +12,12 @@
 \setlength{\abovecaptionskip}{5pt}
 \setlength{\belowcaptionskip}{2pt}
 \IfFileExists{fonts/LiberationSerif-Regular.ttf}{%
+  \IfFileExists{fonts/LiberationSerif-Regular.ttf}{%
   \setmainfont[Path=fonts/,BoldFont=LiberationSerif-Bold.ttf,ItalicFont=LiberationSerif-Italic.ttf,BoldItalicFont=LiberationSerif-BoldItalic.ttf]{LiberationSerif-Regular.ttf}%
-}{\setmainfont{Liberation Serif}}
+}{\setmainfont{Liberation Serif}}%
+}{\IfFileExists{fonts/LiberationSerif-Regular.ttf}{%
+  \setmainfont[Path=fonts/,BoldFont=LiberationSerif-Bold.ttf,ItalicFont=LiberationSerif-Italic.ttf,BoldItalicFont=LiberationSerif-BoldItalic.ttf]{LiberationSerif-Regular.ttf}%
+}{\setmainfont{Liberation Serif}}}
 \defaultCJKfontfeatures{}
 \IfFontExistsTF{FandolSong-Regular.otf}{%
   \setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}%
@@ -32,7 +36,7 @@
 \maketitle
 
 \begin{abstract}
-当语言智能体完成或未完成一项任务时，历史经验可以通过三种方式复用：提炼跨任务的持久文本技能、在推理期检索相似历史案例，或通过强化学习更新模型权重。本文在 \textbf{LayerEvo} 中仅使用单一 4B 模型（\texttt{Qwen3.5-4B}）系统研究这三种机制，不引入外部强教师——执行任务、反思轨迹、提炼技能与 GRPO 训练均由同一模型完成。持久技能（L1）与案例检索（L2）共享同一经环境评分的训练案例库，随后 L3 在固定技能与检索配置下开展多轮 GRPO 训练。所有技能与案例库均严格从零初始技能（$S_0 = \emptyset$）起步演化，GRPO 结果统一以第 3 轮末轮检查点为准，LayerEvo 在六个基准上分别达到：ALFWorld 68.66\%、SpreadsheetBench 24.29\%、OfficeQA 29.65\%、DocVQA 90.81 ANLS、LiveMathematicianBench 41.60\% 与 SearchQA 67.14\% EM。案例检索在数学推理与表格编程上带来增益，但在三项问答基准上普遍低于纯技能配置（对比过滤可挽回大部分损失），而 GRPO 的提升幅度则取决于固定的上下文条件。整个演化与训练过程完全在演化集上进行，绝不使用测试集，仅在流程结束后对测试集评测一次。
+当语言智能体完成或未完成一项任务时，历史经验可以通过三种方式复用：提炼跨任务的持久文本技能、在推理期检索相似历史案例，或通过强化学习更新模型权重。本文在 \textbf{LayerEvo} 中仅使用单一 4B 模型（\texttt{Qwen3.5-4B}）系统研究这三种机制，不引入外部强教师——执行任务、反思轨迹、提炼技能与 GRPO 训练均由同一模型完成。持久技能（L1）与案例检索（L2）共享同一经环境评分的训练案例库，随后 L3 在固定技能与检索配置下开展多轮 GRPO 训练。所有技能与案例库均严格从零初始技能（$S_0 = \emptyset$）起步演化，GRPO 结果按末轮检查点报告。在已完成配置中，LayerEvo 在六个基准上分别达到：ALFWorld 68.66\%、SpreadsheetBench 24.29\%、OfficeQA 29.65\%、DocVQA 90.81 ANLS、LiveMathematicianBench 41.60\% 与 SearchQA 67.14\% EM。案例检索在数学推理与表格编程上带来增益，但在三项问答基准上普遍低于纯技能配置（对比过滤可挽回大部分损失），而 GRPO 的提升幅度则取决于固定的上下文条件。技能编写、案例库构建和策略训练只使用演化集上的轨迹。
 \end{abstract}
 
 \section{引言}
@@ -91,7 +95,7 @@ a_t\sim p_\theta\!\left(\cdot\mid x,h_t,S,R_\rho(q_t,\mathcal{B})\right).
 \end{equation}
 这里 $R_\rho(q_t,\mathcal{B})$ 表示格式化后的检索案例文本（关闭检索时为空），而技能 $S$ 在整个任务期间固定保留在提示中。视基准类型而定，单次任务可能在一轮回答内结束（如单轮问答），也可能经历数十次工具交互。
 
-这一表示自然区分了三个干预层级：L1 更新文本技能 $S$，L2 通过 $R_\rho(\cdot,\mathcal{B})$ 控制推理期案例注入，L3 更新模型参数 $\theta$。用于轨迹反思、案例库构建与策略训练的数据全部来自演化集 $\mathcal{D}_{\mathrm{evo}}$，测试集仅在演化与训练全部结束后评测一次，具体划分与评测协议见第~\ref{sec:setup} 节。
+这一表示自然区分了三个干预层级：L1 更新文本技能 $S$，L2 通过 $R_\rho(\cdot,\mathcal{B})$ 控制推理期案例注入，L3 更新模型参数 $\theta$。用于轨迹反思、案例库构建与策略训练的数据全部来自演化集 $\mathcal{D}_{\mathrm{evo}}$，各项配置完成后报告测试结果，数据划分与评测协议见第~\ref{sec:setup} 节。
 
 \section{LayerEvo 方法}
 \subsection{经验采集与三分支反思}
@@ -182,12 +186,12 @@ SearchQA & 600 & 1,400 & 单轮 & SQuAD EM \\
 \label{tab:tasks}
 \end{table}
 
-由于各基准原有验证集规模较小、难以稳定判别技能改动的优劣，我们将训练与验证部分合并为演化集 $\mathcal{D}_{\mathrm{evo}}$，并在独立测试集上做最终单次评测。所有指标统一折算为百分制报告。
+由于各基准原有验证集规模较小、难以稳定判别技能改动的优劣，我们将训练与验证部分合并为演化集 $\mathcal{D}_{\mathrm{evo}}$，各项配置在独立测试集上报告结果。所有指标统一折算为百分制报告。
 
 \subsection{底座模型、评测协议与基线}
 任务执行、轨迹反思、技能提炼与 GRPO 训练全部使用 \texttt{Qwen3.5-4B Instruct}~\citep{qwen2026qwen35}，不引入外部教师模型；\texttt{Qwen3-Embedding-0.6B} 仅作为冻结向量编码器用于检索排序。无技能配置仅接收基准默认提示与工具，L1 加入自提炼技能，L1+L2 进一步启用案例检索，+L3 在固定上下文下训练 LoRA 参数。
 
-非参数演化阶段运行 3 轮，每轮每题采样 $G=8$ 次；所有已完成的 GRPO 实验均严格以\textbf{末轮检查点成绩}为准（六个基准主结果均为第 3 轮，ALFWorld 补充固定 L1 对照为第 6 轮），不选取中间轮次峰值。在 LayerEvo 算法内部，整个非参数演化与 GRPO 训练过程完全在演化集 $\mathcal{D}_{\mathrm{evo}}$ 上执行，不接触测试集，算法仅在结束时在测试集上评测一次；本文中针对不同检索策略与配置的横向对比属于实验阶段的探索性分析，而非算法内置的测试集择优。补充 GRPO 实验包含本地双卡与八卡分布式运行（后者覆盖五基准各 3 组冻结配置），在 batch 大小、执行器及固定上下文上存在差异。检索策略统一按概念记为 Off、Static、Dynamic、Static＋Contrastive（静态对比）与 Dynamic＋Contrastive（动态对比）；在单轮基准（LiveMath、DocVQA、SearchQA）上，所有启用的检索策略均只在开局查询一次。
+非参数演化阶段运行 3 轮，每轮每题采样 $G=8$ 次；所有已完成的 GRPO 实验均严格以\textbf{末轮检查点成绩}为准（六个基准主结果均为第 3 轮，ALFWorld 补充固定 L1 对照为第 6 轮），不选取中间轮次峰值。演化与 GRPO 使用 $\mathcal{D}_{\mathrm{evo}}$ 上的轨迹，测试轨迹不进入反思、案例库或策略训练。三轮动态检索案例分别报告第二、三轮的测试结果，测试分数不用于回退。部分早期配置曾根据中间测试分数保留，涉及这些配置的对比属于探索性结果。补充 GRPO 实验包含本地双卡与八卡分布式运行（后者覆盖五基准各 3 组冻结配置），在 batch 大小、执行器及固定上下文上存在差异。检索策略统一按概念记为 Off、Static、Dynamic、Static＋Contrastive（静态对比）与 Dynamic＋Contrastive（动态对比）；在单轮基准（LiveMath、DocVQA、SearchQA）上，所有启用的检索策略均只在开局查询一次。
 
 基线方面，我们与同样从零初始技能出发的 4B 方法 Trace2Skill、SkillOpt 和 WikiSkill 对比。ALFWorld、SpreadsheetBench 与 LiveMath 沿用 \citet{wikiskill2026} 表~1 在相同测试集上发布的 \texttt{Qwen3.5-4B} 结果；OfficeQA、DocVQA 与 SearchQA 在本地按各方法自身验证门控规则复现。此外，我们在 OfficeQA 上直接将 SkillOpt 公开的 GPT-5.5 技能迁移给 4B 模型推理，以检验跨模型技能迁移效果。
 
@@ -226,7 +230,7 @@ SearchQA & 600 & 1,400 & 单轮 & SQuAD EM \\
 \subsection{各基准上的持久技能表现}
 各基准独立提炼的 L1 技能均稳定超过无技能参考分数（表~\ref{tab:main}、图~\ref{fig:main-overview}）。ALFWorld 的 L1 达 47.76\%（64/134），SpreadsheetBench 达 23.93\%（67/280），DocVQA 达 90.65 ANLS，八卡分布式环境的 OfficeQA 固定 L1 复现达到 26.16\%（45/172）。在严格零初始技能与 GRPO 末轮成绩的统一口径下，LayerEvo 在六个基准中的五个超过全部三项 4B 基线，并在全部六个基准上超过 Trace2Skill（跨配置对比仍需留意预算与执行器差异）。
 
-OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模型无技能时得分为 12.79\%，使用自身 L1 技能升至 18.02\%（+5.23 个百分点），而直接加载 GPT-5.5 公开 SkillOpt 技能后反而跌至 7.56\%（$-5.23$ 个百分点）。为强模型编写的复杂策略容易超出 4B 模型的工具执行边界。另外，在 OfficeQA、DocVQA 与 SearchQA 的 9 组本地基线复现中，有 8 组在严格验证门控下退回了空技能。
+OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模型无技能时得分为 12.79\%，使用自身 L1 技能升至 18.02\%（+5.23 个百分点），而直接加载 GPT-5.5 公开 SkillOpt 技能后反而跌至 7.56\%（$-5.23$ 个百分点）。迁移技能在这组评测中降低了得分，但对照未确定哪些指令造成了错误。另外，在 OfficeQA、DocVQA 与 SearchQA 的 9 组本地基线复现中，有 8 组在严格验证门控下退回了空技能。
 
 \subsection{案例检索何时有效、何时受损}
 \begin{table}[t]
@@ -252,9 +256,7 @@ OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模�
 
 \begin{figure}[t]
 \centering
-\IfFileExists{figures/out/recall_deltas_zh.png}{%
-  \includegraphics[width=\columnwidth]{figures/out/recall_deltas_zh.png}%
-}{\includegraphics[width=\columnwidth]{figures/out/recall_deltas_zh.pdf}}
+\includegraphics[width=\columnwidth]{figures/out/recall_deltas_zh.pdf}
 \caption{全部六项零初始消融基准中加入各 L2 检索策略后相对纯 L1 的分差变化。}
 \label{fig:recall-deltas}
 \end{figure}
@@ -262,11 +264,11 @@ OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模�
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/out/alfworld_case_zh.pdf}
-\caption{零初始技能三轮动态检索演化实验中同一道 ALFWorld 测试题的两次执行。两轮均使用自研技能与动态检索。上半部分节述第三轮第 7 步引用的规则和当步检索到的两张训练卡。编号为环境步号。}
+\caption{三轮动态检索实验中同一道 ALFWorld 任务的两次执行。中间展示第三轮第 7 步引用的技能与当步检索到的两张案例。图标标识物体、器具和案例材料，编号为原始环境步号。第二轮在 50 步上限处失败。}
 \label{fig:alfworld-case}
 \end{figure*}
 
-表~\ref{tab:l2_ablation} 与图~\ref{fig:recall-deltas} 显示出零初始技能下明显的任务族分化。在数学推理（LiveMath）上，四种检索策略均高于纯 L1，其中动态组达到 38.40\%（48/125，纯 L1 为 36/125）；由于 LiveMath 为单轮作答，该提升来自该配置下协同演化出的技能与案例库差异，而非多轮中途换例。在 SpreadsheetBench 上，静态检索略优于纯 L1（多对 1 个工作簿，24.29\% 对 23.93\%），而动态检索降至 21.79\%，反映出多轮调试代码时频繁替换参考案例易打断思路。在 ALFWorld 上，严格 $S_0{=}\emptyset$ 的四种检索策略均超过同源纯 L1（39.55\%，53/134），其中静态对比检索达到 45.52\%（61/134，+5.97 个百分点）、静态检索达 42.54\%（57/134），本地三轮动态对比实验达到 41.79\%（56/134），第~\ref{sec:heating} 节将拆解其中一道由失败转为成功的轨迹案例。
+表~\ref{tab:l2_ablation} 与图~\ref{fig:recall-deltas} 显示出零初始技能下明显的任务族分化。在数学推理（LiveMath）上，四种检索策略均高于纯 L1，其中动态组达到 38.40\%（48/125，纯 L1 为 36/125）；LiveMath 只有一次回答，Dynamic 没有后续刷新案例的机会。两种配置也使用了不同的技能和案例库。在 SpreadsheetBench 上，静态检索略优于纯 L1（多对 1 个工作簿，24.29\% 对 23.93\%），而动态检索降至 21.79\%，当前对照未测量替换案例对编辑过程的具体影响。在 ALFWorld 上，严格 $S_0{=}\emptyset$ 的四种检索策略均超过同源纯 L1（39.55\%，53/134），其中静态对比检索达到 45.52\%（61/134，+5.97 个百分点）、静态检索达 42.54\%（57/134），本地三轮动态对比实验达到 41.79\%（56/134），第~\ref{sec:heating} 节将拆解其中一道由失败转为成功的轨迹案例。
 
 相反，三个问答基准上所有检索策略均弱于纯 L1。在 SearchQA 与 OfficeQA 上，无门控的静态检索引发严重负迁移，分数分别由 66.64 跌至 51.21（$-15.43$）和由 18.02 跌至 6.98（$-11.04$），小模型容易直接照搬异题案例里的年份、金额或短答案。引入对比过滤（$\cos \ge 0.48$ 且剥离失败动作片段）后，SearchQA 挽回 +13.79 个百分点（回升至 65.00），OfficeQA 挽回 +6.97 个百分点（回升至 13.95），但三项问答任务的最优选择仍是关闭检索。另一方面，在 SpreadsheetBench 和 LiveMath 上叠加对比过滤反而低于普通静态检索，说明严格阈值和精简卡片也会滤掉有价值的解题结构。
 
@@ -285,13 +287,13 @@ OfficeQA 的迁移对照说明了小模型自提炼的必要性。同一 4B 模�
 \section{讨论}
 土豆案例显示，即使案例的失败标签准确，卡片仍可能把一次无效操作概括成环境的一般规律。原始轨迹保留了关键差别：失败的尝试先把番茄放进微波炉，成功的尝试则在加热时仍拿着土豆。
 
-不同层级的收益必须与采样和推理开销权衡。在 $N$ 道演化题上每轮采样 $G$ 次、共迭代 $T$ 轮，仅轨迹收集就需要 $NGT$ 次完整交互，此外还需计入反思、摘要与 GRPO 训练成本。推理阶段，静态检索每题仅查询一次，而动态检索在多轮交互中每步重检，既增加延迟，在表格编程（SpreadsheetBench）与问答任务（OfficeQA、SearchQA）上也未必优于静态或关闭检索。对各配置的端到端耗时与 token 消耗做统一计量，是后续工程落地的重要补充。
+不同层级的收益还需结合采样和推理开销评估。在 $N$ 道演化题上每轮采样 $G$ 次、共迭代 $T$ 轮，仅轨迹收集就需要 $NGT$ 次完整交互，此外还需计入反思、摘要与 GRPO 训练成本。推理阶段，静态检索每题仅查询一次，而动态检索在多轮交互中每步重检，既增加延迟，在表格编程（SpreadsheetBench）与问答任务（OfficeQA、SearchQA）上也未必优于静态或关闭检索。对各配置的端到端耗时与 token 消耗做统一计量，是后续工程落地的重要补充。
 
 \section{结论}
-LayerEvo 将小模型自改进解耦为持久文本技能（L1）、情景案例检索（L2）与固定上下文策略训练（L3），全部依托共享训练案例库与单一 4B 模型完成。在末轮检查点口径下（技能与案例库均由 $S_0 = \emptyset$ 自演化），六个基准分别达到 ALFWorld 68.66\%、SpreadsheetBench 24.29\%、OfficeQA 29.65\%、DocVQA 90.81 ANLS、LiveMath 41.60\% 与 SearchQA 67.14\% EM。案例检索与 GRPO 收益随任务族及冻结上下文显著变化，按任务适配记忆策略并结合受控验证仍是提升小模型自改进可靠性的关键。
+LayerEvo 将小模型自改进解耦为持久文本技能（L1）、情景案例检索（L2）与固定上下文策略训练（L3），全部依托共享训练案例库与单一 4B 模型完成。在已完成配置中（技能与案例库均由 $S_0 = \emptyset$ 自演化），六个基准分别达到 ALFWorld 68.66\%、SpreadsheetBench 24.29\%、OfficeQA 29.65\%、DocVQA 90.81 ANLS、LiveMath 41.60\% 与 SearchQA 67.14\% EM。其中 SpreadsheetBench 的 24.29\% 来自静态检索，其余五项分数来自末轮 GRPO 检查点。不同任务的最高分因此对应不同的适应方式。
 
 \section*{局限性}
-本文评测集中在单一 4B 模型（\texttt{Qwen3.5-4B Instruct}）及本地数据划分上。LayerEvo 算法本身在演化与训练期间完全不使用测试集，仅在流程结束后评测一次；本文中针对不同检索策略与配置的横向对比属于实验阶段的探索性消融（表~\ref{tab:main} 的 L1+L2 列汇总了表~\ref{tab:l2_ablation} 中四项检索设置的最高观察值）。对于差距较小的对比（如 SpreadsheetBench 上静态检索仅比纯 L1 多完成 1 个工作簿），仍需独立验证集与多种子重复实验检验统计稳定性。
+本文评测集中在单一 4B 模型（\texttt{Qwen3.5-4B Instruct}）及本地数据划分上。测试轨迹不进入技能编写、案例库或策略训练。部分早期配置根据中间测试分数保留，主表也汇总了多个评测配置中的最高分，表~\ref{tab:l2_ablation} 列出各项检索分数。对于差距较小的对比（如 SpreadsheetBench 上静态检索仅比纯 L1 多完成 1 个工作簿），仍需独立验证集与多种子重复实验检验统计稳定性。
 
 此外，部分检索策略在轨迹采集阶段即已启用，可能同步改变提炼出的技能与案例库内容。若要严格剥离单张卡片的独立贡献，需在固定提示、技能、案例库与随机种子的条件下开展受控实验。图~\ref{fig:alfworld-case} 选取了一道典型修复样例用于定性说明，其步数不代表整体分布。
 
@@ -305,7 +307,7 @@ LayerEvo 将小模型自改进解耦为持久文本技能（L1）、情景案例
 \appendix
 \section{演化预算与评测协议说明}
 \label{app:evolution-budget}
-每轮演化在 $\mathcal{D}_{\mathrm{evo}}$ 上为每道题采样 $G=8$ 条轨迹。算法在演化与训练全过程中不接触测试集，仅在结束后对测试集评测一次；文中不同检索策略与配置的横向评测属于实验阶段的探索性消融。动态对比补充检索复用了先前已冻结的技能与案例库。GRPO 训练轮数在固定 $(S,\mathcal{B},\rho)$ 后重新采样的轨迹上单独计数，表~\ref{tab:main} 均严格报告已完成 GRPO 配置的末轮检查点成绩。表~\ref{tab:hyperparams} 汇总了共享的模型、检索与训练超参数。
+每轮演化在 $\mathcal{D}_{\mathrm{evo}}$ 上为每道题采样 $G=8$ 条轨迹。演化与 GRPO 只使用演化集轨迹。图~\ref{fig:alfworld-case} 的三轮动态检索实验报告了第二、三轮的测试结果，未根据测试分数回退。部分早期实验按中间测试分数保留配置。动态对比补充检索复用了先前已冻结的技能与案例库。GRPO 训练轮数在固定 $(S,\mathcal{B},\rho)$ 后重新采样的轨迹上单独计数，表~\ref{tab:main} 的 GRPO 列报告末轮检查点成绩。表~\ref{tab:hyperparams} 汇总了共享的模型、检索与训练超参数。
 
 \begin{table}[h]
 \centering\footnotesize
@@ -327,7 +329,7 @@ RRF 融合常数 & 60 \\
 对比过滤余弦阈值 & 0.48 \\
 对比过滤最多失败卡 & 1 条（仅保留避坑要点） \\
 GRPO 训练轮数 & 6 轮（ALFWorld）；3 轮（其余） \\
-GRPO 报告口径 & 末轮检查点成绩（ALFWorld 第 6 轮；其余第 3 轮） \\
+GRPO 报告口径 & 主结果第 3 轮；ALFWorld 固定 L1 参考为第 6 轮 \\
 \bottomrule
 \end{tabularx}
 \caption{共享的演化、检索与 GRPO 训练超参数设置。}

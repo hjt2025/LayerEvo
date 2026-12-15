@@ -6,6 +6,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[3]
@@ -16,6 +17,10 @@ OUT_PNG_ZH = REPO / "docs" / "assets" / "qwen35_4b_benchmarks_zh.png"
 OUT_SVG_ZH = REPO / "docs" / "assets" / "qwen35_4b_benchmarks_zh.svg"
 OUT_PDF_EN = REPO / "paper" / "figures" / "out" / "qwen35_4b_benchmarks.pdf"
 OUT_PDF_ZH = REPO / "paper" / "figures" / "out" / "qwen35_4b_benchmarks_zh.pdf"
+
+# Embed TrueType CJK fonts so both PDF and browser viewers render the same glyphs.
+for font_path in (REPO / "paper" / "figures" / "fonts").glob("figure_zh_*.ttf"):
+    font_manager.fontManager.addfont(font_path)
 
 COLORS = ["#94a3b8", "#f59e0b", "#8b5cf6", "#14b8a6", "#1d63ed"]
 
@@ -101,7 +106,7 @@ def render(items, lang="en", for_paper=False):
     is_zh = lang == "zh"
     plt.rcParams.update({
         "font.family": "sans-serif",
-        "font.sans-serif": ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
+        "font.sans-serif": ["LayerEvo Figure", "Noto Sans CJK SC", "DejaVu Sans"] if is_zh else ["DejaVu Sans"],
         "axes.unicode_minus": False,
         "axes.edgecolor": "#cbd5e1",
         "axes.linewidth": 0.9,
