@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-14",
-  "reporting": "Final-epoch test scores among completed configurations (E6 on ALFWorld GRPO, E3 on other GRPO runs). Native metrics and protocol differences retained.",
+  "as_of": "2026-12-15",
+  "reporting": "Final-epoch test scores among completed configurations (E3 across all six main GRPO results; E6 for the supplementary fixed-L1 ALFWorld reference). Native metrics and protocol differences retained.",
   "benchmark_order": [
     "alfworld",
     "spreadsheetbench",
@@ -21,11 +21,12 @@
         "passed": 92,
         "total": 134,
         "version": "v1.7 + Static Contrastive",
-        "conditioning": "static contrastive L2",
+        "conditioning": "v1.7 evolved L1 + upstream SkillOpt initial skill + static contrastive L2",
         "omit_initial_skill": false,
         "source": "BoWen",
-        "source_sha256": "c843934d0dc693d7dbdaafecaf40f82166eb55d996d3fe41694c7b23e039562a",
-        "final_epoch": 3
+        "source_sha256": "920f4dc8284c0bbe8d89e632c52ba2ae45e01021e1c6a47f9ca1b74bb9472501",
+        "final_epoch": 3,
+        "source_summary": "LayerEvo_ALFWorld_Four_L2_GRPO_results_20261215/artifacts/task1_v17_static_contrastive/E3/summary.json"
       },
       "gain_over_no_skill": 43.28358209,
       "final_score": 68.65671642,

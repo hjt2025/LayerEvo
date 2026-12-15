@@ -248,9 +248,9 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
   <img src="docs/assets/qwen35_4b_benchmarks_zh.png" alt="LayerEvo 在 Qwen3.5-4B 上的六基准零初始相同测试集对照图" width="900"/>
 </p>
 
-### 已完成实验统一结果（2026-12-14）
+### 已完成实验统一结果（2026-12-15）
 
-所有 GRPO 结果均严格以**末轮检查点成绩**为准（ALFWorld 为第 6 轮，其余基准为第 3 轮），不取中间轮次峰值。不同机器、固定上下文及执行器的结果保留各自条件，各列按对应已完成配置汇总。
+所有 GRPO 结果均严格以**末轮检查点成绩**为准（六个基准主结果均为第 3 轮，ALFWorld 补充固定 L1 对照为第 6 轮），不取中间轮次峰值。不同机器、固定上下文及执行器的结果保留各自条件，各列按对应已完成配置汇总。
 
 | 基准 | 测试题数 | 无技能 | L1 | L1＋L2 | ＋L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -263,7 +263,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 
 所有成绩均为百分制（DocVQA 为平均 ANLS，其余为原生成功率、准确率或 EM）。
 
-- **ALFWorld**：严格零初始技能下纯 L1 达 64/134（47.76%）；冻结 $S_0{=}\emptyset$ 自演化 L1（`v1.7`）与静态对比案例库在训练前达 82/134（61.19%\*），经 3 轮 GRPO 末轮达 92/134（**68.66%\***，较无技能 +43.28 pp、较训练前 +7.46 pp，大幅领先 WikiSkill 53.70%；\*运行配置保留默认 ALFWorld 初始提示头 `omit_initial_skill=False`）。严格省略初始提示头（`omit_initial_skill=True`）下，三轮动态检索 L1＋L2 为 56/134（41.79%），固定 L1 6 轮 GRPO 为 80/134（59.70%）。
+- **ALFWorld**：严格零初始技能下纯 L1 达 64/134（47.76%）；冻结 $S_0{=}\emptyset$ 自演化 L1（`v1.7`）与静态对比案例库在训练前达 82/134（61.19%\*），经 3 轮 GRPO 末轮达 92/134（**68.66%\***，较无技能 +43.28 pp、较训练前 +7.46 pp，大幅领先 WikiSkill 53.70%；\*运行提示额外包含 SkillOpt 上游初始技能，配置为 `omit_initial_skill=False`）。严格省略初始提示头（`omit_initial_skill=True`）下，三轮动态检索 L1＋L2 为 56/134（41.79%），固定 L1 6 轮 GRPO 为 80/134（59.70%）。
 - **SpreadsheetBench**：Static L2 为 68/280（24.29%）；本地 GRPO 第 3 轮末轮为 64/280（22.86%）。
 - **OfficeQA**：BoWen v2.4 固定 L1 为 45/172（26.16%），同配置 GRPO 第 3 轮末轮达 51/172（29.65%）。早先本地技能迁移对照为无技能 12.79%、自提炼 L1 18.02%、GPT-5.5 公开技能 7.56%。
 - **DocVQA**：BoWen v1.7 GRPO 第 3 轮末轮达 90.81 ANLS（L1 参考分数为 90.65）。
