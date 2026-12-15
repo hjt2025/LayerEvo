@@ -249,9 +249,9 @@ We compare all **6 of 6 benchmarks** on the **same test splits** against **Qwen3
   <img src="docs/assets/qwen35_4b_benchmarks.png" alt="LayerEvo on Qwen3.5-4B — Best Completed Configurations" width="900"/>
 </p>
 
-### Completed experiment results (2026-12-14)
+### Completed experiment results (2026-12-15)
 
-All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, epoch 3 on all other benchmarks) rather than peak intermediate epochs. Hardware, frozen context, and executor settings differ across local and BoWen runs, so columns are summarized per completed configuration rather than as a single matched ablation.
+All GRPO results below report **final-epoch checkpoints** (epoch 3 across all six benchmarks; the supplementary fixed-L1 ALFWorld reference uses epoch 6) rather than peak intermediate epochs. Hardware, frozen context, and executor settings differ across local and BoWen runs, so columns are summarized per completed configuration rather than as a single matched ablation.
 
 | Benchmark | Test n | No skill | L1 | L1 + L2 | +L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -264,7 +264,7 @@ All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, 
 
 Scores use a 0–100 scale (mean ANLS for DocVQA; native success, accuracy, or EM elsewhere).
 
-- **ALFWorld**: strictly zero-initial-skill L1 reaches 64/134 (47.76%); freezing the $S_0{=}\emptyset$-evolved L1 (`v1.7`) and Static+Contrastive case bank reaches 82/134 (61.19%\*) before RL and 92/134 (**68.66%\*** at epoch 3, +43.28 pp over No skill, +7.46 pp over pre-RL, outperforming WikiSkill 53.70%; \*uses default ALFWorld prompt header `omit_initial_skill=False`). Under strict prompt-header omission (`omit_initial_skill=True`), three-round dynamic-retrieval L1 + L2 scores 56/134 (41.79%) and fixed-L1 GRPO reaches 80/134 (59.70% at epoch 6).
+- **ALFWorld**: strictly zero-initial-skill L1 reaches 64/134 (47.76%); freezing the $S_0{=}\emptyset$-evolved L1 (`v1.7`) and Static+Contrastive case bank reaches 82/134 (61.19%\*) before RL and 92/134 (**68.66%\*** at epoch 3, +43.28 pp over No skill, +7.46 pp over pre-RL, outperforming WikiSkill 53.70%; \*includes the upstream SkillOpt initial skill in the ALFWorld prompt (`omit_initial_skill=False`)). Under strict prompt-header omission (`omit_initial_skill=True`), three-round dynamic-retrieval L1 + L2 scores 56/134 (41.79%) and fixed-L1 GRPO reaches 80/134 (59.70% at epoch 6).
 - **SpreadsheetBench**: Static L2 scores 68/280 (24.29%); local GRPO scores 64/280 (22.86% at epoch 3).
 - **OfficeQA**: BoWen v2.4 fixed L1 scores 45/172 (26.16%), and its GRPO run reaches 51/172 (29.65% at epoch 3). In the earlier local transfer check, the same 4B model scored 12.79% without a skill, 18.02% with self-distilled L1, and 7.56% with the public GPT-5.5 skill.
 - **DocVQA**: BoWen v1.7 GRPO reaches 90.81 ANLS at epoch 3 (L1 reference: 90.65).
