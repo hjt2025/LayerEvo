@@ -1715,5 +1715,561 @@
         ]
       }
     }
+  },
+  "no_adaptation_baseline": {
+    "root": "runs/alfworld_no_initial_skill_protocol7_20261030",
+    "model": "/home/tsinghua/LayerEvo/.models/Qwen3.5-4B",
+    "injected_skill": null,
+    "retrieved_cases": [],
+    "environment_seed": 42,
+    "sampling": {
+      "temperature": 1.0,
+      "thinking": false,
+      "seed": 6000,
+      "top_p": 1.0,
+      "top_k": 40,
+      "presence_penalty": 2.0,
+      "max_output_tokens": 4096,
+      "context": 32768
+    },
+    "result": {
+      "task_id": "alfworld:test:pick_heat_then_place_in_recep:57f3bdca5589b66d",
+      "task_type": "pick_heat_then_place_in_recep",
+      "split": "test",
+      "attempts": 1,
+      "passed": false,
+      "exit_reason": "environment_limit",
+      "env_steps": 50,
+      "error": null,
+      "game_file": "/home/tsinghua/LayerEvo/data/alfworld/json_2.1.1/valid_unseen/pick_heat_then_place_in_recep-Potato-None-GarbageCan-10/trial_T20190907_161745_664033/game.tw-pddl",
+      "format_errors": 0,
+      "sample_index": 1,
+      "sampling_seed": 6000
+    },
+    "initial_observation": {
+      "observation": "Your current observation is: -= Welcome to TextWorld, ALFRED! =-\n\nYou are in the middle of a room. Looking quickly around you, you see a cabinet 6, a cabinet 5, a cabinet 4, a cabinet 3, a cabinet 2, a cabinet 1, a coffeemachine 1, a countertop 3, a countertop 2, a countertop 1, a drawer 3, a drawer 2, a drawer 1, a fridge 1, a garbagecan 1, a microwave 1, a shelf 3, a shelf 2, a shelf 1, a sinkbasin 1, a stoveburner 4, a stoveburner 3, a stoveburner 2, a stoveburner 1, and a toaster 1.\n\nYour task is to: heat some potato and put it in garbagecan.\n\nAdmissible commands:\ngo to cabinet 1\ngo to cabinet 2\ngo to cabinet 3\ngo to cabinet 4\ngo to cabinet 5\ngo to cabinet 6\ngo to coffeemachine 1\ngo to countertop 1\ngo to countertop 2\ngo to countertop 3\ngo to drawer 1\ngo to drawer 2\ngo to drawer 3\ngo to fridge 1\ngo to garbagecan 1\ngo to microwave 1\ngo to shelf 1\ngo to shelf 2\ngo to shelf 3\ngo to sinkbasin 1\ngo to stoveburner 1\ngo to stoveburner 2\ngo to stoveburner 3\ngo to stoveburner 4\ngo to toaster 1\nhelp\ninventory\nlook\n\nNow it's your turn to take an action. First reason about the current situation within <think> </think> tags, then choose one admissible command and output it within <action> </action> tags. Keep the written rationale brief.",
+      "native_observation": "-= Welcome to TextWorld, ALFRED! =-\n\nYou are in the middle of a room. Looking quickly around you, you see a cabinet 6, a cabinet 5, a cabinet 4, a cabinet 3, a cabinet 2, a cabinet 1, a coffeemachine 1, a countertop 3, a countertop 2, a countertop 1, a drawer 3, a drawer 2, a drawer 1, a fridge 1, a garbagecan 1, a microwave 1, a shelf 3, a shelf 2, a shelf 1, a sinkbasin 1, a stoveburner 4, a stoveburner 3, a stoveburner 2, a stoveburner 1, and a toaster 1.\n\nYour task is to: heat some potato and put it in garbagecan."
+    },
+    "actions": [
+      {
+        "step": 1,
+        "action": "go to fridge 1",
+        "observation": "You arrive at fridge 1. The fridge 1 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The task is to heat some potato and put it in the garbagecan. First, I need to look for where potatoes might be stored or if there's any indication of what food items are here. A fridge 1 seems a logical place to find a potato since fridges often hold vegetables. I should go to the fridge first to inspect its contents.\n\n<action>go to fridge 1</action>"
+      },
+      {
+        "step": 2,
+        "action": "open fridge 1",
+        "observation": "You open the fridge 1. The fridge 1 is open. In it, you see a bowl 2, a bread 2, a egg 1, a mug 2, a plate 2, a tomato 2, and a tomato 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The fridge is closed, and I need to inspect its contents to find a potato. The \"open fridge 1\" command is available to access the contents inside.\n\n<action>open fridge 1</action>"
+      },
+      {
+        "step": 3,
+        "action": "inventory",
+        "observation": "You are not carrying anything.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in the fridge. I need to find it elsewhere, likely in a cabinet or another storage area. Checking inventory will help me understand what items are available and then locate the potato.\n\n<action>inventory</action>"
+      },
+      {
+        "step": 4,
+        "action": "inventory",
+        "observation": "You are not carrying anything.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in the fridge. I need to find it elsewhere, likely in a cabinet or another storage area. Checking inventory will help me understand what items are available and then locate the potato.\n\n<action>inventory</action>"
+      },
+      {
+        "step": 5,
+        "action": "go to cabinet 1",
+        "observation": "You arrive at cabinet 1. On the cabinet 1, you see a bowl 1, and a vase 3.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The inventory command still shows nothing is carried, and the fridge lacks a potato. I should check other possible locations like cabinets where food items are often stored. First, I'll go to cabinet 1 to see if it contains a potato.\n\n<action>go to cabinet 1</action>"
+      },
+      {
+        "step": 6,
+        "action": "go to cabinet 2",
+        "observation": "You arrive at cabinet 2. The cabinet 2 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in cabinet 1 (only a bowl and a vase are there). I need to continue searching other locations for the potato. The next logical place to check is another cabinet, like cabinet 2.\n\n<action>go to cabinet 2</action>"
+      },
+      {
+        "step": 7,
+        "action": "open cabinet 2",
+        "observation": "You open the cabinet 2. The cabinet 2 is open. In it, you see a vase 2.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The cabinet 2 is closed and needs to be opened to check its contents for a potato.\n\n<action>open cabinet 2</action>"
+      },
+      {
+        "step": 8,
+        "action": "go to cabinet 3",
+        "observation": "You arrive at cabinet 3. On the cabinet 3, you see a glassbottle 1, and a mug 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in cabinet 2 (only a vase is there). I need to continue searching other locations, such as another cabinet like cabinet 3.\n\n<action>go to cabinet 3</action>"
+      },
+      {
+        "step": 9,
+        "action": "go to cabinet 4",
+        "observation": "You arrive at cabinet 4. On the cabinet 4, you see a plate 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in cabinet 3 (only a glass bottle and a mug are there). I need to continue searching other locations for the potato. Checking the remaining cabinets could yield results, so let's go to cabinet 4 next.\n\n<action>go to cabinet 4</action>"
+      },
+      {
+        "step": 10,
+        "action": "go to cabinet 5",
+        "observation": "You arrive at cabinet 5. The cabinet 5 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in cabinet 4 (only a plate is there). Continuing to search the remaining cabinets, I'll check cabinet 5 next.\n\n<action>go to cabinet 5</action>"
+      },
+      {
+        "step": 11,
+        "action": "open cabinet 5",
+        "observation": "You open the cabinet 5. The cabinet 5 is open. In it, you see a cup 2.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The cabinet 5 is closed and needs to be opened to check its contents for a potato.\n\n<action>open cabinet 5</action>"
+      },
+      {
+        "step": 12,
+        "action": "go to cabinet 6",
+        "observation": "You arrive at cabinet 6. The cabinet 6 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in cabinet 5 (only a cup is there). Continuing to search the remaining locations, I'll check cabinet 6 next.\n\n<action>go to cabinet 6</action>"
+      },
+      {
+        "step": 13,
+        "action": "open cabinet 6",
+        "observation": "You open the cabinet 6. The cabinet 6 is open. In it, you see a soapbottle 2.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The cabinet 6 is closed and needs to be opened to check its contents for a potato.\n\n<action>open cabinet 6</action>"
+      },
+      {
+        "step": 14,
+        "action": "go to shelf 1",
+        "observation": "You arrive at shelf 1. On the shelf 1, you see a papertowelroll 1, a peppershaker 3, and a peppershaker 2.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in cabinet 6 (only a soap bottle). I have checked all the cabinets and the fridge. Shelves and drawers might also contain the potato, so I should check those next. Let's start with a shelf.\n\n<action>go to shelf 1</action>"
+      },
+      {
+        "step": 15,
+        "action": "go to drawer 2",
+        "observation": "You arrive at drawer 2. The drawer 2 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not on shelf 1 (only papertowelroll and peppershakkers). Continuing the search, I'll check another location like a drawer. Let's go to drawer 2 next.\n\n<action>go to drawer 2</action>"
+      },
+      {
+        "step": 16,
+        "action": "open drawer 2",
+        "observation": "You open the drawer 2. The drawer 2 is open. In it, you see a creditcard 3, and a saltshaker 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The drawer 2 is closed and needs to be opened to check its contents for a potato.\n\n<action>open drawer 2</action>"
+      },
+      {
+        "step": 17,
+        "action": "go to drawer 3",
+        "observation": "You arrive at drawer 3. The drawer 3 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in drawer 2 (only a credit card and salt shaker). I need to continue searching other locations such as drawer 1 or the remaining shelves. Let's check drawer 3 next.\n\n<action>go to drawer 3</action>"
+      },
+      {
+        "step": 18,
+        "action": "open drawer 3",
+        "observation": "You open the drawer 3. The drawer 3 is open. In it, you see a saltshaker 2, and a spoon 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The drawer 3 is closed and needs to be opened to check its contents for a potato.\n\n<action>open drawer 3</action>"
+      },
+      {
+        "step": 19,
+        "action": "go to drawer 1",
+        "observation": "You arrive at drawer 1. The drawer 1 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in drawer 3 (only a salt shaker and spoon). I should continue checking the other locations, such as drawing 1 or the remaining shelves. Let's check drawer 1 next.\n\n<action>go to drawer 1</action>"
+      },
+      {
+        "step": 20,
+        "action": "open drawer 1",
+        "observation": "You open the drawer 1. The drawer 1 is open. In it, you see a creditcard 1, a peppershaker 1, and a spatula 2.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The drawer 1 is closed and needs to be opened to check its contents for a potato.\n\n<action>open drawer 1</action>"
+      },
+      {
+        "step": 21,
+        "action": "go to countertop 1",
+        "observation": "You arrive at countertop 1. On the countertop 1, you see a mug 3, a potato 1, a saltshaker 3, and a spatula 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is not in drawer 1 (only a credit card, pepper shaker, and spatula). I have checked all cabinets, drawers, shelves, and the fridge. It might be outside any closed area or I may have missed something. Let's check countertop locations next.\n\n<action>go to countertop 1</action>"
+      },
+      {
+        "step": 22,
+        "action": "take potato 1 from countertop 1",
+        "observation": "You pick up the potato 1 from the countertop 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is on countertop 1. I need to take it and then heat it, likely in the microwave or stoveburner before putting it in the garbage can. First, let's take the potato.\n\n<action>take potato 1 from countertop 1</action>"
+      },
+      {
+        "step": 23,
+        "action": "go to microwave 1",
+        "observation": "You arrive at microwave 1. The microwave 1 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is now in hand. The next step is to heat it, likely using the microwave or a stoveburner. I will go to the microwave first to see if there are instructions on how to use it.\n\n<action>go to microwave 1</action>"
+      },
+      {
+        "step": 24,
+        "action": "open microwave 1",
+        "observation": "You open the microwave 1. The microwave 1 is open. In it, you see a apple 1, and a cup 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The microwave is closed and needs to be opened before heating the potato.\n\n<action>open microwave 1</action>"
+      },
+      {
+        "step": 25,
+        "action": "move potato 1 to microwave 1",
+        "observation": "You move the potato 1 to the microwave 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be placed inside the microwave for heating. I should move it into the microwave using the available command.\n\n<action>move potato 1 to microwave 1</action>"
+      },
+      {
+        "step": 26,
+        "action": "close microwave 1",
+        "observation": "You close the microwave 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is now inside the microwave. I need to close the microwave and then use it to heat the potato before moving it to the garbage can.\n\n<action>close microwave 1</action>"
+      },
+      {
+        "step": 27,
+        "action": "open microwave 1",
+        "observation": "You open the microwave 1. The microwave 1 is open. In it, you see a apple 1, a cup 1, and a potato 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The microwave needs to be opened again so I can heat the potato. After opening, I will use an appropriate command if available (though none directly say \"heat\"). Let's try moving it out after any process, but I assume we may need to open it again or use a specific tool-based command if introduced by the environment.\n\n<action>open microwave 1</action>"
+      },
+      {
+        "step": 28,
+        "action": "heat potato 1 with microwave 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is still inside the microwave and not automatically heated by just opening/closing it. I need an explicit command to heat it with the microwave since none appeared in previous attempts. Looking at admissible commands again, `heat potato 1 with microwave 1` is available.\n\n<action>heat potato 1 with microwave 1</action>"
+      },
+      {
+        "step": 29,
+        "action": "close microwave 1",
+        "observation": "You close the microwave 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The \"heat\" command didn't work even though it was listed. This likely means I'm not inside the microwave or need to carry out different steps (perhaps take items back then move others). Alternatively, the potato may require a non-microwave heating method like a stove burner if allowed. Let's close the microwave and try using the stoveburner instead since the task allows both microwaves and potentially stovetops for heating.\n\n<action>close microwave 1</action>"
+      },
+      {
+        "step": 30,
+        "action": "go to stoveburner 1",
+        "observation": "You arrive at stoveburner 1. On the stoveburner 1, you see a pot 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The \"heat\" command didn't work even though it was listed. This likely means I'm not inside the microwave or need to carry out different steps (perhaps take items back then move others). Alternatively, the potato may require a non-microwave heating method like a stove burner if allowed. Let's close the microwave and try using the stoveburner instead since the task allows both microwaves and potentially stovetops for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 31,
+        "action": "take potato 1 from microwave 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>take potato 1 from microwave 1</action>"
+      },
+      {
+        "step": 32,
+        "action": "go to microwave 1",
+        "observation": "You arrive at microwave 1. The microwave 1 is closed.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is still in the microwave and I cannot take it from there while being at stoveburner 1. The environment suggests I need to carry out the take action when currently near or have access to the location. I should return to the microwave to retrieve the potato first, then move it appropriately for heating on the stove.\n\n<action>go to microwave 1</action>"
+      },
+      {
+        "step": 33,
+        "action": "open microwave 1",
+        "observation": "You open the microwave 1. The microwave 1 is open. In it, you see a apple 1, a cup 1, and a potato 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The microwave is closed and the potato is inside. I need to open it to retrieve or move the potato.\n\n<action>open microwave 1</action>"
+      },
+      {
+        "step": 34,
+        "action": "take potato 1 from microwave 1",
+        "observation": "You pick up the potato 1 from the microwave 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is still inside the microwave and I cannot take it from there while being at stoveburner 1. The environment suggests I need to carry out the take action when currently near or have access to the location. I should return to the microwave to retrieve the potato first, then move it appropriately for heating on the stove.\n\n<action>take potato 1 from microwave 1</action>"
+      },
+      {
+        "step": 35,
+        "action": "go to stoveburner 1",
+        "observation": "You arrive at stoveburner 1. On the stoveburner 1, you see a pot 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is now in hand. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 36,
+        "action": "examine potato 1",
+        "observation": "There's nothing special about potato 1.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato is in my hand and I'm at stoveburner 1 with a pot. Based on the admissible commands, there's no direct \"put potato to pot\" command, so let me see if I can use another approach - perhaps putting it directly onto the burner itself or using available mechanisms implied by the environment. Let's try examining again what actions might be possible that could utilize the existing setup. Alternatively, maybe I need to simulate adding the potato to the pot first since none other exists. However, without explicit allow for movement of items from hand into stationary objects not currently listed as targets (no \"move\"), we may need to reconsider. But given this system typically supports interactions like `pick up X` and put them down where possible, next I should move the potato down to rest on top of the stoveburner which likely acts as heat source when exposed or place inside pot indirectly through container logic yet no such specific interface appears here. Since task mentions stovetop heating option explicitly allowed by presence of stoveburners, proceeding with assuming direct placement on stoveburner surface will test intended interaction pathway:\n\n<action>examine potato 1</action>"
+      },
+      {
+        "step": 37,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 38,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 39,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 40,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 41,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 42,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 43,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 44,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 45,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 46,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 47,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 48,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 49,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": false,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      },
+      {
+        "step": 50,
+        "action": "go to stoveburner 1",
+        "observation": "Nothing happens.",
+        "format_error": false,
+        "done": true,
+        "won": false,
+        "raw_model_output": "The potato needs to be heated. The stoveburner can likely heat items placed in a pot on it. First, I need to move the potato into the pot to use the burner for heating.\n\n<action>go to stoveburner 1</action>"
+      }
+    ],
+    "source_files": {
+      "result.json": {
+        "path": "runs/alfworld_no_initial_skill_protocol7_20261030/tasks/alfworld_test_pick_heat_then_place_in_recep_57f3bdca5589b66d/result.json",
+        "sha256": "56bf800ffd671ffea312fbf406ba1922505810fbb54bfbe3aa85ed20f82f6222"
+      },
+      "attempt.json": {
+        "path": "runs/alfworld_no_initial_skill_protocol7_20261030/tasks/alfworld_test_pick_heat_then_place_in_recep_57f3bdca5589b66d/attempt.json",
+        "sha256": "85eef0293ab9e4fe6e277f08ea1fb7e4affeab279e1bde8b8d2344d04e77322b"
+      },
+      "initial_observation.json": {
+        "path": "runs/alfworld_no_initial_skill_protocol7_20261030/tasks/alfworld_test_pick_heat_then_place_in_recep_57f3bdca5589b66d/initial_observation.json",
+        "sha256": "1cbaccdb8b07d4c36f67a0661a677a02cf3e27f1d33bc0f66a34a4b4542df989"
+      }
+    },
+    "manifest": {
+      "model": "/home/tsinghua/LayerEvo/.models/Qwen3.5-4B",
+      "protocol_version": 7,
+      "observation_template_sha256": "187e0190dabf5ef79934b13c8d9b9ec778cb3788990f695896711bbec9df7477",
+      "mode": "SkillOpt XML action format with native admissible commands; no tool schemas",
+      "split": "test",
+      "test": "original full test split; all six task types",
+      "official_alfworld": "0.4.2",
+      "attempts_per_trajectory": 1,
+      "samples_per_task": 1,
+      "sampling_seeds": [
+        6000
+      ],
+      "concurrency": 16,
+      "original_partition_counts": {
+        "train": 39,
+        "val": 18,
+        "test": 134
+      },
+      "environment_calls_per_trajectory": 50,
+      "admissible_actions_visible": true,
+      "expert_plan_visible": false,
+      "retrieval_tools": false,
+      "code_execution_tools": false,
+      "evolved_layers": [],
+      "baseline_skill": "None; XML output format only",
+      "initial_skill_sha256": null,
+      "api_model": "qwen35-raw",
+      "custom_strategy": false,
+      "action_documentation": "Current native admissible commands; no expert plan",
+      "action_parser": "Require exactly one complete XML action tag; no semantic repair or candidate lookup",
+      "prompt_sha256": "e136160a2d28ecb0f5ee58b2e45d6aec2d81ae9e3d5f9fc9486a18592a82957a",
+      "upstream_sha256": {
+        "action_help_0.4.2.txt": "cb05b8dd1c3ae794cff5eaa8b1caab7dfc1800e076cd18c0a6021f127727c325",
+        "alfred_tw_env_0.4.2.py": "4d9166363e32f0fa70c63530a900785ddb45c79387a02ebcb9a21252869a8924",
+        "base_config_0.4.2.yaml": "2fb5f24f344eaaf14d517605a27c248b9bb1bce445ca22f5fc4eb8a6d3156863",
+        "skillopt_LICENSE": "9515a04280cf50ce154eb3ab8fa375c7cc5e6b45ea5cb23b7ff3830737020c15",
+        "skillopt_initial.md": "01bd29e825b81715e7b592e135a9a9d6d0f812a5e84dcd56b51cc1075247f941",
+        "skillopt_initial.source.json": "3b0f6129309beb03a5fbca0f9985333e5d81d26a0129255dc5b8ca3e82df7d14"
+      },
+      "environment_seed": 42,
+      "sampling": {
+        "temperature": 1.0,
+        "thinking": false,
+        "seed": 6000,
+        "top_p": 1.0,
+        "top_k": 40,
+        "presence_penalty": 2.0,
+        "max_output_tokens": 4096,
+        "context": 32768
+      },
+      "split_sha256": "04fba2151564c019ba473a2d8865bf3fed2a846e18d24e9359018349b04b1bcd",
+      "recovery": "Never restart an episode; interrupted attempts retained as errors, not selectively retried"
+    },
+    "comparison_scope": "Same ALFWorld test game, one logged attempt per setting. Baseline generation and adaptation settings are documented separately."
   }
 }

@@ -249,7 +249,7 @@ The OfficeQA transfer check highlights why self-distillation matters for 4B mode
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/out/alfworld_case.pdf}
-\caption{Two logged attempts on the same ALFWorld task in the three-round dynamic-retrieval run. The middle row shows the learned rule cited and the two cases recalled before step~7 of round~3. Icons identify the task objects, appliances, and retrieved material. Numbers are original environment steps. The 50-step result is a failed, capped attempt.}
+\caption{Three logged attempts on the same ALFWorld task. The first has no learned skill or case retrieval. The middle panels show the rule and cases seen before step~7 of adapted round~3. Numbers are original environment steps. Both failed attempts reached the 50-step limit.}
 \label{fig:alfworld-case}
 \end{figure*}
 
@@ -258,7 +258,9 @@ Table~\ref{tab:l2_ablation} and Figure~\ref{fig:recall-deltas} reveal a sharp sp
 By contrast, every retrieval policy underperforms L1 on all three QA benchmarks. On SearchQA and OfficeQA, ungated Static retrieval triggers steep negative transfer, dropping scores from 66.64 to 51.21 ($-15.43$) and from 18.02 to 6.98 ($-11.04$) when the agent receives additional case context. Irrelevant dates, quantities, or answers could contribute to these errors, but we did not measure how often they were copied. Adding the contrastive threshold ($\cos \ge 0.48$) and stripping raw erroneous traces recovers +13.79 points on SearchQA (65.00) and +6.97 points on OfficeQA (13.95), while L1 alone still gives the highest score on all three QA tasks. Conversely, applying contrastive filtering on SpreadsheetBench and LiveMath lowers scores relative to ungated Static, which leaves open whether filtering or shorter case descriptions account for the difference.
 
 \subsection{How LayerEvo uses a past heating task}\label{sec:heating}
-The task in Figure~\ref{fig:alfworld-case} is to heat a potato and put it in the garbage can. We examine two test attempts from LayerEvo's zero-initial-skill three-round dynamic-retrieval run (41.79\% overall at round~3). In both, the model received only the benchmark's action format, the skill it had learned, and cases retrieved from its own evolution tasks. In round~2, it picked up the potato but stayed at the counter and tried to move it to the microwave. The environment returned \emph{Nothing happens}. The episode ended at the 50-step limit.
+Figure~\ref{fig:alfworld-case} compares three attempts at heating a potato and putting it in the garbage can. The no-skill, no-retrieval baseline finds the potato at step~21 and takes it at step~22. At step~25 it puts the potato inside the microwave, then tries to heat it at step~28. The environment returns \emph{Nothing happens}. It later takes the potato back out and repeatedly visits the stove, reaching the 50-step limit without completing the task.
+
+The two adapted attempts come from LayerEvo's three-round dynamic-retrieval run (41.79\% overall at round~3). Both receive the learned skill and cases from its own evolution tasks. In round~2, the agent picks up the potato but stays at the counter and tries to move it to the microwave. The environment again returns \emph{Nothing happens}. This attempt also reaches the 50-step limit.
 
 In round~3, the agent reached the closed microwave holding the potato. At step~7 it cited its learned rule \texttt{r029}, which calls for checking the microwave interlock. The observation reported only that the door was closed. The success card retrieved at this step supplied a more concrete precedent. In that training episode the agent heated a potato and then put it in a fridge. The second card described a failed attempt to heat a tomato and suggested that the heating command did not work. The training log shows that the agent had put the tomato down inside the microwave before trying to heat it.
 
