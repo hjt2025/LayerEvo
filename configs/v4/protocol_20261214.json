@@ -1,7 +1,7 @@
 {
   "version": "v4",
   "date": "2026-12-14",
-  "status": "protocol and controller ready; BoWen execution backend and rollout validation required",
+  "status": "Local ALFWorld end-to-end acceptance passed; full ALFWorld launch authorized. Other benchmark backends still need integration.",
   "taskbook": "docs/BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md",
   "source_dev_commit": "32c913a36ac9c5f97ee0eaf4d266d1ba95d72b66",
   "source_note": "Reference snapshots include working-tree repairs; per-file hashes identify their exact contents.",
@@ -3759,7 +3759,19 @@
     "configs/v4/splits/searchqa.json": "a80eb091c39cde43fd3c105a8a30ffc69c8349e945a9151ad31370be415db796",
     "configs/v4/splits/spreadsheetbench.json": "962b18c26df648eacfc17ca42a352628ecdd068e51e954287b9a54f7c30bc35a",
     "recipe/agent_benchmarks/v4.py": "d93d3a052932230a7b78af92f9c2ecf597777f10427506e2c26ba62f4fb2b7ac",
-    "docs/BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md": "44dad87d2cd78e29d5b30f30ab8678b1b82b0aecd3908b9bf9bc81f367898823",
-    "tests/unit/test_v4_protocol.py": "ecf8ae622d95d94505f3be1c2739b0fa7c7a74de5fd35d79cd95287d0de8e9ac"
+    "docs/BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md": "c5e20f712b47428dd4f883b58391514d657425d191cef296024f5651260aeca5",
+    "tests/unit/test_v4_protocol.py": "ecf8ae622d95d94505f3be1c2739b0fa7c7a74de5fd35d79cd95287d0de8e9ac",
+    "recipe/agent_benchmarks/v4_alfworld_probe.py": "2c4a8be9c0764b2d3dfad6a40c97875845d5315890800fc8924c8d370e94bd93",
+    "recipe/agent_benchmarks/v4_alfworld_full.py": "6048177d51c29f56cb5494d5f6934210cb11970b60f07390c3e7dbe500fb5113",
+    "recipe/agent_benchmarks/v4_alfworld_pipeline.py": "28c10900714f52a19f832cae5a24e662c445ae46efb10a64431977be64195052",
+    "recipe/alfworld/v4_segmented_grpo.py": "31ee808351abcc93783733047b6fb9226fb64364fef944b662d06ee94255e894",
+    "tests/unit/test_v4_alfworld_probe.py": "63783a8c6846d8cb6e6322535db0743acd16c7a40725ad7e151c7e6a5f2e0309",
+    "tests/unit/test_v4_segmented_grpo.py": "217ae5df088d16f7cc5e659f66a6a830ce863ae934156909d2f3265e83fff72c",
+    "tests/unit/test_v4_alfworld_pipeline.py": "cb104b6d547c3e64ed0ffd9f249f8334857b1589bebf938cb3a4b6df0d10bcd0",
+    "tests/unit/test_v4_auto_handoff.py": "aa7c7275fb2fd772abb95200a9c1807103b3cf16ed4030ebd9e203c20c607501",
+    "recipe/agent_benchmarks/v3.py": "97f48480cce13b2d9dfa71df425ff75898192bd7b0fc17bf4c2eb71bffdc05c3",
+    "recipe/agent_benchmarks/isolated_l1.py": "e2a30d87f3dff871946f3c2f1021ca3e303bdd5147bf797db9713b2bb6c41567",
+    "recipe/agent_benchmarks/case_retrieval.py": "55dc835aa17b5889cb583f6ceb5308a788024f8e859024b9d30f1586b1a619cf",
+    "recipe/alfworld/v21_adapter.py": "bafb19c3ed53d72d4fcc0291c7a8ee8342c448d16112e425869da7de0e324b43"
   }
 }

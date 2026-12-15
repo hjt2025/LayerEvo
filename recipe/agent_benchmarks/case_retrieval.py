@@ -2,6 +2,7 @@ import asyncio
 from functools import lru_cache
 import hashlib
 import json
+import os
 from pathlib import Path
 import urllib.request
 import uuid
@@ -162,12 +163,13 @@ def build_compact_cases(memory, train_ids):
     return sorted(cases.values(), key=lambda case: case['case_id'])
 
 
-def embed(texts):
+def embed(texts, *, timeout=300):
     if not texts: return []
-    request = urllib.request.Request(ENDPOINT, data=json.dumps({
+    endpoint = os.environ.get('LAYEREVO_EMBEDDING_ENDPOINT', ENDPOINT)
+    request = urllib.request.Request(endpoint, data=json.dumps({
         'model': 'qwen3-embedding-0.6b', 'input': texts}).encode(),
         headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request, timeout=300) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         rows = json.load(response)['data']
     if len(rows) != len(texts) or {row['index'] for row in rows} != set(range(len(texts))):
         raise ValueError('Incomplete embedding response')
@@ -205,7 +207,11 @@ async def prepare_lookup(root, ids, state, seed_memory, train_ids, query_builder
                               for case in cases]
                 write(index_path, {'version': 'dynamic-case-memory-v1', 'cases': cases,
                     'embeddings': embeddings, 'queries': dict(zip(ids, queries)),
-                    'fingerprint': fingerprint['sha256'], 'initial_lookup': str(output.resolve())})
+                    'fingerprint': fingerprint['sha256'], 'initial_lookup': str(output.resolve()),
+                    **({'selection_mode': 'contrastive-compact-v28', 'min_semantic': min_semantic,
+                        'max_failed': 1} if compact_contrastive else {})})
+            if compact_contrastive and read(index_path).get('selection_mode') != 'contrastive-compact-v28':
+                raise ValueError('Dynamic contrastive retrieval requires a contrastive index')
             augmented.update(_case_memory_dynamic=True, _case_memory_index=str(index_path.resolve()),
                 _case_memory_index_sha256=hashlib.sha256(index_path.read_bytes()).hexdigest())
         return augmented
@@ -286,6 +292,20 @@ def for_task(state, task):
     return contexts(path)[str(task)]
 
 
+async def initial_context(state, task, sample):
+    if not state.get('_case_memory_dynamic'):
+        return for_task(state, task)
+    index_path = state['_case_memory_index']
+    index, _ = dynamic_index(str(index_path))
+    messages = [{'role': 'user', 'content': index['queries'][str(task)]}]
+    result = await asyncio.to_thread(
+        retrieve_turn, index_path, task, messages,
+        Path(state['_case_memory_file']).parent / 'dynamic_retrieval' / f'sample{sample:02d}',
+        state['_case_memory_index_sha256'],
+    )
+    return result['context']
+
+
 @lru_cache(maxsize=8)
 def dynamic_index(path):
     source = Path(path)
@@ -303,6 +323,7 @@ def retrieve_turn(index_path, task, messages, audit_root, expected_sha=None):
     task_key = hashlib.sha256(task.encode()).hexdigest()[:16]
     trace = Path(audit_root)/task_key/f'turn{turn:02d}-{query_sha[:16]}.json'
     by_id = {row['case_id']: row for row in index['cases']}
+    contrastive = index.get('selection_mode') == 'contrastive-compact-v28'
     if trace.exists():
         receipt = read(trace)
         if receipt['query_sha256'] != query_sha or receipt['index_sha256'] != digest:
@@ -314,13 +335,25 @@ def retrieve_turn(index_path, task, messages, audit_root, expected_sha=None):
             found = [{**by_id[row['case_id']], **row} for row in selected]
         else:
             vector = embed([f'Instruct: {QUERY_INSTRUCTION}\nQuery: {query}'])[0]
-            found = hybrid_search(query, vector, index['cases'], index['embeddings'], exclude_task=task)
-        if len(found) != 2 or any(row['task_id'] == task for row in found):
+            if contrastive:
+                found = contrastive_search(query, vector, index['cases'], index['embeddings'],
+                    exclude_task=task, min_semantic=index['min_semantic'], max_failed=index['max_failed'])
+            else:
+                found = hybrid_search(query, vector, index['cases'], index['embeddings'], exclude_task=task)
+        if any(row['task_id'] == task for row in found):
+            raise ValueError('Dynamic retrieval cannot include same-task cases')
+        if contrastive:
+            if (len(found) > 2 or sum(not row.get('passed') for row in found) > index['max_failed']
+                    or any(row['semantic_score'] < index['min_semantic'] for row in found)):
+                raise ValueError('Dynamic contrastive retrieval violates relevance or pitfall limits')
+        elif len(found) != 2:
             raise ValueError('Dynamic retrieval must return two other-task cases')
         receipt = {'task_id': task, 'turn': turn, 'query': query, 'query_sha256': query_sha,
             'index_sha256': digest, 'case_ids': [row['case_id'] for row in found],
             'ranking': [{key: row[key] for key in ['case_id', 'semantic_score', 'bm25_score', 'rrf_score']}
-                        for row in found], 'persistent_history_modified': False}
+                        for row in found], 'persistent_history_modified': False,
+            **({'selection_mode': index['selection_mode'], 'min_semantic': index['min_semantic'],
+                'max_failed': index['max_failed']} if contrastive else {})}
         write(trace, receipt)
-    context = render_cases(found)
+    context = render_compact_cases(found) if contrastive else render_cases(found)
     return {'context': context, 'audit_path': str(trace.resolve()), 'case_ids': receipt['case_ids']}

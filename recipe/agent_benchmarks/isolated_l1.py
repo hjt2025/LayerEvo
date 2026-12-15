@@ -53,7 +53,7 @@ Do not write evidence/citation fields.'''
 
 def failed_feedback(text):
     return bool(re.search(r'\b[A-Z]\w*(?:Error|Exception)\b|Traceback|\[no matches\]|'
-                          r'\[empty file\]|\[tool error:|Tool execution error:', text))
+                          r'\[empty file\]|\[(?:tool|read|grep|glob) error:|Tool execution error:', text))
 
 
 def operation_views(rows):
@@ -64,6 +64,19 @@ def operation_views(rows):
         for index, step in enumerate(row['steps'], 1):
             if not row['passed']:
                 excluded.append(deepcopy(step))
+                continue
+            if 'environment_action' in step:
+                # Native ALFWorld records plain commands, not tool-call JSON or code.
+                observation = str(step.get('observation') or '').strip()
+                if (step['environment_action'] is True and step.get('format_error') is False
+                        and str(step.get('action') or '').strip() and observation
+                        and not failed_feedback(observation)
+                        and not re.search(r"nothing happens|invalid action|don't understand", observation, re.I)):
+                    kept.append({'action': step['action'], 'observation': step['observation']})
+                    indices.append(index)
+                    observed_operations += 1
+                else:
+                    excluded.append(deepcopy(step))
                 continue
             try:
                 action = json.loads(step['action'])
@@ -100,13 +113,6 @@ def operation_views(rows):
                 blocks = re.findall(r'```(?:python|py)?\s*\n(.*?)```', step['action'], re.S)
                 if blocks:
                     kept.append({'action': '\n\n'.join(blocks), 'observation': step['observation']})
-                    indices.append(index)
-                    observed_operations += 1
-                elif (step.get('environment_action') and str(step.get('action') or '').strip()
-                        and not step.get('format_error')
-                        and str(step.get('observation') or '').strip().lower() != 'nothing happens.'):
-                    # Executed text-environment actions (e.g. ALFWorld admissible commands).
-                    kept.append({'action': str(step['action']).strip(), 'observation': str(step['observation'])})
                     indices.append(index)
                     observed_operations += 1
                 elif (len(row['steps']) == 1 and not str(step.get('observation') or '').strip()

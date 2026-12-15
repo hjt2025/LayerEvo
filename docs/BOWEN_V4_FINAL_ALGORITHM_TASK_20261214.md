@@ -176,3 +176,14 @@ export LAYEREVO_EMBEDDING_ENDPOINT=http://127.0.0.1:28196/v1/embeddings
 7. 错误、重试与断点恢复记录。不得把未完成或基础设施错误混入正式成绩，不覆盖历史已完成实验。
 
 最终汇总表每基准保留两项：**探索性 L1＋L2** 和 **完整 v4（L1＋L2＋GRPO）**，同时给出各自选择所依据的 val。六基准完整完成后再据实更新论文结果；本任务书不预设 v4 一定优于旧版本。
+
+
+## 本地端到端验收后的执行代码补充
+
+本补充仅由完整真实烟测验收通过后发布。新增 `v4_alfworld_pipeline.py`、`v4_alfworld_full.py` 和 `v4_segmented_grpo.py`：ALFWorld 的 rollout 每个动作前动态检索，分别保存真实 prompt IDs、采样动作 token、旧策略及参考策略 logprob；对全部动作段计算 GRPO 损失，不训练环境／案例文字、不只训练末轮。RL 在本地和 lab 两台机器同步 LoRA 梯度。
+
+烟测为 4 train／2 val／2 test，三个 RL 更新各一个 train prompt、8 条完整轨迹；不是三个完整 train-set epoch，也不计论文成绩。正式 `--full` 使用 39／18／134、最多三层联合演化与三个完整 RL epoch（117 个 prompt 更新）。测试两次的用途与前文一致；RL 下降不回滚，最后按 val 选择并重载导出的 adapter。
+
+实际执行器是 HF／PEFT 的逐动作段 GRPO，不是原单一前缀 VERL runner。动态上下文不改写旧采样前缀：每段使用自身的真实上下文，全部段共享该 episode 的组优势，梯度覆盖全部动作。默认 LoRA r16／alpha32、lr1e-6、KL0.02，按动作 token 平均损失。BoWen 应按自身机器适配设备与调度；pipeline 内的本机 SSH、路径及服务名是本地调度设置，不可原样用于 BoWen。通用算法控制器 `v4.py` 及上述语义仍为协议依据。
+
+本地完整入口：`.venv/bin/python -m recipe.agent_benchmarks.v4_alfworld_pipeline --full`。该命令会管理本地与 lab 的 GPU 服务；BoWen 请接入自己的 backend 与设备入口，不调用我方 SSH 地址。禁止 Static fallback 的要求不变。

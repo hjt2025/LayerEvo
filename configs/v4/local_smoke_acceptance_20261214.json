@@ -1,0 +1,10 @@
+{
+  "state": "passed",
+  "real_train_rollouts": 24,
+  "continuous_optimizer_steps": 3,
+  "export_reload_verified": true,
+  "dynamic_context_alignment_verified": true,
+  "test_evaluations": 2,
+  "smoke_only": true,
+  "time": 1797300559.4578662
+}
