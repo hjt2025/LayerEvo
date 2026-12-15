@@ -28,12 +28,10 @@ ssh "$REMOTE" mkdir -p "$ROOT/checkpoints"
 rsync -az --exclude=checkpoints/ --exclude=rollouts/ --exclude=final_export/ "$ROOT/" "$REMOTE:$ROOT/"
 mkdir -p "$ROOT/checkpoints"
 # Mirror both rank files so Ray can assign either rank to either physical GPU.
-local_latest=$(cat "$ROOT/checkpoints/latest_checkpointed_iteration.txt" 2>/dev/null || echo 0)
-remote_latest=$(ssh "$REMOTE" "cat $ROOT/checkpoints/latest_checkpointed_iteration.txt 2>/dev/null || echo 0")
-rsync -az "$REMOTE:$ROOT/checkpoints/" "$ROOT/checkpoints/"
-latest=$((local_latest > remote_latest ? local_latest : remote_latest))
-if [[ "$latest" -gt 0 ]]; then echo "$latest" > "$ROOT/checkpoints/latest_checkpointed_iteration.txt"; fi
+rsync -az --ignore-existing --exclude=latest_checkpointed_iteration.txt "$REMOTE:$ROOT/checkpoints/" "$ROOT/checkpoints/"
+"$VENV/bin/python" -m recipe.verl.checkpoint_sync --root "$ROOT" --pin-config
 rsync -az "$ROOT/checkpoints/" "$REMOTE:$ROOT/checkpoints/"
+rsync -az "$ROOT/train.yaml" "$REMOTE:$ROOT/train.yaml"
 envflags=(--setenv=RAY_HEAD_PORT=6392 --setenv=RAY_DASHBOARD_PORT=8267 --setenv=RAY_OBJECT_PORT=8431
  --setenv=RAY_NODE_PORT=8432 --setenv=RAY_WORKER_MIN=24400 --setenv=RAY_WORKER_MAX=24499)
 systemctl --user reset-failed layerevo-mathrl-ray-head.service 2>/dev/null || true
@@ -67,7 +65,9 @@ bash "$REPO/recipe/verl/run.sh" "$ROOT/train.yaml"
 if ssh "$REMOTE" test -s "$ROOT/metrics.jsonl"; then
  rsync -az "$REMOTE:$ROOT/metrics.jsonl" "$ROOT/metrics.remote.jsonl"
 fi
-rsync -az "$REMOTE:$ROOT/checkpoints/" "$ROOT/checkpoints/"
+rsync -az --ignore-existing --exclude=latest_checkpointed_iteration.txt "$REMOTE:$ROOT/checkpoints/" "$ROOT/checkpoints/"
+"$VENV/bin/python" -m recipe.verl.checkpoint_sync --root "$ROOT"
+rsync -az "$ROOT/checkpoints/" "$REMOTE:$ROOT/checkpoints/"
 "$VENV/bin/python" - "$ROOT" <<'EXPORT'
 from pathlib import Path
 import json,sys
@@ -93,5 +93,12 @@ except RuntimeError as error:
  if 'All LoRA B weights are zero' not in str(error) or source.get('initial_adapter'):
   raise
  # A flat-reward GRPO group can legitimately yield no effective update.
- (root/'no_update.json').write_text(json.dumps({'reason':'No effective LoRA update; all B tensors remain zero'})+'\n')
+ (root/'no_update.json').write_text(json.dumps({'step':expected,'reason':'No effective LoRA update; all B tensors remain zero'})+'\n')
 EXPORT
+# Agent-loop and driver actors may land on either machine.
+for audit_dir in rollouts segment_updates; do
+ if ssh "$REMOTE" test -d "$ROOT/$audit_dir"; then
+  mkdir -p "$ROOT/$audit_dir"
+  rsync -az "$REMOTE:$ROOT/$audit_dir/" "$ROOT/$audit_dir/"
+ fi
+done

@@ -1,0 +1,33 @@
+{
+  "scope": "One real native VERL/V1/vLLM update plus adapter export and dual-replica validation; not a benchmark score",
+  "state": "passed",
+  "train_episodes": 8,
+  "group_rewards": [
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "action_segments": 217,
+  "trained_action_tokens": 34172,
+  "optimizer_steps": 1,
+  "grad_norm": 0.2412109375,
+  "adapter_tensors": 496,
+  "lora_b_absolute_sum": 18.03560092486441,
+  "adapter_sha256": "cf9e906a63ee14db9311c5e1e3290f512785dfae10caf96a4618546968aa9cc4",
+  "validation_tasks": 2,
+  "validation_passed": 0,
+  "validation_infrastructure_errors": 0,
+  "full_training_started": true,
+  "full_train_val_test_counts": [
+    39,
+    18,
+    134
+  ],
+  "full_rl_epochs": 3,
+  "full_planned_updates": 117
+}

@@ -72,7 +72,7 @@ def prepare(config_path, output):
                       'ppo_micro_batch_size_per_gpu': 1, 'use_dynamic_bsz': False,
                       'use_kl_loss': True, 'kl_loss_coef': source.get('beta', 0.02),
                       'kl_loss_type': 'low_var_kl', 'entropy_coeff': 0.0, 'ppo_epochs': 1,
-                      'optim': {'lr': source.get('learning_rate', 1e-6), 'lr_warmup_steps_ratio': 0.05,
+                      'optim': {'lr': source.get('learning_rate', 1e-6), 'lr_warmup_steps_ratio': source.get('lr_warmup_steps_ratio',0.05),
                                 'lr_scheduler_type': 'cosine'},
                       'fsdp_config': {'fsdp_size': n_gpus_per_node if single_node else 1, 'param_offload': offload,
                                       'optimizer_offload': offload, 'model_dtype': 'bf16',
@@ -114,6 +114,8 @@ def prepare(config_path, output):
         }},
     }
     config['actor_rollout_ref']['model']['target_modules'] = source.get('lora_target_modules', 'all-linear')
+    if 'shuffle_train' in source:
+        config['data']['shuffle']=source['shuffle_train']
     if source.get('initial_adapter'):
         settings = json.loads((Path(source['initial_adapter']) / 'adapter_config.json').read_text())
         if (config['actor_rollout_ref']['model']['target_modules'] == 'all-linear'
@@ -126,6 +128,16 @@ def prepare(config_path, output):
     if source.get('activation_offload_backend') == 'torch':
         config['actor_rollout_ref']['model']['enable_activation_offload'] = True
         config['ray_kwargs']['ray_init']['runtime_env']['worker_process_setup_hook'] = 'recipe.verl.cpu_activation.install'
+    if source.get('segmented_action_training'):
+        if source.get('activation_offload_backend')!='torch':
+            config['ray_kwargs']['ray_init']['runtime_env']['worker_process_setup_hook']='recipe.verl.native_segments.install'
+        config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['LAYEREVO_SEGMENTED_ROLLOUT']='1'
+        config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['PYTORCH_ALLOC_CONF']='expandable_segments:True'
+        config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['LAYEREVO_EMBEDDING_ENDPOINT']=source.get(
+            'embedding_endpoint','http://127.0.0.1:28196/v1/embeddings')
+        config['actor_rollout_ref']['rollout']['multi_turn']={'enable':True}
+        config['actor_rollout_ref']['actor']['loss_agg_mode']='token-mean'
+        config['trainer']['use_v1']=True
     if source.get('stop_after_step'):
         config['trainer']['checkpoint_callback_class'] = 'recipe.verl.epoch_boundary.EpochBoundary'
     (output / 'train.yaml').write_text(yaml.safe_dump(config, sort_keys=False))

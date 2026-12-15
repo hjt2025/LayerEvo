@@ -15,7 +15,7 @@
 - CPU 单元验证：`tests/unit/test_v4_protocol.py`，覆盖分裂、回退父节点、RL 降分后继续、独立划分、禁止静态降级等。
 - 最新 v3 逻辑参考快照：`artifacts/v4_reference_20261214/`。其中 `v3.py`、`isolated_l1.py`、`case_retrieval.py`、`case_memory.py`、`skill_contract.py` 只作为迁移参考，不能直接当作 v4 启动器。
 
-**BoWen 的 agent 还须实现本机执行 backend、动态 GRPO 上下文对齐及实际 rollout 验收。** 当前交付的是算法控制器和训练任务定义，没有声称六基准已运行、动态 RL 已验收或成绩已产出。旧 `run_4bmk_top3_l3_3ep.py` 不能直接冒充 v4 backend。
+**BoWen 的 agent 还须实现本机执行 backend、动态 GRPO 上下文对齐及实际 rollout 验收。** 当前交付包含算法控制器、训练任务定义与 ALFWorld 原生 VERL 适配；末节记录本地验收范围，不代表六基准都已完成。旧 `run_4bmk_top3_l3_3ep.py` 不能直接冒充 v4 backend。
 
 ## 一、固定 train／val／test
 
@@ -178,16 +178,22 @@ export LAYEREVO_EMBEDDING_ENDPOINT=http://127.0.0.1:28196/v1/embeddings
 最终汇总表每基准保留两项：**探索性 L1＋L2** 和 **完整 v4（L1＋L2＋GRPO）**，同时给出各自选择所依据的 val。六基准完整完成后再据实更新论文结果；本任务书不预设 v4 一定优于旧版本。
 
 
-## 本地端到端验收后的执行代码补充
+## 本地执行器与验收补充（2026-12-15）
 
-本补充仅由完整真实烟测验收通过后发布。新增 `v4_alfworld_pipeline.py`、`v4_alfworld_full.py` 和 `v4_segmented_grpo.py`：ALFWorld 的 rollout 每个动作前动态检索，分别保存真实 prompt IDs、采样动作 token、旧策略及参考策略 logprob；对全部动作段计算 GRPO 损失，不训练环境／案例文字、不只训练末轮。RL 在本地和 lab 两台机器同步 LoRA 梯度。
+**正式 RL 恢复使用原来的 VERL V1／FSDP2＋vLLM。** HF／PEFT 逐动作段执行器只保留为历史诊断资产，不再作为正式默认入口。L1＋L2 搜索结果、冻结 skill 与 train-only 案例库继续复用；不重做已完成的冷启动与联合演化，不导入历史 Top-3 skill。通用 `v4.py` 控制器及前文的三层分裂、三轮连续 RL、val 选优与两次 test 协议不变。
 
-烟测为 4 train／2 val／2 test，三个 RL 更新各一个 train prompt、8 条完整轨迹；不是三个完整 train-set epoch，也不计论文成绩。正式 `--full` 使用 39／18／134、最多三层联合演化与三个完整 RL epoch（117 个 prompt 更新）。测试两次的用途与前文一致；RL 下降不回滚，最后按 val 选择并重载导出的 adapter。
+新增 `recipe/agent_benchmarks/v4_alfworld_verl.py`，负责把已经选中的 ALFWorld L1＋L2 接入原生 VERL。ALFWorld 仍为 39 train／18 val／134 test；本地每步一个 train prompt、每题八条完整 episode、三个完整 epoch，共 117 个 prompt 更新。每轮完成后暂停在持久检查点，部署该轮 adapter 到两个 vLLM 副本评估 val；三轮不回滚，按 val 选择一个 adapter，重载后才评估最终 test。继承的探索性 L1＋L2 test 保留原执行器来源，不能把跨执行器差异解释成纯 RL 增益。
 
-实际执行器是 HF／PEFT 的逐动作段 GRPO，不是原单一前缀 VERL runner。动态上下文不改写旧采样前缀：每段使用自身的真实上下文，全部段共享该 episode 的组优势，梯度覆盖全部动作。默认 LoRA r16／alpha32、lr1e-6、KL0.02，按动作 token 平均损失。BoWen 应按自身机器适配设备与调度；pipeline 内的本机 SSH、路径及服务名是本地调度设置，不可原样用于 BoWen。通用算法控制器 `v4.py` 及上述语义仍为协议依据。
+动态适配使用 VERL V1 **原生多轨迹输出接口**：`dynamic_episode.py` 在每个动作前在线检索，保存真实 prompt IDs、动作 token、行为 logprob、case IDs 与检索审计；`LayerEvoAgentLoop` 对一个 episode 返回逐动作的 `AgentLoopOutput` 列表。原生 `compute_advantage_for_multi_trajectories` 先按八个完整 episode 的最终奖励计算组优势，再广播到各自动作，不能按动作数重新计算组均值。`native_segments.py` 仅确保一个完整动作批次累积为一次原生 optimizer 更新并核对训练 token 总数；不改写原生旧策略／参考策略概率计算，也不改成只训练末步。提示、技能、案例与环境反馈都不计入策略 token loss。
 
-2026-12-15 全量长上下文修复：逐动作段执行器启用 CPU 激活卸载，按 64 个动作 token 分块计算完整词表 logprob，并在两台机器启用 `PYTORCH_ALLOC_CONF=expandable_segments:True`。这些措施保持 32768 上下文、4096 单步输出、全部动作 loss 和动态检索语义不变。验收须覆盖真实长轨迹及上下文预算上限的 forward/backward；小烟测通过不代表全量显存足够。独立 vLLM 推理副本必须在训练模型上卡前释放显存，CPU embedding 服务继续运行。
+配置必须设置 `segmented_action_training=true`；`recipe/verl/prepare.py` 会选择 `trainer.use_v1=true` 并安装相应 worker hook。需要安装支持上述多轨迹接口与 checkpoint callback 的 VERL；本机版本记录为 `1876b06d0a3e4e71e06230be10af14492ca8a75b`，同时保留仓库已有的 Qwen mRoPE jagged-layout 修复。版本或接口缺失时由 agent 适配修复，不得改成静态检索或只有最后一步 loss。
 
-已完成的训练轨迹按配置、策略权重、task、seed 与文件 SHA 校验后复用，不为恢复重新抽取八条轨迹；旧轨迹缺少凭据时先核验并留恢复证据，不能按目录名猜测策略版本。组内奖励相同且策略仍精确等于初始参考策略时，优势与 KL 梯度均为零，可保留零梯度 optimizer／scheduler 步并记录 `zero_reference_group`，不得声称发生权重提升；策略已经变化后即便奖励相同，也必须计算 KL 梯度。每步检查点保留连续 optimizer 状态并记录显存峰值。
+训练配方为 LoRA r16／alpha32、lr=1e-6、KL=0.02、按动作 token 平均损失；保持 v4 的完整训练时长 cosine LR，本地不额外加入 warmup。24 GB 卡启用 CPU 激活／参数／optimizer 卸载与 expandable CUDA allocator，验证真实长轨迹和 32768 上下文／4096 单步输出预算。BoWen 可按自己机器调整 batch、并发和 offload 并记录；高显存机器不必强制 CPU 卸载。训练前释放独立推理副本，训练内部由 VERL 管理 vLLM sleep／wake；Qwen3-Embedding-0.6B 的 CPU 服务继续运行。
 
-本地完整入口：`.venv/bin/python -m recipe.agent_benchmarks.v4_alfworld_pipeline --full`。该命令会管理本地与 lab 的 GPU 服务；BoWen 请接入自己的 backend 与设备入口，不调用我方 SSH 地址。禁止 Static fallback 的要求不变。
+恢复时以完整 native checkpoint 为准：`data.pt` 与两个 rank 的 model／optim／extra_state 文件必须齐全，不依赖可能过时的 latest marker。已完成训练边界而 val 中断时，只恢复部署／评估，不能再多做一步训练。adapter 只有在 `export.json` 完整验证、权重 SHA 匹配且 LoRA B 非零时才算有效；导出失败残留的 safetensors 文件不等于验收通过。零梯度组须如实记录，不能伪称权重已提升。
+
+已完成的真实初始策略轨迹可按 replay manifest 的配置、task、policy step 和逐文件 SHA 复用；实现只允许 checkpoint marker 仍为 0 的初始策略恢复，后续必须使用原生检查点连续恢复。跨执行器的 optimizer 不能直接互换：之前 HF 仅保存了一个零梯度组，其资产保留，正式 VERL 单独记录训练谱系。
+
+本地启动入口：`.venv/bin/python -m recipe.agent_benchmarks.v4_alfworld_verl --smoke --smoke-name smoke_mixed --auto-full`，真实更新／导出／重载验收成功后才自动启动全量。兼容入口 `v4_alfworld_pipeline --full` 也默认转发到原生 VERL；HF 诊断必须显式指定 `--legacy-hf`，不再是默认入口。上述脚本仍包含本地路径、SSH 和服务名，BoWen 必须接入自己的 backend 与设备入口，不调用我方机器。其余五个基准继续按前文契约实现。**禁止 Static fallback、L2 必须进入训练与评测的要求不变。**
+
+本地原生验收记录：八条真实 train episode 的奖励为 7 成功／1 失败，217 个动作段、34,172 个动作 token 全部进入同一次更新；grad norm 为 0.2412109375，LoRA B 绝对值和为 18.03560092486441，496 个导出张量完成结构与 SHA 校验，双节点 vLLM 重载后完成两题 val 接口检查（0/2，基础设施错误 0）。这是执行链路验收，不是正式基准成绩。正式 ALFWorld VERL 三轮训练已自动衔接。

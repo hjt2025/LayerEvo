@@ -14,6 +14,10 @@ async def run_episode(messages, tokenizer, generate, environment_factory, output
                       max_context=8192, max_action_tokens=4096, max_rounds=5,
                       max_response_tokens=8192, enable_thinking=False):
     environment = await asyncio.to_thread(environment_factory, messages)
+    if getattr(environment, 'segmented_rollout', False):
+        from recipe.verl.dynamic_episode import run_dynamic_episode
+        return await run_dynamic_episode(messages,tokenizer,generate,environment,output,
+                                         max_context,max_action_tokens,max_rounds)
     if getattr(environment, 'windowed_rollout', False):
         from recipe.verl.windowed_episode import run_windowed_episode
         return await run_windowed_episode(messages, tokenizer, generate, environment, output,

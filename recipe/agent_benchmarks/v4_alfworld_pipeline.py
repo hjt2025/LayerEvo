@@ -1,4 +1,4 @@
-"""Safely queue real v4 end-to-end acceptance; publish and launch full v4 only on success."""
+"""Default to VERL/vLLM v4; retain the historical HF workflow as an explicit diagnostic."""
 import argparse
 import asyncio
 import hashlib
@@ -347,9 +347,15 @@ async def run(root,full=False):
 
 
 def main():
+    import sys
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--full',action='store_true')
+    parser.add_argument('--legacy-hf',action='store_true',help='Historical HF diagnostic only')
     args=parser.parse_args()
+    if not args.legacy_hf:
+        arguments=['--full'] if args.full else ['--smoke','--smoke-name','smoke_mixed','--auto-full']
+        os.execv(sys.executable,[sys.executable,'-u','-m','recipe.agent_benchmarks.v4_alfworld_verl',*arguments])
+        return
     root=FULL if args.full else SMOKE
     root.mkdir(parents=True,exist_ok=True)
     FULL.mkdir(parents=True,exist_ok=True)

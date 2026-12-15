@@ -23,6 +23,10 @@ class LayerEvoAgentLoop(AgentLoopBase):
         episode_settings = dict(settings)
         if isinstance(kwargs.get('extra_info'), dict) and kwargs['extra_info'].get('task_id'):
             episode_settings['task_id'] = kwargs['extra_info']['task_id']
+        if settings.get('rollout_replay_manifest'):
+            from recipe.verl.native_segments import replay_output,action_outputs
+            return action_outputs(replay_output(settings,episode_settings['task_id'],
+                                  kwargs['session_id'],kwargs['global_steps']))
 
         async def generate(ids, budget, request_id):
             params = dict(sampling_params)
@@ -106,4 +110,9 @@ class LayerEvoAgentLoop(AgentLoopBase):
             max_response_tokens=self.rollout_config.response_length,
             enable_thinking=self.apply_chat_template_kwargs.get('enable_thinking', False),
         )
+        if 'action_segments' in result['extra_fields']:
+            if not self.config.trainer.use_v1:
+                raise ValueError('Dynamic action outputs require the native VERL V1 trainer')
+            from recipe.verl.native_segments import action_outputs
+            return action_outputs(result)
         return AgentLoopOutput(**result)
