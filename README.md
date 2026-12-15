@@ -255,7 +255,7 @@ All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, 
 
 | Benchmark | Test n | No skill | L1 | L1 + L2 | +L3 GRPO | Trace2Skill | SkillOpt | WikiSkill |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ALFWorld | 134 | 25.37 | 47.76 | 41.79 | **59.70** | 42.80 | 45.30 | 53.70 |
+| ALFWorld | 134 | 25.37 | 47.76 | 61.19\* | **68.66\*** | 42.80 | 45.30 | 53.70 |
 | SpreadsheetBench | 280 | 17.14 | 23.93 | **24.29** | 22.86 | 17.50 | 14.00 | 21.10 |
 | OfficeQA | 172 | 12.79 | 26.16 | 13.95 | **29.65** | 12.21 | 13.37 | 16.28 |
 | DocVQA (ANLS) | 374 | 86.95 | 90.65 | 89.69 | **90.81** | 87.53 | 88.27 | 89.45 |
@@ -264,7 +264,7 @@ All GRPO results below report **final-epoch checkpoints** (epoch 6 on ALFWorld, 
 
 Scores use a 0–100 scale (mean ANLS for DocVQA; native success, accuracy, or EM elsewhere).
 
-- **ALFWorld**: strictly zero-initial-skill L1 reaches 64/134 (47.76%), three-round dynamic-retrieval L1 + L2 scores 56/134 (41.79%), and fixed-L1 GRPO reaches 80/134 (**59.70%** at epoch 6, +34.33 pp over No skill, outperforming WikiSkill 53.70%).
+- **ALFWorld**: strictly zero-initial-skill L1 reaches 64/134 (47.76%); freezing the $S_0{=}\emptyset$-evolved L1 (`v1.7`) and Static+Contrastive case bank reaches 82/134 (61.19%\*) before RL and 92/134 (**68.66%\*** at epoch 3, +43.28 pp over No skill, +7.46 pp over pre-RL, outperforming WikiSkill 53.70%; \*uses default ALFWorld prompt header `omit_initial_skill=False`). Under strict prompt-header omission (`omit_initial_skill=True`), three-round dynamic-retrieval L1 + L2 scores 56/134 (41.79%) and fixed-L1 GRPO reaches 80/134 (59.70% at epoch 6).
 - **SpreadsheetBench**: Static L2 scores 68/280 (24.29%); local GRPO scores 64/280 (22.86% at epoch 3).
 - **OfficeQA**: BoWen v2.4 fixed L1 scores 45/172 (26.16%), and its GRPO run reaches 51/172 (29.65% at epoch 3). In the earlier local transfer check, the same 4B model scored 12.79% without a skill, 18.02% with self-distilled L1, and 7.56% with the public GPT-5.5 skill.
 - **DocVQA**: BoWen v1.7 GRPO reaches 90.81 ANLS at epoch 3 (L1 reference: 90.65).
