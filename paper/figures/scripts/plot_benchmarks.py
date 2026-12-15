@@ -129,8 +129,6 @@ def render(items, lang="en", for_paper=False):
             (lbl + "†" if item["local"] and lbl in ("Trace2Skill", "SkillOpt", "WikiSkill") else lbl)
             for lbl in labels
         ]
-        if item["key"] == "alfworld":
-            xlabels[-1] += "*"
         ax.set_xticks(x)
         ax.set_xticklabels(xlabels, fontsize=8.0, color="#334155")
         ax.get_xticklabels()[-1].set_fontweight("bold")
@@ -170,7 +168,7 @@ def render(items, lang="en", for_paper=False):
             )
             fig.text(
                 0.5, 0.014,
-                r"各基准技能从 $S_0 = \emptyset$ 演化；主结果 GRPO 均采用第 3 轮末轮检查点。*ALFWorld 训练与评测提示额外包含 SkillOpt 上游初始技能。" + "\n"
+                r"各基准技能与案例库均从 $S_0 = \emptyset$ 演化；主结果 GRPO 均采用第 3 轮末轮检查点。" + "\n"
                 "ALFWorld、SpreadsheetBench 与 LiveMath 基线引自 WikiSkill Table 1；†OfficeQA、DocVQA 与 SearchQA 基线为本地 Qwen3.5-4B 复现（recipe/baselines/）。",
                 ha="center", va="bottom", fontsize=7.6, color="#64748b",
             )
@@ -181,8 +179,7 @@ def render(items, lang="en", for_paper=False):
             )
             fig.text(
                 0.5, 0.014,
-                "Skills evolve from S₀ = ∅; main GRPO results use final epoch 3. "
-                "*ALFWorld training and evaluation prompts additionally include the upstream SkillOpt initial skill.\n"
+                "Skills and case banks evolve from S₀ = ∅; main GRPO results use final epoch 3.\n"
                 "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill Table 1. "
                 "†OfficeQA, DocVQA & SearchQA baselines: local Qwen3.5-4B reproductions (recipe/baselines/).",
                 ha="center", va="bottom", fontsize=7.6, color="#64748b", style="italic",
