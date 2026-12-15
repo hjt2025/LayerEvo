@@ -12,7 +12,7 @@ from reportlab.pdfgen import canvas
 PAPER = Path(__file__).resolve().parents[1]
 OUT = PAPER / "figures" / "out"
 FONTS = PAPER / "figures" / "fonts"
-WIDTH, HEIGHT = 900, 523
+WIDTH, HEIGHT = 900, 512
 INK = "#203247"
 MUTED = "#66768a"
 BLUE = "#3263ad"
@@ -39,7 +39,7 @@ class Figure:
         self.svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
                     f'viewBox="0 0 {WIDTH} {HEIGHT}" role="img">',
                     f"<title>{escape(title)}</title>",
-                    "<desc>A no-adaptation baseline and two adapted ALFWorld attempts, the learned rule, and the "
+                    "<desc>Without and with L1 plus L2 on the same ALFWorld task; learned rule and "
                     "training cases retrieved at round 3 step 7.</desc>"]
         styles = []
         for weight, file in zip([400, 700], filenames):
@@ -218,91 +218,98 @@ def render(evidence, chinese):
     assert baseline["actions"][27]["action"] == "heat potato 1 with microwave 1"
     assert not baseline["result"]["passed"] and baseline["result"]["env_steps"] == 50
 
-    # The baseline puts the object down before heating. It has no skill or retrieved case.
-    f.text(17, 89, tr("No L1 / L2", "无 L1 / L2"), 14.8, MUTED, True)
-    f.text(17, 111, tr("Failed, 50 steps", "失败，50 步"), 12.2, MUTED)
-    f.rect(111, 52, 218, 98, "#f8fafc", BORDER)
-    f.icon("potato", 121, 90, 28)
-    f.text(162, 77, tr("Step 22", "第 22 步"), 12.2, MUTED)
-    f.text(162, 99, tr("Pick up potato", "拿起土豆"), 14.5, bold=True)
-    f.text(162, 122, tr("At countertop 1", "位于 1 号操作台"), 12.7, MUTED)
-    f.arrow(339, 103, 351, WARM)
-    f.rect(355, 52, 302, 98, "#fcf7f3", "#e4c8b6")
-    f.icon("microwave", 365, 89, 29, WARM)
-    f.text(410, 77, tr("Step 25  Put it inside", "第 25 步  先放进炉内"), 13.8, bold=True)
-    f.text(410, 101, "move potato 1", 13.3, mono=True)
-    f.text(410, 121, "to microwave 1", 13.3, mono=True)
-    f.arrow(667, 103, 680, WARM)
-    f.icon("cross", 690, 78, 26, WARM)
-    f.text(726, 76, tr("Step 28  Try heating", "第 28 步  尝试加热"), 13.5, bold=True)
-    f.text(726, 99, "heat potato 1", 12.5, mono=True)
-    f.text(726, 118, "with microwave 1", 12.5, mono=True)
-    f.text(697, 140, "Nothing happens.", 13.4, WARM, True)
+    # Each trace has the same columns, node widths, and action positions.
+    f.icon("potato", 119, 45, 18)
+    f.text(146, 62, tr("Prepare the object", "准备物体"), 13.4, MUTED, True)
+    f.icon("microwave", 390, 45, 18)
+    f.text(417, 62, tr("Heat", "加热"), 13.4, MUTED, True)
+    f.icon("bin", 659, 45, 18)
+    f.text(686, 62, tr("Deliver", "投放"), 13.4, MUTED, True)
 
-    # Failed attempt: the position of the agent is the condition that matters.
-    f.text(17, 190, tr("Round 2", "第 2 轮"), 15, WARM, True)
-    f.text(17, 211, tr("50-step limit", "耗尽 50 步"), 12.2, MUTED)
-    f.rect(111, 164, 218, 77, "#f8fafc", BORDER)
-    f.icon("potato", 121, 186, 28)
-    f.text(162, 184, tr("Steps 5-6", "第 5-6 步"), 12.2, MUTED)
-    f.text(162, 204, tr("Pick up potato", "拿起土豆"), 14.5, bold=True)
-    f.text(162, 225, tr("At countertop 1", "仍在 1 号操作台"), 12.7, MUTED)
-    f.arrow(339, 203, 351, WARM)
-    f.rect(355, 164, 302, 77, "#fcf7f3", "#e4c8b6")
-    f.icon("microwave", 365, 185, 29, WARM)
-    f.text(410, 184, tr("Step 8", "第 8 步"), 12.2, MUTED)
-    f.text(410, 203, "move potato 1", 13.3, mono=True)
-    f.text(410, 221, "to microwave 1", 13.3, mono=True)
-    f.arrow(667, 203, 680, WARM)
-    f.icon("cross", 690, 180, 28, WARM)
-    f.text(726, 198, "Nothing happens.", 14.2, WARM, True)
-    f.text(695, 223, tr("Failed at the step limit", "到步数上限仍未完成"), 12.7, MUTED)
+    f.rect(12, 75, 877, 131, "#f6f8fb", BORDER, radius=7)
+    f.rect(12, 218, 877, 282, "#f3f9f6", "#bfd9d0", radius=7)
+    f.text(25, 130, tr("Without", "无 L1+L2"), 14.5, MUTED, True)
+    f.text(25, 151, tr("L1 + L2", "无技能与检索"), 14.2, MUTED, not chinese)
+    f.text(25, 277, tr("With", "有 L1+L2"), 14.5, TEAL, True)
+    f.text(25, 298, tr("L1 + L2", "技能与案例"), 14.2, TEAL, not chinese)
+    f.text(25, 319, tr("Round 3", "第 3 轮"), 12.4, MUTED)
 
-    # Only the information present immediately before round 3 step 7 is shown.
-    f.icon("book", 18, 257, 24, BLUE)
-    f.text(50, 275, tr("L1  Learned skill", "L1  自研技能"), 15, BLUE, True)
-    f.icon("search", 283, 256, 24, TEAL)
-    f.text(317, 275, tr("L2  Cases recalled at step 7", "L2  第 7 步检索到的案例"), 15, TEAL, True)
-    f.rect(16, 287, 253, 94, "#f0f5fc", "#c8d7ed")
-    f.text(29, 311, "r029", 12.8, BLUE, True)
-    f.text(29, 335, tr("Check the microwave interlock", "操作微波炉前"), 14.2)
-    f.text(29, 355, tr("before using the appliance.", "检查安全联锁状态。"), 14.2)
-    f.rect(282, 287, 294, 94, "#f1f8f5", "#c6ded4")
-    f.icon("fridge", 291, 296, 27, TEAL)
-    f.text(328, 310, tr("Hot potato to fridge", "热土豆放进冰箱"), 14.2, bold=True)
-    f.icon("check", 548, 296, 23, TEAL)
-    f.text(296, 336, tr("Hold potato. Heat at microwave.", "拿着土豆，在微波炉前加热。"), 13.6)
-    f.text(296, 357, tr("Then place it in the fridge.", "随后将土豆放进冰箱。"), 13.6)
-    f.rect(590, 287, 294, 94, "#fcf6f2", "#e5d4c9")
-    f.icon("tomato", 599, 296, 27, WARM)
-    f.text(636, 310, tr("Tomato to countertop", "热番茄放到操作台"), 14.2, bold=True)
-    f.icon("cross", 856, 296, 23, WARM)
-    f.text(604, 336, tr("Card: heating command failed.", "卡片称加热失败。"), 13.6)
-    f.text(604, 357, tr("Log: tomato had been put down.", "日志显示番茄已先放进炉内。"), 13.6)
+    # No learned skill and no case retrieval.
+    f.rect(118, 91, 247, 99, "#ffffff", BORDER)
+    f.icon("potato", 129, 95, 27)
+    f.text(169, 112, tr("Steps 22-23", "第 22-23 步"), 13, MUTED)
+    f.text(132, 138, tr("Pick up potato 1", "拿起 1 号土豆"), 14.2, bold=True)
+    f.text(132, 159, tr("Go to microwave 1", "走到 1 号微波炉前"), 13.8)
+    f.text(132, 181, tr("Potato still held", "此时仍拿着土豆"), 12.4, MUTED)
+    f.arrow(373, 142, 386, WARM)
 
-    # Successful attempt: move to the appliance, heat in hand, then deliver.
-    f.text(17, 434, tr("Round 3", "第 3 轮"), 15, TEAL, True)
-    f.text(17, 455, tr("9 steps", "9 步完成"), 12.2, MUTED)
-    f.rect(111, 404, 218, 98, "#f8fafc", BORDER)
-    f.icon("microwave", 121, 425, 30, BLUE)
-    f.text(162, 425, tr("Step 6  At microwave", "第 6 步  走到微波炉前"), 13.8, bold=True)
-    f.text(163, 454, "go to microwave 1", 13.2, mono=True)
-    f.text(123, 476, tr("Door closed; potato in hand", "炉门已关，土豆仍在手中"), 12.7, MUTED)
-    f.arrow(339, 455, 351, TEAL)
-    f.rect(355, 404, 302, 98, "#f1f8f5", "#94c2b4", width=1.4)
-    f.icon("heat", 366, 424, 32, TEAL)
-    f.text(412, 425, tr("Step 7  Heat", "第 7 步  加热"), 14.5, bold=True)
-    f.text(412, 448, "heat potato 1", 13.2, mono=True)
-    f.text(412, 466, "with microwave 1", 13.2, mono=True)
-    f.text(370, 489, tr("Environment: potato heated", "环境确认土豆已加热"), 13.2, TEAL)
-    f.arrow(667, 455, 680, TEAL)
-    f.rect(684, 404, 200, 98, "#f1f8f5", "#c6ded4")
-    f.icon("bin", 694, 421, 29, TEAL)
-    f.text(730, 425, tr("Steps 8-9  Deliver", "第 8-9 步  投放"), 13.8, bold=True)
-    f.text(730, 449, "move potato 1", 13.2, mono=True)
-    f.text(730, 467, "to garbagecan 1", 13.2, mono=True)
-    f.icon("check", 695, 477, 18, TEAL)
-    f.text(719, 492, tr("Task complete", "任务完成"), 13.7, TEAL, True)
+    f.rect(390, 91, 247, 99, "#ffffff", "#dfcbbc")
+    f.icon("microwave", 400, 95, 27, WARM)
+    f.text(440, 112, tr("Steps 25, 28", "第 25、28 步"), 13, MUTED)
+    f.text(404, 138, tr("Put potato inside", "先把土豆放进炉内"), 14.2, bold=True)
+    f.text(404, 159, tr("Then try to heat it", "再尝试加热"), 13.8)
+    f.text(404, 181, "Nothing happens.", 12.8, WARM)
+    f.arrow(645, 142, 658, WARM)
+
+    f.rect(662, 91, 212, 99, "#ffffff", BORDER)
+    f.icon("bin", 674, 95, 27, MUTED)
+    f.text(713, 112, tr("Goal unmet", "未完成目标"), 13, MUTED)
+    f.text(676, 138, tr("No hot potato delivered", "未投放加热后的土豆"), 13.8)
+    f.icon("cross", 673, 153, 23, WARM)
+    f.text(704, 176, tr("Failed at 50-step cap", "50 步后失败"), 13.6, WARM, True)
+
+    # With L1 and L2: the same task stages and equally sized nodes.
+    f.rect(118, 234, 247, 99, "#ffffff", BORDER)
+    f.icon("potato", 129, 238, 27)
+    f.text(169, 255, tr("Steps 4-6", "第 4-6 步"), 13, MUTED)
+    f.text(132, 281, tr("Pick up potato 1", "拿起 1 号土豆"), 14.2, bold=True)
+    f.text(132, 302, tr("Go to microwave 1", "走到 1 号微波炉前"), 13.8)
+    f.text(132, 324, tr("Potato still held", "此时仍拿着土豆"), 12.4, MUTED)
+    f.arrow(373, 285, 386, TEAL)
+
+    f.rect(390, 234, 247, 99, "#ffffff", "#91bdb0", width=1.35)
+    f.icon("heat", 400, 238, 27, TEAL)
+    f.text(440, 255, tr("Step 7", "第 7 步"), 13, MUTED)
+    f.text(404, 281, "heat potato 1", 13.2, mono=True)
+    f.text(404, 302, "with microwave 1", 13.2, mono=True)
+    f.text(404, 324, tr("Potato heated", "土豆已加热"), 12.8, TEAL)
+    f.arrow(645, 285, 658, TEAL)
+
+    f.rect(662, 234, 212, 99, "#ffffff", "#c5ddd4")
+    f.icon("bin", 674, 238, 27, TEAL)
+    f.text(713, 255, tr("Steps 8-9", "第 8-9 步"), 13, MUTED)
+    f.text(676, 281, tr("Go to garbagecan 1", "走到 1 号垃圾桶前"), 13.8)
+    f.text(676, 302, tr("Place the hot potato", "放入加热后的土豆"), 13.8)
+    f.icon("check", 673, 308, 23, TEAL)
+    f.text(704, 329, tr("Completed in 9 steps", "9 步完成"), 13.6, TEAL, True)
+
+    # The colored lines identify the context supplied to the adapted agent at step 7.
+    f.path([("M", 242, 373), ("L", 242, 352), ("L", 462, 352), ("L", 462, 337)], BLUE, 1.6)
+    f.path([("M", 458, 343), ("L", 462, 337), ("L", 466, 343)], BLUE, 1.6)
+    f.path([("M", 713, 373), ("L", 713, 352), ("L", 568, 352), ("L", 568, 337)], TEAL, 1.6)
+    f.path([("M", 564, 343), ("L", 568, 337), ("L", 572, 343)], TEAL, 1.6)
+
+    f.rect(118, 373, 247, 113, "#edf3fb", "#c8d7ed")
+    f.icon("book", 130, 381, 23, BLUE)
+    f.text(164, 399, tr("L1  Learned skill", "L1  自研技能"), 14.9, BLUE, True)
+    f.text(132, 421, "r029", 12.6, BLUE, True)
+    f.text(132, 446, tr("Check the microwave interlock", "操作微波炉前"), 13.4)
+    f.text(132, 467, tr("before using the appliance.", "检查安全联锁状态。"), 13.4)
+
+    f.rect(390, 373, 484, 113, "#edf7f3", "#b9d8cc")
+    f.icon("search", 401, 381, 23, TEAL)
+    f.text(434, 399, tr("L2  Cases recalled before step 7", "L2  第 7 步前检索到的案例"), 14.9, TEAL, True)
+    f.line(631, 410, 631, 477, "#c6ddd2")
+    f.icon("fridge", 401, 409, 19, TEAL)
+    f.text(429, 424, tr("Potato to fridge", "热土豆放进冰箱"), 13.6, bold=True)
+    f.icon("check", 605, 412, 17, TEAL)
+    f.text(404, 446, tr("Hold potato during heating.", "手持土豆加热。"), 13.3)
+    f.text(404, 467, tr("Then deliver to the fridge.", "随后送进冰箱。"), 13.3)
+    f.icon("tomato", 642, 409, 19, WARM)
+    f.text(669, 424, tr("Tomato to counter", "热番茄放到操作台"), 13.6, bold=True)
+    f.icon("cross", 850, 412, 17, WARM)
+    f.text(645, 446, tr("Card: heating failed.", "卡片称加热失败。"), 13.3)
+    f.text(645, 467, tr("Log: tomato put down first.", "日志显示番茄先放进炉内。"), 13.3)
     f.finish(stem)
 
 
