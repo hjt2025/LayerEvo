@@ -57,6 +57,7 @@ def test_training_compiler_is_explicit_for_triton_on_both_nodes(tmp_path,monkeyp
     env=pipeline.training_environment()
     assert Path(env['CC']).is_file()
     assert env['CC'].endswith('x86_64-conda-linux-gnu-gcc')
+    assert env['PYTORCH_ALLOC_CONF']=='expandable_segments:True'
 
 
 @pytest.mark.parametrize('code',[0,5])
@@ -79,7 +80,7 @@ def test_distributed_collects_rollouts_even_when_worker_cleanup_fails(tmp_path,m
     from types import SimpleNamespace
     events=[]
     environment={name:'test' for name in ['MASTER_ADDR','MASTER_PORT','WORLD_SIZE','LOCAL_RANK',
-                  'GLOO_SOCKET_IFNAME','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM','CC']}
+                  'GLOO_SOCKET_IFNAME','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM','CC','PYTORCH_ALLOC_CONF']}
     monkeypatch.setattr(pipeline,'training_environment',lambda:environment)
     monkeypatch.setattr(pipeline,'command',lambda args,**k:events.append(args[0]))
     process=SimpleNamespace(poll=lambda:0,returncode=0)

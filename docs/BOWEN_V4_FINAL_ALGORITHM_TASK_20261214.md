@@ -186,4 +186,8 @@ export LAYEREVO_EMBEDDING_ENDPOINT=http://127.0.0.1:28196/v1/embeddings
 
 实际执行器是 HF／PEFT 的逐动作段 GRPO，不是原单一前缀 VERL runner。动态上下文不改写旧采样前缀：每段使用自身的真实上下文，全部段共享该 episode 的组优势，梯度覆盖全部动作。默认 LoRA r16／alpha32、lr1e-6、KL0.02，按动作 token 平均损失。BoWen 应按自身机器适配设备与调度；pipeline 内的本机 SSH、路径及服务名是本地调度设置，不可原样用于 BoWen。通用算法控制器 `v4.py` 及上述语义仍为协议依据。
 
+2026-12-15 全量长上下文修复：逐动作段执行器启用 CPU 激活卸载，按 64 个动作 token 分块计算完整词表 logprob，并在两台机器启用 `PYTORCH_ALLOC_CONF=expandable_segments:True`。这些措施保持 32768 上下文、4096 单步输出、全部动作 loss 和动态检索语义不变。验收须覆盖真实长轨迹及上下文预算上限的 forward/backward；小烟测通过不代表全量显存足够。独立 vLLM 推理副本必须在训练模型上卡前释放显存，CPU embedding 服务继续运行。
+
+已完成的训练轨迹按配置、策略权重、task、seed 与文件 SHA 校验后复用，不为恢复重新抽取八条轨迹；旧轨迹缺少凭据时先核验并留恢复证据，不能按目录名猜测策略版本。组内奖励相同且策略仍精确等于初始参考策略时，优势与 KL 梯度均为零，可保留零梯度 optimizer／scheduler 步并记录 `zero_reference_group`，不得声称发生权重提升；策略已经变化后即便奖励相同，也必须计算 KL 梯度。每步检查点保留连续 optimizer 状态并记录显存峰值。
+
 本地完整入口：`.venv/bin/python -m recipe.agent_benchmarks.v4_alfworld_pipeline --full`。该命令会管理本地与 lab 的 GPU 服务；BoWen 请接入自己的 backend 与设备入口，不调用我方 SSH 地址。禁止 Static fallback 的要求不变。

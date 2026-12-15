@@ -54,16 +54,55 @@ def context_ids(tokenizer, messages, retrieval, context_limit, output_limit):
         selected = selected[:2]+selected[4:]
 
 
+def selected_logprobs(logits, targets, chunk_size=64):
+    import torch
+    from torch.utils.checkpoint import checkpoint
+    def select(chunk, ids):
+        return chunk.float().log_softmax(-1).gather(-1, ids[:, None]).squeeze(-1)
+    values=[]
+    for start in range(0, len(targets), chunk_size):
+        chunk=logits[start:start+chunk_size]
+        ids=targets[start:start+chunk_size]
+        if torch.is_grad_enabled() and chunk.requires_grad:
+            values.append(checkpoint(select,chunk,ids,use_reentrant=False))
+        else:
+            values.append(select(chunk,ids))
+    return torch.cat(values)
+
+
 def action_logprobs(model, prompt, response, device):
     import torch
     ids = torch.tensor([prompt+response], dtype=torch.long, device=device)
     # Keep only positions predicting sampled action IDs; prompt/environment are never targets.
     logits = model(input_ids=ids, attention_mask=torch.ones_like(ids),
-                   use_cache=False, logits_to_keep=len(response)+1).logits[0, :-1].float()
+                   use_cache=False, logits_to_keep=len(response)+1).logits[0, :-1]
     targets = torch.tensor(response, dtype=torch.long, device=device)
     if logits.shape[0] != len(response):
         raise ValueError('Sampled token alignment differs from the training forward pass')
-    return logits.log_softmax(-1).gather(-1, targets[:, None]).squeeze(-1)
+    return selected_logprobs(logits,targets)
+
+
+def rollout_identity(config, policy_sha256, task, seed):
+    return {'config_sha256':hashlib.sha256(json.dumps(config,sort_keys=True).encode()).hexdigest(),
+            'policy_sha256':policy_sha256,'task_id':task,'seed':seed}
+
+
+def training_rollout(folder, identity, generate):
+    path=folder/'trajectory.json'
+    receipt=folder/'rollout_provenance.json'
+    if path.exists():
+        provenance=read(receipt)
+        if (provenance['identity']!=identity
+                or provenance['trajectory_sha256']!=hashlib.sha256(path.read_bytes()).hexdigest()):
+            raise ValueError('Cached rollout differs from its policy, configuration or recorded bytes')
+        result=read(path)
+        if result['task_id']!=identity['task_id'] or result['seed']!=identity['seed']:
+            raise ValueError('Cached rollout task or sampling seed differs')
+        return result
+    result=generate()
+    if not path.exists():raise ValueError('A rollout must be saved before recording provenance')
+    write(receipt,{'identity':identity,'trajectory_sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
+    return result
 
 
 def episode(model, tokenizer, state, task, seed, folder, config, *, train):
@@ -150,6 +189,8 @@ def train(config, rank, world):
                 exclude_modules='.*visual.*',lora_dropout=0.,bias='none',task_type='CAUSAL_LM'))
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant':False})
     model.enable_input_require_grads()
+    from recipe.verl.cpu_activation import enable
+    enable(model,strategy=None)
     parameters=[p for p in model.parameters() if p.requires_grad]
     optimizer=torch.optim.AdamW(parameters, lr=1e-6, weight_decay=0.)
     full=config.get('full',False)
@@ -218,11 +259,17 @@ def train(config, rank, world):
                 results.append(result)
             continue
         task=train_ids[(global_step-1)%len(train_ids)]
+        policy_hash=hashlib.sha256()
+        for name,value in sorted(get_peft_model_state_dict(model).items()):
+            policy_hash.update(name.encode())
+            policy_hash.update(value.detach().float().cpu().numpy().tobytes())
         local=[]
         for sample in range(rank*4,(rank+1)*4):
-            if rank==0:write(root/'status.json',{'state':'running','stage':'rl_rollout','round':round_number,'rank0_sample':sample+1,'group_size':8,'time':time.time()})
-            local.append(episode(model,tokenizer,state,task,42000+global_step*100+sample,
-                         directory/f'rank{rank}'/f'sample{sample+1:02d}',config,train=True))
+            if rank==0:write(root/'status.json',{'state':'running','stage':'rl_rollout','round':round_number,'global_step':global_step,'total_steps':total_steps,'rank0_sample':sample+1,'group_size':8,'time':time.time()})
+            folder=directory/f'rank{rank}'/f'sample{sample+1:02d}'
+            seed=42000+global_step*100+sample
+            local.append(training_rollout(folder,rollout_identity(config,policy_hash.hexdigest(),task,seed),
+                lambda:episode(model,tokenizer,state,task,seed,folder,config,train=True)))
         rewards=[value for group in gather([r['reward'] for r in local]) for value in group]
         advantages=group_advantages(rewards)
         count=sum(len(s['response_ids']) for row in local for s in row['segments'])
@@ -231,9 +278,14 @@ def train(config, rank, world):
         if token_count.item()<=0:raise ValueError('Empty training group')
         optimizer.zero_grad(set_to_none=True)
         model.train()
-        if rank==0:write(root/'status.json',{'state':'running','stage':'rl_backward','round':round_number,'generated_tokens':int(token_count.item()),'time':time.time()})
+        torch.cuda.reset_peak_memory_stats()
+        if rank==0:write(root/'status.json',{'state':'running','stage':'rl_backward','round':round_number,'global_step':global_step,'total_steps':total_steps,'generated_tokens':int(token_count.item()),'time':time.time()})
         loss_value=0.
-        for index,row in enumerate(local):
+        # At the unchanged initial policy, a flat group has both zero advantage and
+        # zero KL gradient. Keep its optimizer/scheduler step without replaying 400
+        # long action graphs; a flat group after a policy update still trains KL.
+        zero_reference_group=not any(advantages) and policy_hash.hexdigest()==initial_hash.hexdigest()
+        for index,row in enumerate([] if zero_reference_group else local):
             advantage=advantages[rank*4+index]
             for segment in row['segments']:
                 current=action_logprobs(model,segment['prompt_ids'],segment['response_ids'],model.device)
@@ -243,6 +295,7 @@ def train(config, rank, world):
                 if not torch.isfinite(loss):raise ValueError('Nonfinite GRPO loss')
                 loss.backward()
                 loss_value+=float(loss.detach())
+                del current,old,reference,loss
         for parameter in parameters:
             gradient=parameter.grad.detach().float().cpu() if parameter.grad is not None else torch.zeros(parameter.shape)
             dist.all_reduce(gradient)
@@ -261,6 +314,10 @@ def train(config, rank, world):
                 'full_trajectory_tokens':int(token_count.item()),'rewards':rewards,
                 'group_std':(sum((x-sum(rewards)/8)**2 for x in rewards)/8)**.5,
                 'grad_norm':grad_norm,'rank_loss':loss_value,'lora_b_absolute_sum':sum(norms),
+                'peak_cuda_allocated_bytes':torch.cuda.max_memory_allocated(),
+                'peak_cuda_reserved_bytes':torch.cuda.max_memory_reserved(),
+                'activation_offload':'torch saved tensors on CPU','logprob_chunk_size':64,
+                'zero_reference_group':zero_reference_group,
                 'adapter':str(directory/'adapter'),
                 'scope':'complete train-set epoch' if full else 'one-prompt GRPO update per round; smoke, not complete train-set epochs',
                 'context_alignment':'each action uses its exact sampled prompt IDs; all action turns train'}

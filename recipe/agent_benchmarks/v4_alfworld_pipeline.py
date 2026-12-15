@@ -120,7 +120,8 @@ def sync(root,search):
         command(['ssh',REMOTE,'mkdir','-p',str(folder)])
         command(['rsync','-az','--exclude=*.tmp',str(folder)+'/',f'{REMOTE}:{folder}/'])
     for relative in ['recipe/alfworld/v4_segmented_grpo.py','recipe/alfworld/v21_adapter.py',
-                     'recipe/agent_benchmarks/case_retrieval.py','layerevo/evolution/case_memory.py']:
+                     'recipe/agent_benchmarks/case_retrieval.py','layerevo/evolution/case_memory.py',
+                     'recipe/verl/cpu_activation.py']:
         command(['rsync','-az',str(REPO/relative),f'{REMOTE}:{REPO/relative}'])
 
 
@@ -131,6 +132,7 @@ def training_environment():
     return {**os.environ,'MASTER_ADDR':'219.223.187.24','MASTER_PORT':'29543',
          'WORLD_SIZE':'2','RANK':'0','LOCAL_RANK':'0','GLOO_SOCKET_IFNAME':'enp3s0',
          'CC':str(compiler),
+         'PYTORCH_ALLOC_CONF':'expandable_segments:True',
          'OMP_NUM_THREADS':'1','TOKENIZERS_PARALLELISM':'false',
          'LAYEREVO_EMBEDDING_ENDPOINT':'http://127.0.0.1:28197/v1/embeddings'}
 
@@ -148,7 +150,7 @@ def distributed(root):
           '--property=WorkingDirectory='+str(REPO),
           '--property=StandardOutput=append:'+str(root/'worker.log'),
           '--property=StandardError=append:'+str(root/'worker.log')]
-    for name in ['MASTER_ADDR','MASTER_PORT','WORLD_SIZE','LOCAL_RANK','GLOO_SOCKET_IFNAME','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM','CC']:
+    for name in ['MASTER_ADDR','MASTER_PORT','WORLD_SIZE','LOCAL_RANK','GLOO_SOCKET_IFNAME','OMP_NUM_THREADS','TOKENIZERS_PARALLELISM','CC','PYTORCH_ALLOC_CONF']:
         args.append('--setenv='+name+'='+env[name])
     args+=['--setenv=RANK=1','--setenv=LAYEREVO_EMBEDDING_ENDPOINT=http://127.0.0.1:28196/v1/embeddings',
            PYTHON,'-u','-m','recipe.alfworld.v4_segmented_grpo','--config',str(root/'rl/config.json')]

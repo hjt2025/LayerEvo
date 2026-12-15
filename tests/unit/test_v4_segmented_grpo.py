@@ -4,7 +4,9 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from recipe.alfworld.v4_segmented_grpo import action_logprobs, group_advantages, objective
+from recipe.alfworld.v4_segmented_grpo import (
+    action_logprobs, group_advantages, objective, selected_logprobs, rollout_identity, training_rollout,
+)
 
 
 def test_grpo_requires_complete_group_and_normalizes_mixed_rewards():
@@ -49,6 +51,55 @@ def test_flat_group_is_reported_as_no_update_instead_of_inventing_rewards():
     assert torch.all(current.grad==0)
 
 
+def test_flat_rewards_still_have_kl_gradient_after_policy_moves():
+    current=torch.tensor([-.4,-.8],requires_grad=True)
+    reference=torch.tensor([-.5,-1.])
+    loss=objective(current,current.detach(),reference,0.).sum()
+    loss.backward()
+    assert loss.item()>0
+    assert torch.all(current.grad>0)
+
+
 def test_logprob_alignment_errors_fail_before_optimizer_update():
     with pytest.raises(ValueError,match='aligned'):
         objective(torch.zeros(3),torch.zeros(2),torch.zeros(2),1.)
+
+
+@pytest.mark.parametrize('dtype',[torch.float32,torch.bfloat16])
+def test_chunked_logprobs_preserve_full_vocabulary_values_and_gradients(dtype):
+    torch.manual_seed(17)
+    logits=torch.randn(19,137,dtype=dtype,requires_grad=True)
+    expected_logits=logits.detach().clone().requires_grad_()
+    targets=torch.randint(137,(19,))
+    weights=torch.randn(19)
+    actual=selected_logprobs(logits,targets,chunk_size=4)
+    expected=expected_logits.float().log_softmax(-1).gather(-1,targets[:,None]).squeeze(-1)
+    torch.testing.assert_close(actual,expected)
+    (actual*weights).sum().backward()
+    (expected*weights).sum().backward()
+    torch.testing.assert_close(logits.grad,expected_logits.grad)
+    with torch.no_grad():
+        torch.testing.assert_close(selected_logprobs(logits,targets,chunk_size=4),expected.detach())
+
+
+def test_saved_rollout_reuses_exact_policy_and_rejects_stale_or_changed_data(tmp_path):
+    from recipe.agent_benchmarks.run_suite import write
+    identity=rollout_identity({'max_context':32768},'policy-one','train-only',42)
+    expected={'task_id':'train-only','seed':42,'segments':[]}
+    calls=[]
+    def generate():
+        calls.append(True)
+        write(tmp_path/'trajectory.json',expected)
+        return expected
+    assert training_rollout(tmp_path,identity,generate)==expected
+    assert training_rollout(tmp_path,identity,generate)==expected
+    assert len(calls)==1
+    changed=rollout_identity({'max_context':32768},'policy-two','train-only',42)
+    with pytest.raises(ValueError,match='policy'):
+        training_rollout(tmp_path,changed,generate)
+    changed=rollout_identity({'max_context':8192},'policy-one','train-only',42)
+    with pytest.raises(ValueError,match='configuration'):
+        training_rollout(tmp_path,changed,generate)
+    write(tmp_path/'trajectory.json',{**expected,'seed':43})
+    with pytest.raises(ValueError,match='bytes'):
+        training_rollout(tmp_path,identity,generate)
