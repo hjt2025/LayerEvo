@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from random import Random
-
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
 from fig_primitives import (
-    C, setup_fonts, card, pill, badge_header, arrow, ortho_arrow,
-    place_icon, draw_case_stack, draw_grpo_curve, draw_snowflake_icon, save_fig,
+    C, setup_fonts, card, pill, badge_header, arrow,
+    place_icon, draw_case_stack, draw_grpo_curve, save_fig,
 )
 
 
@@ -26,51 +24,52 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
 
     Y0, H = 0.04, 0.92
 
-    # ── COL 0: Cold-Start & N=8 Rollouts ───────────────────────────────────────
-    x0, w0 = 0.010, 0.170
+    # ── COL 0: Cold-Start & G=8 Rollouts ───────────────────────────────────────
+    x0, w0 = 0.010, 0.165
     card(ax, x0, Y0, w0, H, fc=C["neu_bg"], ec=C["neu_bd"], lw=1.25, r=0.018, zorder=1)
     if legacy_icons:
         badge_header(
-            ax, x0 + 0.012, 0.916, "0",
+            ax, x0 + 0.012, 0.918, "0",
             "冷启动与采样" if zh else "Cold-Start",
             badge_fc=C["neu_ac"], fs_title=10.3 if zh else 10.6,
         )
     else:
-        ax.text(x0 + w0 / 2, 0.916, "冷启动与采样" if zh else "Cold-Start & Sampling",
-                ha="center", va="center", fontsize=10.2 if zh else 9.9, fontweight="bold", color=C["ink"], zorder=5)
+        ax.text(x0 + w0 / 2, 0.918, "经验采集" if zh else "Online Sampling",
+                ha="center", va="center", fontsize=10.2 if zh else 9.8, fontweight="bold", color=C["ink"], zorder=5)
 
-    # Top card: Agent A0
-    card(ax, x0 + 0.012, 0.545, w0 - 0.024, 0.325, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
-    place_icon(ax, "robot.png", x0 + w0 / 2, 0.780, zoom=0.145, zorder=5)
-    ax.text(x0 + w0 / 2, 0.678, r"$\mathbf{A_0}\;(\emptyset,\;\emptyset,\;\theta_0)$",
-            ha="center", va="center", fontsize=9.8, color=C["ink"], zorder=5)
-    ax.text(x0 + w0 / 2, 0.626, "Qwen3.5-4B",
+    # Top card: Agent A0 (clean, evo-only — test split belongs in Test Eval)
+    card(ax, x0 + 0.011, 0.548, w0 - 0.022, 0.328, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
+    place_icon(ax, "robot.png", x0 + w0 / 2, 0.784, zoom=0.146, zorder=5)
+    ax.text(x0 + w0 / 2, 0.674, r"$\mathbf{A_0}\;(\emptyset,\;\emptyset,\;\theta_0)$",
+            ha="center", va="center", fontsize=9.7, color=C["ink"], zorder=5)
+    ax.text(x0 + w0 / 2, 0.625, "Qwen3.5-4B",
             ha="center", va="center", fontsize=8.8, fontweight="bold", color=C["l1_ac"], zorder=5)
-    pill(ax, x0 + 0.020, 0.562, 0.061, 0.042, "演化集" if zh else r"$\mathcal{D}_{\mathrm{evo}}$",
-         fc=C["l1_pill"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.0 if zh else 8.8)
-    pill(ax, x0 + 0.089, 0.562, 0.061, 0.042, "测试集" if zh else r"$\mathcal{D}_{\mathrm{test}}$",
-         fc=C["ev_pill"], ec=C["ev_bd"], tc=C["ev_ac"], fs=8.0 if zh else 8.8)
+    pill(ax, x0 + 0.024, 0.566, w0 - 0.048, 0.042,
+         r"演化集 $\mathcal{D}_{\mathrm{evo}}$" if zh else r"Evo Split $\mathcal{D}_{\mathrm{evo}}$",
+         fc=C["l1_pill"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.0 if zh else 8.1)
 
     # Down arrow
-    arrow(ax, (x0 + w0 / 2, 0.542), (x0 + w0 / 2, 0.488), color=C["muted"], lw=1.7, ms=12)
+    arrow(ax, (x0 + w0 / 2, 0.543), (x0 + w0 / 2, 0.487), color=C["muted"], lw=1.7, ms=12, shrinkA=0, shrinkB=0)
 
     # Bottom card: eight scored rollouts
-    card(ax, x0 + 0.012, 0.068, w0 - 0.024, 0.415, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
+    card(ax, x0 + 0.011, 0.064, w0 - 0.022, 0.418, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
     ax.text(x0 + w0 / 2, 0.448, "轨迹采样" if zh else "Rollouts",
             ha="center", va="center", fontsize=9.6, fontweight="bold", color=C["ink"], zorder=5)
-    pill(ax, x0 + 0.036, 0.390, w0 - 0.072, 0.038, "N = 8 / 题" if zh else "N = 8 / task",
+    pill(ax, x0 + 0.030, 0.388, w0 - 0.060, 0.038, "G = 8 / 题" if zh else "G = 8 / task",
          fc=C["l1_bg"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.0)
 
-    # Illustrative outcomes. Keep the bilingual layouts identical and reproducible.
-    outcomes = [(True, C["pass_ac"])] * 4 + [(False, C["fail_ac"])] * 4
-    Random(13).shuffle(outcomes)
+    # Illustrative outcomes (Row 1: F, P, F, F; Row 2: P, F, P, F).
+    outcomes = [
+        (False, C["fail_ac"]), (True, C["pass_ac"]), (False, C["fail_ac"]), (False, C["fail_ac"]),
+        (True, C["pass_ac"]), (False, C["fail_ac"]), (True, C["pass_ac"]), (False, C["fail_ac"]),
+    ]
     axes = ax.get_position()
     display_ratio = fig.get_figwidth() * axes.width / (fig.get_figheight() * axes.height)
-    block_width = 0.0215
+    block_width = 0.0210
     block_height = block_width * display_ratio
     for index, (passed, color) in enumerate(outcomes):
-        cx = x0 + 0.035 + (index % 4) * 0.033
-        cy = 0.304 - (index // 4) * 0.110
+        cx = x0 + 0.033 + (index % 4) * 0.0330
+        cy = 0.302 - (index // 4) * 0.110
         block = FancyBboxPatch(
             (cx - block_width / 2, cy - block_height / 2),
             block_width, block_height,
@@ -81,81 +80,83 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         block.set_gid(f"rollout-block-{index + 1}-{'success' if passed else 'failure'}")
         ax.add_patch(block)
 
-    pill(ax, x0 + 0.020, 0.086, 0.061, 0.042, "✓ 成功" if zh else "✓ Pass",
+    pill(ax, x0 + 0.018, 0.082, 0.060, 0.042, "✓ 成功" if zh else "✓ Pass",
          fc=C["pass_bg"], ec=C["pass_bd"], tc=C["pass_ac"], fs=7.8)
-    pill(ax, x0 + 0.089, 0.086, 0.061, 0.042, "× 失败" if zh else "× Fail",
+    pill(ax, x0 + 0.087, 0.082, 0.060, 0.042, "× 失败" if zh else "× Fail",
          fc=C["fail_bg"], ec=C["fail_bd"], tc=C["fail_ac"], fs=7.8)
 
-    # ── COL 1: Shared Case Bank D_mem ──────────────────────────────────────────
-    x1, w1 = 0.210, 0.200
-    card(ax, x1, Y0, w1, H, fc=C["cb_bg"], ec=C["cb_bd"], lw=1.45, r=0.018, zorder=1)
-    if legacy_icons:
-        badge_header(
-            ax, x1 + 0.012, 0.916, "1",
-            "共享经验库" if zh else r"Case Bank $\mathcal{D}_{\mathrm{mem}}$",
-            badge_fc=C["cb_ac"], title_tc="#0c4a6e", fs_title=10.2 if zh else 10.0,
-        )
-        if zh:
-            ax.text(x1 + w1 - 0.014, 0.916, r"$\mathcal{D}_{\mathrm{mem}}$",
-                    ha="right", va="center", fontsize=10.0, fontweight="bold", color=C["cb_ac"], zorder=6)
-    else:
-        ax.text(x1 + w1 / 2, 0.916,
-                r"共享经验库 $\mathcal{D}_{\mathrm{mem}}$" if zh else r"Shared Case Bank $\mathcal{D}_{\mathrm{mem}}$",
-                ha="center", va="center", fontsize=10.2 if zh else 9.9, fontweight="bold", color="#0c4a6e", zorder=5)
+    # ── COL 1: Top = Shared Case Bank D_mem, Bottom = Trajectory Reflection ───
+    x1, w1 = 0.203, 0.207
 
-    # Success and failure are reflected on separately.
-    card(ax, x1 + 0.012, 0.500, w1 - 0.024, 0.370, fc="white", ec="#bae6fd", lw=1.1, r=0.014, shadow=True, zorder=3)
-    place_icon(ax, "reflection.png", x1 + 0.040, 0.824, zoom=0.045, zorder=6)
-    ax.text(x1 + 0.066, 0.818, "轨迹反思" if zh else "Reflection",
-            ha="left", va="center", fontsize=9.2, fontweight="bold", color="#0c4a6e", zorder=5)
+    # Top container: Shared Case Bank D_mem (vertically spans L1 & L2 for direct straight arrows)
+    cb_y, cb_h = 0.402, 0.558
+    card(ax, x1, cb_y, w1, cb_h, fc=C["cb_bg"], ec=C["cb_bd"], lw=1.45, r=0.018, shadow=True, zorder=2)
+    ax.text(x1 + w1 / 2, 0.918,
+            r"共享经验库 $\mathcal{D}_{\mathrm{mem}}$" if zh else r"Shared Case Bank $\mathcal{D}_{\mathrm{mem}}$",
+            ha="center", va="center", fontsize=10.1 if zh else 9.5, fontweight="bold", color="#0c4a6e", zorder=5)
 
-    for y, title, description, destination, bg, border, color in [
-        (0.658, "成功反思" if zh else "Success reflection",
-         "有证据支持的流程" if zh else "Verified procedure",
-         "成功流程入库" if zh else "Store verified procedures",
-         C["pass_bg"], C["pass_bd"], C["pass_ac"]),
-        (0.512, "失败反思" if zh else "Failure reflection",
-         "实际错误 + 未验证建议" if zh else "Errors + unverified hints",
-         "错误与建议入库，供 L2 使用" if zh else "Store for L2 recall",
-         C["fail_bg"], C["fail_bd"], C["fail_ac"]),
-    ]:
-        card(ax, x1 + 0.022, y, w1 - 0.044, 0.126, fc=bg, ec=border,
-             lw=0.95, r=0.011, zorder=4)
-        ax.text(x1 + 0.034, y + 0.098, title, fontsize=8.6, fontweight="bold",
-                color=color, va="center", zorder=6)
-        ax.text(x1 + 0.034, y + 0.057, description, fontsize=7.8,
-                color=C["ink"], va="center", zorder=6)
-        ax.text(x1 + 0.034, y + 0.023, destination, fontsize=8.0,
-                color=C["l1_ac"] if y > 0.6 else C["l2_ac"], va="center", zorder=6)
+    # Inner white card of D_mem
+    card(ax, x1 + 0.011, cb_y + 0.022, w1 - 0.022, cb_h - 0.106,
+         fc="white", ec="#bae6fd", lw=1.1, r=0.014, shadow=True, zorder=3)
 
-    arrow(ax, (x1 + w1 / 2, 0.496), (x1 + w1 / 2, 0.448), color=C["cb_ac"], lw=1.7, ms=12)
+    # Upper zone: Database icon + Structured Cases header
+    place_icon(ax, "database.png", x1 + 0.048, 0.788, zoom=0.136, zorder=6)
+    ax.text(x1 + 0.081, 0.814, "结构化经验库" if zh else "Structured Cases",
+            ha="left", va="center", fontsize=9.2 if zh else 8.4, fontweight="bold", color="#0c4a6e", zorder=5)
+    ax.text(x1 + 0.081, 0.758, "仅索引演化集" if zh else "Evo Split Only",
+            ha="left", va="center", fontsize=7.9, color=C["muted"], zorder=5)
 
-    # Bottom card: Structured Index (icon + stacked card graphic + Dense+BM25 badge)
-    card(ax, x1 + 0.012, 0.068, w1 - 0.024, 0.376, fc="white", ec="#bae6fd", lw=1.1, r=0.014, shadow=True, zorder=3)
-    place_icon(ax, "database.png", x1 + 0.048, 0.340, zoom=0.132, zorder=6)
-    ax.text(x1 + 0.080, 0.372, "结构化卡片库" if zh else "Structured Cases",
-            ha="left", va="center", fontsize=8.9 if zh else 8.2, fontweight="bold", color="#0c4a6e", zorder=5)
-    ax.text(x1 + 0.080, 0.312, "仅索引演化集" if zh else "Evo Split Only",
-            ha="left", va="center", fontsize=7.8, color=C["muted"], zorder=5)
+    # Subtle divider
+    ax.plot([x1 + 0.024, x1 + w1 - 0.024], [0.712, 0.712], color="#e0f2fe", lw=1.1, zorder=4)
 
-    # Mini stacked cards graphic + ultra-short tags
-    draw_case_stack(ax, x1 + 0.024, 0.168, 0.072, 0.095, zorder=5)
-    tag_x = x1 + 0.104
-    for ti, (tk, tc) in enumerate([("成功流程" if zh else "verified", C["pass_ac"]), ("实际错误" if zh else "errors", C["fail_ac"]), ("未验证建议" if zh else "hints", C["amber_ac"])]):
-        ty = 0.242 - ti * 0.032
-        ax.scatter([tag_x], [ty], s=18, color=tc, zorder=6)
-        ax.text(tag_x + 0.008, ty, tk, ha="left", va="center", fontsize=8.2,
+    # Middle zone: Stacked cards graphic + 3 evidence-separated fields
+    draw_case_stack(ax, x1 + 0.022, 0.558, 0.066, 0.114, zorder=5)
+    tag_x = x1 + 0.098
+    for ti, (tk, tc) in enumerate([
+        ("成功流程" if zh else "Verified proc.", C["pass_ac"]),
+        ("实际错误" if zh else "Actual errors", C["fail_ac"]),
+        ("未验证建议" if zh else "Unverified hints", C["amber_ac"]),
+    ]):
+        ty = 0.654 - ti * 0.040
+        ax.scatter([tag_x], [ty], s=20, color=tc, zorder=6)
+        ax.text(tag_x + 0.008, ty, tk, ha="left", va="center", fontsize=8.3 if zh else 7.4,
                 fontweight="bold", color=C["slate"], zorder=6)
 
-    pill(ax, x1 + 0.022, 0.088, w1 - 0.044, 0.054,
+    # Bottom badge inside D_mem: Dense + BM25 Index
+    pill(ax, x1 + 0.021, cb_y + 0.042, w1 - 0.042, 0.060,
          "Dense + BM25 双路索引" if zh else "Dense + BM25 Index",
          fc=C["cb_pill"], ec=C["cb_bd"], tc=C["cb_ac"], fs=8.3, r=0.011)
 
-    # Arrow Col 0 -> Col 1 (clean horizontal straight arrow, centered between Col 0 and Col 1)
-    if legacy_icons:
-        arrow(ax, (x0 + w0 + 0.001, 0.34), (x1 - 0.002, 0.62), color=C["cb_ac"], lw=2.1, rad=-0.16, ms=14)
-    else:
-        arrow(ax, (x0 + w0 + 0.003, 0.500), (x1 - 0.003, 0.500), color=C["cb_ac"], lw=2.2, rad=0.0, ms=13.5)
+    # Bottom container: Trajectory Reflection (separate process feeding UP into D_mem)
+    ref_y, ref_h = Y0, 0.292
+    card(ax, x1, ref_y, w1, ref_h, fc="white", ec=C["cb_bd"], lw=1.35, r=0.016, shadow=True, zorder=2)
+    place_icon(ax, "reflection.png", x1 + 0.066 if zh else x1 + 0.060, ref_y + ref_h - 0.036, zoom=0.045, zorder=6)
+    ax.text(x1 + 0.088 if zh else x1 + 0.082, ref_y + ref_h - 0.038,
+            "轨迹反思" if zh else "Reflection",
+            ha="left", va="center", fontsize=9.5, fontweight="bold", color="#0c4a6e", zorder=5)
+
+    for y, title, description, bg, border, color in [
+        (ref_y + 0.124, "成功反思" if zh else "Success Reflection",
+         "提炼有证据支持的成功流程" if zh else "Evidence-backed procedures",
+         C["pass_bg"], C["pass_bd"], C["pass_ac"]),
+        (ref_y + 0.016, "失败反思" if zh else "Failure Reflection",
+         "实际错误 + 未验证建议" if zh else "Actual errors + unverified hints",
+         C["fail_bg"], C["fail_bd"], C["fail_ac"]),
+    ]:
+        card(ax, x1 + 0.013, y, w1 - 0.026, 0.094, fc=bg, ec=border,
+             lw=1.0, r=0.011, zorder=4)
+        ax.text(x1 + 0.024, y + 0.065, title, fontsize=8.5, fontweight="bold",
+                color=color, va="center", zorder=6)
+        ax.text(x1 + 0.024, y + 0.027, description, fontsize=7.7 if zh else 7.2,
+                color=C["ink"], va="center", zorder=6)
+
+    # Clean straight arrows for left-half pipeline:
+    # 1) Rollouts (Col 0 bottom) -> Reflection (Col 1 bottom)
+    arrow(ax, (x0 + w0 + 0.004, ref_y + ref_h / 2), (x1 - 0.004, ref_y + ref_h / 2),
+          color=C["cb_ac"], lw=2.1, rad=0.0, ms=13.0, shrinkA=0, shrinkB=0).set_gid("rollouts-to-reflection")
+    # 2) Reflection (Col 1 bottom) -> Shared Case Bank D_mem (Col 1 top)
+    arrow(ax, (x1 + w1 / 2, ref_y + ref_h + 0.007), (x1 + w1 / 2, cb_y - 0.007),
+          color=C["cb_ac"], lw=2.1, rad=0.0, ms=12.5, shrinkA=0, shrinkB=0).set_gid("reflection-to-bank")
 
     # ── COL 2: Three-Layer Hierarchical Evolution (L1 / L2 / L3) ───────────────
     x2, w2 = 0.456, 0.372
@@ -247,14 +248,18 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         ax.text(x2 + 0.331, l3_y + 0.140, r"$\mathbf{\theta^*}$", ha="center", va="center", fontsize=14.5, color=C["l3_ac"], zorder=6)
         ax.text(x2 + 0.331, l3_y + 0.078, "权重" if zh else "Weights", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
-    # Both layers read from the stored case bank. L1 uses only verified procedures.
-    mid_12 = (x1 + w1 + x2) / 2
-    ortho_arrow(ax, [(x1 + w1 + 0.004, 0.312), (mid_12 - 0.008, 0.312),
-                     (mid_12 - 0.008, 0.738), (x2 - 0.004, 0.738)],
-                color=C["l1_ac"], lw=2.0, ms=12.5, shrinkA=0, shrinkB=0).set_gid("bank-to-l1")
-    ortho_arrow(ax, [(x1 + w1 + 0.004, 0.312), (mid_12 + 0.008, 0.312),
-                     (mid_12 + 0.008, 0.492), (x2 - 0.004, 0.492)],
-                color=C["l2_ac"], lw=2.0, ms=12.5, shrinkA=0, shrinkB=0).set_gid("bank-to-l2")
+    # Direct straight horizontal arrows from Shared Case Bank D_mem -> L1 & L2
+    arrow(ax, (x1 + w1 + 0.006, l1_y + l1_h / 2), (x2 - 0.006, l1_y + l1_h / 2),
+          color=C["l1_ac"], lw=2.1, rad=0.0, ms=13.0, shrinkA=0, shrinkB=0).set_gid("bank-to-l1")
+    ax.text((x1 + w1 + x2) / 2, l1_y + l1_h / 2 + 0.036,
+            "提炼" if zh else "Distill",
+            ha="center", va="center", fontsize=7.6 if zh else 7.2, fontweight="bold", color=C["l1_ac"], zorder=7)
+
+    arrow(ax, (x1 + w1 + 0.006, l2_y + l2_h / 2), (x2 - 0.006, l2_y + l2_h / 2),
+          color=C["l2_ac"], lw=2.1, rad=0.0, ms=13.0, shrinkA=0, shrinkB=0).set_gid("bank-to-l2")
+    ax.text((x1 + w1 + x2) / 2, l2_y + l2_h / 2 + 0.036,
+            "检索" if zh else "Recall",
+            ha="center", va="center", fontsize=7.6 if zh else 7.2, fontweight="bold", color=C["l2_ac"], zorder=7)
 
     # Join the output cards, including both the shaft and the arrowhead.
     arrow(ax, (x2 + 0.331, l1_y + 0.048 - 0.003),
