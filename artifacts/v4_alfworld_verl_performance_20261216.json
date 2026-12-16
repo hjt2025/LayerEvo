@@ -1,0 +1,228 @@
+{
+  "scope": "ALFWorld v4 native VERL/vLLM performance observation; not validation or test results",
+  "observation_date": "2026-12-16",
+  "timezone": "Asia/Shanghai",
+  "source_run": "v4_alfworld_verl_20261215",
+  "hardware": "two RTX 4090 D 24 GiB, one GPU per host",
+  "verl_revision": "1876b06d0a3e4e71e06230be10af14492ca8a75b",
+  "sampling_episodes_per_prompt": 8,
+  "baseline_step": 23,
+  "optimized_step": 27,
+  "whole_step_time_reduction": 0.1322675849184023,
+  "training_side_time_reduction": 0.16683105532020814,
+  "normalized_training_side_time_reduction": 0.1667238527716719,
+  "comparison_limit": "Different tasks and trajectory lengths; approximately equal total context tokens do not control all compute costs. Single matched observation, not a controlled speed benchmark.",
+  "steps": {
+    "23": {
+      "metric_line_sha256": "7ef8e8fab5c9f07de62b7e8ba71eea167a73dc3b15fae7b4e569c072ac8b270e",
+      "context_tokens_both_ranks": 5487677,
+      "timing_seconds": {
+        "gen": 334.9298801040277,
+        "old_log_prob": 369.374121738947,
+        "ref": 326.5158262560144,
+        "update_actor": 1459.5793158049928,
+        "step": 2492.129185026046
+      },
+      "actor_grad_norm": 0.298828125,
+      "actor_peak_allocated_gib": 16.812970638275146,
+      "segment_audit_sha256": "95dbac574eb9e0974187f4fae72a989420ce26356e0234b7c957880e7a6f7b0f",
+      "alignment": {
+        "episodes": 8,
+        "action_segments": 385,
+        "episode_generated_tokens": 36370,
+        "trained_action_tokens": 36370,
+        "optimizer_updates": 1
+      }
+    },
+    "25": {
+      "metric_line_sha256": "fd262135ba64d7da1155f6ed79de66eccb443b71c3a14738d1267683718f22a3",
+      "context_tokens_both_ranks": 1364152,
+      "timing_seconds": {
+        "gen": 164.65320397599135,
+        "old_log_prob": 70.49917678395286,
+        "ref": 60.455688852933235,
+        "update_actor": 290.84673928201664,
+        "step": 588.1078726109117
+      },
+      "actor_grad_norm": 0.004486083984375,
+      "actor_peak_allocated_gib": 15.228354930877686,
+      "segment_audit_sha256": "6b97ff0b277ce65369cebc0318e8cea17273cb4d4aa1d62db340734d2dfebec6",
+      "alignment": {
+        "episodes": 8,
+        "action_segments": 151,
+        "episode_generated_tokens": 17972,
+        "trained_action_tokens": 17972,
+        "optimizer_updates": 1
+      }
+    },
+    "26": {
+      "metric_line_sha256": "646200914ab257471de3986c697c3672035d0b7a617b720ca57c59e687ca32fc",
+      "context_tokens_both_ranks": 5212833,
+      "timing_seconds": {
+        "gen": 404.98274587490596,
+        "old_log_prob": 290.91543097398244,
+        "ref": 234.31593165697996,
+        "update_actor": 1196.239461665973,
+        "step": 2128.1708541519474
+      },
+      "actor_grad_norm": 0.287109375,
+      "actor_peak_allocated_gib": 16.662405490875244,
+      "segment_audit_sha256": "6975b2c07955dc3432cc843ded9f4ba9f77cab2e2b01e216f303e64a991b79f9",
+      "alignment": {
+        "episodes": 8,
+        "action_segments": 325,
+        "episode_generated_tokens": 35032,
+        "trained_action_tokens": 35032,
+        "optimizer_updates": 1
+      }
+    },
+    "27": {
+      "metric_line_sha256": "c965f4b4702b9fa0230cea101211acecca36732a9ff14a4e5d8165f698a669a9",
+      "context_tokens_both_ranks": 5486971,
+      "timing_seconds": {
+        "gen": 364.91515141294803,
+        "old_log_prob": 291.4244062670041,
+        "ref": 247.4315090329619,
+        "update_actor": 1257.0141365099698,
+        "step": 2162.5012764179846
+      },
+      "actor_grad_norm": 0.23828125,
+      "actor_peak_allocated_gib": 16.662405490875244,
+      "segment_audit_sha256": "a51e712cb97809935e2d4492e1c83a213b56df0a6b8caaa38dba3202364cb26b",
+      "alignment": {
+        "episodes": 8,
+        "action_segments": 387,
+        "episode_generated_tokens": 31483,
+        "trained_action_tokens": 31483,
+        "optimizer_updates": 1
+      }
+    },
+    "28": {
+      "metric_line_sha256": "bba5c74f327df6fb887d3fa8b9dd2e37bbe0157e3af074147b6d90469c049cd7",
+      "context_tokens_both_ranks": 6080331,
+      "timing_seconds": {
+        "gen": 447.090331946034,
+        "old_log_prob": 320.7999684900278,
+        "ref": 274.01677313202526,
+        "update_actor": 1392.166970071965,
+        "step": 2435.79136081005
+      },
+      "actor_grad_norm": 0.287109375,
+      "actor_peak_allocated_gib": 16.662405490875244,
+      "segment_audit_sha256": "201b9c229dcf845f26e36249fa5311696660a184ed78b9818c342d6a7be8d064",
+      "alignment": {
+        "episodes": 8,
+        "action_segments": 395,
+        "episode_generated_tokens": 44912,
+        "trained_action_tokens": 44912,
+        "optimizer_updates": 1
+      }
+    }
+  },
+  "paired_batch_observations": [
+    {
+      "time": 1797394852.1891615,
+      "rank": 1,
+      "forward_only": true,
+      "original_microbatches": 196,
+      "merged_microbatches": 178,
+      "merged_pairs": 18,
+      "dense_token_budget": 16384,
+      "max_dense_tokens": 26311,
+      "row_order_preserved": true,
+      "optimizer_updates_unchanged": true
+    },
+    {
+      "time": 1797395143.3334942,
+      "rank": 1,
+      "forward_only": true,
+      "original_microbatches": 196,
+      "merged_microbatches": 178,
+      "merged_pairs": 18,
+      "dense_token_budget": 16384,
+      "max_dense_tokens": 26311,
+      "row_order_preserved": true,
+      "optimizer_updates_unchanged": true
+    },
+    {
+      "time": 1797395392.0751688,
+      "rank": 1,
+      "forward_only": false,
+      "original_microbatches": 196,
+      "merged_microbatches": 178,
+      "merged_pairs": 18,
+      "dense_token_budget": 16384,
+      "max_dense_tokens": 26311,
+      "row_order_preserved": true,
+      "optimizer_updates_unchanged": true
+    },
+    {
+      "time": 1797394852.2103283,
+      "rank": 0,
+      "forward_only": true,
+      "original_microbatches": 196,
+      "merged_microbatches": 178,
+      "merged_pairs": 18,
+      "dense_token_budget": 16384,
+      "max_dense_tokens": 26696,
+      "row_order_preserved": true,
+      "optimizer_updates_unchanged": true
+    },
+    {
+      "time": 1797395143.351453,
+      "rank": 0,
+      "forward_only": true,
+      "original_microbatches": 196,
+      "merged_microbatches": 178,
+      "merged_pairs": 18,
+      "dense_token_budget": 16384,
+      "max_dense_tokens": 26696,
+      "row_order_preserved": true,
+      "optimizer_updates_unchanged": true
+    },
+    {
+      "time": 1797395392.0905294,
+      "rank": 0,
+      "forward_only": false,
+      "original_microbatches": 196,
+      "merged_microbatches": 178,
+      "merged_pairs": 18,
+      "dense_token_budget": 16384,
+      "max_dense_tokens": 26696,
+      "row_order_preserved": true,
+      "optimizer_updates_unchanged": true
+    }
+  ],
+  "gpu_probes": {
+    "probe_response_head_h2560.json": {
+      "scope": "vocabulary head microbenchmark; not whole-training-step speedup",
+      "device": "NVIDIA GeForce RTX 4090 D",
+      "dtype": "bfloat16",
+      "vocab": 248320,
+      "hidden_width": 2560,
+      "sequence_tokens": 1024,
+      "response_tokens": 16,
+      "full_forward_backward_seconds": 0.7767531729768962,
+      "response_forward_backward_seconds": 0.023840681998990476,
+      "head_only_speed_ratio": 32.58099634103536,
+      "max_logprob_error": 0.0,
+      "max_hidden_grad_error": 0.0,
+      "peak_allocated_mib": 3735.50634765625,
+      "time": 1797391883.5063186
+    },
+    "probe_qwen_pairing.json": {
+      "state": "passed",
+      "scope": "real Qwen3.5 hybrid four-layer BF16 forward/backward, single vs paired contexts",
+      "max_action_logprob_error": 0.004230976104736328,
+      "relative_parameter_gradient_l2_error": 0.011405837915811557,
+      "mrope_axes": 4,
+      "batch_sizes": [
+        1,
+        2
+      ],
+      "parameters_compared": 76,
+      "peak_allocated_mib": 277.640625
+    }
+  },
+  "pair_observation_note": "max_dense_tokens includes unchanged long singleton rows; only merged pairs are limited to dense_token_budget."
+}

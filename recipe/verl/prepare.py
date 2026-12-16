@@ -132,6 +132,15 @@ def prepare(config_path, output):
         if source.get('activation_offload_backend')!='torch':
             config['ray_kwargs']['ray_init']['runtime_env']['worker_process_setup_hook']='recipe.verl.native_segments.install'
         config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['LAYEREVO_SEGMENTED_ROLLOUT']='1'
+        if source.get('response_only_head', True):
+            config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['LAYEREVO_RESPONSE_ONLY_HEAD']='1'
+        pair_budget=int(source.get('paired_microbatch_tokens',min(16384,source['max_context'])))
+        if pair_budget<0:
+            raise ValueError('Paired dense batch token budget must be nonnegative')
+        if pair_budget:
+            if pair_budget>source['max_context']:
+                raise ValueError('Paired dense batches must fit within the original context token budget')
+            config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['LAYEREVO_PAIRED_MICROBATCH_TOKENS']=str(pair_budget)
         config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['PYTORCH_ALLOC_CONF']='expandable_segments:True'
         config['ray_kwargs']['ray_init']['runtime_env']['env_vars']['LAYEREVO_EMBEDDING_ENDPOINT']=source.get(
             'embedding_endpoint','http://127.0.0.1:28196/v1/embeddings')

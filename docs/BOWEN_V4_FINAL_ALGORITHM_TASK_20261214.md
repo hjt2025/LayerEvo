@@ -197,3 +197,7 @@ export LAYEREVO_EMBEDDING_ENDPOINT=http://127.0.0.1:28196/v1/embeddings
 本地启动入口：`.venv/bin/python -m recipe.agent_benchmarks.v4_alfworld_verl --smoke --smoke-name smoke_mixed --auto-full`，真实更新／导出／重载验收成功后才自动启动全量。兼容入口 `v4_alfworld_pipeline --full` 也默认转发到原生 VERL；HF 诊断必须显式指定 `--legacy-hf`，不再是默认入口。上述脚本仍包含本地路径、SSH 和服务名，BoWen 必须接入自己的 backend 与设备入口，不调用我方机器。其余五个基准继续按前文契约实现。**禁止 Static fallback、L2 必须进入训练与评测的要求不变。**
 
 本地原生验收记录：八条真实 train episode 的奖励为 7 成功／1 失败，217 个动作段、34,172 个动作 token 全部进入同一次更新；grad norm 为 0.2412109375，LoRA B 绝对值和为 18.03560092486441，496 个导出张量完成结构与 SHA 校验，双节点 vLLM 重载后完成两题 val 接口检查（0/2，基础设施错误 0）。这是执行链路验收，不是正式基准成绩。正式 ALFWorld VERL 三轮训练已自动衔接。
+
+## 2026-12-16：原生 VERL 性能更新
+
+已加入仅动作位置的词表输出层和有长度上限的相邻 microbatch 合并，入口仍为 VERL V1／FSDP2＋vLLM，逐步动态 L2 和完整动作损失保留。配置开关、双卡实测及数值验证见 [性能更新说明](V4_VERL_TRAINING_PERFORMANCE_20261216.md)。本地相近上下文规模的两步整步耗时约降低13%，这是不同任务的初步观测；BoWen 需在自己机器完成原有 smoke 验收后测量吞吐。单机8卡的 `fsdp_size=8` 保留，当前相邻合批仅在 shard size=1 时启用。

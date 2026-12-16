@@ -46,6 +46,14 @@ def action_outputs(result):
 
 
 def install():
+    import os
+    if os.environ.get('LAYEREVO_RESPONSE_ONLY_HEAD') == '1':
+        from recipe.verl.response_head import install as install_response_head
+        install_response_head()
+    pair_budget=int(os.environ.get('LAYEREVO_PAIRED_MICROBATCH_TOKENS','0'))
+    if pair_budget:
+        from recipe.verl.microbatch_pairs import install as install_pairs
+        install_pairs(pair_budget,str(Path(os.environ['VERL_FILE_LOGGER_PATH']).parent.parent/'performance'))
     from omegaconf import OmegaConf
     from verl.trainer.ppo.v1.trainer_base import PPOTrainer
     if getattr(PPOTrainer,'_layerevo_complete_action_group',False):return

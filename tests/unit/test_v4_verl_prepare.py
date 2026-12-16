@@ -3,6 +3,7 @@ import sys
 from types import ModuleType
 
 import yaml
+import pytest
 
 from recipe.verl.prepare import prepare
 
@@ -35,3 +36,18 @@ def test_native_v4_keeps_bowen_single_node_hardware_controls(tmp_path,monkeypatc
     assert 'address' not in ray
     assert 'NCCL_SOCKET_IFNAME' not in ray['runtime_env']['env_vars']
     assert ray['runtime_env']['worker_process_setup_hook']=='recipe.verl.native_segments.install'
+    assert ray['runtime_env']['env_vars']['LAYEREVO_RESPONSE_ONLY_HEAD']=='1'
+    assert ray['runtime_env']['env_vars']['LAYEREVO_PAIRED_MICROBATCH_TOKENS']=='16384'
+    config['max_context']=8192
+    path.write_text(json.dumps(config));prepare(path,tmp_path/'short')
+    short=yaml.safe_load((tmp_path/'short/train.yaml').read_text())
+    assert short['ray_kwargs']['ray_init']['runtime_env']['env_vars']['LAYEREVO_PAIRED_MICROBATCH_TOKENS']=='8192'
+    config.update(response_only_head=False,paired_microbatch_tokens=0)
+    path.write_text(json.dumps(config));prepare(path,tmp_path/'disabled')
+    disabled=yaml.safe_load((tmp_path/'disabled/train.yaml').read_text())
+    env=disabled['ray_kwargs']['ray_init']['runtime_env']['env_vars']
+    assert 'LAYEREVO_RESPONSE_ONLY_HEAD' not in env and 'LAYEREVO_PAIRED_MICROBATCH_TOKENS' not in env
+    for budget in [-1,8193]:
+        config['paired_microbatch_tokens']=budget;path.write_text(json.dumps(config))
+        with pytest.raises(ValueError,match='Paired dense batch'):
+            prepare(path,tmp_path/f'invalid_{budget}')
