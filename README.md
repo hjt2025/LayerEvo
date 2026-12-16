@@ -1,5 +1,7 @@
 > **BoWen v4 main algorithm task (2026-12-14):** [Chinese implementation and training taskbook](docs/BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md). Train-only learning; held-out validation selection; strict Static/Dynamic L2; two selected test evaluations per benchmark.
 
+> **BoWen No-Skill pure RL baseline (2026-12-16):** [Six-benchmark supplementary taskbook](docs/BOWEN_NOSKILL_PURE_RL_6BMK_TASK_20261216.md). No L1/L2; three continuous GRPO epochs on train; validation after each epoch; one test of the validation-selected checkpoint.
+
 <table align="center" border="0" cellspacing="0" cellpadding="0"><tr><td align="center" valign="middle">
 <img src="docs/assets/layerevo_logo.png" alt="LayerEvo Logo" width="72"/>
 </td><td align="left" valign="middle">
