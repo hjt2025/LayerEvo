@@ -8,144 +8,144 @@
 <ellipse cx="35.6325" cy="16.932499999999997" rx="0.5075" ry="0.5075" fill="#a08147" stroke="none" stroke-width="1.1962499999999998"/>
 <ellipse cx="37.8075" cy="24.9075" rx="0.5075" ry="0.5075" fill="#a08147" stroke="none" stroke-width="1.1962499999999998"/>
 <ellipse cx="29.1075" cy="27.8075" rx="0.5075" ry="0.5075" fill="#a08147" stroke="none" stroke-width="1.1962499999999998"/>
-<text x="55" y="28" font-family="CaseCJK, sans-serif" font-size="20" font-weight="700" fill="#203247">把土豆加热后放进垃圾桶</text>
-<text x="810" y="27" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#66768a">ALFWorld</text>
+<text x="55" y="28" font-family="CaseCJK, sans-serif" font-size="20" font-weight="700" fill="#0f172a">把土豆加热后放进垃圾桶</text>
+<text x="810" y="27" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#64748b">ALFWorld</text>
 <path d="M 122.6 58.05 C 119.45 53.55 122.6 48.15 129.35 47.7 C 134.75 46.8 137.0 51.75 133.85 57.15 C 132.05 61.650000000000006 126.2 62.55 122.6 58.05 Z " fill="#e8c98b" stroke="#866b37" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
 <ellipse cx="126.065" cy="52.065" rx="0.315" ry="0.315" fill="#a08147" stroke="none" stroke-width="0.7424999999999999"/>
 <ellipse cx="130.565" cy="51.165" rx="0.315" ry="0.315" fill="#a08147" stroke="none" stroke-width="0.7424999999999999"/>
 <ellipse cx="131.915" cy="56.114999999999995" rx="0.315" ry="0.315" fill="#a08147" stroke="none" stroke-width="0.7424999999999999"/>
 <ellipse cx="126.515" cy="57.915" rx="0.315" ry="0.315" fill="#a08147" stroke="none" stroke-width="0.7424999999999999"/>
-<text x="146" y="62" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="700" fill="#66768a">准备物体</text>
-<rect x="390.9" y="49.05" width="16.2" height="11.700000000000001" rx="1.35" fill="#f7fafc" stroke="#3263ad" stroke-width="0.7424999999999999"/>
-<rect x="392.7" y="50.85" width="10.35" height="7.65" rx="0.9" fill="#e8eef6" stroke="#3263ad" stroke-width="0.7424999999999999"/>
-<path d="M 404.4 51.75 L 405.3 51.75" fill="none" stroke="#3263ad" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<ellipse cx="404.91749999999996" cy="54.9675" rx="0.5175" ry="0.5175" fill="#3263ad" stroke="none" stroke-width="0.7424999999999999"/>
-<path d="M 393.15 61.650000000000006 L 394.5 61.650000000000006" fill="none" stroke="#3263ad" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 403.5 61.650000000000006 L 404.85 61.650000000000006" fill="none" stroke="#3263ad" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="417" y="62" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="700" fill="#66768a">加热</text>
-<rect x="663.5" y="49.5" width="9.450000000000001" height="12.15" rx="1.35" fill="#eaf5f1" stroke="#3263ad" stroke-width="0.7424999999999999"/>
-<path d="M 662.15 49.05 L 674.3 49.05" fill="none" stroke="#3263ad" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="666.2" y="46.8" width="4.05" height="1.8" rx="0.45" fill="#eaf5f1" stroke="#3263ad" stroke-width="0.7424999999999999"/>
-<path d="M 666.2 52.2 L 666.2 58.95" fill="none" stroke="#3263ad" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 670.25 52.2 L 670.25 58.95" fill="none" stroke="#3263ad" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="686" y="62" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="700" fill="#66768a">投放</text>
-<rect x="12" y="75" width="877" height="131" rx="7" fill="#f6f8fb" stroke="#d6e1e9" stroke-width="1"/>
-<rect x="12" y="218" width="877" height="282" rx="7" fill="#f3f9f6" stroke="#bfd9d0" stroke-width="1"/>
-<text x="25" y="130" font-family="CaseCJK, sans-serif" font-size="14.5" font-weight="700" fill="#66768a">无 L1+L2</text>
-<text x="25" y="151" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="400" fill="#66768a">无技能与检索</text>
-<text x="25" y="277" font-family="CaseCJK, sans-serif" font-size="14.5" font-weight="700" fill="#168374">有 L1+L2</text>
-<text x="25" y="298" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="400" fill="#168374">技能与案例</text>
-<text x="25" y="319" font-family="CaseCJK, sans-serif" font-size="12.4" font-weight="400" fill="#66768a">第 3 轮</text>
-<rect x="118" y="91" width="247" height="99" rx="5" fill="#ffffff" stroke="#d6e1e9" stroke-width="1"/>
+<text x="146" y="62" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="700" fill="#64748b">准备物体</text>
+<rect x="390.9" y="49.05" width="16.2" height="11.700000000000001" rx="1.35" fill="#f8fafc" stroke="#2563eb" stroke-width="0.7424999999999999"/>
+<rect x="392.7" y="50.85" width="10.35" height="7.65" rx="0.9" fill="#dbeafe" stroke="#2563eb" stroke-width="0.7424999999999999"/>
+<path d="M 404.4 51.75 L 405.3 51.75" fill="none" stroke="#2563eb" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="404.91749999999996" cy="54.9675" rx="0.5175" ry="0.5175" fill="#2563eb" stroke="none" stroke-width="0.7424999999999999"/>
+<path d="M 393.15 61.650000000000006 L 394.5 61.650000000000006" fill="none" stroke="#2563eb" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 403.5 61.650000000000006 L 404.85 61.650000000000006" fill="none" stroke="#2563eb" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="417" y="62" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="700" fill="#64748b">加热</text>
+<rect x="663.5" y="49.5" width="9.450000000000001" height="12.15" rx="1.35" fill="#ecfdf5" stroke="#2563eb" stroke-width="0.7424999999999999"/>
+<path d="M 662.15 49.05 L 674.3 49.05" fill="none" stroke="#2563eb" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="666.2" y="46.8" width="4.05" height="1.8" rx="0.45" fill="#ecfdf5" stroke="#2563eb" stroke-width="0.7424999999999999"/>
+<path d="M 666.2 52.2 L 666.2 58.95" fill="none" stroke="#2563eb" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 670.25 52.2 L 670.25 58.95" fill="none" stroke="#2563eb" stroke-width="0.7424999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="686" y="62" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="700" fill="#64748b">投放</text>
+<rect x="12" y="75" width="877" height="131" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<rect x="12" y="218" width="877" height="282" rx="7" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1"/>
+<text x="25" y="130" font-family="CaseCJK, sans-serif" font-size="14.5" font-weight="700" fill="#64748b">无 L1+L2</text>
+<text x="25" y="151" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="400" fill="#64748b">无技能与检索</text>
+<text x="25" y="277" font-family="CaseCJK, sans-serif" font-size="14.5" font-weight="700" fill="#0284c7">有 L1+L2</text>
+<text x="25" y="298" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="400" fill="#0284c7">技能与案例</text>
+<text x="25" y="319" font-family="CaseCJK, sans-serif" font-size="12.4" font-weight="400" fill="#64748b">第 3 轮</text>
+<rect x="118" y="91" width="247" height="99" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
 <path d="M 134.4 114.575 C 129.675 107.825 134.4 99.725 144.525 99.05 C 152.625 97.7 156.0 105.125 151.275 113.225 C 148.575 119.975 139.8 121.325 134.4 114.575 Z " fill="#e8c98b" stroke="#866b37" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
 <ellipse cx="139.5975" cy="105.5975" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
 <ellipse cx="146.3475" cy="104.2475" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
 <ellipse cx="148.3725" cy="111.6725" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
 <ellipse cx="140.2725" cy="114.3725" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
-<text x="169" y="112" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#66768a">第 22-23 步</text>
-<text x="132" y="138" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="700" fill="#203247">拿起 1 号土豆</text>
-<text x="132" y="159" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#203247">走到 1 号微波炉前</text>
-<text x="132" y="181" font-family="CaseCJK, sans-serif" font-size="12.4" font-weight="400" fill="#66768a">此时仍拿着土豆</text>
-<path d="M 373 142 L 382 142" fill="none" stroke="#ab5c39" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 378 138 L 383 142 L 378 146" fill="none" stroke="#ab5c39" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="390" y="91" width="247" height="99" rx="5" fill="#ffffff" stroke="#dfcbbc" stroke-width="1"/>
-<rect x="401.35" y="101.075" width="24.3" height="17.55" rx="2.0250000000000004" fill="#f7fafc" stroke="#ab5c39" stroke-width="1.11375"/>
-<rect x="404.05" y="103.775" width="15.525" height="11.475000000000001" rx="1.35" fill="#e8eef6" stroke="#ab5c39" stroke-width="1.11375"/>
-<path d="M 421.6 105.125 L 422.95 105.125" fill="none" stroke="#ab5c39" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<ellipse cx="422.37625" cy="109.95125" rx="0.77625" ry="0.77625" fill="#ab5c39" stroke="none" stroke-width="1.11375"/>
-<path d="M 404.725 119.975 L 406.75 119.975" fill="none" stroke="#ab5c39" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 420.25 119.975 L 422.275 119.975" fill="none" stroke="#ab5c39" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="440" y="112" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#66768a">第 25、28 步</text>
-<text x="404" y="138" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="700" fill="#203247">先把土豆放进炉内</text>
-<text x="404" y="159" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#203247">再尝试加热</text>
-<text x="404" y="181" font-family="CaseCJK, sans-serif" font-size="12.8" font-weight="400" fill="#ab5c39">Nothing happens.</text>
-<path d="M 645 142 L 654 142" fill="none" stroke="#ab5c39" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 650 138 L 655 142 L 650 146" fill="none" stroke="#ab5c39" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="662" y="91" width="212" height="99" rx="5" fill="#ffffff" stroke="#d6e1e9" stroke-width="1"/>
-<rect x="680.75" y="101.75" width="14.175" height="18.225" rx="2.0250000000000004" fill="#eaf5f1" stroke="#66768a" stroke-width="1.11375"/>
-<path d="M 678.725 101.075 L 696.95 101.075" fill="none" stroke="#66768a" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="684.8" y="97.7" width="6.075" height="2.7" rx="0.675" fill="#eaf5f1" stroke="#66768a" stroke-width="1.11375"/>
-<path d="M 684.8 105.8 L 684.8 115.925" fill="none" stroke="#66768a" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 690.875 105.8 L 690.875 115.925" fill="none" stroke="#66768a" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="713" y="112" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#66768a">未完成目标</text>
-<text x="676" y="138" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#203247">未投放加热后的土豆</text>
-<path d="M 679.325 159.325 L 689.675 169.675" fill="none" stroke="#ab5c39" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 679.325 169.675 L 689.675 159.325" fill="none" stroke="#ab5c39" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="704" y="176" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#ab5c39">50 步后失败</text>
-<rect x="118" y="234" width="247" height="99" rx="5" fill="#ffffff" stroke="#d6e1e9" stroke-width="1"/>
+<text x="169" y="112" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#64748b">第 22-23 步</text>
+<text x="132" y="138" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="700" fill="#0f172a">拿起 1 号土豆</text>
+<text x="132" y="159" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#0f172a">走到 1 号微波炉前</text>
+<text x="132" y="181" font-family="CaseCJK, sans-serif" font-size="12.4" font-weight="400" fill="#64748b">此时仍拿着土豆</text>
+<path d="M 373 142 L 382 142" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 378 138 L 383 142 L 378 146" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="390" y="91" width="247" height="99" rx="5" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+<rect x="401.35" y="101.075" width="24.3" height="17.55" rx="2.0250000000000004" fill="#f8fafc" stroke="#dc2626" stroke-width="1.11375"/>
+<rect x="404.05" y="103.775" width="15.525" height="11.475000000000001" rx="1.35" fill="#dbeafe" stroke="#dc2626" stroke-width="1.11375"/>
+<path d="M 421.6 105.125 L 422.95 105.125" fill="none" stroke="#dc2626" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="422.37625" cy="109.95125" rx="0.77625" ry="0.77625" fill="#dc2626" stroke="none" stroke-width="1.11375"/>
+<path d="M 404.725 119.975 L 406.75 119.975" fill="none" stroke="#dc2626" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 420.25 119.975 L 422.275 119.975" fill="none" stroke="#dc2626" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="440" y="112" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#64748b">第 25、28 步</text>
+<text x="404" y="138" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="700" fill="#0f172a">先把土豆放进炉内</text>
+<text x="404" y="159" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#0f172a">再尝试加热</text>
+<text x="404" y="181" font-family="CaseCJK, sans-serif" font-size="12.8" font-weight="400" fill="#dc2626">Nothing happens.</text>
+<path d="M 645 142 L 654 142" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 650 138 L 655 142 L 650 146" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="662" y="91" width="212" height="99" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<rect x="680.75" y="101.75" width="14.175" height="18.225" rx="2.0250000000000004" fill="#ecfdf5" stroke="#64748b" stroke-width="1.11375"/>
+<path d="M 678.725 101.075 L 696.95 101.075" fill="none" stroke="#64748b" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="684.8" y="97.7" width="6.075" height="2.7" rx="0.675" fill="#ecfdf5" stroke="#64748b" stroke-width="1.11375"/>
+<path d="M 684.8 105.8 L 684.8 115.925" fill="none" stroke="#64748b" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 690.875 105.8 L 690.875 115.925" fill="none" stroke="#64748b" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="713" y="112" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#64748b">未完成目标</text>
+<text x="676" y="138" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#0f172a">未投放加热后的土豆</text>
+<path d="M 679.325 159.325 L 689.675 169.675" fill="none" stroke="#dc2626" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 679.325 169.675 L 689.675 159.325" fill="none" stroke="#dc2626" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="704" y="176" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#dc2626">50 步后失败</text>
+<rect x="118" y="234" width="247" height="99" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
 <path d="M 134.4 257.575 C 129.675 250.825 134.4 242.725 144.525 242.05 C 152.625 240.7 156.0 248.125 151.275 256.225 C 148.575 262.975 139.8 264.325 134.4 257.575 Z " fill="#e8c98b" stroke="#866b37" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
 <ellipse cx="139.5975" cy="248.5975" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
 <ellipse cx="146.3475" cy="247.2475" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
 <ellipse cx="148.3725" cy="254.67249999999999" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
 <ellipse cx="140.2725" cy="257.3725" rx="0.4725" ry="0.4725" fill="#a08147" stroke="none" stroke-width="1.11375"/>
-<text x="169" y="255" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#66768a">第 4-6 步</text>
-<text x="132" y="281" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="700" fill="#203247">拿起 1 号土豆</text>
-<text x="132" y="302" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#203247">走到 1 号微波炉前</text>
-<text x="132" y="324" font-family="CaseCJK, sans-serif" font-size="12.4" font-weight="400" fill="#66768a">此时仍拿着土豆</text>
-<path d="M 373 285 L 382 285" fill="none" stroke="#168374" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 378 281 L 383 285 L 378 289" fill="none" stroke="#168374" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="390" y="234" width="247" height="99" rx="5" fill="#ffffff" stroke="#91bdb0" stroke-width="1.35"/>
-<rect x="401.35" y="244.075" width="24.3" height="17.55" rx="2.0250000000000004" fill="#f7fafc" stroke="#168374" stroke-width="1.11375"/>
-<rect x="404.05" y="246.775" width="15.525" height="11.475000000000001" rx="1.35" fill="#e8eef6" stroke="#168374" stroke-width="1.11375"/>
-<path d="M 421.6 248.125 L 422.95 248.125" fill="none" stroke="#168374" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<ellipse cx="422.37625" cy="252.95125000000002" rx="0.77625" ry="0.77625" fill="#168374" stroke="none" stroke-width="1.11375"/>
-<path d="M 404.725 262.975 L 406.75 262.975" fill="none" stroke="#168374" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 420.25 262.975 L 422.275 262.975" fill="none" stroke="#168374" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="169" y="255" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#64748b">第 4-6 步</text>
+<text x="132" y="281" font-family="CaseCJK, sans-serif" font-size="14.2" font-weight="700" fill="#0f172a">拿起 1 号土豆</text>
+<text x="132" y="302" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#0f172a">走到 1 号微波炉前</text>
+<text x="132" y="324" font-family="CaseCJK, sans-serif" font-size="12.4" font-weight="400" fill="#64748b">此时仍拿着土豆</text>
+<path d="M 373 285 L 382 285" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 378 281 L 383 285 L 378 289" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="390" y="234" width="247" height="99" rx="5" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.35"/>
+<rect x="401.35" y="244.075" width="24.3" height="17.55" rx="2.0250000000000004" fill="#f8fafc" stroke="#0d9488" stroke-width="1.11375"/>
+<rect x="404.05" y="246.775" width="15.525" height="11.475000000000001" rx="1.35" fill="#dbeafe" stroke="#0d9488" stroke-width="1.11375"/>
+<path d="M 421.6 248.125 L 422.95 248.125" fill="none" stroke="#0d9488" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="422.37625" cy="252.95125000000002" rx="0.77625" ry="0.77625" fill="#0d9488" stroke="none" stroke-width="1.11375"/>
+<path d="M 404.725 262.975 L 406.75 262.975" fill="none" stroke="#0d9488" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 420.25 262.975 L 422.275 262.975" fill="none" stroke="#0d9488" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 408.775 242.05 C 406.75 240.025 410.8 238.675 408.775 236.65" fill="none" stroke="#cb7a36" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 413.5 242.05 C 411.475 240.025 415.525 238.675 413.5 236.65" fill="none" stroke="#cb7a36" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 418.225 242.05 C 416.2 240.025 420.25 238.675 418.225 236.65" fill="none" stroke="#cb7a36" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="440" y="255" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#66768a">第 7 步</text>
-<text x="404" y="281" font-family="CaseMono, monospace" font-size="13.2" font-weight="400" fill="#203247">heat potato 1</text>
-<text x="404" y="302" font-family="CaseMono, monospace" font-size="13.2" font-weight="400" fill="#203247">with microwave 1</text>
-<text x="404" y="324" font-family="CaseCJK, sans-serif" font-size="12.8" font-weight="400" fill="#168374">土豆已加热</text>
-<path d="M 645 285 L 654 285" fill="none" stroke="#168374" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 650 281 L 655 285 L 650 289" fill="none" stroke="#168374" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="662" y="234" width="212" height="99" rx="5" fill="#ffffff" stroke="#c5ddd4" stroke-width="1"/>
-<rect x="680.75" y="244.75" width="14.175" height="18.225" rx="2.0250000000000004" fill="#eaf5f1" stroke="#168374" stroke-width="1.11375"/>
-<path d="M 678.725 244.075 L 696.95 244.075" fill="none" stroke="#168374" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="684.8" y="240.7" width="6.075" height="2.7" rx="0.675" fill="#eaf5f1" stroke="#168374" stroke-width="1.11375"/>
-<path d="M 684.8 248.8 L 684.8 258.925" fill="none" stroke="#168374" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 690.875 248.8 L 690.875 258.925" fill="none" stroke="#168374" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="713" y="255" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#66768a">第 8-9 步</text>
-<text x="676" y="281" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#203247">走到 1 号垃圾桶前</text>
-<text x="676" y="302" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#203247">放入加热后的土豆</text>
-<path d="M 677.6 320.075 L 682.2 324.675 L 691.975 314.325" fill="none" stroke="#168374" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="704" y="329" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#168374">9 步完成</text>
-<path d="M 242 373 L 242 352 L 462 352 L 462 337" fill="none" stroke="#3263ad" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 458 343 L 462 337 L 466 343" fill="none" stroke="#3263ad" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 713 373 L 713 352 L 568 352 L 568 337" fill="none" stroke="#168374" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 564 343 L 568 337 L 572 343" fill="none" stroke="#168374" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="118" y="373" width="247" height="113" rx="5" fill="#edf3fb" stroke="#c8d7ed" stroke-width="1"/>
-<path d="M 141.5 385.6 C 137.475 382.15 134.025 382.725 131.725 383.875 L 131.725 399.975 C 135.75 398.25 138.625 398.825 141.5 401.125 C 144.95 398.25 148.4 398.25 151.275 399.975 L 151.275 383.875 C 146.675 382.15 143.8 382.725 141.5 385.6 L 141.5 401.125" fill="#eaf0fb" stroke="#3263ad" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 134.6 387.9 L 138.625 388.475" fill="none" stroke="#3263ad" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 134.6 391.35 L 138.625 391.925" fill="none" stroke="#3263ad" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 144.95 387.9 L 148.4 387.325" fill="none" stroke="#3263ad" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 144.95 391.35 L 148.4 390.775" fill="none" stroke="#3263ad" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="164" y="399" font-family="CaseCJK, sans-serif" font-size="14.9" font-weight="700" fill="#3263ad">L1  自研技能</text>
-<text x="132" y="421" font-family="CaseCJK, sans-serif" font-size="12.6" font-weight="700" fill="#3263ad">r029</text>
-<text x="132" y="446" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="400" fill="#203247">操作微波炉前</text>
-<text x="132" y="467" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="400" fill="#203247">检查安全联锁状态。</text>
-<rect x="390" y="373" width="484" height="113" rx="5" fill="#edf7f3" stroke="#b9d8cc" stroke-width="1"/>
-<rect x="402.725" y="382.725" width="14.374999999999998" height="17.825" rx="1.7249999999999999" fill="#eaf5f1" stroke="#168374" stroke-width="0.9487499999999999"/>
-<path d="M 405.6 386.175 L 413.65 386.175" fill="none" stroke="#168374" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 405.6 389.625 L 411.35 389.625" fill="none" stroke="#168374" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<ellipse cx="415.6625" cy="396.8125" rx="4.3125" ry="4.3125" fill="#ffffff" stroke="#168374" stroke-width="0.9487499999999999"/>
-<path d="M 418.825 399.975 L 422.85 404.0" fill="none" stroke="#168374" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="434" y="399" font-family="CaseCJK, sans-serif" font-size="14.9" font-weight="700" fill="#168374">L2  第 7 步前检索到的案例</text>
-<path d="M 631 410 L 631 477" fill="none" stroke="#c6ddd2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="405.75" y="409.95" width="9.975" height="17.099999999999998" rx="1.4249999999999998" fill="#eaf5f1" stroke="#168374" stroke-width="0.78375"/>
-<path d="M 405.75 415.65 L 415.725 415.65" fill="none" stroke="#168374" stroke-width="0.78375" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 413.35 412.325 L 413.35 414.225" fill="none" stroke="#168374" stroke-width="0.78375" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 413.35 418.025 L 413.35 421.35" fill="none" stroke="#168374" stroke-width="0.78375" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="429" y="424" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#203247">热土豆放进冰箱</text>
-<path d="M 608.4 420.925 L 611.8 424.325 L 619.025 416.675" fill="none" stroke="#168374" stroke-width="0.7012499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="404" y="446" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#203247">手持土豆加热。</text>
-<text x="404" y="467" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#203247">随后送进冰箱。</text>
-<ellipse cx="651.5" cy="420.1625" rx="6.6499999999999995" ry="6.4125" fill="#f5ded4" stroke="#a9664b" stroke-width="0.78375"/>
+<text x="440" y="255" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#64748b">第 7 步</text>
+<text x="404" y="281" font-family="CaseMono, monospace" font-size="13.2" font-weight="400" fill="#0f172a">heat potato 1</text>
+<text x="404" y="302" font-family="CaseMono, monospace" font-size="13.2" font-weight="400" fill="#0f172a">with microwave 1</text>
+<text x="404" y="324" font-family="CaseCJK, sans-serif" font-size="12.8" font-weight="400" fill="#0d9488">土豆已加热</text>
+<path d="M 645 285 L 654 285" fill="none" stroke="#059669" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 650 281 L 655 285 L 650 289" fill="none" stroke="#059669" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="662" y="234" width="212" height="99" rx="5" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1"/>
+<rect x="680.75" y="244.75" width="14.175" height="18.225" rx="2.0250000000000004" fill="#ecfdf5" stroke="#059669" stroke-width="1.11375"/>
+<path d="M 678.725 244.075 L 696.95 244.075" fill="none" stroke="#059669" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="684.8" y="240.7" width="6.075" height="2.7" rx="0.675" fill="#ecfdf5" stroke="#059669" stroke-width="1.11375"/>
+<path d="M 684.8 248.8 L 684.8 258.925" fill="none" stroke="#059669" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 690.875 248.8 L 690.875 258.925" fill="none" stroke="#059669" stroke-width="1.11375" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="713" y="255" font-family="CaseCJK, sans-serif" font-size="13" font-weight="400" fill="#64748b">第 8-9 步</text>
+<text x="676" y="281" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#0f172a">走到 1 号垃圾桶前</text>
+<text x="676" y="302" font-family="CaseCJK, sans-serif" font-size="13.8" font-weight="400" fill="#0f172a">放入加热后的土豆</text>
+<path d="M 677.6 320.075 L 682.2 324.675 L 691.975 314.325" fill="none" stroke="#059669" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="704" y="329" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#059669">9 步完成</text>
+<path d="M 242 373 L 242 352 L 462 352 L 462 337" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 458 343 L 462 337 L 466 343" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 713 373 L 713 352 L 568 352 L 568 337" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 564 343 L 568 337 L 572 343" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="118" y="373" width="247" height="113" rx="5" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+<path d="M 141.5 385.6 C 137.475 382.15 134.025 382.725 131.725 383.875 L 131.725 399.975 C 135.75 398.25 138.625 398.825 141.5 401.125 C 144.95 398.25 148.4 398.25 151.275 399.975 L 151.275 383.875 C 146.675 382.15 143.8 382.725 141.5 385.6 L 141.5 401.125" fill="#eff6ff" stroke="#2563eb" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 134.6 387.9 L 138.625 388.475" fill="none" stroke="#2563eb" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 134.6 391.35 L 138.625 391.925" fill="none" stroke="#2563eb" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 144.95 387.9 L 148.4 387.325" fill="none" stroke="#2563eb" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 144.95 391.35 L 148.4 390.775" fill="none" stroke="#2563eb" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="164" y="399" font-family="CaseCJK, sans-serif" font-size="14.9" font-weight="700" fill="#2563eb">L1  自研技能</text>
+<text x="132" y="421" font-family="CaseCJK, sans-serif" font-size="12.6" font-weight="700" fill="#2563eb">r029</text>
+<text x="132" y="446" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="400" fill="#0f172a">操作微波炉前</text>
+<text x="132" y="467" font-family="CaseCJK, sans-serif" font-size="13.4" font-weight="400" fill="#0f172a">检查安全联锁状态。</text>
+<rect x="390" y="373" width="484" height="113" rx="5" fill="#f0fdfa" stroke="#5eead4" stroke-width="1"/>
+<rect x="402.725" y="382.725" width="14.374999999999998" height="17.825" rx="1.7249999999999999" fill="#ecfdf5" stroke="#0d9488" stroke-width="0.9487499999999999"/>
+<path d="M 405.6 386.175 L 413.65 386.175" fill="none" stroke="#0d9488" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 405.6 389.625 L 411.35 389.625" fill="none" stroke="#0d9488" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="415.6625" cy="396.8125" rx="4.3125" ry="4.3125" fill="#ffffff" stroke="#0d9488" stroke-width="0.9487499999999999"/>
+<path d="M 418.825 399.975 L 422.85 404.0" fill="none" stroke="#0d9488" stroke-width="0.9487499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="434" y="399" font-family="CaseCJK, sans-serif" font-size="14.9" font-weight="700" fill="#0d9488">L2  第 7 步前检索到的案例</text>
+<path d="M 631 410 L 631 477" fill="none" stroke="#ccfbf1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="405.75" y="409.95" width="9.975" height="17.099999999999998" rx="1.4249999999999998" fill="#ecfdf5" stroke="#0d9488" stroke-width="0.78375"/>
+<path d="M 405.75 415.65 L 415.725 415.65" fill="none" stroke="#0d9488" stroke-width="0.78375" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 413.35 412.325 L 413.35 414.225" fill="none" stroke="#0d9488" stroke-width="0.78375" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 413.35 418.025 L 413.35 421.35" fill="none" stroke="#0d9488" stroke-width="0.78375" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="429" y="424" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#0f172a">热土豆放进冰箱</text>
+<path d="M 608.4 420.925 L 611.8 424.325 L 619.025 416.675" fill="none" stroke="#059669" stroke-width="0.7012499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="404" y="446" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#0f172a">手持土豆加热。</text>
+<text x="404" y="467" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#0f172a">随后送进冰箱。</text>
+<ellipse cx="651.5" cy="420.1625" rx="6.6499999999999995" ry="6.4125" fill="#fef2f2" stroke="#dc2626" stroke-width="0.78375"/>
 <path d="M 651.5 416.125 L 649.125 412.325 L 651.975 413.75 L 653.875 411.375 L 653.875 414.7 L 656.725 413.75 L 654.35 416.6" fill="none" stroke="#60865d" stroke-width="0.78375" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="669" y="424" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#203247">热番茄放到操作台</text>
-<path d="M 854.675 416.675 L 862.325 424.325" fill="none" stroke="#ab5c39" stroke-width="0.7012499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 854.675 424.325 L 862.325 416.675" fill="none" stroke="#ab5c39" stroke-width="0.7012499999999999" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="645" y="446" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#203247">卡片称加热失败。</text>
-<text x="645" y="467" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#203247">日志显示番茄先放进炉内。</text>
+<text x="669" y="424" font-family="CaseCJK, sans-serif" font-size="13.6" font-weight="700" fill="#0f172a">热番茄放到操作台</text>
+<path d="M 854.675 416.675 L 862.325 424.325" fill="none" stroke="#dc2626" stroke-width="0.7012499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 854.675 424.325 L 862.325 416.675" fill="none" stroke="#dc2626" stroke-width="0.7012499999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="645" y="446" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#0f172a">卡片称加热失败。</text>
+<text x="645" y="467" font-family="CaseCJK, sans-serif" font-size="13.3" font-weight="400" fill="#0f172a">日志显示番茄先放进炉内。</text>
 </svg>

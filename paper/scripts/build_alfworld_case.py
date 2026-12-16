@@ -13,12 +13,15 @@ PAPER = Path(__file__).resolve().parents[1]
 OUT = PAPER / "figures" / "out"
 FONTS = PAPER / "figures" / "fonts"
 WIDTH, HEIGHT = 900, 512
-INK = "#203247"
-MUTED = "#66768a"
-BLUE = "#3263ad"
-TEAL = "#168374"
-WARM = "#ab5c39"
-BORDER = "#d6e1e9"
+# Figure 1 palette: neutral actors, blue L1, teal L2, emerald evaluation.
+INK = "#0f172a"
+MUTED = "#64748b"
+BLUE = "#2563eb"
+TEAL = "#0d9488"
+FAILURE = "#dc2626"
+BORDER = "#cbd5e1"
+SUCCESS = "#059669"
+CONTEXT = "#0284c7"
 
 
 class Figure:
@@ -136,8 +139,8 @@ class Figure:
             for a, b in [(15, 15), (25, 13), (28, 24), (16, 28)]:
                 ellipse(a, b, 1.4, 1.4, "#a08147", "none")
         elif kind == "microwave" or kind == "heat":
-            rect(2, 9, 36, 26, "#f7fafc")
-            rect(6, 13, 23, 17, "#e8eef6", r=2)
+            rect(2, 9, 36, 26, "#f8fafc")
+            rect(6, 13, 23, 17, "#dbeafe", r=2)
             line(32, 15, 34, 15)
             ellipse(32, 21, 2.3, 2.3, color, "none")
             line(7, 37, 10, 37)
@@ -147,18 +150,18 @@ class Figure:
                     path([("M", a, 6), ("C", a-3, 3, a+3, 1, a, -2)],
                          stroke="#cb7a36")
         elif kind == "fridge":
-            rect(10, 2, 21, 36, "#eaf5f1")
+            rect(10, 2, 21, 36, "#ecfdf5")
             line(10, 14, 31, 14)
             line(26, 7, 26, 11)
             line(26, 19, 26, 26)
         elif kind == "bin":
-            rect(10, 10, 21, 27, "#eaf5f1")
+            rect(10, 10, 21, 27, "#ecfdf5")
             line(7, 9, 34, 9)
-            rect(16, 4, 9, 4, "#eaf5f1", r=1)
+            rect(16, 4, 9, 4, "#ecfdf5", r=1)
             line(16, 16, 16, 31)
             line(25, 16, 25, 31)
         elif kind == "tomato":
-            ellipse(6, 10, 28, 27, "#f5ded4", "#a9664b")
+            ellipse(6, 10, 28, 27, "#fef2f2", "#dc2626")
             path([("M", 20, 15), ("L", 15, 7), ("L", 21, 10), ("L", 25, 5),
                   ("L", 25, 12), ("L", 31, 10), ("L", 26, 16)],
                  stroke="#60865d")
@@ -166,13 +169,13 @@ class Figure:
             path([("M", 20, 8), ("C", 13, 2, 7, 3, 3, 5), ("L", 3, 33),
                   ("C", 10, 30, 15, 31, 20, 35), ("C", 26, 30, 32, 30, 37, 33),
                   ("L", 37, 5), ("C", 29, 2, 24, 3, 20, 8), ("L", 20, 35)],
-                 "#eaf0fb")
+                 "#eff6ff")
             line(8, 12, 15, 13)
             line(8, 18, 15, 19)
             line(26, 12, 32, 11)
             line(26, 18, 32, 17)
         elif kind == "search":
-            rect(3, 3, 25, 31, "#eaf5f1")
+            rect(3, 3, 25, 31, "#ecfdf5")
             line(8, 9, 22, 9)
             line(8, 15, 18, 15)
             ellipse(18, 20, 15, 15, "#ffffff")
@@ -226,12 +229,12 @@ def render(evidence, chinese):
     f.icon("bin", 659, 45, 18)
     f.text(686, 62, tr("Deliver", "投放"), 13.4, MUTED, True)
 
-    f.rect(12, 75, 877, 131, "#f6f8fb", BORDER, radius=7)
-    f.rect(12, 218, 877, 282, "#f3f9f6", "#bfd9d0", radius=7)
+    f.rect(12, 75, 877, 131, "#f8fafc", BORDER, radius=7)
+    f.rect(12, 218, 877, 282, "#f0f9ff", "#7dd3fc", radius=7)
     f.text(25, 130, tr("Without", "无 L1+L2"), 14.5, MUTED, True)
     f.text(25, 151, tr("L1 + L2", "无技能与检索"), 14.2, MUTED, not chinese)
-    f.text(25, 277, tr("With", "有 L1+L2"), 14.5, TEAL, True)
-    f.text(25, 298, tr("L1 + L2", "技能与案例"), 14.2, TEAL, not chinese)
+    f.text(25, 277, tr("With", "有 L1+L2"), 14.5, CONTEXT, True)
+    f.text(25, 298, tr("L1 + L2", "技能与案例"), 14.2, CONTEXT, not chinese)
     f.text(25, 319, tr("Round 3", "第 3 轮"), 12.4, MUTED)
 
     # No learned skill and no case retrieval.
@@ -241,22 +244,22 @@ def render(evidence, chinese):
     f.text(132, 138, tr("Pick up potato 1", "拿起 1 号土豆"), 14.2, bold=True)
     f.text(132, 159, tr("Go to microwave 1", "走到 1 号微波炉前"), 13.8)
     f.text(132, 181, tr("Potato still held", "此时仍拿着土豆"), 12.4, MUTED)
-    f.arrow(373, 142, 386, WARM)
+    f.arrow(373, 142, 386, FAILURE)
 
-    f.rect(390, 91, 247, 99, "#ffffff", "#dfcbbc")
-    f.icon("microwave", 400, 95, 27, WARM)
+    f.rect(390, 91, 247, 99, "#fef2f2", "#fca5a5")
+    f.icon("microwave", 400, 95, 27, FAILURE)
     f.text(440, 112, tr("Steps 25, 28", "第 25、28 步"), 13, MUTED)
     f.text(404, 138, tr("Put potato inside", "先把土豆放进炉内"), 14.2, bold=True)
     f.text(404, 159, tr("Then try to heat it", "再尝试加热"), 13.8)
-    f.text(404, 181, "Nothing happens.", 12.8, WARM)
-    f.arrow(645, 142, 658, WARM)
+    f.text(404, 181, "Nothing happens.", 12.8, FAILURE)
+    f.arrow(645, 142, 658, FAILURE)
 
     f.rect(662, 91, 212, 99, "#ffffff", BORDER)
     f.icon("bin", 674, 95, 27, MUTED)
     f.text(713, 112, tr("Goal unmet", "未完成目标"), 13, MUTED)
     f.text(676, 138, tr("No hot potato delivered", "未投放加热后的土豆"), 13.8)
-    f.icon("cross", 673, 153, 23, WARM)
-    f.text(704, 176, tr("Failed at 50-step cap", "50 步后失败"), 13.6, WARM, True)
+    f.icon("cross", 673, 153, 23, FAILURE)
+    f.text(704, 176, tr("Failed at 50-step cap", "50 步后失败"), 13.6, FAILURE, True)
 
     # With L1 and L2: the same task stages and equally sized nodes.
     f.rect(118, 234, 247, 99, "#ffffff", BORDER)
@@ -267,21 +270,21 @@ def render(evidence, chinese):
     f.text(132, 324, tr("Potato still held", "此时仍拿着土豆"), 12.4, MUTED)
     f.arrow(373, 285, 386, TEAL)
 
-    f.rect(390, 234, 247, 99, "#ffffff", "#91bdb0", width=1.35)
+    f.rect(390, 234, 247, 99, "#f0fdfa", "#5eead4", width=1.35)
     f.icon("heat", 400, 238, 27, TEAL)
     f.text(440, 255, tr("Step 7", "第 7 步"), 13, MUTED)
     f.text(404, 281, "heat potato 1", 13.2, mono=True)
     f.text(404, 302, "with microwave 1", 13.2, mono=True)
     f.text(404, 324, tr("Potato heated", "土豆已加热"), 12.8, TEAL)
-    f.arrow(645, 285, 658, TEAL)
+    f.arrow(645, 285, 658, SUCCESS)
 
-    f.rect(662, 234, 212, 99, "#ffffff", "#c5ddd4")
-    f.icon("bin", 674, 238, 27, TEAL)
+    f.rect(662, 234, 212, 99, "#ecfdf5", "#6ee7b7")
+    f.icon("bin", 674, 238, 27, SUCCESS)
     f.text(713, 255, tr("Steps 8-9", "第 8-9 步"), 13, MUTED)
     f.text(676, 281, tr("Go to garbagecan 1", "走到 1 号垃圾桶前"), 13.8)
     f.text(676, 302, tr("Place the hot potato", "放入加热后的土豆"), 13.8)
-    f.icon("check", 673, 308, 23, TEAL)
-    f.text(704, 329, tr("Completed in 9 steps", "9 步完成"), 13.6, TEAL, True)
+    f.icon("check", 673, 308, 23, SUCCESS)
+    f.text(704, 329, tr("Completed in 9 steps", "9 步完成"), 13.6, SUCCESS, True)
 
     # The colored lines identify the context supplied to the adapted agent at step 7.
     f.path([("M", 242, 373), ("L", 242, 352), ("L", 462, 352), ("L", 462, 337)], BLUE, 1.6)
@@ -289,25 +292,25 @@ def render(evidence, chinese):
     f.path([("M", 713, 373), ("L", 713, 352), ("L", 568, 352), ("L", 568, 337)], TEAL, 1.6)
     f.path([("M", 564, 343), ("L", 568, 337), ("L", 572, 343)], TEAL, 1.6)
 
-    f.rect(118, 373, 247, 113, "#edf3fb", "#c8d7ed")
+    f.rect(118, 373, 247, 113, "#eff6ff", "#93c5fd")
     f.icon("book", 130, 381, 23, BLUE)
     f.text(164, 399, tr("L1  Learned skill", "L1  自研技能"), 14.9, BLUE, True)
     f.text(132, 421, "r029", 12.6, BLUE, True)
     f.text(132, 446, tr("Check the microwave interlock", "操作微波炉前"), 13.4)
     f.text(132, 467, tr("before using the appliance.", "检查安全联锁状态。"), 13.4)
 
-    f.rect(390, 373, 484, 113, "#edf7f3", "#b9d8cc")
+    f.rect(390, 373, 484, 113, "#f0fdfa", "#5eead4")
     f.icon("search", 401, 381, 23, TEAL)
     f.text(434, 399, tr("L2  Cases recalled before step 7", "L2  第 7 步前检索到的案例"), 14.9, TEAL, True)
-    f.line(631, 410, 631, 477, "#c6ddd2")
+    f.line(631, 410, 631, 477, "#ccfbf1")
     f.icon("fridge", 401, 409, 19, TEAL)
     f.text(429, 424, tr("Potato to fridge", "热土豆放进冰箱"), 13.6, bold=True)
-    f.icon("check", 605, 412, 17, TEAL)
+    f.icon("check", 605, 412, 17, SUCCESS)
     f.text(404, 446, tr("Hold potato during heating.", "手持土豆加热。"), 13.3)
     f.text(404, 467, tr("Then deliver to the fridge.", "随后送进冰箱。"), 13.3)
-    f.icon("tomato", 642, 409, 19, WARM)
+    f.icon("tomato", 642, 409, 19, FAILURE)
     f.text(669, 424, tr("Tomato to counter", "热番茄放到操作台"), 13.6, bold=True)
-    f.icon("cross", 850, 412, 17, WARM)
+    f.icon("cross", 850, 412, 17, FAILURE)
     f.text(645, 446, tr("Card: heating failed.", "卡片称加热失败。"), 13.3)
     f.text(645, 467, tr("Log: tomato put down first.", "日志显示番茄先放进炉内。"), 13.3)
     f.finish(stem)
