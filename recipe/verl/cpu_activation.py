@@ -21,5 +21,9 @@ def enable(model, strategy, enable_ckpt=False):
 
 
 def install():
+    import os
     from verl.workers.engine.fsdp import transformer_impl
     transformer_impl.enable_activation_offloading = enable
+    if os.environ.get('LAYEREVO_SEGMENTED_ROLLOUT')=='1':
+        from recipe.verl.native_segments import install as install_segments
+        install_segments()

@@ -11,10 +11,20 @@ from recipe.alfworld.protocol import MAX_ENV_STEPS, SAMPLES_PER_TASK
 
 
 def runtime_prompt(config):
+    if config.get('runtime_system_prompt') is not None:
+        return config['runtime_system_prompt']
     prompt = system_prompt(include_initial_skill=not config.get('omit_initial_skill', False))
     if config.get('fixed_skills'):
         prompt += f"\nEvolved reusable rules:\n{config['fixed_skills']}\n"
     return prompt
+
+
+def native_observation(row):
+    observation = row.get('native_observation', row['observation'])
+    cases = row.get('retrieved_cases', '')
+    if not isinstance(observation, str) or not isinstance(cases, str) or observation + cases != row['observation']:
+        raise ValueError('Pinned training prompt must equal native observation plus fixed retrieved cases')
+    return observation
 
 
 @lru_cache(maxsize=4)
@@ -39,6 +49,8 @@ def load_training_rows(config):
         if set(row) != {'task_id', 'prompt'}:
             raise ValueError('No expert actions, labels or held-out data in RL prompts')
         expected = private.get(row['task_id'])
+        if expected is not None:
+            native_observation(expected)
         if expected is None or expected['task_id'] != row['task_id'] or row['prompt'] != [
             {'role': 'system', 'content': runtime_prompt(config['environment_config'])}, {'role': 'user', 'content': expected['observation']}]:
             raise ValueError('RL input must match the native training reset and unchanged base prompt')
@@ -66,7 +78,7 @@ class TextEnvironment:
         self.done = self.truncated = False
         self.truncation_reason = None
         try:
-            if public_observation(self.session, self.session.reset()) != row['observation']:
+            if public_observation(self.session, self.session.reset()) != native_observation(row):
                 raise ValueError('Native reset differs from pinned training prompt')
         except Exception:
             self.session.close()
