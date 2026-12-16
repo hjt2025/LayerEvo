@@ -42,30 +42,57 @@ We study all three adaptation paths inside a single framework, \textbf{LayerEvo}
 We evaluate these choices across six benchmarks covering embodied household tasks, spreadsheet coding, financial document QA, visual document QA, research-level mathematics, and open-domain QA. Each benchmark learns its own skill strictly from zero initial skill ($S_0 = \emptyset$). L1 improves over the no-skill agent on all six benchmarks, while L2 helps substantially on mathematical reasoning but hurts on QA benchmarks unless filtered or disabled. Finally, we trace a single ALFWorld test episode to connect the written rules and retrieved cards directly to the model's step-by-step behavior.
 
 \section{Related Work}
-\paragraph{Skill distillation and episodic memory.}
-Several recent methods keep model weights frozen and optimize reusable text instructions from execution logs. Trace2Skill extracts transferable skills from local trajectories~\citep{ni2026trace2skill}, SkillOpt refines skill documents iteratively from task feedback~\citep{yang2026skillopt}, and WikiSkill maintains a structured knowledge base to support skill writing~\citep{wikiskill2026}. A parallel line of work stores individual episodes rather than collapsing them into a single prompt: Mem$^p$ compares abstract scripts with raw trajectories~\citep{fang-etal-2026-memp}, ReMe extracts lessons from both successful traces and failure comparisons~\citep{cao-etal-2026-remember}, and MemRL separates query relevance from downstream utility when ranking memory items~\citep{zhang2026memrl}. LayerEvo connects these two views by building a single bank of scored attempts and testing whether case retrieval adds value on top of a skill distilled from the exact same records.
+\paragraph{Skill evolution.}
+Voyager stores executable routines in an expanding skill library~\citep{wang2023voyager}. Trace2Skill collects labeled traces, proposes patches in parallel, and merges them into a portable skill directory~\citep{ni2026trace2skill}. SkillOpt instead revises a persistent skill with bounded edits and accepts changes through a held-out validation gate~\citep{yang2026skillopt}. Both keep the execution model fixed. WikiSkill adds a separate wiki that persists even when candidate skills are rolled back, so subsequent proposals can use accumulated knowledge~\citep{wikiskill2026}. These differences motivate distinguishing the skill artifact from other persistent harness state.
 
-\paragraph{Joint policy and scaffold adaptation.}
-Other systems couple external memory or skills with parameter updates. SAGE trains an agent to create and invoke executable skills during RL~\citep{wang-etal-2026-reinforcement}, and SEARL jointly optimizes the policy alongside a tool graph~\citep{feng-etal-2026-searl}. SkillRL, Co-Harness, and teacher-free co-evolution similarly alternate between updating external context and updating weights~\citep{xia2026skillrl,chen2026coharness,zhang2026teacherfree}. Related methods adapt tool routing, synthesize new tools, or generate targeted training tasks~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}. As summarized in Table~\ref{tab:positioning}, LayerEvo keeps the task pool and tool interface unchanged, finishes non-parametric skill writing before policy training starts, and isolates the contribution of text skills, case retrieval, and RL under one 4B backbone.
+\paragraph{Prompt and memory adaptation.}
+APE generates and selects instruction candidates~\citep{zhou2023ape}. OPRO proposes new instructions using previous candidates and their scores~\citep{yang2024opro}, while ProTeGi uses textual critiques with beam search~\citep{pryzant2023protegi}. Promptbreeder evolves the mutation prompts as well as the task prompts~\citep{fernando2023promptbreeder}; GEPA reflects on execution traces and retains complementary prompt candidates through Pareto selection~\citep{agrawal2026gepa}. For memory adaptation, Reflexion stores verbal feedback across attempts~\citep{shinn2023reflexion}, ACE incrementally updates a playbook~\citep{zhang2026ace}, and MemRL learns memory-utility values with the backbone frozen~\citep{zhang2026memrl}. Mem$^p$ and ReMe study procedural-memory construction and reuse~\citep{fang-etal-2026-memp,cao-etal-2026-remember}.
+
+\paragraph{Weight self-training.}
+STaR repeatedly fine-tunes on generated reasoning that leads to correct answers, using rationalization for initially unsolved examples~\citep{zelikman2022star}. ReST alternates generating samples and improving the policy on reward-scored data through offline RL~\citep{gulcehre2023rest}. Their adaptation acts on model parameters rather than a separately evolved skill or prompt artifact.
+
+\paragraph{Joint adaptation.}
+BetterTogether alternates prompt optimization and weight fine-tuning in modular LM programs~\citep{soylu2024better}. SkillRL recursively evolves a skill bank during policy learning~\citep{xia2026skillrl}; SAGE accumulates reusable skills across sequential tasks under skill-integrated GRPO rewards~\citep{wang-etal-2026-reinforcement}. SEARL couples policy training with tool-graph memory~\citep{feng-etal-2026-searl}. Co-Harness validates local edits to skills and other runtime components, then trains on trajectories generated under the revised harness~\citep{chen2026coharness}. Related methods also evolve modular tool policies (EVOTOOL), capability assets (Mem$^2$Evolve), or training tasks (CoEvolve)~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}. Table~\ref{tab:positioning} compares explicit adaptation targets. LayerEvo derives a skill and retrieves episodic cases from the same bank, then keeps the skill, bank, and retrieval policy fixed during GRPO.
 
 \begin{table*}[t]
 \centering\small
-\renewcommand{\arraystretch}{1.05}
-\begin{tabular}{@{}p{0.16\textwidth}p{0.28\textwidth}p{0.50\textwidth}@{}}
+\setlength{\tabcolsep}{18pt}
+\renewcommand{\arraystretch}{1.03}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Method & Adapted components & How past experience is used \\
+Method & \multicolumn{3}{c}{Adapted components} \\
+\cmidrule(lr){2-4}
+& \multicolumn{2}{c}{Harness} & Model weights \\
+\cmidrule(lr){2-3}
+& Skill & Non-skill & \\
 \midrule
-SAGE & Executable skills & Trains the policy via RL to author, repair, and reuse executable skills. \\
-ReMe & Procedural memory & Distills, retrieves, and updates lessons from successful and failed runs. \\
-SEARL & Policy and tool graph & Jointly updates policy weights and tool-dependency memory from rewards. \\
-EVOTOOL & Modular tool policy & Attributes failures to specific modules and mutates the responsible part. \\
-Mem$^2$Evolve & Memory, tools, expert agents & Uses stored experience to expand available tools and helper agents. \\
-CoEvolve & Training tasks and policy & Synthesizes new tasks targeting observed weaknesses in rollout logs. \\
-Mem$^p$ & Procedural memory & Compares storing abstract scripts versus concrete execution trajectories. \\
-\textbf{LayerEvo} & \textbf{Text skills, cases, policy} & \textbf{Distills L1 skills and retrieves L2 cases from one bank, then runs L3 GRPO with fixed context.} \\
+Voyager~\citep{wang2023voyager} & $\checkmark$ & $\times$ & $\times$ \\
+Trace2Skill~\citep{ni2026trace2skill} & $\checkmark$ & $\times$ & $\times$ \\
+SkillOpt~\citep{yang2026skillopt} & $\checkmark$ & $\times$ & $\times$ \\
+WikiSkill~\citep{wikiskill2026} & $\checkmark$ & $\checkmark$ & $\times$ \\
+\addlinespace[2pt]
+APE~\citep{zhou2023ape} & $\times$ & $\checkmark$ & $\times$ \\
+ProTeGi~\citep{pryzant2023protegi} & $\times$ & $\checkmark$ & $\times$ \\
+OPRO~\citep{yang2024opro} & $\times$ & $\checkmark$ & $\times$ \\
+Promptbreeder~\citep{fernando2023promptbreeder} & $\times$ & $\checkmark$ & $\times$ \\
+GEPA~\citep{agrawal2026gepa} & $\times$ & $\checkmark$ & $\times$ \\
+Reflexion~\citep{shinn2023reflexion} & $\times$ & $\checkmark$ & $\times$ \\
+ACE~\citep{zhang2026ace} & $\times$ & $\checkmark$ & $\times$ \\
+MemRL~\citep{zhang2026memrl} & $\times$ & $\checkmark$ & $\times$ \\
+\addlinespace[2pt]
+STaR~\citep{zelikman2022star} & $\times$ & $\times$ & $\checkmark$ \\
+ReST~\citep{gulcehre2023rest} & $\times$ & $\times$ & $\checkmark$ \\
+\addlinespace[2pt]
+BetterTogether~\citep{soylu2024better} & $\times$ & $\checkmark$ & $\checkmark$ \\
+SkillRL~\citep{xia2026skillrl} & $\checkmark$ & $\times$ & $\checkmark$ \\
+SAGE~\citep{wang-etal-2026-reinforcement} & $\checkmark$ & $\times$ & $\checkmark$ \\
+SEARL~\citep{feng-etal-2026-searl} & $\times$ & $\checkmark$ & $\checkmark$ \\
+Co-Harness~\citep{chen2026coharness} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\addlinespace[2pt]
+\textbf{LayerEvo} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
 \bottomrule
 \end{tabular}
-\caption{Comparison of recent self-improving agent frameworks by what they update and how they reuse experience.}
+\caption{Adaptation targets, rather than components that are merely used. Skill denotes explicit skill documents or libraries; Non-skill covers other adapted prompts, memory, tools, or control. Weights refer to the acting LM. Raw traces and optimizer bookkeeping are excluded.}
 \label{tab:positioning}
 \end{table*}
 

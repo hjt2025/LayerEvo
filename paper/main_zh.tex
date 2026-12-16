@@ -56,30 +56,57 @@
 我们在六个差异明显的基准上开展评测，覆盖具身家务交互、电子表格编程、金融文档问答、文档图像问答、研究级数学推理和开放域问答。每个基准均严格从零初始技能（$S_0 = \emptyset$）独立学习技能。实验显示，L1 在全部六个基准上均超过无技能基线，而 L2 在数学推理上收益明显，在三项问答任务上却普遍降分，需要通过相关性过滤止损或直接关闭。最后，我们追踪一道 ALFWorld 测试题的执行轨迹，将文本规则、检索卡片与实际执行的动作一一对应起来。
 
 \section{相关工作}
-\paragraph{技能提炼与情景记忆}
-一类工作在冻结模型参数的前提下，从交互日志中迭代优化文本技能。Trace2Skill 从局部轨迹中抽取可迁移规则~\citep{ni2026trace2skill}，SkillOpt 依据执行反馈持续修订技能文档~\citep{yang2026skillopt}，WikiSkill 则维护结构化知识库以支撑技能编写~\citep{wikiskill2026}。另一类工作保留单次任务的具体经验而非全部压缩成全局提示：Mem$^p$ 对比了抽象脚本与原始轨迹的存储效果~\citep{fang-etal-2026-memp}，ReMe 同时从成功流程与成败对照中提炼经验~\citep{cao-etal-2026-remember}，MemRL 在检索排序中进一步区分了查询相关性与实际解题效用~\citep{zhang2026memrl}。LayerEvo 将两条思路置于同一实验框架下，检验在已基于案例库提炼持久技能之后，推理期检索具体案例究竟带来增益还是干扰。
+\paragraph{技能自演化}
+Voyager 将可执行流程积累到技能库中~\citep{wang2023voyager}。Trace2Skill 收集带有结果标签的轨迹，并行提出修改，再合并为可迁移的技能目录~\citep{ni2026trace2skill}。SkillOpt 则对持久技能进行受限编辑，并通过独立验证集筛选修改~\citep{yang2026skillopt}。两者均固定执行模型。WikiSkill 另外维护一份持续积累的 wiki，即使候选技能被回退，知识库仍保留供后续更新使用~\citep{wikiskill2026}。因此，技能与支持技能演化的其他持久状态应分别考察。
 
-\paragraph{与策略联合演化的方法}
-近期亦有工作将外部记忆或技能与参数训练结合。SAGE 在强化学习过程中训练智能体生成并复用可执行技能~\citep{wang-etal-2026-reinforcement}，SEARL 联合优化策略权重与工具依赖图~\citep{feng-etal-2026-searl}，SkillRL、Co-Harness 与无教师协同演化则交替更新外部支架与模型参数~\citep{xia2026skillrl,chen2026coharness,zhang2026teacherfree}。另有一些方法侧重于工具路由变异、工具扩展或按薄弱环节合成训练题~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}。表~\ref{tab:positioning} 总结了这些方法的可更新模块与经验利用方式。LayerEvo 保持任务池与工具接口不变，先完成非参数阶段的技能提炼与案例库构建，再在冻结上下文条件下进行策略训练，从而在单一 4B 模型上清晰剥离各层贡献。
+\paragraph{提示词与记忆适应}
+APE 生成并选择指令候选~\citep{zhou2023ape}。OPRO 根据已有候选及其得分提出新指令~\citep{yang2024opro}，ProTeGi 则结合文本批评与束搜索~\citep{pryzant2023protegi}。Promptbreeder 同时演化任务提示和用于修改任务提示的变异提示~\citep{fernando2023promptbreeder}，GEPA 根据执行轨迹反思，并通过 Pareto 选择保留互补候选~\citep{agrawal2026gepa}。在记忆适应方面，Reflexion 保存跨尝试的语言反馈~\citep{shinn2023reflexion}，ACE 增量更新策略手册~\citep{zhang2026ace}，MemRL 在固定骨干模型时学习记忆的效用值~\citep{zhang2026memrl}。Mem$^p$ 与 ReMe 研究程序性记忆的构建与复用~\citep{fang-etal-2026-memp,cao-etal-2026-remember}。
+
+\paragraph{权重自训练}
+STaR 反复使用模型生成的正确推理进行微调，并为最初未答对的样本生成依据正确答案的推理~\citep{zelikman2022star}。ReST 交替采样与策略更新，在经过奖励评分的数据上进行离线强化学习~\citep{gulcehre2023rest}。两者主要更新模型参数，不单独演化技能或提示词文件。
+
+\paragraph{联合适应}
+BetterTogether 在模块化语言模型程序中交替优化提示词与权重~\citep{soylu2024better}。SkillRL 在策略学习中递归更新技能库~\citep{xia2026skillrl}，SAGE 通过技能融合奖励和连续任务采样积累可复用技能~\citep{wang-etal-2026-reinforcement}。SEARL 联合训练策略与工具图记忆~\citep{feng-etal-2026-searl}。Co-Harness 先验证技能和其他运行框架的局部修改，再用更新后的框架采集轨迹训练模型~\citep{chen2026coharness}。其他相关方法还演化模块化工具策略（EVOTOOL）、能力资产（Mem$^2$Evolve）或训练任务（CoEvolve）~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}。表~\ref{tab:positioning} 比较各方法明确优化的对象。LayerEvo 从同一案例库提炼技能并检索案例，随后固定技能、案例库与检索规则进行 GRPO。
 
 \begin{table*}[t]
 \centering\small
-\renewcommand{\arraystretch}{1.05}
-\begin{tabular}{@{}p{0.16\textwidth}p{0.27\textwidth}p{0.51\textwidth}@{}}
+\setlength{\tabcolsep}{18pt}
+\renewcommand{\arraystretch}{1.03}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-方法 & 可更新模块 & 经验利用方式 \\
+方法 & \multicolumn{3}{c}{适应性更新对象} \\
+\cmidrule(lr){2-4}
+& \multicolumn{2}{c}{Harness（推理框架）} & 模型权重 \\
+\cmidrule(lr){2-3}
+& Skill（技能） & Non-skill（非技能） & \\
 \midrule
-SAGE & 可执行技能 & 在 RL 过程中训练智能体生成、修复并复用可执行技能。 \\
-ReMe & 程序性记忆 & 从成败轨迹中提炼、检索并动态更新程序性经验。 \\
-SEARL & 策略与工具图 & 依据工具调用奖励联合更新策略参数与工具依赖图。 \\
-EVOTOOL & 模块化工具策略 & 将失败归因至具体子模块并定向修订。 \\
-Mem$^2$Evolve & 记忆、工具与专家智能体 & 利用历史经验扩充工具集与专用子智能体。 \\
-CoEvolve & 训练任务与策略 & 根据采样日志暴露的短板合成新训练任务。 \\
-Mem$^p$ & 程序性记忆 & 对比抽象流程脚本与具体执行轨迹的存储检索效果。 \\
-\textbf{LayerEvo} & \textbf{文本技能、案例与策略} & \textbf{由同一案例库驱动 L1 技能提炼与 L2 案例检索，再固定上下文做 L3 GRPO。} \\
+Voyager~\citep{wang2023voyager} & $\checkmark$ & $\times$ & $\times$ \\
+Trace2Skill~\citep{ni2026trace2skill} & $\checkmark$ & $\times$ & $\times$ \\
+SkillOpt~\citep{yang2026skillopt} & $\checkmark$ & $\times$ & $\times$ \\
+WikiSkill~\citep{wikiskill2026} & $\checkmark$ & $\checkmark$ & $\times$ \\
+\addlinespace[2pt]
+APE~\citep{zhou2023ape} & $\times$ & $\checkmark$ & $\times$ \\
+ProTeGi~\citep{pryzant2023protegi} & $\times$ & $\checkmark$ & $\times$ \\
+OPRO~\citep{yang2024opro} & $\times$ & $\checkmark$ & $\times$ \\
+Promptbreeder~\citep{fernando2023promptbreeder} & $\times$ & $\checkmark$ & $\times$ \\
+GEPA~\citep{agrawal2026gepa} & $\times$ & $\checkmark$ & $\times$ \\
+Reflexion~\citep{shinn2023reflexion} & $\times$ & $\checkmark$ & $\times$ \\
+ACE~\citep{zhang2026ace} & $\times$ & $\checkmark$ & $\times$ \\
+MemRL~\citep{zhang2026memrl} & $\times$ & $\checkmark$ & $\times$ \\
+\addlinespace[2pt]
+STaR~\citep{zelikman2022star} & $\times$ & $\times$ & $\checkmark$ \\
+ReST~\citep{gulcehre2023rest} & $\times$ & $\times$ & $\checkmark$ \\
+\addlinespace[2pt]
+BetterTogether~\citep{soylu2024better} & $\times$ & $\checkmark$ & $\checkmark$ \\
+SkillRL~\citep{xia2026skillrl} & $\checkmark$ & $\times$ & $\checkmark$ \\
+SAGE~\citep{wang-etal-2026-reinforcement} & $\checkmark$ & $\times$ & $\checkmark$ \\
+SEARL~\citep{feng-etal-2026-searl} & $\times$ & $\checkmark$ & $\checkmark$ \\
+Co-Harness~\citep{chen2026coharness} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\addlinespace[2pt]
+\textbf{LayerEvo} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
 \bottomrule
 \end{tabular}
-\caption{代表性智能体自进化方法在可更新模块与经验利用方式上的对比。}
+\caption{勾号表示该组件被更新，而非仅被使用。Skill 指明确的技能文档或技能库；Non-skill 指其他被更新的提示词、记忆、工具或执行控制。权重指执行模型的参数，原始轨迹与优化器的辅助记录不计入。}
 \label{tab:positioning}
 \end{table*}
 
