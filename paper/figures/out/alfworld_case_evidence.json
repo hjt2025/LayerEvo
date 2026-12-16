@@ -2271,5 +2271,214 @@
       "recovery": "Never restart an episode; interrupted attempts retained as errors, not selectively retried"
     },
     "comparison_scope": "Same ALFWorld test game, one logged attempt per setting. Baseline generation and adaptation settings are documented separately."
+  },
+  "reflection_grounding_audit": {
+    "scope": "Two observed abstraction errors; no prevalence or downstream causal-effect estimate.",
+    "failure_reflection": {
+      "source": {
+        "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/analyses/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/other.json",
+        "sha256": "1e90592a3564e34d57d9589708f2394361702be17c3b25c07f0626c020921aa0"
+      },
+      "claim": "The command 'heat tomato X with microwave Y' always resulted in 'Nothing happens', indicating the heating action is missing or non-functional within this environment simulation.",
+      "same_task_rollouts": [
+        {
+          "sample": 1,
+          "passed": false,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample01.json",
+            "sha256": "8e0d90e9d1cb47890f243d015da2c3f5c3c2fad0d760e321663a8b6d99e984ca"
+          },
+          "heat_steps": [
+            {
+              "step": 9,
+              "action": "heat tomato 2 with microwave 1",
+              "observation": "Nothing happens."
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "passed": false,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample02.json",
+            "sha256": "c7738e17c352240b8c7844834b9b9fd2e089ba1c5c12feb93b810ac4ef70ea57"
+          },
+          "heat_steps": [
+            {
+              "step": 10,
+              "action": "heat tomato 3 with microwave 1",
+              "observation": "Nothing happens."
+            },
+            {
+              "step": 12,
+              "action": "heat tomato 3 with microwave 1",
+              "observation": "Nothing happens."
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "passed": true,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample03.json",
+            "sha256": "a7a1c5cb9c8ac612416b2725d739497764b74abb8fd9218875be48baad1d72f9"
+          },
+          "heat_steps": [
+            {
+              "step": 8,
+              "action": "heat tomato 3 with microwave 1",
+              "observation": "You heat the tomato 3 using the microwave 1."
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "passed": false,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample04.json",
+            "sha256": "49656d765704274df8c4018959815e3df920583bbd125dbe539768d645af61cc"
+          },
+          "heat_steps": [
+            {
+              "step": 9,
+              "action": "heat tomato 3 with microwave 1",
+              "observation": "Nothing happens."
+            }
+          ]
+        },
+        {
+          "sample": 5,
+          "passed": true,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample05.json",
+            "sha256": "308329eab5a511033cf8a23be03e2772596843490193a8063198473bb9a5a5f9"
+          },
+          "heat_steps": [
+            {
+              "step": 6,
+              "action": "heat tomato 2 with microwave 1",
+              "observation": "You heat the tomato 2 using the microwave 1."
+            }
+          ]
+        },
+        {
+          "sample": 6,
+          "passed": false,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample06.json",
+            "sha256": "475f1121453bede1f7cc7484e91b844372162b88720023133e2c8769989a5cb3"
+          },
+          "heat_steps": [
+            {
+              "step": 9,
+              "action": "heat tomato 2 with microwave 1",
+              "observation": "Nothing happens."
+            },
+            {
+              "step": 12,
+              "action": "heat tomato 2 with microwave 1",
+              "observation": "Nothing happens."
+            }
+          ]
+        },
+        {
+          "sample": 7,
+          "passed": false,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample07.json",
+            "sha256": "e49a15b81f8e1e8901082f0a0c02d9b18b613ccd1af9acaa5b2e2b7418be2a30"
+          },
+          "heat_steps": []
+        },
+        {
+          "sample": 8,
+          "passed": false,
+          "source": {
+            "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/train/tasks/alfworld_train_pick_heat_then_place_in_recep_bc51bc093794e1ab/sample08.json",
+            "sha256": "79ac902c8c4175bde4d5960b2a8f160561f5aea833f1344dafca27f21b071c29"
+          },
+          "heat_steps": [
+            {
+              "step": 7,
+              "action": "heat tomato 2 with microwave 1",
+              "observation": "Nothing happens."
+            },
+            {
+              "step": 13,
+              "action": "heat tomato 2 with microwave 1",
+              "observation": "Nothing happens."
+            }
+          ]
+        }
+      ],
+      "successes": 2,
+      "rollouts": 8,
+      "original_environment_replay": {
+        "success_sample05_heat_step6": {
+          "admissible": true,
+          "observation": "You heat the tomato 2 using the microwave 1."
+        },
+        "failure_sample06_heat_step9": {
+          "admissible": false,
+          "observation": "Nothing happens."
+        },
+        "session_implementation": "recipe/alfworld/official_session.py",
+        "scope": "Replayed original actions through the first heating command; no new model generation."
+      }
+    },
+    "skill_revision": {
+      "source": {
+        "path": "runs/v3_alfworld_repaired_20261211/alfworld/epoch03/task057/edit_attempt01/skill_r029.json",
+        "sha256": "5fd3e992c43f7480a993747a54472b4375b41263bbefc487e855d1ceb1204d1a"
+      },
+      "rule_id": "r029",
+      "planner_reason": "r029 incorporates state verification within interlock checks; updates completion criteria to ensure verified temperature before transfer, referencing m0003 (interlock status) and m0004 (thermal indicators), ensuring alignment with thermal safety protocols.",
+      "supplied_experiences": [
+        {
+          "task_id": "m0003",
+          "applicability": "When the target item is located under a light fixture (desklamp) or similar object on a shelf/desk surface, and moving to that object's location allows viewing items directly below it.",
+          "successful_procedure": {
+            "steps": [
+              "go to desk",
+              "take cd from desk",
+              "examine cd",
+              "look",
+              "go to bed",
+              "go to shelf",
+              "go to desk (return path)",
+              "go to shelf containing lamp",
+              "use desklamp"
+            ],
+            "completion": "Target item examined upon arrival at correct location; no new observations recorded during execution."
+          }
+        },
+        {
+          "task_id": "m0004",
+          "applicability": "You are in a room containing various drawers, shelves, and furniture including dresser 1. You can see relevant objects such as statue 1, desklamp 1 on the dresser, or on the desk/bed area.",
+          "successful_procedure": {
+            "steps": [
+              "go to shelf {{name}}",
+              "examine {{location}}",
+              "use {{object type}} {{name}}:{{id}}",
+              "take {{item}} from {{location}}"
+            ],
+            "completion": "The {{target object}} is discovered at its current location and picked up successfully."
+          }
+        }
+      ],
+      "resulting_skill": {
+        "category": "general capability family",
+        "title": "Safe thermal object transfer with adaptive interlock verification",
+        "applicability": "When transferring objects between high-temperature devices (microwave) or involving washing followed by heating, specifically to ensure interlocks are verified and observed checks occur within 3 steps of state change if immediate visual cues appear.",
+        "steps": [
+          "verify system reports interlock status is active on microwave_1 before any physical manipulation",
+          "observe current thermal indicators on target food surfaces immediately upon command transition",
+          "if indicators suggest cooling has begun, execute move_target_object while remaining ready for additional observation; otherwise wait 20 seconds",
+          "execute transfer only when internal confirmation of safe temperature is achieved"
+        ],
+        "completion": "target location confirms receipt of cooled/verifiable items without damage indicators from thermal stress",
+        "recovery": "no recovery was established"
+      }
+    }
   }
 }

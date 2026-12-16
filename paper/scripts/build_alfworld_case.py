@@ -295,7 +295,7 @@ def render(evidence, chinese):
     f.rect(118, 373, 247, 113, "#eff6ff", "#93c5fd")
     f.icon("book", 130, 381, 23, BLUE)
     f.text(164, 399, tr("L1  Learned skill", "L1  自研技能"), 14.9, BLUE, True)
-    f.text(132, 421, "r029", 12.6, BLUE, True)
+    f.text(132, 421, tr("L1 rule", "技能规则"), 12.6, BLUE, True)
     f.text(132, 446, tr("Check the microwave interlock", "操作微波炉前"), 13.4)
     f.text(132, 467, tr("before using the appliance.", "检查安全联锁状态。"), 13.4)
 
