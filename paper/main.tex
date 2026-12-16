@@ -7,7 +7,7 @@
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs,tabularx}
+\usepackage{booktabs,tabularx,multirow}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
@@ -56,43 +56,43 @@ BetterTogether alternates prompt optimization and weight fine-tuning in modular 
 
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{18pt}
+\setlength{\tabcolsep}{11pt}
 \renewcommand{\arraystretch}{1.03}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-Method & \multicolumn{3}{c}{Adapted components} \\
+\multirow{3}{*}{Method} & \multicolumn{3}{c}{Adapted components} & \multirow{3}{*}{\shortstack{Stronger\\teacher}} \\
 \cmidrule(lr){2-4}
-& \multicolumn{2}{c}{Harness} & Model weights \\
+& \multicolumn{2}{c}{Harness} & \multirow{2}{*}{Model weights} & \\
 \cmidrule(lr){2-3}
-& Skill & Non-skill & \\
+& Skill & Non-skill & & \\
 \midrule
-Voyager~\citep{wang2023voyager} & $\checkmark$ & $\times$ & $\times$ \\
-Trace2Skill~\citep{ni2026trace2skill} & $\checkmark$ & $\times$ & $\times$ \\
-SkillOpt~\citep{yang2026skillopt} & $\checkmark$ & $\times$ & $\times$ \\
-WikiSkill~\citep{wikiskill2026} & $\checkmark$ & $\checkmark$ & $\times$ \\
+Voyager~\citep{wang2023voyager} & $\checkmark$ & $\times$ & $\times$ & $\times$ \\
+Trace2Skill~\citep{ni2026trace2skill} & $\checkmark$ & $\times$ & $\times$ & $\times$ \\
+SkillOpt~\citep{yang2026skillopt} & $\checkmark$ & $\times$ & $\times$ & $\checkmark^{\dagger}$ \\
+WikiSkill~\citep{wikiskill2026} & $\checkmark$ & $\checkmark$ & $\times$ & $\times$ \\
 \addlinespace[2pt]
-APE~\citep{zhou2023ape} & $\times$ & $\checkmark$ & $\times$ \\
-ProTeGi~\citep{pryzant2023protegi} & $\times$ & $\checkmark$ & $\times$ \\
-OPRO~\citep{yang2024opro} & $\times$ & $\checkmark$ & $\times$ \\
-Promptbreeder~\citep{fernando2023promptbreeder} & $\times$ & $\checkmark$ & $\times$ \\
-GEPA~\citep{agrawal2026gepa} & $\times$ & $\checkmark$ & $\times$ \\
-Reflexion~\citep{shinn2023reflexion} & $\times$ & $\checkmark$ & $\times$ \\
-ACE~\citep{zhang2026ace} & $\times$ & $\checkmark$ & $\times$ \\
-MemRL~\citep{zhang2026memrl} & $\times$ & $\checkmark$ & $\times$ \\
+APE~\citep{zhou2023ape} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+ProTeGi~\citep{pryzant2023protegi} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+OPRO~\citep{yang2024opro} & $\times$ & $\checkmark$ & $\times$ & $\checkmark^{\dagger}$ \\
+Promptbreeder~\citep{fernando2023promptbreeder} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+GEPA~\citep{agrawal2026gepa} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+Reflexion~\citep{shinn2023reflexion} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+ACE~\citep{zhang2026ace} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+MemRL~\citep{zhang2026memrl} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
 \addlinespace[2pt]
-STaR~\citep{zelikman2022star} & $\times$ & $\times$ & $\checkmark$ \\
-ReST~\citep{gulcehre2023rest} & $\times$ & $\times$ & $\checkmark$ \\
+STaR~\citep{zelikman2022star} & $\times$ & $\times$ & $\checkmark$ & $\times$ \\
+ReST~\citep{gulcehre2023rest} & $\times$ & $\times$ & $\checkmark$ & $\times$ \\
 \addlinespace[2pt]
-BetterTogether~\citep{soylu2024better} & $\times$ & $\checkmark$ & $\checkmark$ \\
-SkillRL~\citep{xia2026skillrl} & $\checkmark$ & $\times$ & $\checkmark$ \\
-SAGE~\citep{wang-etal-2026-reinforcement} & $\checkmark$ & $\times$ & $\checkmark$ \\
-SEARL~\citep{feng-etal-2026-searl} & $\times$ & $\checkmark$ & $\checkmark$ \\
-Co-Harness~\citep{chen2026coharness} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+BetterTogether~\citep{soylu2024better} & $\times$ & $\checkmark$ & $\checkmark$ & $\times$ \\
+SkillRL~\citep{xia2026skillrl} & $\checkmark$ & $\times$ & $\checkmark$ & $\checkmark$ \\
+SAGE~\citep{wang-etal-2026-reinforcement} & $\checkmark$ & $\times$ & $\checkmark$ & $\checkmark^{\dagger}$ \\
+SEARL~\citep{feng-etal-2026-searl} & $\times$ & $\checkmark$ & $\checkmark$ & $\times$ \\
+Co-Harness~\citep{chen2026coharness} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
 \addlinespace[2pt]
-\textbf{LayerEvo} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\textbf{LayerEvo} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\times$ \\
 \bottomrule
 \end{tabular}
-\caption{Adaptation targets, rather than components that are merely used. Skill denotes explicit skill documents or libraries; Non-skill covers other adapted prompts, memory, tools, or control. Weights refer to the acting LM. Raw traces and optimizer bookkeeping are excluded.}
+\caption{Adaptation targets and teacher use in reported adaptation setups. Skill denotes explicit skill documents or libraries; Non-skill covers other adapted prompts, memory, tools, or control. Weights refer to the acting LM. Stronger teacher marks stronger-model support for skill or prompt updates, corrective feedback, or training-data generation, including SFT initialization. Evaluation-only judges, reward scorers, and cross-model transfer tests are excluded. $^{\dagger}$Also reports teacher-free variants.}
 \label{tab:positioning}
 \end{table*}
 

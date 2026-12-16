@@ -4,7 +4,7 @@
 \usepackage{xeCJK}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs,tabularx}
+\usepackage{booktabs,tabularx,multirow}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
@@ -70,43 +70,43 @@ BetterTogether 在模块化语言模型程序中交替优化提示词与权重~\
 
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{18pt}
+\setlength{\tabcolsep}{11pt}
 \renewcommand{\arraystretch}{1.03}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-方法 & \multicolumn{3}{c}{适应性更新对象} \\
+\multirow{3}{*}{方法} & \multicolumn{3}{c}{适应性更新对象} & \multirow{3}{*}{更强教师} \\
 \cmidrule(lr){2-4}
-& \multicolumn{2}{c}{Harness（推理框架）} & 模型权重 \\
+& \multicolumn{2}{c}{Harness（推理框架）} & \multirow{2}{*}{模型权重} & \\
 \cmidrule(lr){2-3}
-& Skill（技能） & Non-skill（非技能） & \\
+& Skill（技能） & Non-skill（非技能） & & \\
 \midrule
-Voyager~\citep{wang2023voyager} & $\checkmark$ & $\times$ & $\times$ \\
-Trace2Skill~\citep{ni2026trace2skill} & $\checkmark$ & $\times$ & $\times$ \\
-SkillOpt~\citep{yang2026skillopt} & $\checkmark$ & $\times$ & $\times$ \\
-WikiSkill~\citep{wikiskill2026} & $\checkmark$ & $\checkmark$ & $\times$ \\
+Voyager~\citep{wang2023voyager} & $\checkmark$ & $\times$ & $\times$ & $\times$ \\
+Trace2Skill~\citep{ni2026trace2skill} & $\checkmark$ & $\times$ & $\times$ & $\times$ \\
+SkillOpt~\citep{yang2026skillopt} & $\checkmark$ & $\times$ & $\times$ & $\checkmark^{\dagger}$ \\
+WikiSkill~\citep{wikiskill2026} & $\checkmark$ & $\checkmark$ & $\times$ & $\times$ \\
 \addlinespace[2pt]
-APE~\citep{zhou2023ape} & $\times$ & $\checkmark$ & $\times$ \\
-ProTeGi~\citep{pryzant2023protegi} & $\times$ & $\checkmark$ & $\times$ \\
-OPRO~\citep{yang2024opro} & $\times$ & $\checkmark$ & $\times$ \\
-Promptbreeder~\citep{fernando2023promptbreeder} & $\times$ & $\checkmark$ & $\times$ \\
-GEPA~\citep{agrawal2026gepa} & $\times$ & $\checkmark$ & $\times$ \\
-Reflexion~\citep{shinn2023reflexion} & $\times$ & $\checkmark$ & $\times$ \\
-ACE~\citep{zhang2026ace} & $\times$ & $\checkmark$ & $\times$ \\
-MemRL~\citep{zhang2026memrl} & $\times$ & $\checkmark$ & $\times$ \\
+APE~\citep{zhou2023ape} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+ProTeGi~\citep{pryzant2023protegi} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+OPRO~\citep{yang2024opro} & $\times$ & $\checkmark$ & $\times$ & $\checkmark^{\dagger}$ \\
+Promptbreeder~\citep{fernando2023promptbreeder} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+GEPA~\citep{agrawal2026gepa} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+Reflexion~\citep{shinn2023reflexion} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+ACE~\citep{zhang2026ace} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+MemRL~\citep{zhang2026memrl} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
 \addlinespace[2pt]
-STaR~\citep{zelikman2022star} & $\times$ & $\times$ & $\checkmark$ \\
-ReST~\citep{gulcehre2023rest} & $\times$ & $\times$ & $\checkmark$ \\
+STaR~\citep{zelikman2022star} & $\times$ & $\times$ & $\checkmark$ & $\times$ \\
+ReST~\citep{gulcehre2023rest} & $\times$ & $\times$ & $\checkmark$ & $\times$ \\
 \addlinespace[2pt]
-BetterTogether~\citep{soylu2024better} & $\times$ & $\checkmark$ & $\checkmark$ \\
-SkillRL~\citep{xia2026skillrl} & $\checkmark$ & $\times$ & $\checkmark$ \\
-SAGE~\citep{wang-etal-2026-reinforcement} & $\checkmark$ & $\times$ & $\checkmark$ \\
-SEARL~\citep{feng-etal-2026-searl} & $\times$ & $\checkmark$ & $\checkmark$ \\
-Co-Harness~\citep{chen2026coharness} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+BetterTogether~\citep{soylu2024better} & $\times$ & $\checkmark$ & $\checkmark$ & $\times$ \\
+SkillRL~\citep{xia2026skillrl} & $\checkmark$ & $\times$ & $\checkmark$ & $\checkmark$ \\
+SAGE~\citep{wang-etal-2026-reinforcement} & $\checkmark$ & $\times$ & $\checkmark$ & $\checkmark^{\dagger}$ \\
+SEARL~\citep{feng-etal-2026-searl} & $\times$ & $\checkmark$ & $\checkmark$ & $\times$ \\
+Co-Harness~\citep{chen2026coharness} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
 \addlinespace[2pt]
-\textbf{LayerEvo} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\textbf{LayerEvo} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\times$ \\
 \bottomrule
 \end{tabular}
-\caption{勾号表示该组件被更新，而非仅被使用。Skill 指明确的技能文档或技能库；Non-skill 指其他被更新的提示词、记忆、工具或执行控制。权重指执行模型的参数，原始轨迹与优化器的辅助记录不计入。}
+\caption{各方法的更新对象与教师使用情况。Skill 指技能文档或技能库；Non-skill 指其他被更新的提示词、记忆、工具或执行控制；权重指执行模型参数。“更强教师”表示在所报告的适应设置中使用更强模型提供技能或提示词修改、纠错反馈或训练数据，也计入 SFT 初始化。仅用于评测的裁判、奖励评分器与跨模型迁移测试不计入。$^{\dagger}$也报告了无教师设置。}
 \label{tab:positioning}
 \end{table*}
 
