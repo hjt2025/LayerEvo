@@ -8,6 +8,7 @@ from PIL import Image
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Circle, Polygon, Wedge
 from matplotlib.offsetbox import OffsetImage, AnnotationBbox
 
@@ -71,10 +72,12 @@ C = {
 
 
 def setup_fonts(lang: str = "en") -> None:
+    for font_path in (OUT_DIR.parent / "fonts").glob("figure_zh_*.ttf"):
+        font_manager.fontManager.addfont(font_path)
     if lang == "zh":
         plt.rcParams.update({
             "font.family": "sans-serif",
-            "font.sans-serif": ["Noto Sans CJK SC", "DejaVu Sans"],
+            "font.sans-serif": ["LayerEvo Figure", "Noto Sans CJK SC", "DejaVu Sans"],
             "mathtext.fontset": "dejavusans",
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
@@ -132,14 +135,14 @@ def badge_header(ax, x, y, badge_text, title, *, badge_fc, badge_tc="#ffffff",
 
 
 def arrow(ax, p1, p2, *, color="#475569", lw=1.8, ls="-", rad=0.0,
-          ms=13.0, style="-|>,head_length=0.52,head_width=0.30", zorder=6, alpha=1.0):
+          ms=13.0, style="-|>,head_length=0.52,head_width=0.30", zorder=6, alpha=1.0, shrinkA=2.0, shrinkB=2.0):
     arr = FancyArrowPatch(
         p1, p2,
         arrowstyle=style,
         mutation_scale=ms,
         color=color, linewidth=lw, linestyle=ls,
         connectionstyle=f"arc3,rad={rad}",
-        zorder=zorder, alpha=alpha,
+        zorder=zorder, alpha=alpha, shrinkA=shrinkA, shrinkB=shrinkB,
     )
     ax.add_patch(arr)
     return arr
@@ -156,14 +159,14 @@ def place_icon(ax, name: str, cx: float, cy: float, *, zoom: float = 0.085, zord
 
 
 def ortho_arrow(ax, points: list[tuple[float, float]], *, color="#475569", lw=1.9, ls="-",
-                ms=12.5, zorder=6, alpha=1.0):
+                ms=12.5, zorder=6, alpha=1.0, shrinkA=2.0, shrinkB=2.0):
     """Draw a crisp orthogonal straight polyline ending with a straight arrowhead (zero curves)."""
     if len(points) >= 3:
         xs = [p[0] for p in points[:-1]]
         ys = [p[1] for p in points[:-1]]
         ax.plot(xs, ys, color=color, lw=lw, ls=ls, solid_capstyle="round",
                 solid_joinstyle="round", zorder=zorder, alpha=alpha)
-    arrow(ax, points[-2], points[-1], color=color, lw=lw, ls=ls, rad=0.0, ms=ms, zorder=zorder, alpha=alpha)
+    return arrow(ax, points[-2], points[-1], color=color, lw=lw, ls=ls, rad=0.0, ms=ms, zorder=zorder, alpha=alpha, shrinkA=shrinkA, shrinkB=shrinkB)
 
 
 def draw_rollout_fan(ax, x0, y_mid, x1, y_span, *, n_pass=4, n_fail=4, straight=False, zorder=5):
@@ -313,5 +316,7 @@ def save_fig(fig, stem: str) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png", "svg"):
         fig.savefig(OUT_DIR / f"{stem}.{ext}", bbox_inches="tight", pad_inches=0.04, dpi=300)
+    svg = OUT_DIR / f"{stem}.svg"
+    svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n")
     plt.close(fig)
     print(f"Saved {stem}.{{pdf,png,svg}}")

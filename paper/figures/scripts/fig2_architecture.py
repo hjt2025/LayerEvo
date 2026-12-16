@@ -1,17 +1,15 @@
-"""Generate Figure 2 (English, Main): Airy Pastel Flow Architecture (ReMe / Mem²Evolve ACL 2026 style).
-
-Dramatically reduced text density, clean badge headers, cohesive individual AI icons,
-and minimalist vector micro-diagrams. Strictly programmatic layout (NO whole-figure AI generation).
-"""
+"""Build the LayerEvo Figure 1 overview in English or Chinese."""
 
 from __future__ import annotations
+
+from random import Random
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
 from fig_primitives import (
     C, setup_fonts, card, pill, badge_header, arrow, ortho_arrow,
-    place_icon, draw_rollout_fan, draw_case_stack, draw_grpo_curve, draw_snowflake_icon, save_fig,
+    place_icon, draw_case_stack, draw_grpo_curve, draw_snowflake_icon, save_fig,
 )
 
 
@@ -56,14 +54,32 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     # Down arrow
     arrow(ax, (x0 + w0 / 2, 0.542), (x0 + w0 / 2, 0.488), color=C["muted"], lw=1.7, ms=12)
 
-    # Bottom card: N=8 Online Rollout Fan
+    # Bottom card: eight scored rollouts
     card(ax, x0 + 0.012, 0.068, w0 - 0.024, 0.415, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
-    ax.text(x0 + w0 / 2, 0.448, "在线采样" if zh else "Online Rollouts",
+    ax.text(x0 + w0 / 2, 0.448, "轨迹采样" if zh else "Rollouts",
             ha="center", va="center", fontsize=9.6, fontweight="bold", color=C["ink"], zorder=5)
     pill(ax, x0 + 0.036, 0.390, w0 - 0.072, 0.038, "N = 8 / 题" if zh else "N = 8 / task",
          fc=C["l1_bg"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.0)
 
-    draw_rollout_fan(ax, x0 + 0.030, 0.252, x0 + w0 - 0.030, 0.215, n_pass=4, n_fail=4, straight=not legacy_icons, zorder=5)
+    # Illustrative outcomes. Keep the bilingual layouts identical and reproducible.
+    outcomes = [(True, C["pass_ac"])] * 4 + [(False, C["fail_ac"])] * 4
+    Random(13).shuffle(outcomes)
+    axes = ax.get_position()
+    display_ratio = fig.get_figwidth() * axes.width / (fig.get_figheight() * axes.height)
+    block_width = 0.0215
+    block_height = block_width * display_ratio
+    for index, (passed, color) in enumerate(outcomes):
+        cx = x0 + 0.035 + (index % 4) * 0.033
+        cy = 0.304 - (index // 4) * 0.110
+        block = FancyBboxPatch(
+            (cx - block_width / 2, cy - block_height / 2),
+            block_width, block_height,
+            boxstyle=f"round,pad=0,rounding_size={block_width * 0.16}",
+            mutation_aspect=display_ratio, facecolor=color,
+            edgecolor="white", linewidth=0.7, zorder=6,
+        )
+        block.set_gid(f"rollout-block-{index + 1}-{'success' if passed else 'failure'}")
+        ax.add_patch(block)
 
     pill(ax, x0 + 0.020, 0.086, 0.061, 0.042, "✓ 成功" if zh else "✓ Pass",
          fc=C["pass_bg"], ec=C["pass_bd"], tc=C["pass_ac"], fs=7.8)
@@ -87,20 +103,30 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
                 r"共享经验库 $\mathcal{D}_{\mathrm{mem}}$" if zh else r"Shared Case Bank $\mathcal{D}_{\mathrm{mem}}$",
                 ha="center", va="center", fontsize=10.2 if zh else 9.9, fontweight="bold", color="#0c4a6e", zorder=5)
 
-    # Top card: 3-Way Reflection (compact icon + 3 one-line pills)
+    # Success and failure are reflected on separately.
     card(ax, x1 + 0.012, 0.500, w1 - 0.024, 0.370, fc="white", ec="#bae6fd", lw=1.1, r=0.014, shadow=True, zorder=3)
-    place_icon(ax, "reflection.png", x1 + 0.040, 0.818, zoom=0.064, zorder=6)
-    ax.text(x1 + 0.066, 0.818, "三路轨迹反思" if zh else "3-Way Reflection",
+    place_icon(ax, "reflection.png", x1 + 0.040, 0.824, zoom=0.045, zorder=6)
+    ax.text(x1 + 0.066, 0.818, "轨迹反思" if zh else "Reflection",
             ha="left", va="center", fontsize=9.2, fontweight="bold", color="#0c4a6e", zorder=5)
 
-    ref_rows = [
-        ("✓  成功 → 复用流程" if zh else "✓  Pass → Procedure", C["pass_bg"], C["pass_bd"], C["pass_ac"]),
-        ("×  失败 → 错误归因" if zh else "×  Fail → Pitfall", C["fail_bg"], C["fail_bd"], C["fail_ac"]),
-        ("⇄  正负 → 对比结论" if zh else "⇄  Both → Contrast", C["con_bg"], C["con_bd"], C["con_ac"]),
-    ]
-    for idx, (txt, rfc, rec, rtc) in enumerate(ref_rows):
-        ry = 0.706 - idx * 0.088
-        pill(ax, x1 + 0.022, ry, w1 - 0.044, 0.064, txt, fc=rfc, ec=rec, tc=rtc, fs=8.4, r=0.011)
+    for y, title, description, destination, bg, border, color in [
+        (0.658, "成功反思" if zh else "Success reflection",
+         "有证据支持的流程" if zh else "Verified procedure",
+         "成功流程入库" if zh else "Store verified procedures",
+         C["pass_bg"], C["pass_bd"], C["pass_ac"]),
+        (0.512, "失败反思" if zh else "Failure reflection",
+         "实际错误 + 未验证建议" if zh else "Errors + unverified hints",
+         "错误与建议入库，供 L2 使用" if zh else "Store for L2 recall",
+         C["fail_bg"], C["fail_bd"], C["fail_ac"]),
+    ]:
+        card(ax, x1 + 0.022, y, w1 - 0.044, 0.126, fc=bg, ec=border,
+             lw=0.95, r=0.011, zorder=4)
+        ax.text(x1 + 0.034, y + 0.098, title, fontsize=8.6, fontweight="bold",
+                color=color, va="center", zorder=6)
+        ax.text(x1 + 0.034, y + 0.057, description, fontsize=7.8,
+                color=C["ink"], va="center", zorder=6)
+        ax.text(x1 + 0.034, y + 0.023, destination, fontsize=8.0,
+                color=C["l1_ac"] if y > 0.6 else C["l2_ac"], va="center", zorder=6)
 
     arrow(ax, (x1 + w1 / 2, 0.496), (x1 + w1 / 2, 0.448), color=C["cb_ac"], lw=1.7, ms=12)
 
@@ -115,11 +141,11 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     # Mini stacked cards graphic + ultra-short tags
     draw_case_stack(ax, x1 + 0.024, 0.168, 0.072, 0.095, zorder=5)
     tag_x = x1 + 0.104
-    for ti, (tk, tc) in enumerate([("proc", C["pass_ac"]), ("pitfall", C["fail_ac"]), ("contrast", C["con_ac"])]):
+    for ti, (tk, tc) in enumerate([("成功流程" if zh else "verified", C["pass_ac"]), ("实际错误" if zh else "errors", C["fail_ac"]), ("未验证建议" if zh else "hints", C["amber_ac"])]):
         ty = 0.242 - ti * 0.032
         ax.scatter([tag_x], [ty], s=18, color=tc, zorder=6)
         ax.text(tag_x + 0.008, ty, tk, ha="left", va="center", fontsize=8.2,
-                fontfamily="DejaVu Sans Mono", fontweight="bold", color=C["slate"], zorder=6)
+                fontweight="bold", color=C["slate"], zorder=6)
 
     pill(ax, x1 + 0.022, 0.088, w1 - 0.044, 0.054,
          "Dense + BM25 双路索引" if zh else "Dense + BM25 Index",
@@ -143,7 +169,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
 
     place_icon(ax, "skill_playbook.png", x2 + 0.054, l1_y + 0.115, zoom=0.102, zorder=6)
     pill(ax, x2 + 0.098, l1_y + 0.132, 0.178, 0.068,
-         r"从 $\mathcal{D}_{\mathrm{mem}}$ 提炼技能" if zh else r"Distill from $\mathcal{D}_{\mathrm{mem}}$",
+         "提炼已验证成功流程" if zh else "Distill verified procedures",
          fc="white", ec=C["l1_bd"], tc="#1e40af", fs=8.6, r=0.011)
     pill(ax, x2 + 0.098, l1_y + 0.044, 0.178, 0.068,
          "过长上下文自动摘要" if zh else "Long-Context Summary",
@@ -221,22 +247,22 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         ax.text(x2 + 0.331, l3_y + 0.140, r"$\mathbf{\theta^*}$", ha="center", va="center", fontsize=14.5, color=C["l3_ac"], zorder=6)
         ax.text(x2 + 0.331, l3_y + 0.078, "权重" if zh else "Weights", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
-    # Arrows Col 1 <-> Col 2
+    # Both layers read from the stored case bank. L1 uses only verified procedures.
     mid_12 = (x1 + w1 + x2) / 2
-    arrow(ax, (x1 + w1 + 0.004, 0.818), (x2 - 0.004, 0.818), color=C["l1_ac"], lw=2.0, ms=12.5)
-    ax.text(mid_12, 0.844, "提炼" if zh else "Distill", ha="center", va="center",
-            fontsize=7.8, fontweight="bold", color=C["l1_ac"], zorder=7)
-    arrow(ax, (x2 - 0.004, 0.768), (x1 + w1 + 0.004, 0.768), color=C["cb_ac"], lw=1.5, ls="--", ms=11)
-    ax.text(mid_12, 0.742, "更新" if zh else "Update", ha="center", va="center",
-            fontsize=7.4, color=C["cb_ac"], zorder=7)
+    ortho_arrow(ax, [(x1 + w1 + 0.004, 0.312), (mid_12 - 0.008, 0.312),
+                     (mid_12 - 0.008, 0.738), (x2 - 0.004, 0.738)],
+                color=C["l1_ac"], lw=2.0, ms=12.5, shrinkA=0, shrinkB=0).set_gid("bank-to-l1")
+    ortho_arrow(ax, [(x1 + w1 + 0.004, 0.312), (mid_12 + 0.008, 0.312),
+                     (mid_12 + 0.008, 0.492), (x2 - 0.004, 0.492)],
+                color=C["l2_ac"], lw=2.0, ms=12.5, shrinkA=0, shrinkB=0).set_gid("bank-to-l2")
 
-    arrow(ax, (x1 + w1 + 0.004, 0.492), (x2 - 0.004, 0.492), color=C["l2_ac"], lw=2.0, ms=12.5)
-    ax.text(mid_12, 0.520, "检索" if zh else "Retrieve", ha="center", va="center",
-            fontsize=7.6, fontweight="bold", color=C["l2_ac"], zorder=7)
-
-    # Vertical progressive links S* -> M* -> L3
-    arrow(ax, (x2 + 0.331, l1_y - 0.002), (x2 + 0.331, l2_y + l2_h + 0.002), color=C["l1_ac"], lw=1.8, ms=11)
-    arrow(ax, (x2 + 0.331, l2_y - 0.002), (x2 + 0.331, l3_y + l3_h + 0.002), color=C["l3_ac"], lw=1.8, ms=11)
+    # Join the output cards, including both the shaft and the arrowhead.
+    arrow(ax, (x2 + 0.331, l1_y + 0.048 - 0.003),
+          (x2 + 0.331, l2_y + 0.048 + 0.148 + 0.003),
+          color=C["l1_ac"], lw=1.8, ms=11, zorder=8, shrinkA=0, shrinkB=0).set_gid("link-l1-l2")
+    arrow(ax, (x2 + 0.331, l2_y + 0.048 - 0.003),
+          (x2 + 0.331, l3_y + 0.048 + 0.148 + 0.003),
+          color=C["l3_ac"], lw=1.8, ms=11, zorder=8, shrinkA=0, shrinkB=0).set_gid("link-l2-l3")
 
     # ── Isolation Barrier (legacy only; removed in clean version) ──────────────
     if legacy_icons:

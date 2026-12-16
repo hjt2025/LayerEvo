@@ -1,4 +1,4 @@
-"""Generate Figure 2 (Chinese, Main): Airy Pastel Flow Architecture (ReMe / Mem²Evolve ACL 2026 style)."""
+"""Build the Chinese LayerEvo Figure 1 overview."""
 
 from fig2_architecture import render
 

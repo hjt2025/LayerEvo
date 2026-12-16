@@ -33,7 +33,7 @@ Recent work has made strong progress along each direction separately: distilling
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/out/fig2_architecture.pdf}
-  \caption{Overview of LayerEvo. Online rollouts on $\mathcal{D}_{\mathrm{evo}}$ undergo three-way reflection and populate a shared training-only case bank ($\mathcal{B}$), which supports both L1 persistent skill distillation and L2 case retrieval. Freezing $(S, \mathcal{B}, \rho)$ then enables L3 multi-turn GRPO on fresh trajectories under identical context settings.}
+  \caption{Success and failure reflections populate the training case bank. L1 distills verified successful procedures from this bank. L2 retrieves cases from the same bank, which also retains errors and unverified suggestions. L3 trains the policy with the skill and retrieval configuration fixed.}
   \label{fig:arch}
 \end{figure*}
 
@@ -85,16 +85,16 @@ This formulation separates the three intervention layers cleanly: L1 updates $S$
 
 \section{The LayerEvo Framework}
 \subsection{Experience collection and reflection}
-LayerEvo begins with each benchmark's default task instructions and tool specifications, an empty learned skill ($S=\emptyset$), and an empty case bank ($\mathcal{B}=\emptyset$). In every evolution round, the frozen base model generates $G=8$ rollouts per task in $\mathcal{D}_{\mathrm{evo}}$, each scored by the environment. The same model then inspects the scored trajectories under three reflection regimes: for passing runs, it extracts reusable procedures, preconditions, and completion cues; for failing runs, it logs concrete errors and where execution stalled without inventing unverified fixes; and when a task has both passing and failing rollouts, it contrasts the two to pinpoint the diverging decision.
+LayerEvo begins with the benchmark instructions and tool specifications, an empty learned skill, and an empty case bank. Each round collects $G=8$ rollouts per evolution task with model weights fixed and scores them in the environment. The same model reflects separately on successful and failed attempts. Success reflection writes procedures supported by the trajectory evidence into the case bank for L1 to distill. Failure reflection records observed errors and separately labeled, unverified suggestions in the L2 case bank. These failure records are not used directly to update L1.
 
 Each processed task record is stored in $\mathcal{B}$ as
 \begin{equation}
- c_i=(u_i,\alpha_i,p_i,f_i,d_i,\nu_i),
+ c_i=(u_i,\alpha_i,p_i,f_i,\nu_i),
 \end{equation}
-where $u_i$ is the task ID, $\alpha_i$ states applicability conditions, $p_i$ summarizes a verified procedure (empty if all attempts failed), $f_i$ lists observed failure modes, $d_i$ records pass--fail comparisons, and $\nu_i$ is programmatically attached provenance linking the card to source trajectories and environment scores. Long rollouts are trimmed prior to reflection, while keeping the model's free-text reasoning separate from raw actions and environment feedback. Separating commentary from logs is practical as well as structural: even when the environment label is accurate, a small model's post-hoc explanation of why it failed can still be wrong, as we verify in Section~\ref{sec:heating}.
+where $u_i$ is the task ID, $\alpha_i$ states applicability conditions, $p_i$ summarizes a verified procedure (empty if all attempts failed), $f_i$ keeps observed errors and separately labeled unverified suggestions, $\nu_i$ is programmatically attached provenance linking the card to source trajectories and environment scores. Long rollouts are trimmed prior to reflection, while keeping the model's free-text reasoning separate from raw actions and environment feedback. Separating commentary from logs is practical as well as structural: even when the environment label is accurate, a small model's post-hoc explanation of why it failed can still be wrong, as we verify in Section~\ref{sec:heating}.
 
 \subsection{L1: Persistent skill distillation}
-L1 condenses the multi-task records in $\mathcal{B}$ into a compact plain-text skill $S$ included in the prompt for all tasks on that benchmark. When the accumulated reflections outgrow the context window, the model summarizes them in batches before updating $S$. Good L1 rules capture operation order and domain invariants---such as using the sink to wash objects before moving them to a target receptacle in ALFWorld---while leaving task-specific entity names and paths to runtime execution. Meanwhile, the raw cases in $\mathcal{B}$ preserve exact commands and environment responses for L2 retrieval.
+L1 distills a persistent text skill $S$ from verified successful procedures in $\mathcal{B}$. When these records exceed the context window, the model summarizes them in batches before updating the skill. The resulting instructions preserve action order and applicability conditions while leaving entity names and paths to the current task. Failure records and their unverified suggestions are retained separately for L2 and do not directly enter the L1 update.
 
 Algorithm~\ref{alg:layerevo} outlines the full loop. Each round collects fresh training rollouts under the current configuration, updates $\mathcal{B}$, and revises $S$. After $T$ rounds, the non-parametric components $(S,\mathcal{B},\rho)$ are frozen for evaluation or subsequent policy training.
 
@@ -109,9 +109,9 @@ Algorithm~\ref{alg:layerevo} outlines the full loop. Each round collects fresh t
 \For{$r=1,\ldots,T$}
   \State Sample $G$ rollouts per task under $(\theta_0,S,\mathcal{B},\rho)$
   \State Score rollouts in the task environment
-  \State Run three-way reflection on scored traces
+  \State Reflect on successful and failed traces separately
   \State Update the training-only case bank $\mathcal{B}$
-  \State Distill updated persistent skill $S$ from $\mathcal{B}$
+  \State Distill $S$ from verified successful procedures in $\mathcal{B}$
 \EndFor
 \State Freeze $S$, $\mathcal{B}$, and $\rho$
 \If{L3 consolidation is enabled}
