@@ -25,8 +25,8 @@ for font_path in (REPO / "paper" / "figures" / "fonts").glob("figure_zh_*.ttf"):
 COLORS = ["#94a3b8", "#f59e0b", "#8b5cf6", "#14b8a6", "#1d63ed"]
 
 
-def build_items(results):
-    return [
+def build_items(results, *, l1_l2_only=False):
+    items = [
         {
             "key": "alfworld",
             "title_en": "ALFWorld (50 steps · 134 test)",
@@ -100,6 +100,15 @@ def build_items(results):
             "local": True,
         },
     ]
+    if l1_l2_only:
+        for item in items:
+            scores = results[item["key"]]
+            item["vals"][-1] = scores["L1_L2"]
+            gain = item["vals"][-1] - scores["no_skill"]
+            item["badge_en"] = f"{gain:+.2f} pp"
+            item["badge_zh"] = item["badge_en"]
+            item["badge_color"] = "#166534" if gain > 0 else "#b91c1c" if gain < 0 else "#475569"
+    return items
 
 
 def render(items, lang="en", for_paper=False):
@@ -116,6 +125,9 @@ def render(items, lang="en", for_paper=False):
     labels = ["无技能\n基线", "Trace2Skill", "SkillOpt", "WikiSkill", "LayerEvo"] if is_zh else [
         "Local\nBase", "Trace2Skill", "SkillOpt", "WikiSkill", "LayerEvo"
     ]
+    if for_paper:
+        labels[0] = "无技能" if is_zh else "No skill"
+        labels[-1] = "LayerEvo\nL1+L2"
 
     figsize = (12.8, 5.8) if for_paper else (13.2, 6.8)
     fig, axes = plt.subplots(2, 3, figsize=figsize, dpi=220)
@@ -131,7 +143,7 @@ def render(items, lang="en", for_paper=False):
         ax.set_ylabel(item["ylabel_zh" if is_zh else "ylabel_en"], fontsize=8.8, color="#334155")
 
         xlabels = [
-            (lbl + "†" if item["local"] and lbl in ("Trace2Skill", "SkillOpt", "WikiSkill") else lbl)
+            (lbl + "†" if not for_paper and item["local"] and lbl in ("Trace2Skill", "SkillOpt", "WikiSkill") else lbl)
             for lbl in labels
         ]
         ax.set_xticks(x)
@@ -161,7 +173,7 @@ def render(items, lang="en", for_paper=False):
         ax.text(
             0.03, 0.93, item["badge_zh" if is_zh else "badge_en"],
             transform=ax.transAxes, ha="left", va="top",
-            fontsize=8.0, fontweight="bold", color="#1d4ed8",
+            fontsize=8.0, fontweight="bold", color=item.get("badge_color", "#1d4ed8"),
             bbox=dict(boxstyle="round,pad=0.28", facecolor="#eff6ff", edgecolor="#bfdbfe", linewidth=0.8),
         )
 
@@ -212,7 +224,7 @@ def main():
     # Paper vector PDFs (EN + ZH, clean without redundant suptitle since LaTeX provides caption)
     OUT_PDF_EN.parent.mkdir(parents=True, exist_ok=True)
     for lang, out_pdf in (("en", OUT_PDF_EN), ("zh", OUT_PDF_ZH)):
-        fig_p = render(items, lang=lang, for_paper=True)
+        fig_p = render(build_items(data["results"], l1_l2_only=True), lang=lang, for_paper=True)
         fig_p.savefig(out_pdf, bbox_inches="tight", facecolor="white")
         plt.close(fig_p)
 

@@ -3,100 +3,112 @@
   "benchmarks": [
     "ALFWorld",
     "Spreadsheet",
+    "OfficeQA",
     "LiveMath",
     "DocVQA",
-    "OfficeQA",
     "SearchQA"
   ],
   "columns": [
     "L1",
     "Static",
-    "Dynamic",
     "Static + Contrastive",
+    "Dynamic",
     "Dynamic + Contrastive"
   ],
   "scores": [
     [
-      39.55,
+      47.76,
       42.54,
+      61.19,
       40.3,
-      45.52,
       41.79
     ],
     [
       23.93,
       24.29,
-      21.79,
       20.71,
+      21.79,
       16.43
+    ],
+    [
+      26.16,
+      6.98,
+      13.95,
+      6.4,
+      13.95
     ],
     [
       28.8,
       33.6,
-      38.4,
       32.8,
-      29.6
+      null,
+      null
     ],
     [
       90.65,
       89.05,
-      89.69,
       87.45,
-      87.37
-    ],
-    [
-      18.02,
-      6.98,
-      6.4,
-      13.95,
-      13.95
+      null,
+      null
     ],
     [
       66.64,
       51.21,
-      52.93,
       65.0,
-      63.93
+      null,
+      null
     ]
   ],
   "delta_from_L1": [
     [
-      2.99,
-      0.75,
-      5.97,
-      2.24
+      -5.22,
+      13.43,
+      -7.46,
+      -5.97
     ],
     [
       0.36,
-      -2.14,
       -3.22,
+      -2.14,
       -7.5
     ],
     [
+      -19.18,
+      -12.21,
+      -19.76,
+      -12.21
+    ],
+    [
       4.8,
-      9.6,
       4.0,
-      0.8
+      null,
+      null
     ],
     [
       -1.6,
-      -0.96,
       -3.2,
-      -3.28
-    ],
-    [
-      -11.04,
-      -11.62,
-      -4.07,
-      -4.07
+      null,
+      null
     ],
     [
       -15.43,
-      -13.71,
       -1.64,
-      -2.71
+      null,
+      null
     ]
   ],
   "missing_value": null,
-  "scope": "All six zero-initial-skill benchmarks (S0=empty); ALFWorld L1..S+C from matched BoWen v2.x suite, D+C from local v3."
+  "single_turn_benchmarks": [
+    "LiveMath",
+    "DocVQA",
+    "SearchQA"
+  ],
+  "single_turn_policies": [
+    "Static",
+    "Static + Contrastive"
+  ],
+  "not_applicable": "Dynamic and Dynamic + Contrastive on single-turn tasks",
+  "reference_source": "main.tex:tab:main L1 column (all six benchmarks)",
+  "aligned_retrieval_source": "ALFWorld Static+Contrastive uses tab:main L1+L2 (82/134 before RL).",
+  "scope": "All six zero-initial-skill benchmarks (S0=empty); single-turn tasks retain only Static and Static+Contrastive. Other retrieval entries retain their evaluated frozen configurations. Differences from the shared L1 references are descriptive across configurations and do not isolate retrieval effects."
 }

@@ -85,14 +85,14 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     pill(ax, x0 + 0.087, 0.082, 0.060, 0.042, "× 失败" if zh else "× Fail",
          fc=C["fail_bg"], ec=C["fail_bd"], tc=C["fail_ac"], fs=7.8)
 
-    # ── COL 1: Top = Shared Case Bank D_mem, Bottom = Trajectory Reflection ───
+    # ── COL 1: Top = Shared Experience Bank D_mem, Bottom = Trajectory Reflection ───
     x1, w1 = 0.203, 0.207
 
-    # Top container: Shared Case Bank D_mem (vertically spans L1 & L2 for direct straight arrows)
+    # Top container: Shared Experience Bank D_mem (vertically spans L1 & L2 for direct straight arrows)
     cb_y, cb_h = 0.402, 0.558
     card(ax, x1, cb_y, w1, cb_h, fc=C["cb_bg"], ec=C["cb_bd"], lw=1.45, r=0.018, shadow=True, zorder=2)
     ax.text(x1 + w1 / 2, 0.918,
-            r"共享经验库 $\mathcal{D}_{\mathrm{mem}}$" if zh else r"Shared Case Bank $\mathcal{D}_{\mathrm{mem}}$",
+            r"共享经验库 $\mathcal{D}_{\mathrm{mem}}$" if zh else r"Shared Experience Bank $\mathcal{D}_{\mathrm{mem}}$",
             ha="center", va="center", fontsize=10.1 if zh else 9.5, fontweight="bold", color="#0c4a6e", zorder=5)
 
     # Inner white card of D_mem
@@ -154,7 +154,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     # 1) Rollouts (Col 0 bottom) -> Reflection (Col 1 bottom)
     arrow(ax, (x0 + w0 + 0.004, ref_y + ref_h / 2), (x1 - 0.004, ref_y + ref_h / 2),
           color=C["cb_ac"], lw=2.1, rad=0.0, ms=13.0, shrinkA=0, shrinkB=0).set_gid("rollouts-to-reflection")
-    # 2) Reflection (Col 1 bottom) -> Shared Case Bank D_mem (Col 1 top)
+    # 2) Reflection (Col 1 bottom) -> Shared Experience Bank D_mem (Col 1 top)
     arrow(ax, (x1 + w1 / 2, ref_y + ref_h + 0.007), (x1 + w1 / 2, cb_y - 0.007),
           color=C["cb_ac"], lw=2.1, rad=0.0, ms=12.5, shrinkA=0, shrinkB=0).set_gid("reflection-to-bank")
 
@@ -248,7 +248,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         ax.text(x2 + 0.331, l3_y + 0.140, r"$\mathbf{\theta^*}$", ha="center", va="center", fontsize=14.5, color=C["l3_ac"], zorder=6)
         ax.text(x2 + 0.331, l3_y + 0.078, "权重" if zh else "Weights", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
-    # Direct straight horizontal arrows from Shared Case Bank D_mem -> L1 & L2
+    # Direct straight horizontal arrows from Shared Experience Bank D_mem -> L1 & L2
     arrow(ax, (x1 + w1 + 0.006, l1_y + l1_h / 2), (x2 - 0.006, l1_y + l1_h / 2),
           color=C["l1_ac"], lw=2.1, rad=0.0, ms=13.0, shrinkA=0, shrinkB=0).set_gid("bank-to-l1")
     ax.text((x1 + w1 + x2) / 2, l1_y + l1_h / 2 + 0.036,

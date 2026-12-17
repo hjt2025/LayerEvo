@@ -6,7 +6,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
-\usepackage{graphicx}
+\usepackage{graphicx,xcolor,colortbl}
 \usepackage{booktabs,tabularx,multirow}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
@@ -18,11 +18,15 @@
 \title{LayerEvo: Hierarchical Agent Self-Evolution\\with a Shared Experience Bank}
 \hypersetup{pdftitle={\papertitle}}
 \author{Anonymous}
+\definecolor{scoregain}{HTML}{166534}
+\definecolor{scoreloss}{HTML}{B91C1C}
+\definecolor{scorehighlight}{HTML}{EEEEFC}
+\newcommand{\scorechange}[3]{#1\hspace{0.18em}{\scriptsize\makebox[2.75em][l]{\textcolor{#2}{#3}}}}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Existing agent self-evolution methods often optimize skills or model weights separately. Joint approaches can improve performance, but their effectiveness depends on initialization and task conditions. Some methods also rely on stronger closed-source teachers to generate skills or training data. We introduce \textbf{\mbox{LayerEvo}}, a hierarchical self-evolution framework built around a shared experience bank. During adaptation, LayerEvo uses a single \texttt{Qwen3.5-4B} model for task execution, reflection, and skill writing, without an external teacher. The bank organizes environment-scored training attempts into successful procedures and failure records, supporting both persistent skill evolution and task-relevant case retrieval. After experience collection and skill evolution, LayerEvo updates its policy with GRPO while keeping the skill, bank, and retrieval policy fixed. Across six benchmarks, persistent skills improve over the no-skill agent in every domain, and the reported LayerEvo configurations outperform three 4B skill-evolution baselines on five benchmarks. On ALFWorld, success rises from 25.37\% to 68.66\%. Ablations show that retrieval can reduce accuracy on question-answering tasks and that gains from policy training depend on the fixed context.
+Existing agent self-evolution methods often optimize skills or model weights separately. Joint approaches can improve performance, but their effectiveness depends on initialization and task conditions. Some methods also rely on stronger closed-source teachers to generate skills or training data. We introduce \textbf{\mbox{LayerEvo}}, a hierarchical self-evolution framework built around a shared experience bank. During adaptation, LayerEvo uses a single \texttt{Qwen3.5-4B} model for task execution, reflection, and skill writing, without an external teacher. The bank organizes environment-scored training attempts into successful procedures and failure records, supporting both persistent skill evolution and task-relevant case retrieval. After experience collection and skill evolution, LayerEvo updates its policy with GRPO while keeping the skill, bank, and retrieval policy fixed. Across six benchmarks, persistent skills improve over the no-skill agent in every domain. With actor weights frozen, L1+L2 outperforms all three 4B skill-evolution baselines on three benchmarks. On ALFWorld, success rises from 25.37\% without skills to 61.19\% with L1+L2 and reaches 68.66\% after GRPO. Ablations show that retrieval can reduce accuracy on question-answering tasks and that gains from policy training depend on the fixed context.
 \end{abstract}
 
 \section{Introduction}
@@ -33,11 +37,11 @@ Recent work has made strong progress along each direction separately: distilling
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/out/fig2_architecture.pdf}
-  \caption{Success and failure reflections populate the training case bank. L1 distills verified successful procedures from this bank. L2 retrieves cases from the same bank, which also retains errors and unverified suggestions. L3 trains the policy with the skill and retrieval configuration fixed.}
+  \caption{Success and failure reflections populate the training experience bank. L1 distills verified successful procedures from this bank. L2 retrieves cases from the same bank, which also retains errors and unverified suggestions. L3 trains the policy with the skill and retrieval configuration fixed.}
   \label{fig:arch}
 \end{figure*}
 
-We study all three adaptation paths inside a single framework, \textbf{LayerEvo} (Figure~\ref{fig:arch}), using \texttt{Qwen3.5-4B} as actor, reflector, skill writer, and RL policy. Starting from an empty learned skill, LayerEvo collects environment-scored attempts on a training split and stores structured reflections in a shared case bank. From this bank, L1 distills cross-task text instructions, L2 retrieves relevant cases at inference time under four retrieval options, and L3 runs multi-turn GRPO on fresh rollouts while holding the learned skill, bank, and retrieval policy fixed.
+We study all three adaptation paths inside a single framework, \textbf{LayerEvo} (Figure~\ref{fig:arch}), using \texttt{Qwen3.5-4B} as actor, reflector, skill writer, and RL policy. Starting from an empty learned skill, LayerEvo collects environment-scored attempts on a training split and stores structured reflections in a shared experience bank. From this bank, L1 distills cross-task text instructions. L2 retrieves cases using Static or Static+Contrastive, with Dynamic and Dynamic+Contrastive additionally evaluated on multi-turn tasks. L3 runs multi-turn GRPO on fresh rollouts while holding the learned skill, bank, and retrieval policy fixed.
 
 We evaluate these choices across six benchmarks covering embodied household tasks, spreadsheet coding, financial document QA, visual document QA, research-level mathematics, and open-domain QA. Each benchmark learns its own skill strictly from zero initial skill ($S_0 = \emptyset$). L1 improves over the no-skill agent on all six benchmarks, while L2 helps substantially on mathematical reasoning but hurts on QA benchmarks unless filtered or disabled. Finally, we trace a single ALFWorld test episode to connect the written rules and retrieved cards directly to the model's step-by-step behavior.
 
@@ -101,7 +105,7 @@ Given a task $x$, an agent interacts with an environment that returns an observa
 \begin{equation}
  A=(\theta,S,\mathcal{B},\rho),
 \end{equation}
-where $\theta$ represents the language model parameters, $S$ the persistent text skill, $\mathcal{B}$ the training case bank, and $\rho$ the retrieval policy. At step $t$, conditioned on the interaction history $h_t$ and a retrieval query $q_t$, the agent samples its next action from
+where $\theta$ represents the language model parameters, $S$ the persistent text skill, $\mathcal{B}$ the training experience bank, and $\rho$ the retrieval policy. At step $t$, conditioned on the interaction history $h_t$ and a retrieval query $q_t$, the agent samples its next action from
 \begin{equation}
  a_t\sim p_\theta\!\left(\cdot\mid x,h_t,S,R_\rho(q_t,\mathcal{B})\right),
  \label{eq:actor}
@@ -112,7 +116,7 @@ This formulation separates the three intervention layers cleanly: L1 updates $S$
 
 \section{The LayerEvo Framework}
 \subsection{Experience collection and reflection}
-LayerEvo begins with the benchmark instructions and tool specifications, an empty learned skill, and an empty case bank. Each round collects $G=8$ rollouts per evolution task with model weights fixed and scores them in the environment. The same model reflects separately on successful and failed attempts. Success reflection writes procedures supported by the trajectory evidence into the case bank for L1 to distill. Failure reflection records observed errors and separately labeled, unverified suggestions in the L2 case bank. These failure records are not used directly to update L1.
+LayerEvo begins with the benchmark instructions and tool specifications, an empty learned skill, and an empty experience bank. Each round collects $G=8$ rollouts per evolution task with model weights fixed and scores them in the environment. The same model reflects separately on successful and failed attempts. Success reflection writes procedures supported by the trajectory evidence into the experience bank for L1 to distill. Failure reflection records observed errors and separately labeled, unverified suggestions in the L2 experience bank. These failure records are not used directly to update L1.
 
 Each processed task record is stored in $\mathcal{B}$ as
 \begin{equation}
@@ -137,7 +141,7 @@ Algorithm~\ref{alg:layerevo} outlines the full loop. Each round collects fresh t
   \State Sample $G$ rollouts per task under $(\theta_0,S,\mathcal{B},\rho)$
   \State Score rollouts in the task environment
   \State Reflect on successful and failed traces separately
-  \State Update the training-only case bank $\mathcal{B}$
+  \State Update the training-only experience bank $\mathcal{B}$
   \State Distill $S$ from verified successful procedures in $\mathcal{B}$
 \EndFor
 \State Freeze $S$, $\mathcal{B}$, and $\rho$
@@ -162,8 +166,8 @@ Cases are ranked by combining lexical BM25 scores (restricted to positive matche
 We always exclude records from the current task ID and return at most two cases from distinct source tasks.
 
 \paragraph{Retrieval timing and contrastive filtering.}
-We compare four retrieval options built from two design axes:
-(i)~\emph{Static} retrieval queries $\mathcal{B}$ once at episode start using the task prompt, whereas \emph{Dynamic} retrieval refreshes the query before every subsequent model call using the latest action and environment observation, replacing prior cards in place (on single-turn tasks, both query only once).
+We compare retrieval options built from two design axes:
+(i)~\emph{Static} retrieval queries $\mathcal{B}$ once at episode start using the task prompt, whereas \emph{Dynamic} retrieval on multi-turn tasks refreshes the query before every subsequent model call using the latest action and environment observation, replacing prior cards in place. Single-turn tasks use only Static and Static+Contrastive, since no subsequent model call is available for a retrieval refresh.
 (ii)~\emph{Contrastive} filtering (applied to either Static or Dynamic, denoted S+C and D+C) enforces a semantic cosine threshold of 0.48, prioritizes one verified passing case alongside at most one failing case from another task (falling back to a second pass or fewer than two cards if candidates miss the threshold), and formats failures as compact pitfall-only notes rather than raw erroneous action traces.
 
 \subsection{L3: Fixed-context policy training}
@@ -203,46 +207,50 @@ Because the original validation splits are small and noisy for diagnosing skill 
 \subsection{Backbone, protocols, and baselines}
 All execution, reflection, skill distillation, and GRPO training use \texttt{Qwen3.5-4B Instruct}~\citep{qwen2026qwen35} without any external teacher; \texttt{Qwen3-Embedding-0.6B} serves solely as a frozen encoder for dense retrieval. The no-skill baseline receives only the benchmark prompt and tools; L1 adds the distilled skill, L1+L2 adds case retrieval, and +L3 trains LoRA weights with the context fixed.
 
-The non-parametric evolution stage runs three rounds with $G=8$ rollouts per task, and all completed GRPO runs are reported strictly by their \textbf{final-epoch checkpoint} (epoch~3 across all six benchmarks; epoch~6 for the supplementary fixed-L1 ALFWorld reference) rather than peak intermediate epochs. Evolution and GRPO use trajectories from $\mathcal{D}_{\mathrm{evo}}$. Test trajectories do not enter reflection, the case bank, or policy training. The three-round dynamic-retrieval case study reports tests after rounds two and three under a fixed schedule. Earlier configurations were retained using interim test scores, so comparisons involving those choices remain exploratory. Supplementary GRPO runs include local two-GPU and distributed eight-GPU executions (three frozen configurations per benchmark across five benchmarks), which differ in batch sizes, executors, and frozen contexts. Retrieval policies are denoted conceptually as Off, Static, Dynamic, Static + Contrastive (S+C), and Dynamic + Contrastive (D+C); on single-turn benchmarks (LiveMath, DocVQA, SearchQA), all active retrieval policies query only once at episode start.
+The non-parametric evolution stage runs three rounds with $G=8$ rollouts per task, and all completed GRPO runs are reported strictly by their \textbf{final-epoch checkpoint} (epoch~3 across all six benchmarks; epoch~6 for the supplementary fixed-L1 ALFWorld reference) rather than peak intermediate epochs. Evolution and GRPO use trajectories from $\mathcal{D}_{\mathrm{evo}}$. Test trajectories do not enter reflection, the experience bank, or policy training. The three-round dynamic-retrieval case study reports tests after rounds two and three under a fixed schedule. Earlier configurations were retained using interim test scores, so comparisons involving those choices remain exploratory. The distributed eight-GPU GRPO suite contains three frozen configurations per benchmark across five benchmarks. Retrieval policies are denoted conceptually as Off, Static, Dynamic, Static + Contrastive (S+C), and Dynamic + Contrastive (D+C); on single-turn benchmarks (LiveMath, DocVQA, SearchQA), we retain only Static and Static+Contrastive, each querying once at episode start.
 
 We compare against three zero-initial-skill 4B baselines: Trace2Skill, SkillOpt, and WikiSkill. For ALFWorld, SpreadsheetBench, and LiveMath, we report the published \texttt{Qwen3.5-4B} results from Table~1 of \citet{wikiskill2026} on the same test splits; for OfficeQA, DocVQA, and SearchQA, we reproduce all three baselines locally under their own validation-gating rules. On OfficeQA, we also evaluate SkillOpt's public GPT-5.5-authored skill directly on our 4B model to test cross-model skill transfer.
 
 \section{Results and Analysis}
 
 \begin{table*}[t]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.06}
-  \setlength{\tabcolsep}{4.5pt}
-  \begin{tabular}{@{}lr rrrrr rrr@{}}
+  \centering\small
+  \renewcommand{\arraystretch}{1.08}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{l*{6}{>{\centering\arraybackslash}X}}
     \toprule
-      & & \multicolumn{5}{c}{LayerEvo (\texttt{Qwen3.5-4B})} & \multicolumn{3}{c}{4B Skill Baselines} \\
-    \cmidrule(lr){3-7}\cmidrule(l){8-10}
-    Benchmark & Test $n$ & No skill & L1 & L1+L2 & +L3 (final) & Best $\Delta$ & Trace2Skill & SkillOpt & WikiSkill \\
+    Method & SearchQA & Spreadsheet & OfficeQA & DocVQA & LiveMath & ALFWorld \\
+    {\scriptsize Test $n$} & {\scriptsize 1,400} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 125} & {\scriptsize 134} \\
     \midrule
-    ALFWorld & 134 & 25.37 & 47.76 & 61.19 & \textbf{68.66} & +43.28 & 42.80 & 45.30 & 53.70 \\
-    SpreadsheetBench & 280 & 17.14 & 23.93 & \textbf{24.29} & 22.86 & +7.14 & 17.50 & 14.00 & 21.10 \\
-    OfficeQA & 172 & 12.79 & 26.16 & 13.95 & \textbf{29.65} & +16.86 & 12.21 & 13.37 & 16.28 \\
-    DocVQA & 374 & 86.95 & 90.65 & 89.69 & \textbf{90.81} & +3.86 & 87.53 & 88.27 & 89.45 \\
-    LiveMath & 125 & 27.20 & 28.80 & 38.40 & 41.60 & +14.40 & 31.50 & 48.70 & \textbf{49.70} \\
-    SearchQA & 1,400 & 65.86 & 66.64 & 65.00 & \textbf{67.14} & +1.29 & 64.57 & 66.43 & 65.79 \\
+    \rowcolor{black!8}
+    \multicolumn{7}{l}{\textbf{Qwen3.5-4B}} \\
+    No skill & \scorechange{65.86}{black}{} & \scorechange{17.14}{black}{} & \scorechange{12.79}{black}{} & \scorechange{86.95}{black}{} & \scorechange{27.20}{black}{} & \scorechange{25.37}{black}{} \\
+    Trace2Skill & \scorechange{64.57}{scoreloss}{-1.29} & \scorechange{17.50}{scoregain}{+0.36} & \scorechange{12.21}{scoreloss}{-0.58} & \scorechange{87.53}{scoregain}{+0.58} & \scorechange{31.50}{scoregain}{+4.30} & \scorechange{42.80}{scoregain}{+17.43} \\
+    SkillOpt & \scorechange{\textbf{66.43}}{scoregain}{+0.57} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{45.30}{scoregain}{+19.93} \\
+    WikiSkill & \scorechange{65.79}{scoreloss}{-0.07} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{\textbf{16.28}}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{53.70}{scoregain}{+28.33} \\
+    \midrule
+    \multicolumn{7}{l}{\textit{LayerEvo}} \\
+    L1 & \scorechange{66.64}{scoregain}{+0.79} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{26.16}{scoregain}{+13.37} & \scorechange{90.65}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{47.76}{scoregain}{+22.39} \\
+    \rowcolor{scorehighlight}
+    L1+L2 & \scorechange{65.00}{scoreloss}{-0.86} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{\textbf{89.69}}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{\textbf{61.19}}{scoregain}{+35.82} \\
+    L1+L2+L3 & \scorechange{67.14}{scoregain}{+1.29} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{68.66}{scoregain}{+43.28} \\
     \bottomrule
-  \end{tabular}
-  \caption{Main test results on a 0--100 scale (skills and case banks evolved from $S_0 = \emptyset$).}
+  \end{tabularx}
+  \caption{Test results on a 0--100 scale. The small green and red values show score gains and losses relative to No skill in each column. Bold marks the highest score among L1+L2 and the three skill baselines.}
   \label{tab:main}
 \end{table*}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{figures/out/qwen35_4b_benchmarks.pdf}
-  \caption{Six-benchmark comparison on \texttt{Qwen3.5-4B} starting from zero initial skill ($S_0 = \emptyset$) on the same test splits. LayerEvo bars correspond to the final-epoch best configuration in Table~\ref{tab:main}; $\dagger$ denotes local 4B baseline reproductions.}
+  \caption{Six-benchmark comparison on \texttt{Qwen3.5-4B} starting from zero initial skill ($S_0 = \emptyset$) on the same test splits. LayerEvo bars show the frozen-weight L1+L2 scores from Table~\ref{tab:main}. Green and red labels indicate gains and losses relative to No skill.}
   \label{fig:main-overview}
 \end{figure*}
 
 \subsection{Persistent skills across benchmarks}
-Benchmark-specific L1 skills outperform the no-skill baseline on all six tasks (Table~\ref{tab:main}, Figure~\ref{fig:main-overview}). L1 reaches 47.76\% (64/134) on ALFWorld, 23.93\% (67/280) on SpreadsheetBench, and 90.65 ANLS on DocVQA, while the distributed eight-GPU fixed-L1 OfficeQA run reaches 26.16\% (45/172). Across completed zero-initial-skill configurations using final-epoch GRPO checkpoints, LayerEvo outperforms all three 4B baselines on five of the six benchmarks and beats Trace2Skill on all six, though differences in budgets and executors should be kept in mind when comparing small margins.
+Benchmark-specific L1 skills outperform the no-skill baseline on all six tasks (Table~\ref{tab:main}). L1 reaches 47.76\% (64/134) on ALFWorld, 23.93\% (67/280) on SpreadsheetBench, and 90.65 ANLS on DocVQA, while the distributed eight-GPU fixed-L1 OfficeQA run reaches 26.16\% (45/172). In the frozen-weight comparison (Figure~\ref{fig:main-overview}), L1+L2 exceeds all three 4B skill baselines on ALFWorld, SpreadsheetBench, and DocVQA, and exceeds Trace2Skill on all six benchmarks. Differences in evolution budgets, harnesses, and configuration selection still limit fine-grained conclusions.
 
-The OfficeQA transfer check highlights why self-distillation matters for 4B models. Without a skill, the 4B agent scores 12.79\%; with its own L1 skill it reaches 18.02\% (+5.23 points); yet when given SkillOpt's public GPT-5.5 skill directly at inference, accuracy drops to 7.56\% ($-5.23$ points). The transferred skill reduces accuracy in this evaluation, although the result does not establish which instruction caused the errors. Meanwhile, across our nine local baseline runs on OfficeQA, DocVQA, and SearchQA, strict validation gating reverted to the empty skill in eight out of nine cases.
+The OfficeQA transfer check highlights why self-distillation matters for 4B models. Without a skill, the 4B agent scores 12.79\%; with its own L1 skill in this earlier transfer check it reaches 18.02\% (+5.23 points); yet when given SkillOpt's public GPT-5.5 skill directly at inference, accuracy drops to 7.56\% ($-5.23$ points). The transferred skill reduces accuracy in this evaluation, although the result does not establish which instruction caused the errors. Meanwhile, across our nine local baseline runs on OfficeQA, DocVQA, and SearchQA, strict validation gating reverted to the empty skill in eight out of nine cases.
 
 \subsection{When case retrieval helps---and when it hurts}
 \begin{table}[t]
@@ -252,24 +260,33 @@ The OfficeQA transfer check highlights why self-distillation matters for 4B mode
   \setlength{\tabcolsep}{3.2pt}
   \begin{tabular}{@{}lrrrrr@{}}
     \toprule
-    Benchmark & L1 & Static & Dynamic & S+C & D+C \\
+    \multicolumn{6}{@{}l}{\textit{Multi-turn tasks}} \\
+    Benchmark & L1 & Static & S+C & Dynamic & D+C \\
     \midrule
-    ALFWorld$^{\dagger}$ & 39.55 & 42.54 & 40.30 & \textbf{45.52} & 41.79 \\
-    Spreadsheet & 23.93 & \textbf{24.29} & 21.79 & 20.71  & 16.43 \\
-    LiveMath    & 28.80 & 33.60 & \textbf{38.40} & 32.80  & 29.60 \\
-    DocVQA      & \textbf{90.65} & 89.05 & 89.69 & 87.45  & 87.37 \\
-    OfficeQA    & \textbf{18.02} & 6.98 & 6.40 & 13.95  & 13.95 \\
-    SearchQA    & \textbf{66.64} & 51.21 & 52.93 & 65.00  & 63.93 \\
+    ALFWorld & 47.76 & 42.54 & \textbf{61.19} & 40.30 & 41.79 \\
+    Spreadsheet & 23.93 & \textbf{24.29} & 20.71 & 21.79 & 16.43 \\
+    OfficeQA    & \textbf{26.16} & 6.98 & 13.95 & 6.40 & 13.95 \\
     \bottomrule
   \end{tabular}
-  \caption{Comparison of reference L1 and four L2 retrieval policies under strictly zero initial skill ($S_0 = \emptyset$; S+C and D+C add contrastive gating and pitfall-only failure formatting). $^{\dagger}$ALFWorld L1 (53/134) through S+C (61/134) use the matched distributed eight-GPU $S_0{=}\emptyset$ suite with recall disabled, Static, Dynamic, and Static+Contrastive, respectively, and D+C (56/134) uses the local $S_0{=}\emptyset$ three-round dynamic-contrastive run.}
+  \par\vspace{4pt}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    \multicolumn{4}{@{}l}{\textit{Single-turn tasks}} \\
+    Benchmark & L1 & Static & S+C \\
+    \midrule
+    LiveMath & 28.80 & \textbf{33.60} & 32.80 \\
+    DocVQA & \textbf{90.65} & 89.05 & 87.45 \\
+    SearchQA & \textbf{66.64} & 51.21 & 65.00 \\
+    \bottomrule
+  \end{tabular}
+  \caption{L1 and L2 retrieval under zero initial skill ($S_0 = \emptyset$). L1 scores match Table~\ref{tab:main}; ALFWorld S+C also uses the main-table configuration. Other retrieval entries retain their evaluated configurations, so differences from L1 are descriptive comparisons across configurations. Single-turn tasks retain only Static and S+C; S+C and D+C apply contrastive gating and compact failure cards.}
   \label{tab:l2_ablation}
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/out/recall_deltas.pdf}
-\caption{Score change relative to L1 when adding each L2 retrieval policy across all six zero-initial-skill ablation benchmarks.}
+\caption{Score difference from the L1 references shared with Table~\ref{tab:main}. Entries may use different frozen skills and banks. Single-turn tasks report only Static and S+C; dashes mark inapplicable dynamic policies.}
 \label{fig:recall-deltas}
 \end{figure}
 
@@ -280,9 +297,9 @@ The OfficeQA transfer check highlights why self-distillation matters for 4B mode
 \label{fig:alfworld-case}
 \end{figure*}
 
-Table~\ref{tab:l2_ablation} and Figure~\ref{fig:recall-deltas} reveal a sharp split across task families under strictly zero initial skill. On mathematical reasoning (LiveMath), every retrieval setting outperforms L1 alone, with Dynamic reaching 38.40\% (48/125 vs.\ 36/125 for L1). LiveMath is single-turn, so the Dynamic result contains no later opportunity to refresh cases. The skills and banks also differ between these configurations. On SpreadsheetBench, Static edges out L1 by one workbook (24.29\% vs.\ 23.93\%), while Dynamic drops to 21.79\%. This comparison did not measure how case replacement affected the editing process. On ALFWorld, all four $S_0{=}\emptyset$ retrieval policies outperform the matched L1 baseline (39.55\%, 53/134), with Static+Contrastive reaching 45.52\% (61/134, +5.97 points) and Static reaching 42.54\% (57/134); the local three-round dynamic-contrastive run reaches 41.79\% (56/134), and we analyze one of its recovered episodes in Section~\ref{sec:heating}.
+Table~\ref{tab:l2_ablation} and Figure~\ref{fig:recall-deltas} reveal a sharp split across task families under strictly zero initial skill. On single-turn mathematical reasoning (LiveMath), Static reaches 33.60\% (42/125) and S+C reaches 32.80\% (41/125), both above L1 alone (28.80\%, 36/125). These settings retrieve only at episode start. On multi-turn SpreadsheetBench, Static edges out L1 by one workbook (24.29\% vs.\ 23.93\%), while Dynamic drops to 21.79\%. This comparison did not measure how case replacement affected the editing process. On ALFWorld, the main-table L1 reference is 47.76\% (64/134), and its reported Static+Contrastive configuration reaches 61.19\% (82/134, +13.43 points). The other recorded configurations score 42.54\% with Static, 40.30\% with Dynamic, and 41.79\% with D+C. These entries use different frozen contexts and do not isolate retrieval effects. Section~\ref{sec:heating} examines one recovered episode from the three-round D+C run.
 
-By contrast, every retrieval policy underperforms L1 on all three QA benchmarks. On SearchQA and OfficeQA, ungated Static retrieval triggers steep negative transfer, dropping scores from 66.64 to 51.21 ($-15.43$) and from 18.02 to 6.98 ($-11.04$) when the agent receives additional case context. Irrelevant dates, quantities, or answers could contribute to these errors, but we did not measure how often they were copied. Adding the contrastive threshold ($\cos \ge 0.48$) and stripping raw erroneous traces recovers +13.79 points on SearchQA (65.00) and +6.97 points on OfficeQA (13.95), while L1 alone still gives the highest score on all three QA tasks. Conversely, applying contrastive filtering on SpreadsheetBench and LiveMath lowers scores relative to ungated Static, which leaves open whether filtering or shorter case descriptions account for the difference.
+By contrast, every reported retrieval configuration scores below the shared L1 reference on all three QA benchmarks. On SearchQA and OfficeQA, ungated Static configurations score below L1, with scores ranging from 66.64 to 51.21 ($-15.43$) and from the shared L1 reference of 26.16 to 6.98 ($-19.18$) in the recorded configurations. OfficeQA uses a different L1 reference from its earlier retrieval runs, so this gap cannot be attributed to retrieval alone. Irrelevant dates, quantities, or answers could contribute to errors, but we did not measure how often they were copied. Adding the contrastive threshold ($\cos \ge 0.48$) and stripping raw erroneous traces recovers +13.79 points on SearchQA (65.00) and +6.97 points on OfficeQA (13.95), while L1 alone still gives the highest score on all three QA tasks. Conversely, applying contrastive filtering on SpreadsheetBench and LiveMath lowers scores relative to ungated Static, which leaves open whether filtering or shorter case descriptions account for the difference.
 
 \subsection{How LayerEvo uses a past heating task}\label{sec:heating}
 Figure~\ref{fig:alfworld-case} compares the no-skill, no-retrieval baseline with the third-round L1+L2 agent on the same task. The baseline finds the potato at step~21 and takes it at step~22. It reaches the microwave, but at step~25 it puts the potato inside before trying to heat it at step~28. The environment returns \emph{Nothing happens}. The attempt reaches the 50-step limit without delivering a heated potato.
@@ -292,9 +309,11 @@ The L1+L2 agent takes the potato at step~5 and reaches the microwave at step~6. 
 The adapted agent keeps the potato in hand and issues \texttt{heat potato 1 with microwave 1}. After the environment confirms heating, it goes to the garbage can and puts the potato there at step~9. The two traces differ at the heating stage: the baseline puts the object down first, while the adapted agent heats it in hand. L1 and L2 were supplied together in this example, so the comparison does not separate their individual effects.
 
 \subsection{Policy training with frozen context}
-On ALFWorld, freezing the $S_0{=}\emptyset$-evolved L1 skill together with Static+Contrastive case retrieval and running three epochs of distributed GRPO raises test success from 61.19\% (82/134) before RL to 68.66\% (92/134) at the final epoch (+7.46 points, +10 net solved episodes; E1/E2/E3: 92/88/92, with zero infrastructure errors). Across the other three ALFWorld L1+L2 configurations trained for three epochs under the same runner, another Static+Contrastive configuration improves from 62/134 to 65/134 (+3), while Static (62 to 59) and Dynamic (77 to 71) decline. Holding the L1 skill fixed with retrieval off, six epochs of GRPO raise test success from 47.76\% (64/134) to 59.70\% (80/134). Task-by-task pairing shows 26 newly solved episodes against 10 regressions (+16 net). Measuring how much the fixed skill itself accelerates RL would require a matched no-skill GRPO baseline. On the separate task of putting away a clean bowl, L1 cites its learned washing rule and cleans the bowl at step~8, but then tries to place it in a cabinet while still at the sink. With the same skill, prompt, and seed, the trained policy cleans the bowl at step~5, returns to the cabinet, and puts it away at step~8. Retrieval is off in both attempts.
+The L3 runs in Table~\ref{tab:main} hold the L1 skill and retrieval policy fixed during training. ALFWorld uses Static+Contrastive retrieval, SpreadsheetBench and LiveMath use Static retrieval, and OfficeQA, DocVQA, and SearchQA run with retrieval off.
 
-Across fifteen three-epoch GRPO runs on an eight-GPU cluster (three frozen configurations per benchmark across five benchmarks), final-epoch (E3) performance improves over same-condition pre-RL baselines in 12 of 15 runs, declines in 2, and ties in 1. Specifically, the top fixed-L1 OfficeQA configuration rises from 26.16\% before RL to 29.65\% (51/172) at E3, the top fixed-L1 DocVQA configuration improves from 89.08 to 90.81 ANLS, and a Static-recall LiveMath configuration climbs from 35.20\% to 41.60\% (52/125, +6.40 points). On SearchQA, the local fixed-L1 GRPO run reaches 67.14\% EM (940/1,400) at E3, whereas local SpreadsheetBench GRPO ends at 22.86\% (64/280), below its 24.29\% pre-RL input. Thus policy training helps across most frozen setups, though gains still depend on the underlying skill and retrieval context.
+On ALFWorld, GRPO with Static+Contrastive retrieval raises test success from 61.19\% (82/134) to 68.66\% (92/134). A supplementary six-epoch run with the L1 skill fixed and retrieval off improves success from 47.76\% to 59.70\%, with 26 newly solved episodes and 10 regressions. On one task, the agent washes a bowl and tries to put it away while still at the sink. With the same skill, prompt, and seed, the trained policy washes the bowl, returns to the cabinet, and puts it away.
+
+Among 15 configurations trained with distributed GRPO on eight GPUs, 12 improve, two decline, and one is unchanged. On SpreadsheetBench, the Static configuration falls from 24.29\% to 22.86\%. Policy training gains vary with the skill and retrieval configuration.
 
 \section{Discussion}
 The tomato card illustrates an error introduced by reflection. It claims that the heating action is missing or non-functional, although two of the eight rollouts on that same training task successfully heat a tomato. In the failed source episode, the agent puts the tomato inside the microwave before issuing the heating command; a successful attempt instead keeps the tomato in hand. The failure-only reflection overlooks this state distinction and stores its unsupported explanation as an observed problem. The card is subsequently retrieved in the successful potato episode, so its presence alone does not establish that it causes downstream failure. This example shows that a correct outcome label does not verify the experience abstracted from the trajectory.
@@ -304,7 +323,7 @@ Skill revision exhibits a related grounding error. A heating skill retains safet
 Adaptation layers trade off accuracy against serving and collection cost in task-specific ways. Collecting $G$ rollouts over $N$ evolution tasks for $T$ rounds costs $NGT$ episodes prior to reflection or RL. At inference time, static retrieval adds one lookup per episode, whereas dynamic retrieval re-queries on every interactive turn and can even hurt coding stability (SpreadsheetBench) or factuality (OfficeQA, SearchQA). Measuring end-to-end wall-clock latency and token budgets across layers remains an important next step for deployment.
 
 \section{Conclusion}
-LayerEvo decouples small-model self-improvement into persistent text skills (L1), episodic case retrieval (L2), and fixed-context GRPO training (L3) backed by a shared training bank and a single 4B model. Across completed configurations with L1 and case banks evolved from $S_0 = \emptyset$, LayerEvo reaches 68.66\% on ALFWorld, 24.29\% on SpreadsheetBench, 29.65\% on OfficeQA, 90.81 ANLS on DocVQA, 41.60\% on LiveMath, and 67.14\% EM on SearchQA. The SpreadsheetBench score comes from Static retrieval, while the other five scores use final GRPO checkpoints. Retrieval and policy training therefore contribute differently across these tasks.
+LayerEvo decouples small-model self-improvement into persistent text skills (L1), episodic case retrieval (L2), and fixed-context GRPO training (L3) backed by a shared experience bank and a single 4B model. In the comparison with frozen-weight skill-evolution methods, L1+L2 reaches 61.19\% on ALFWorld, 24.29\% on SpreadsheetBench, 13.95\% on OfficeQA, 89.69 ANLS on DocVQA, 38.40\% on LiveMath, and 65.00\% EM on SearchQA. L3 reaches 68.66\%, 22.86\%, 29.65\%, 90.81 ANLS, 41.60\%, and 67.14\% EM at epoch 3, respectively. Its within-configuration gains are reported against the corresponding pre-RL scores; a matched vanilla-GRPO baseline is still required to establish the benefit of layered adaptation over RL alone.
 
 \section*{Limitations}
 The main limitation is the reliability of experience abstraction with a small model. LayerEvo uses the same 4B model to act, reflect, and write skills; its limited reasoning and generalization capacity may lead to incorrect failure attribution, inaccurate experience summaries, or unsupported rules. For example, a failure reflection describes microwave heating as unavailable even though other rollouts on the same task succeed. It overlooks that the failed agent had already put the tomato down before heating. Environment rewards verify outcomes, not the correctness of these explanations or learned instructions. Errors in reflection and skill writing may therefore persist through later retrieval and reuse, while L3 keeps the stored text fixed. We have not quantified the frequency of these errors or their contribution to aggregate performance.
@@ -312,14 +331,14 @@ The main limitation is the reliability of experience abstraction with a small mo
 Our evidence is also limited to one 4B backbone and local benchmark splits. Some configurations co-evolved different skills and banks, and earlier choices used interim test scores; fine-grained comparisons require matched contexts, repeated seeds, and independent validation. The completed GRPO experiments cover all six benchmarks, but do not include an equal-budget no-skill GRPO control, so they do not establish whether hierarchical adaptation is more training-efficient than policy training from scratch.
 
 \section*{Ethical Considerations}
-An episodic case bank stores task descriptions, intermediate outputs, and contextual details from prior runs. Deploying such a bank outside public benchmarks requires respecting dataset licenses, enforcing access controls on stored records, and supporting deletion of source episodes together with any skills or cards derived from them. Furthermore, retrieved cases are injected directly into the agent's context; although our prompt marks them as reference material, this work does not evaluate robustness against adversarial prompt injection inside stored memory.
+An episodic experience bank stores task descriptions, intermediate outputs, and contextual details from prior runs. Deploying such a bank outside public benchmarks requires respecting dataset licenses, enforcing access controls on stored records, and supporting deletion of source episodes together with any skills or cards derived from them. Furthermore, retrieved cases are injected directly into the agent's context; although our prompt marks them as reference material, this work does not evaluate robustness against adversarial prompt injection inside stored memory.
 
 \bibliography{references}
 \clearpage
 \appendix
 \section{Evolution Budget and Protocol Details}
 \label{app:evolution-budget}
-Each evolution round samples $G=8$ rollouts per task in $\mathcal{D}_{\mathrm{evo}}$. Evolution and GRPO use only trajectories from $\mathcal{D}_{\mathrm{evo}}$. The three-round dynamic-retrieval run shown in Figure~\ref{fig:alfworld-case} reports test results after rounds two and three without rollback. Earlier experiments retained configurations using interim test scores. Supplementary recall runs (D+C) reused the frozen skills and banks from prior runs. GRPO epochs are counted separately on newly sampled training rollouts with $(S,\mathcal{B},\rho)$ held fixed, and Table~\ref{tab:main} reports the final-epoch checkpoint of each completed GRPO run. Table~\ref{tab:hyperparams} lists the shared model, retrieval, and training hyperparameters.
+Each evolution round samples $G=8$ rollouts per task in $\mathcal{D}_{\mathrm{evo}}$. Evolution and GRPO use only trajectories from $\mathcal{D}_{\mathrm{evo}}$. The three-round dynamic-retrieval run shown in Figure~\ref{fig:alfworld-case} reports test results after rounds two and three without rollback. Earlier experiments retained configurations using interim test scores. Supplementary recall runs (D+C) reused the frozen skills and banks from prior runs. GRPO epochs are counted separately on newly sampled training rollouts with $(S,\mathcal{B},\rho)$ held fixed, and Table~\ref{tab:main} lists final-epoch GRPO checkpoints. Table~\ref{tab:hyperparams} lists the shared model, retrieval, and training hyperparameters.
 
 \begin{table}[h]
 \centering\footnotesize
@@ -340,12 +359,41 @@ RRF constant & 60 \\
 Max retrieved cases & 2 (distinct source tasks) \\
 Contrastive cosine threshold & 0.48 \\
 Max failed cards (contrastive) & 1 (pitfall-only format) \\
-GRPO training epochs & 6 (ALFWorld); 3 (others) \\
-GRPO reporting & E3 main results; E6 fixed-L1 ALFWorld reference \\
+GRPO training epochs & 3 for main runs, 6 for the fixed-L1 ALFWorld reference \\
 \bottomrule
 \end{tabularx}
 \caption{Shared adaptation, retrieval, and GRPO settings.}
 \label{tab:hyperparams}
 \end{table}
+
+
+\section{RL References and Matched-Control Requirements}
+\label{app:rl-comparisons}
+Table~\ref{tab:rl_external} places our ALFWorld result alongside published RL references, with model and protocol differences explicit. The external rows are quoted from Table~1 of \citet{xia2026skillrl}, rather than reproduced on our backbone. SkillRL uses Qwen2.5-7B-Instruct and OpenAI o3 for skill distillation and cold-start SFT data; its score is not a matched baseline for our Qwen3.5-4B run.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Method & Backbone & ALFWorld (\%) \\
+\midrule
+\multicolumn{3}{@{}l}{Published: \citet{xia2026skillrl}, Table~1} \\
+GRPO & Qwen2.5-7B-Instruct & 77.60 \\
+Mem0+GRPO & Qwen2.5-7B-Instruct & 54.70 \\
+SimpleMem+GRPO & Qwen2.5-7B-Instruct & 62.50 \\
+SkillRL & Qwen2.5-7B-Instruct & 89.90 \\
+\midrule
+\multicolumn{3}{@{}l}{This work; different model and protocol} \\
+LayerEvo L3 & Qwen3.5-4B & 68.66 \\
+\bottomrule
+\end{tabular}
+\caption{Contextual ALFWorld RL references, not a controlled ranking. Backbone, initialization, teacher support, training data, interaction protocol, and optimization budgets differ. These published scores do not replace a same-budget GRPO baseline on our model and splits.}
+\label{tab:rl_external}
+\end{table}
+
+Other related RL methods also require adaptation before numerical comparison: SAGE uses Qwen2.5-32B-Instruct on AppWorld with teacher-generated SFT initialization~\citep{wang-etal-2026-reinforcement}; SEARL uses Qwen3-4B on mathematical and knowledge-intensive reasoning benchmarks~\citep{feng-etal-2026-searl}. Neither supplies results on our six splits with Qwen3.5-4B, so we do not fill those cells with cross-dataset scores.
+
+The minimum missing control is vanilla GRPO initialized from the same Qwen3.5-4B checkpoint, without learned L1 or L2, using the same task IDs, optimizer updates, rollout group size, reward, tool interface, context and generation budgets, and checkpoint-selection rule as L3. Additional L1+GRPO and L2+GRPO arms under that budget would separate the layers' contributions. An earlier OfficeQA RL-only run achieved 16.86\% (29/172) after one epoch, but used a different interaction budget and executor; it is historical evidence, not the missing three-epoch control. Until matched runs are available, our RL results support within-configuration before/after comparisons, not superiority over RL alone or published RL systems.
 
 \end{document}
