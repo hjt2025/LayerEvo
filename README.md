@@ -1,3 +1,5 @@
+> **BoWen v5 six-benchmark task (2026-12-17):** [Chinese v5 implementation and training taskbook](docs/BOWEN_V5_SIX_BENCHMARK_TASK_20261217.md). Clean sampling (`presence_penalty=0.0`, no `top_k=40`); `avg@8` validation with all non-`no_skill` tiers (`RL > L1+L2 > L1`); L2 `min_semantic=0.6`; restored SpreadsheetBench official prompt + 32K guard; six-benchmark L1 contract guards; unified VERL V1 + vLLM + FlashAttention 2 with episode-equal GRPO loss and zero-advantage group filtering (no HF/PEFT).
+
 > **BoWen v4 main algorithm task (2026-12-14):** [Chinese implementation and training taskbook](docs/BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md). Train-only learning; held-out validation selection; strict Static/Dynamic L2; two selected test evaluations per benchmark.
 
 > **BoWen No-Skill pure RL baseline (2026-12-16):** [Six-benchmark supplementary taskbook](docs/BOWEN_NOSKILL_PURE_RL_6BMK_TASK_20261216.md). No L1/L2; three continuous GRPO epochs on train; validation after each epoch; one test of the validation-selected checkpoint.
