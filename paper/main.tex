@@ -177,7 +177,7 @@ Both retrieval modes use a cosine similarity threshold of 0.60. When available, 
 \subsection{L3: Fixed-context policy training}
 Once non-parametric adaptation finishes, L3 collects fresh on-policy trajectories on $\mathcal{D}_{\mathrm{evo}}$ and updates $\theta$ using multi-turn GRPO~\citep{shao2024deepseekmath}:
 \begin{equation}
- \max_{\theta}\;\mathbb{E}_{x\sim\mathcal{D}_{\mathrm{evo}},\,\tau\sim p_\theta(\cdot\mid x,S,\mathcal{B},\rho)}
+ \max_{\theta}\;\mathbb{E}_{\substack{x\sim\mathcal{D}_{\mathrm{evo}}\\\tau\sim p_\theta(\cdot\mid x,S,\mathcal{B},\rho)}}
  \left[r(x,\tau)\right],
  \label{eq:rl}
 \end{equation}
@@ -210,7 +210,7 @@ SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
 We report each benchmark's native metric on a 0--100 scale.
 
 \subsection{Backbone, protocols, and baselines}
-All execution, reflection, skill distillation, and GRPO training use \texttt{Qwen3.5-4B Instruct}~\citep{qwen2026qwen35} without any external teacher; \texttt{Qwen3-Embedding-0.6B} serves solely as a frozen encoder for dense retrieval. The no-skill baseline receives only the benchmark prompt and tools; L1 adds the distilled skill, L1+L2 adds case retrieval, and +L3 trains LoRA weights with the context fixed.
+All execution, reflection, skill distillation, and GRPO training use Qwen3.5-4B~\citep{qwen2026qwen35} (post-trained instruction model) without any external teacher; Qwen3-Embedding-0.6B serves solely as a frozen encoder for dense retrieval. The no-skill baseline receives only the benchmark prompt and tools; L1 adds the distilled skill, L1+L2 adds case retrieval, and +L3 trains LoRA weights with the context fixed.
 
 \paragraph{Validation-based selection.}
 Each benchmark uses fixed, disjoint training, validation, and test splits. We average the benchmark metric over eight rollouts per validation task (\textbf{avg@8}). Unrounded validation scores determine the evolution branches, the L1+L2 context fixed during GRPO, and the final configuration among L1-only, L1+L2, and L1+L2+L3 candidates. The no-skill baseline is evaluated independently.
@@ -291,36 +291,50 @@ The validation-based protocol samples $G=8$ rollouts per training task for cold 
 
 Table~\ref{tab:hyperparams} lists the settings used for adaptation and evaluation.
 
-\begin{table}[h]
+\begin{table}[h!]
 \centering\footnotesize
-\renewcommand{\arraystretch}{1.08}
+\renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
 Setting & Value / Policy \\
 \midrule
-Actor / reflector / skill writer & \texttt{Qwen3.5-4B Instruct} \\
+\multicolumn{2}{@{}l}{\textit{Backbone, evolution, and retrieval}} \\
+Actor / reflector / skill writer & Qwen3.5-4B (post-trained) \\
 Initial learned skill & Empty ($S_0 = \emptyset$) \\
 External teacher model & None \\
 Joint evolution depth $T$ & 3 after cold start \\
 Rollouts per evolution task $G$ & 8 \\
-Dense embedding model & \texttt{Qwen3-Embedding-\allowbreak 0.6B} \\
+Dense embedding model & Qwen3-Embedding-0.6B \\
 Dense / BM25 candidate cap & 20 each \\
 RRF constant & 60 \\
 Max retrieved cases & 2 (distinct source tasks) \\
 Contrastive cosine threshold & 0.60 \\
 Max failed cards (contrastive) & 1 (pitfall-only format) \\
-GRPO training epochs & 3 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{L3 GRPO policy training}} \\
+RL algorithm \& engine & Multi-turn GRPO (VERL + FSDP2 + vLLM) \\
+Base weight precision & BF16 \\
+Training epochs & 3 (continuous, no rollback) \\
+GRPO group size & 8 rollouts / training prompt \\
+PPO epochs per step & 1 (on-policy) \\
+LoRA adapter & $r=16$, $\alpha=32$, \texttt{all-linear} (visual encoder excluded) \\
+Optimizer \& LR schedule & AdamW, peak LR $1\times 10^{-6}$, cosine decay \\
+KL regularization & Low-variance KL (\texttt{low\_var\_kl}), $\beta=0.02$ \\
+Entropy coefficient & 0.0 \\
+Rollout sampling & Temperature $1.0$, $\text{top\_p}=1.0$, thinking off \\
+Loss masking & Action tokens only (prompts, skill, cases, and env.\ feedback masked) \\
+Context / action budget & 32,768 / 4,096 tokens (up to 49,152 / 16,384 on long-context tasks) \\
 \bottomrule
 \end{tabularx}
-\caption{Adaptation, retrieval, and GRPO settings.}
+\caption{Adaptation, retrieval, and GRPO training settings.}
 \label{tab:hyperparams}
 \end{table}
 
 
 \section{ALFWorld RL References}
 \label{app:rl-comparisons}
-Table~\ref{tab:rl_external} lists the published ALFWorld results from Table~1 of \citet{xia2026skillrl}. SkillRL uses Qwen2.5-7B-Instruct and OpenAI o3 for skill distillation and cold-start SFT data.
+Table~\ref{tab:rl_external} lists the published ALFWorld results from Table~1 of \citet{xia2026skillrl}. SkillRL uses Qwen2.5-7B-Instruct and OpenAI~o3 for skill distillation and cold-start SFT data.
 
 \begin{table}[t]
 \centering\footnotesize

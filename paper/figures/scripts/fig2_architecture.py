@@ -220,7 +220,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
 
         # Sub-box 2: GRPO Curve
         draw_grpo_curve(ax, x2 + 0.132, l3_y + 0.082, 0.130, 0.124, zorder=4)
-        ax.text(x2 + 0.197, l3_y + 0.052, "多轮 GRPO · 稠密奖励" if zh else "GRPO · Denser Reward",
+        ax.text(x2 + 0.197, l3_y + 0.052, "多轮 GRPO · 结果奖励" if zh else "GRPO · Outcome Reward",
                 ha="center", va="center", fontsize=7.9, fontweight="bold", color="#5b21b6", zorder=6)
 
         arrow(ax, (x2 + 0.264, l3_y + 0.120), (x2 + 0.284, l3_y + 0.120), color=C["l3_ac"], lw=1.8, ms=11)
@@ -239,7 +239,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         # Middle column aligned with L1/L2 (x2 + 0.098, w = 0.178): mini GRPO curve + compact pill
         draw_grpo_curve(ax, x2 + 0.098, l3_y + 0.106, 0.178, 0.098, zorder=4)
         pill(ax, x2 + 0.098, l3_y + 0.036, 0.178, 0.056,
-             "多轮 GRPO · 稠密奖励" if zh else "GRPO · Denser Reward",
+             "多轮 GRPO · 结果奖励" if zh else "GRPO · Outcome Reward",
              fc="white", ec=C["l3_bd"], tc="#5b21b6", fs=8.3 if zh else 8.1, r=0.010)
 
         # Arrow + Output badge θ* strictly aligned with S* and M* (x2 + 0.302, w = 0.058, h = 0.148)

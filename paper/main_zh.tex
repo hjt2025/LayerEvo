@@ -191,7 +191,7 @@ s(c,q)=\sum_{r\in\{\mathrm{dense},\mathrm{lexical}\}}
 \subsection{L3：固定上下文下的策略训练}
 非参数演化完成后，L3 在 $\mathcal{D}_{\mathrm{evo}}$ 上重新采样轨迹，并通过多轮 GRPO~\citep{shao2024deepseekmath} 优化策略参数 $\theta$：
 \begin{equation}
-\max_{\theta}\;\mathbb{E}_{x\sim\mathcal{D}_{\mathrm{evo}},\,\tau\sim p_\theta(\cdot\mid x,S,\mathcal{B},\rho)}
+\max_{\theta}\;\mathbb{E}_{\substack{x\sim\mathcal{D}_{\mathrm{evo}}\\\tau\sim p_\theta(\cdot\mid x,S,\mathcal{B},\rho)}}
 \left[r(x,\tau)\right],
 \label{eq:rl}
 \end{equation}
@@ -224,7 +224,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 各基准按各自的评测指标折算为百分制报告。
 
 \subsection{底座模型、评测协议与基线}
-任务执行、轨迹反思、技能提炼与 GRPO 训练全部使用 \texttt{Qwen3.5-4B Instruct}~\citep{qwen2026qwen35}，不引入外部教师模型；\texttt{Qwen3-Embedding-0.6B} 仅作为冻结向量编码器用于检索排序。无技能配置仅接收基准默认提示与工具，L1 加入自提炼技能，L1+L2 进一步启用案例检索，+L3 在固定上下文下训练 LoRA 参数。
+任务执行、轨迹反思、技能提炼与 GRPO 训练全部使用 Qwen3.5-4B~\citep{qwen2026qwen35}（后训练指令模型），不引入外部教师模型；Qwen3-Embedding-0.6B 仅作为冻结向量编码器用于检索排序。无技能配置仅接收基准默认提示与工具，L1 加入自提炼技能，L1+L2 进一步启用案例检索，+L3 在固定上下文下训练 LoRA 参数。
 
 \paragraph{验证集选型}
 各基准使用固定且互不重叠的训练集、验证集和测试集。验证集每题采样 8 次，按该基准的指标对全部样本取均值，得到 \textbf{avg@8}。演化分支、GRPO 期间固定的 L1+L2 上下文，以及 L1、L1+L2、L1+L2+L3 候选中的最终配置，均按未舍入的验证分数选定。无技能基线独立评测。
@@ -305,36 +305,50 @@ LayerEvo 将小模型自改进解耦为持久文本技能（L1）、情景案例
 
 表~\ref{tab:hyperparams} 汇总了适应和评测设置。
 
-\begin{table}[h]
+\begin{table}[h!]
 \centering\footnotesize
-\renewcommand{\arraystretch}{1.08}
+\renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
 配置项 & 取值或策略 \\
 \midrule
-执行／反思／技能模型 & \texttt{Qwen3.5-4B Instruct} \\
+\multicolumn{2}{@{}l}{\textit{底座模型、演化与检索}} \\
+执行／反思／技能模型 & Qwen3.5-4B（后训练指令模型） \\
 初始学习技能 & 空（$S_0 = \emptyset$） \\
 外部教师模型 & 无 \\
 联合演化深度 $T$ & 冷启动后 3 轮 \\
 每题采样轨迹数 $G$ & 8 \\
-稠密向量编码器 & \texttt{Qwen3-Embedding-0.6B} \\
+稠密向量编码器 & Qwen3-Embedding-0.6B \\
 向量／BM25 候选上限 & 各 20 条 \\
 RRF 融合常数 & 60 \\
 最多召回案例数 & 2 条（来自不同源任务） \\
 对比过滤余弦阈值 & 0.60 \\
 对比过滤最多失败卡 & 1 条（仅保留避坑要点） \\
-GRPO 训练轮数 & 3 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{L3 GRPO 策略训练}} \\
+RL 算法与训练引擎 & 多轮 GRPO（VERL + FSDP2 + vLLM） \\
+底座权重精度 & BF16 \\
+训练轮数 & 3（连续训练，不回滚） \\
+GRPO 组大小 & 每道训练题采样 8 条轨迹 \\
+每步策略更新轮数 & 1（在线策略，\texttt{ppo\_epochs=1}） \\
+LoRA 配置 & $r=16$，$\alpha=32$，\texttt{all-linear}（排除视觉编码器） \\
+优化器与学习率调度 & AdamW，峰值学习率 $1\times 10^{-6}$，余弦衰减 \\
+KL 正则项 & 低方差 KL（\texttt{low\_var\_kl}），$\beta=0.02$ \\
+熵正则系数 & 0.0 \\
+采样参数 & 温度 $1.0$，$\text{top\_p}=1.0$，关闭思考模式 \\
+损失掩码 & 仅对动作 token 计算损失（提示、技能、案例与环境反馈均掩码） \\
+上下文／单步输出预算 & 32,768 / 4,096 token（长上下文任务至多 49,152 / 16,384） \\
 \bottomrule
 \end{tabularx}
-\caption{演化、检索与 GRPO 设置。}
+\caption{演化、检索与 GRPO 训练设置。}
 \label{tab:hyperparams}
 \end{table}
 
 
 \section{ALFWorld 的 RL 文献参考}
 \label{app:rl-comparisons}
-表~\ref{tab:rl_external} 列出 \citet{xia2026skillrl} 表~1 已发表的 ALFWorld 强化学习结果。SkillRL 使用 Qwen2.5-7B-Instruct，并以 OpenAI o3 蒸馏技能和生成冷启动 SFT 数据。
+表~\ref{tab:rl_external} 列出 \citet{xia2026skillrl} 表~1 已发表的 ALFWorld 强化学习结果。SkillRL 使用 Qwen2.5-7B-Instruct，并以 OpenAI~o3 蒸馏技能和生成冷启动 SFT 数据。
 
 \begin{table}[t]
 \centering\footnotesize
