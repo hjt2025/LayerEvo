@@ -40,8 +40,8 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     # Top card: Agent A0 (clean, evo-only — test split belongs in Test Eval)
     card(ax, x0 + 0.011, 0.548, w0 - 0.022, 0.328, fc="white", ec="#e2e8f0", lw=1.1, r=0.014, shadow=True, zorder=3)
     place_icon(ax, "robot.png", x0 + w0 / 2, 0.784, zoom=0.146, zorder=5)
-    ax.text(x0 + w0 / 2, 0.674, r"$\mathbf{A_0}\;(\emptyset,\;\emptyset,\;\theta_0)$",
-            ha="center", va="center", fontsize=9.7, color=C["ink"], zorder=5)
+    ax.text(x0 + w0 / 2, 0.674, r"$\mathbf{A_0}\;(\theta_0,\;\emptyset,\;\emptyset,\;\rho)$",
+            ha="center", va="center", fontsize=9.1, color=C["ink"], zorder=5)
     ax.text(x0 + w0 / 2, 0.625, "Qwen3.5-4B",
             ha="center", va="center", fontsize=8.8, fontweight="bold", color=C["l1_ac"], zorder=5)
     pill(ax, x0 + 0.024, 0.566, w0 - 0.048, 0.042,
@@ -92,7 +92,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     cb_y, cb_h = 0.402, 0.558
     card(ax, x1, cb_y, w1, cb_h, fc=C["cb_bg"], ec=C["cb_bd"], lw=1.45, r=0.018, shadow=True, zorder=2)
     ax.text(x1 + w1 / 2, 0.918,
-            r"共享经验库 $\mathcal{D}_{\mathrm{mem}}$" if zh else r"Shared Experience Bank $\mathcal{D}_{\mathrm{mem}}$",
+            r"共享经验库 $\mathcal{B}$" if zh else r"Shared Experience Bank $\mathcal{B}$",
             ha="center", va="center", fontsize=10.1 if zh else 9.5, fontweight="bold", color="#0c4a6e", zorder=5)
 
     # Inner white card of D_mem
@@ -165,7 +165,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     l1_y, l1_h = 0.676, 0.284
     card(ax, x2, l1_y, w2, l1_h, fc=C["l1_bg"], ec=C["l1_bd"], lw=1.45, r=0.016, shadow=True, zorder=2)
     badge_header(ax, x2 + 0.012, l1_y + l1_h - 0.040, "L1",
-                 "静态技能提炼 (S)" if zh else "Static Skill (S)",
+                 r"静态技能提炼 ($S$)" if zh else r"Persistent Skill ($S$)",
                  badge_fc=C["l1_ac"], title_tc="#1e3a8a", badge_w=0.034, fs_title=10.3)
 
     place_icon(ax, "skill_playbook.png", x2 + 0.054, l1_y + 0.115, zoom=0.102, zorder=6)
@@ -184,7 +184,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     l2_y, l2_h = 0.358, 0.284
     card(ax, x2, l2_y, w2, l2_h, fc=C["l2_bg"], ec=C["l2_bd"], lw=1.45, r=0.016, shadow=True, zorder=2)
     badge_header(ax, x2 + 0.012, l2_y + l2_h - 0.040, "L2",
-                 "情景案例检索 (M)" if zh else "Case Retrieval (M)",
+                 r"情景案例检索 ($\rho$)" if zh else r"Case Retrieval ($\rho$)",
                  badge_fc=C["l2_ac"], title_tc="#115e59", badge_w=0.034, fs_title=10.3)
 
     place_icon(ax, "memory_cards.png" if legacy_icons else "icon_l2_memory.png",
@@ -199,8 +199,8 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
              fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.0, r=0.009)
     arrow(ax, (x2 + 0.279, l2_y + 0.120), (x2 + 0.300, l2_y + 0.120), color=C["l2_ac"], lw=1.9, ms=12)
     card(ax, x2 + 0.302, l2_y + 0.048, 0.058, 0.148, fc="white", ec=C["l2_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
-    ax.text(x2 + 0.331, l2_y + 0.140, r"$\mathbf{M^*}$", ha="center", va="center", fontsize=14.5, color=C["l2_ac"], zorder=6)
-    ax.text(x2 + 0.331, l2_y + 0.078, "记忆" if zh else "Memory", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
+    ax.text(x2 + 0.331, l2_y + 0.140, r"$\mathbf{\mathcal{B}^*}$", ha="center", va="center", fontsize=14.5, color=C["l2_ac"], zorder=6)
+    ax.text(x2 + 0.331, l2_y + 0.078, "经验库" if zh else "Bank", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
     # --- L3: Multi-Turn RL (θ -> θ*) ---
     l3_y, l3_h = 0.040, 0.284
@@ -213,7 +213,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         # Sub-box 1: Freeze Lock
         card(ax, x2 + 0.014, l3_y + 0.034, 0.094, 0.172, fc="white", ec=C["l3_bd"], lw=1.0, r=0.012, zorder=4)
         place_icon(ax, "freeze_padlock.png", x2 + 0.061, l3_y + 0.145, zoom=0.076, zorder=6)
-        ax.text(x2 + 0.061, l3_y + 0.066, "冻结 (S*, M*)" if zh else "Freeze (S*, M*)",
+        ax.text(x2 + 0.061, l3_y + 0.066, r"冻结 $(S^*,\mathcal{B}^*,\rho)$" if zh else r"Freeze $(S^*,\mathcal{B}^*,\rho)$",
                 ha="center", va="center", fontsize=7.8, fontweight="bold", color="#5b21b6", zorder=6)
 
         arrow(ax, (x2 + 0.111, l3_y + 0.120), (x2 + 0.130, l3_y + 0.120), color=C["l3_ac"], lw=1.8, ms=11)
@@ -233,8 +233,8 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     else:
         # Left icon aligned with L1/L2 (x2 + 0.054): crisp custom flat-vector snowflake (Freeze S*, M*)
         place_icon(ax, "icon_l3_snowflake.png", x2 + 0.054, l3_y + 0.138, zoom=0.095, zorder=6)
-        ax.text(x2 + 0.053, l3_y + 0.044, "冻结 (S*, M*)" if zh else "Freeze (S*, M*)",
-                ha="center", va="center", fontsize=7.6 if zh else 7.3, fontweight="bold", color="#5b21b6", zorder=6)
+        ax.text(x2 + 0.053, l3_y + 0.044, r"冻结 $(S^*,\mathcal{B}^*,\rho)$" if zh else r"Freeze $(S^*,\mathcal{B}^*,\rho)$",
+                ha="center", va="center", fontsize=6.9 if zh else 6.6, fontweight="bold", color="#5b21b6", zorder=6)
 
         # Middle column aligned with L1/L2 (x2 + 0.098, w = 0.178): mini GRPO curve + compact pill
         draw_grpo_curve(ax, x2 + 0.098, l3_y + 0.106, 0.178, 0.098, zorder=4)
@@ -296,9 +296,9 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
             ha="center", va="center", fontsize=9.6, fontweight="bold", color="#065f46", zorder=5)
     bw = (w3 - 0.036) / 3
     for bi, (bt, bfc, bec, btc) in enumerate([
-        ("S*", C["l1_pill"], C["l1_bd"], C["l1_ac"]),
-        ("M*", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
-        ("θ*", C["l3_pill"], C["l3_bd"], C["l3_ac"]),
+        (r"$S^*$", C["l1_pill"], C["l1_bd"], C["l1_ac"]),
+        (r"$\mathcal{B}^*$", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
+        (r"$\theta^*$", C["l3_pill"], C["l3_bd"], C["l3_ac"]),
     ]):
         pill(ax, x3 + 0.014 + bi * (bw + 0.004), 0.580, bw, 0.046, bt, fc=bfc, ec=bec, tc=btc, fs=8.4, r=0.007)
 

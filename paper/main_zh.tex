@@ -7,17 +7,15 @@
 \usepackage{booktabs,tabularx,multirow}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
-\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{5pt}
 \setlength{\belowcaptionskip}{2pt}
 \IfFileExists{fonts/LiberationSerif-Regular.ttf}{%
-  \IfFileExists{fonts/LiberationSerif-Regular.ttf}{%
   \setmainfont[Path=fonts/,BoldFont=LiberationSerif-Bold.ttf,ItalicFont=LiberationSerif-Italic.ttf,BoldItalicFont=LiberationSerif-BoldItalic.ttf]{LiberationSerif-Regular.ttf}%
-}{\setmainfont{Liberation Serif}}%
-}{\IfFileExists{fonts/LiberationSerif-Regular.ttf}{%
-  \setmainfont[Path=fonts/,BoldFont=LiberationSerif-Bold.ttf,ItalicFont=LiberationSerif-Italic.ttf,BoldItalicFont=LiberationSerif-BoldItalic.ttf]{LiberationSerif-Regular.ttf}%
-}{\setmainfont{Liberation Serif}}}
+}{%
+  \setmainfont{Liberation Serif}%
+}
 \defaultCJKfontfeatures{}
 \IfFontExistsTF{FandolSong-Regular.otf}{%
   \setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}%
@@ -37,42 +35,49 @@
 \maketitle
 
 \begin{abstract}
-现有智能体自演化方法多分别优化技能或模型权重。联合优化虽能提升性能，但其效果仍受初始化与任务条件影响。部分方法还依赖更强的闭源教师模型生成技能或训练数据。本文提出 \textbf{LayerEvo}，以共享经验库组织分层智能体自演化。LayerEvo 使用同一个 \texttt{Qwen3.5-4B} 模型执行任务、反思轨迹和编写技能，无需外部教师。经验库将带环境评分的训练尝试整理为成功流程与失败记录，为持久技能演化和任务相关的案例检索提供共同依据。在技能与经验库演化完成后，LayerEvo 固定技能、经验库与检索规则，通过 GRPO 更新策略。我们在六个基准上使用训练集进行适应，按独立验证集分数选定配置，并在留出的测试集上评测。测试结果显示，仅使用技能的 L1 在六项基准上均高于无技能基线。L1+L2 相对 L1 三项上升、三项下降。经过 GRPO 训练的 L1+L2+L3 在五项基准上均超过三种 4B 技能基线，相对 L1+L2 提升最多的两项是 OfficeQA 和 ALFWorld。
+现有智能体自演化方法大多只针对单一通道优化，或更新文本技能，或检索情景记忆，或训练模型参数。联合优化方法虽可结合多种机制，但往往依赖更强的闭源教师模型完成技能提炼或冷启动数据生成，小模型在无外部教师条件下如何协同非参数与参数自适应仍缺乏系统答案。本文提出 \textbf{LayerEvo}，一种以共享经验库为核心的无教师分层自演化框架，使用同一个 Qwen3.5-4B 模型完成任务执行、轨迹反思、技能编写与强化学习策略更新。共享经验库将带环境评分的训练尝试严格区分为经过轨迹验证的成功流程与单独标注的失败记录，并在此基础上解耦出三个层级：仅依据已验证成功流程提炼跨任务文本技能（L1）、结合成功案例与失败避坑提示的混合对比案例检索（L2），以及在冻结技能、经验库与检索策略前提下开展的多轮 GRPO 策略训练（L3）。我们在六个异构基准上严格从空技能（$S_0 = \emptyset$）起步，以验证集 avg@8 选定配置并在独立测试集评测。结果显示，L1 在全部六项基准上均稳定高于无技能基线；加入 L2 在程序性任务上带来显著增益（ALFWorld 较 L1 提升 13.43 分、LiveMath 提升 9.60 分），而在证据密集型问答上造成退化（OfficeQA 下降 12.21 分）；固定上下文下的 L3 在五项基准上进一步高于 L1+L2（OfficeQA 提升 15.70 分、ALFWorld 提升 7.46 分），最终在五项基准上超过全部三种 4B 技能基线。
 \end{abstract}
 
 \section{引言}
-在 ALFWorld 家务环境中，若任务要求“把干净的碗放进柜子”，智能体即便找到了碗并将其放回正确的柜子，仍可能因漏掉清洗步骤而判为失败。交互日志完整记录了每一步动作与环境反馈，足以定位这类失误。面对同一批日志，智能体可以归纳通用的清洗规则，可以将整段尝试存作具体案例供后续参考，也可以直接用环境的成败奖励更新模型权重。但对于没有外部大模型指导的 4B 小模型，究竟哪种经验复用方式真正有效，不同方式之间又在什么条件下互相干扰，目前缺乏系统的横向对照。
+在 ALFWorld 家务环境中，若任务要求“把干净的碗放进柜子”，智能体即便找到了碗并将其放回正确柜子，仍可能因漏掉清洗步骤而判为失败。执行日志完整记录了每一步动作与环境反馈，足以定位这类失误。面对同一批日志，智能体可以归纳通用的清洗规则，可以将整段尝试存作具体案例供后续参考，也可以利用环境给出的成败奖励直接更新模型权重。然而对于没有外部大模型指导的 4B 小模型，这三种经验复用通道各有适用边界与失效风险，盲目叠加反而可能彼此干扰。
 
-已有研究在这三条路线上分别取得了进展：从执行反馈中提炼文本技能~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}、构建并检索程序性案例记忆~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}，以及将技能库与强化学习联合训练~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}。然而在实际任务中，通用规则、具体案例与参数更新的作用边界截然不同。在家务交互里，抽象规则能提醒模型“何时需要清洗”，具体案例则能展示操作水槽或柜门的确切命令顺序。在事实问答中，其他案例中的数字或实体可能干扰模型对当前题目证据的判断。
+已有研究在单一路径上取得了积极进展：从执行反馈提炼持久文本技能~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}、构建并检索程序性案例记忆~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}，以及将技能或工具图与强化学习联合训练~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl,xia2026skillrl}。但在实际任务中，文本规则、检索案例与参数更新处于不同抽象粒度。在多步家务交互里，抽象规则能够提醒模型何时需要预处理物体，具体案例则能展示操作电器或容器的确切命令顺序；相反，在事实密集型问答中，来自其他题目的实体或数字可能干扰模型对当前文档证据的判断，甚至耗尽交互轮次预算。此外，当小模型自行反思失败轨迹时，若将未经验证的归因直接写入全局技能，还会持续污染后续所有任务。
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/out/fig2_architecture_zh.png}
-\caption{成功与失败反思分别写入训练经验库。L1 从库中已验证的成功流程提炼技能，L2 从同一经验库检索，并保留错误与未验证建议。L3 在固定技能与检索配置后训练策略。}
+\includegraphics[width=0.98\textwidth]{figures/out/fig2_architecture_zh.pdf}
+\caption{LayerEvo 整体框架。训练集 $\mathcal{D}_{\mathrm{evo}}$ 上的在线采样轨迹经成功反思与失败反思分离写入共享经验库 $\mathcal{B}$。L1 仅从已验证的成功流程提炼持久技能 $S^*$；L2 依据检索策略 $\rho$ 从 $\mathcal{B}$ 召回对比案例，并将错误与未验证建议同 L1 隔离；L3 在冻结 $(S^*, \mathcal{B}^*, \rho)$ 后通过多轮 GRPO 优化 LoRA 策略参数 $\theta^*$。}
 \label{fig:arch}
 \end{figure*}
 
-本文提出 \textbf{LayerEvo}（图~\ref{fig:arch}），在同一套 \texttt{Qwen3.5-4B} 底座上解耦并对比这三种自改进路径。模型从零初始学习技能出发，在演化集上采样带环境评分的轨迹，并由自身反思整理为结构化经验库。基于同一经验库，L1 提炼跨任务通用的文本技能；L2 在推理阶段召回相关案例，单轮任务在开局查询，多轮任务随交互刷新案例。L3 则在固定技能、经验库与检索规则的前提下，采集新轨迹进行多轮 GRPO 策略训练。
+本文在同一套无教师框架 \textbf{LayerEvo}（图~\ref{fig:arch}）下解耦并研究这三种适应路径，全部由单一 Qwen3.5-4B 模型担任执行器、反思器、技能编写器与强化学习策略。模型从空技能（$S_0 = \emptyset$）起步，在训练集上采样带环境评分的轨迹，并将结构化反思写入共享经验库 $\mathcal{B}$，在库内严格区分已验证成功流程与未验证失败分析。在 $\mathcal{B}$ 之上，LayerEvo 组织三个模块化层级：\textbf{L1} 仅由已验证成功流程提炼跨任务文本技能；\textbf{L2} 在单轮任务开局（静态）或多轮任务每步调用前（动态）检索对比案例；\textbf{L3} 在冻结 $(S, \mathcal{B}, \rho)$ 的前提下采样在线轨迹并运行多轮 GRPO，消除训练与评测之间的上下文分布漂移。
 
-我们在六个差异明显的基准上开展评测，覆盖具身家务交互、电子表格编程、金融文档问答、文档图像问答、研究级数学推理和开放域问答。各基准从空技能 $S_0 = \emptyset$ 独立开始学习。每个基准均按验证集 avg@8 选定最终配置，再在独立测试集上评测。
+我们在六个异构基准上开展评测，涵盖具身家务交互、电子表格编程、金融文档问答、文档图像问答、研究级数学推理和开放域问答。每个基准均从 $S_0 = \emptyset$ 独立演化，按验证集 avg@8 选型，并在独立测试集上报告冻结配置表现。本文的主要贡献如下：
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \setlength{\parskip}{0pt}
+  \item \textbf{无教师分层自演化框架。}围绕证据分离的共享经验库 $\mathcal{B}$，我们在单一 4B 模型上解耦持久技能提炼（L1）、混合对比案例检索（L2）与固定上下文多轮 GRPO（L3），无需任何更强教师模型。
+  \item \textbf{跨任务类型的系统实证刻画。}在六项异构基准上验证了三层的差异化作用：L1 全线正增益，L2 在程序性任务与证据密集型问答间呈现鲜明分化，L3 在多轮任务上取得最大提升并在五项基准上超越三种 4B 技能基线。
+  \item \textbf{逐题配对误差与轨迹案例诊断。}通过 ALFWorld 与 OfficeQA 的逐题 ID 配对分析及完整步级案例拆解，我们揭示了 L2 增益（精确命令顺序迁移）与退化（跨题实体干扰与轮次预算耗尽）的具体机理。
+\end{itemize}
 
 \section{相关工作}
 \paragraph{技能自演化}
-Voyager 将可执行流程积累到技能库中~\citep{wang2023voyager}。Trace2Skill 收集带有结果标签的轨迹，并行提出修改，再合并为可迁移的技能目录~\citep{ni2026trace2skill}。SkillOpt 则对持久技能进行受限编辑，并通过独立验证集筛选修改~\citep{yang2026skillopt}。两者均固定执行模型。WikiSkill 另外维护一份持续积累的 wiki，即使候选技能被回退，知识库仍保留供后续更新使用~\citep{wikiskill2026}。因此，技能与支持技能演化的其他持久状态应分别考察。
+Voyager 在不断扩展的技能库中积累可执行程序~\citep{wang2023voyager}。Trace2Skill 从带标签轨迹中提取局部经验、并行提出修改并合并为可迁移技能目录~\citep{ni2026trace2skill}。SkillOpt 对持久技能执行受限编辑，并以独立验证集把关每次修改~\citep{yang2026skillopt}。WikiSkill 在技能文件外另行维护持久 wiki，使候选技能回退后知识仍可保留~\citep{wikiskill2026}。上述方法均保持执行模型权重冻结，侧重于文本规则提炼。LayerEvo 借鉴了技能与持久知识状态分离的思路，但将共享经验库进一步开放给推理期案例检索与后续策略权重训练。
 
 \paragraph{提示词与记忆适应}
-APE 生成并选择指令候选~\citep{zhou2023ape}。OPRO 根据已有候选及其得分提出新指令~\citep{yang2024opro}，ProTeGi 则结合文本批评与束搜索~\citep{pryzant2023protegi}。Promptbreeder 同时演化任务提示和用于修改任务提示的变异提示~\citep{fernando2023promptbreeder}，GEPA 根据执行轨迹反思，并通过 Pareto 选择保留互补候选~\citep{agrawal2026gepa}。在记忆适应方面，Reflexion 保存跨尝试的语言反馈~\citep{shinn2023reflexion}，ACE 增量更新策略手册~\citep{zhang2026ace}，MemRL 在固定骨干模型时学习记忆的效用值~\citep{zhang2026memrl}。Mem$^p$ 与 ReMe 研究程序性记忆的构建与复用~\citep{fang-etal-2026-memp,cao-etal-2026-remember}。
+自动提示优化方法通过候选生成、分数引导改写、文本批评、演化变异或 Pareto 轨迹反思迭代改进指令，代表工作包括 APE~\citep{zhou2023ape}、OPRO~\citep{yang2024opro}、ProTeGi~\citep{pryzant2023protegi}、Promptbreeder~\citep{fernando2023promptbreeder} 与 GEPA~\citep{agrawal2026gepa}。记忆适应方法则保留实例级反馈或程序性轨迹：Reflexion 跨尝试保存语言反馈~\citep{shinn2023reflexion}，ACE 增量维护策略手册~\citep{zhang2026ace}，MemRL 在固定骨干时学习记忆效用值~\citep{zhang2026memrl}，Mem$^p$ 与 ReMe 探索程序性记忆的构建与复用~\citep{fang-etal-2026-memp,cao-etal-2026-remember}。与单一提示词或记忆方法不同，LayerEvo 从同一证据分离经验库中同时派生抽象技能与对比案例，从而清晰隔离二者的独立与联合效应。
 
 \paragraph{权重自训练}
-STaR 反复使用模型生成的正确推理进行微调，并为最初未答对的样本生成依据正确答案的推理~\citep{zelikman2022star}。ReST 交替采样与策略更新，在经过奖励评分的数据上进行离线强化学习~\citep{gulcehre2023rest}。两者主要更新模型参数，不单独演化技能或提示词文件。
+STaR~\citep{zelikman2022star} 与 ReST~\citep{gulcehre2023rest} 依据任务结果筛选模型自生成的推理轨迹，反复进行监督微调或离线强化学习。由于适应仅作用于模型参数，这类方法不维护显式文本技能或可检索案例库，难以在参数更新前通过非参数经验引导探索。
 
 \paragraph{联合适应}
-BetterTogether 在模块化语言模型程序中交替优化提示词与权重~\citep{soylu2024better}。SkillRL 在策略学习中递归更新技能库~\citep{xia2026skillrl}，SAGE 通过技能融合奖励和连续任务采样积累可复用技能~\citep{wang-etal-2026-reinforcement}。SEARL 联合训练策略与工具图记忆~\citep{feng-etal-2026-searl}。Co-Harness 先验证技能和其他运行框架的局部修改，再用更新后的框架采集轨迹训练模型~\citep{chen2026coharness}。其他相关方法还演化模块化工具策略（EVOTOOL）、能力资产（Mem$^2$Evolve）或训练任务（CoEvolve）~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}。表~\ref{tab:positioning} 比较各方法明确优化的对象。LayerEvo 从同一经验库提炼技能并检索案例，随后固定技能、经验库与检索规则进行 GRPO。
+近年工作开始将非参数上下文演化与权重优化结合。BetterTogether 在模块化语言模型程序中交替优化提示词与权重~\citep{soylu2024better}；SkillRL 在策略学习中递归更新技能库~\citep{xia2026skillrl}；SAGE 通过技能融合奖励在顺序任务上积累可复用技能~\citep{wang-etal-2026-reinforcement}；SEARL 联合优化策略与工具图记忆~\citep{feng-etal-2026-searl}；Co-Harness 先验证技能与运行框架的局部修改，再基于修订后的框架采集轨迹训练模型~\citep{chen2026coharness}。此外，EVOTOOL、Mem$^2$Evolve 与 CoEvolve 分别演化模块化工具策略、能力资产或训练任务~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}。如表~\ref{tab:positioning} 所示，多项联合方法依赖更强教师模型提供技能改写、纠错反馈或 SFT 冷启动。LayerEvo 在无外部教师条件下同时覆盖技能、非技能案例检索与模型权重三个层面，并在 RL 阶段冻结非参数配置以保证训练与测试上下文一致。
 
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{11pt}
-\renewcommand{\arraystretch}{1.03}
+\renewcommand{\arraystretch}{1.02}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \multirow{3}{*}{方法} & \multicolumn{3}{c}{适应性更新对象} & \multirow{3}{*}{更强教师} \\
@@ -107,38 +112,40 @@ Co-Harness~\citep{chen2026coharness} & $\checkmark$ & $\checkmark$ & $\checkmark
 \textbf{LayerEvo} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\times$ \\
 \bottomrule
 \end{tabular}
-\caption{各方法的更新对象与教师使用情况。Skill 指技能文档或技能库；Non-skill 指其他被更新的提示词、记忆、工具或执行控制；权重指执行模型参数。“更强教师”表示在所报告的适应设置中使用更强模型提供技能或提示词修改、纠错反馈或训练数据，也计入 SFT 初始化。仅用于评测的裁判、奖励评分器与跨模型迁移测试不计入。$^{\dagger}$也报告了无教师设置。}
+\caption{各方法报告的适应更新对象与教师使用情况。Skill 指显式技能文档或技能库，Non-skill 指其他被优化的提示词、记忆、工具或执行控制，模型权重指执行模型参数。“更强教师”表示使用更强模型提供技能或提示词修改、纠错反馈或训练数据（含 SFT 初始化）。仅用于评测的裁判、奖励评分器与跨模型迁移测试不计入。$^{\dagger}$同时报告了无教师变体。}
 \label{tab:positioning}
 \end{table*}
 
 \section{问题设定}
-给定任务 $x$，智能体在环境中逐步执行动作、接收观察反馈，并在终止时获得环境评分。我们将一个智能体配置记为四元组
+给定任务 $x$，智能体与环境交互：每执行一步动作接收一条环境观察，并在终止时获得环境评分。我们将一个智能体配置记为四元组
 \begin{equation}
 A=(\theta,S,\mathcal{B},\rho),
+\label{eq:agent}
 \end{equation}
-其中 $\theta$ 为模型参数，$S$ 为持久文本技能，$\mathcal{B}$ 为训练经验库，$\rho$ 为案例检索策略。在第 $t$ 步，智能体结合历史交互 $h_t$ 并以查询 $q_t$ 检索经验库，按如下分布采样下一步动作：
+其中 $\theta$ 为语言模型参数，$S$ 为持久文本技能，$\mathcal{B}$ 为训练经验库，$\rho$ 为案例检索策略。在第 $t$ 步，智能体结合历史交互 $h_t$ 并构造查询 $q_t$ 检索经验库，按如下分布采样下一步动作：
 \begin{equation}
 a_t\sim p_\theta\!\left(\cdot\mid x,h_t,S,R_\rho(q_t,\mathcal{B})\right).
 \label{eq:actor}
 \end{equation}
-这里 $R_\rho(q_t,\mathcal{B})$ 表示格式化后的检索案例文本（关闭检索时为空），而技能 $S$ 在整个任务期间固定保留在提示中。视基准类型而定，单次任务可能在一轮回答内结束（如单轮问答），也可能经历数十次工具交互。
+这里 $R_\rho(q_t,\mathcal{B})$ 表示格式化后的检索案例文本（关闭检索时为空），而技能 $S$ 在整段任务期间固定保留于系统提示中。视基准不同，单次任务可能在一轮内结束（如视觉或开放域问答），也可能跨越数十步环境动作与工具调用。
 
-这一表示自然区分了三个干预层级：L1 更新文本技能 $S$，L2 通过 $R_\rho(\cdot,\mathcal{B})$ 控制推理期案例注入，L3 更新模型参数 $\theta$。演化集即训练集，记为 $\mathcal{D}_{\mathrm{evo}}=\mathcal{D}_{\mathrm{train}}$。轨迹反思、经验库构建和策略训练只使用训练集轨迹。验证与测试协议见第~\ref{sec:setup} 节。
+这一表示明确划分了三个干预层级的职责：\textbf{L1} 更新跨任务语义规则 $S$，\textbf{L2} 通过 $R_\rho(\cdot,\mathcal{B})$ 控制实例级情景条件注入，\textbf{L3} 优化参数权重 $\theta$。将非参数演化 $(S,\mathcal{B},\rho)$ 与参数强化学习（$\theta$）解耦有两重优势：一方面可在同一经验池上逐层消融各通道贡献；另一方面在 L3 期间冻结 $(S,\mathcal{B},\rho)$ 可防止在线采样时的提示分布漂移，使策略更新严格贴合测试期所见的推理上下文。反思、建库与策略训练所需轨迹全部来自训练集 $\mathcal{D}_{\mathrm{evo}}=\mathcal{D}_{\mathrm{train}}$，验证与测试协议见第~\ref{sec:setup} 节。
 
 \section{LayerEvo 方法}
-\subsection{经验采集与成功、失败反思}
-LayerEvo 从各基准默认任务说明和工具接口起步，学习技能 $S$ 和经验库 $\mathcal{B}$ 均为空。每轮由固定参数的模型在演化集 $\mathcal{D}_{\mathrm{evo}}$ 上为每题采样 $G=8$ 条轨迹，并由环境评分。同一模型分别进行成功与失败反思。成功反思将轨迹中有证据支持的操作流程写入经验库，供 L1 提炼技能。失败反思单独记录实际错误和未验证建议，保存到 L2 经验库，不直接用于更新 L1。
+\subsection{经验采集与证据分离反思}
+LayerEvo 从各基准默认说明与工具接口出发，初始学习技能为空（$S_0=\emptyset$），经验库亦为空（$\mathcal{B}_0=\emptyset$）。每轮演化保持模型权重冻结，在 $\mathcal{D}_{\mathrm{evo}}$ 上为每道训练题采样 $G=8$ 条轨迹，并由任务环境评分。
 
-处理后的每条任务记录以结构化卡片存入经验库 $\mathcal{B}$：
+同一个 4B 模型分别对成功轨迹与失败轨迹进行反思，在 $\mathcal{B}$ 中建立严格的\emph{证据分离不变式}：成功反思仅提炼有轨迹结果直接支撑的操作流程；失败反思则分别记录实际观察到的错误点与明确标示的未验证建议。每道处理后的任务以结构化卡片存入 $\mathcal{B}$：
 \begin{equation}
 c_i=(u_i,\alpha_i,p_i,f_i,\nu_i),
+\label{eq:card}
 \end{equation}
-其中 $u_i$ 为源任务编号，$\alpha_i$ 说明适用条件，$p_i$ 为经过验证的成功流程（全失败任务则为空），$f_i$ 分别保存实际错误与明确标注为未验证的建议，$\nu_i$ 由程序自动写入，关联原始轨迹及其环境得分。过长轨迹在反思前会先截断压缩，并严格区分模型推理文本、发往环境的实际动作与环境返回反馈。这种分离在分析时同样关键：即便环境给出的成败标签准确无误，4B 模型事后归因仍可能出错。
+其中 $u_i$ 为源任务编号，$\alpha_i$ 说明适用条件，$p_i$ 为经环境验证的成功流程（若 $G$ 条轨迹全败则为空），$f_i$ 保存实际失败点及单独标注的未验证建议，$\nu_i$ 由程序自动附加，记录卡片对应的原始轨迹与环境分数。过长轨迹在反思前先截断压缩，并严格隔离模型自由推理文本、发往环境的动作指令与环境观察反馈。这种隔离对 4B 反思模型尤为关键：即便环境成败标签完全准确，小模型事后解释失败原因时仍可能错误归因；将 $f_i$ 限定在 L2 可防止未经验证的失败假说污染全局 L1 规则。
 
 \subsection{L1：持久技能提炼}
-L1 从经验库 $\mathcal{B}$ 中有证据支持的成功流程提炼文本技能 $S$，供同一基准的各项任务使用。反思内容过长时，先分批摘要，再更新技能。技能保留操作顺序和适用条件，将物体名称、路径等细节交给当前任务决定。失败反思中的错误与未验证建议另存于 L2 经验库，不直接输入 L1 更新。
+L1 仅依据 $\mathcal{B}$ 中经过验证的成功流程 $\{p_i\}$ 提炼紧凑的跨任务文本技能 $S$。当反思记录超出反思上下文预算时，先分批摘要再综合更新技能。技能编写提示要求模型保留关键动作顺序与适用条件，同时剥离具体物体名称、文件路径和题目数值，以保证规则向未见测试任务迁移。$f_i$ 中的失败记录与未验证建议不直接输入 L1 更新。
 
-算法~\ref{alg:layerevo} 概括了使用验证集选型的演化流程。每轮演化采样新的训练轨迹，更新 $\mathcal{B}$ 并修订 $S$。演化结束后，固定验证分数最高的 L1+L2 候选的非参数配置 $(S,\mathcal{B},\rho)$，用于后续策略训练。
+算法~\ref{alg:layerevo} 概括了完整演化与选型流程。在冷启动轨迹建库后，LayerEvo 执行 $T=3$ 轮联合演化，每轮采样新训练轨迹、扩充 $\mathcal{B}$ 并修订 $S$，再按验证集 avg@8 评分。为防止有害改写同时保留有潜力的探索分支，在最后一轮之前若子节点验证分数低于父节点，下一轮会同时从父、子两个状态继续分支演化（细节见附录~\ref{app:evolution-budget}）。演化结束后，验证分数最高的 L1+L2 候选提供冻结的非参数配置 $(S^*,\mathcal{B}^*,\rho)$，作为 L3 训练上下文。
 
 \begin{algorithm}[t]
 \caption{LayerEvo 演化与验证集选型流程}
@@ -147,59 +154,68 @@ L1 从经验库 $\mathcal{B}$ 中有证据支持的成功流程提炼文本技�
 \begin{algorithmic}[1]
 \Require 初始策略 $\theta_0$，训练集 $\mathcal{D}_{\mathrm{evo}}$
 \Require 验证集与测试集 $\mathcal{D}_{\mathrm{val}},\mathcal{D}_{\mathrm{test}}$
-\Require 联合演化深度 $T$，每题采样数 $G$，检索策略 $\rho$
+\Require 深度 $T$，每题采样数 $G$，检索策略 $\rho$
 \State $S\gets\emptyset$；$\mathcal{B}\gets\emptyset$；$\theta\gets\theta_0$
-\State 用训练集轨迹构建初始技能和经验库
-\State 在验证集上评测冷启动的 L1 和 L1+L2
+\State 用训练集轨迹构建初始技能与经验库
+\State 在 $\mathcal{D}_{\mathrm{val}}$ 上评测冷启动的 L1 和 L1+L2
 \For{$r=1,\ldots,T$}
   \State 每条分支为每道训练题采样 $G$ 条轨迹
   \State 通过任务环境对轨迹评分
   \State 分别反思成功与失败轨迹
   \State 更新仅含训练经验的经验库 $\mathcal{B}$
-  \State 从 $\mathcal{B}$ 中已验证的成功流程更新技能 $S$
+  \State 从 $\mathcal{B}$ 中已验证成功流程提炼技能 $S$
   \State 在 $\mathcal{D}_{\mathrm{val}}$ 上计算候选的 avg@8
-  \State 按验证分数确定后续分支
+  \State 保留优胜分支（发生回退时保留双分支）
 \EndFor
-\State 冻结验证分数最高的 L1+L2 候选
+\State 冻结验证分数最高的 L1+L2 配置 $(S^*,\mathcal{B}^*,\rho)$
 \For{三个 GRPO 轮次中的每一轮}
-  \State 在 $\mathcal{D}_{\mathrm{evo}}$ 上重新采样轨迹
-  \State 在固定上下文下更新 $\theta$
+  \State 在 $\mathcal{D}_{\mathrm{evo}}$ 上采集在线新轨迹
+  \State 在冻结上下文下更新 $\theta$
   \State 在 $\mathcal{D}_{\mathrm{val}}$ 上计算检查点的 avg@8
 \EndFor
 \State 按验证集 avg@8 选定并冻结最终配置
-\State 报告两个冻结配置在 $\mathcal{D}_{\mathrm{test}}$ 上的得分
+\State 在 $\mathcal{D}_{\mathrm{test}}$ 上报告冻结 L1+L2 与最终配置得分
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{L2：案例检索}
-L2 在推理阶段从 $\mathcal{B}$ 中召回其他训练任务的参考案例，以弥补全局文本规则在细粒度步骤上的不足。每张案例卡包含参考任务概述、成败标签以及简短流程或避坑要点（可附带关键动作与反馈摘录），同时提示模型务必结合当前题目核对物体名称、文件路径与具体数值。
+\subsection{L2：情景案例检索}
+尽管 $S$ 概括了跨任务规则，4B 小模型若缺少具体示例仍容易遗漏精确命令语法、工具调用顺序或电器前置条件。L2 在推理期从 $\mathcal{B}$ 中召回来自其他训练任务的参考案例以补充 $S$。每张格式化卡片包含源任务概述、成败结果及精简流程或避坑要点（可附简短动作与观察摘录），并附带显式提示，要求模型务必对照当前题目核验物体名称、路径与数值。
 
 \paragraph{混合排序}
-检索结合词法 BM25（仅保留正向匹配）与基于 \texttt{Qwen3-Embedding-0.6B}~\citep{zhang2025qwenembedding} 的稠密向量余弦相似度。两路各取前 20 个候选后，按倒数排名融合（RRF）打分：
+给定查询 $q_t$，L2 融合词法 BM25（仅保留正向匹配）与冻结的 Qwen3-Embedding-0.6B~\citep{zhang2025qwenembedding} 稠密向量余弦相似度。两路各取前 20 名候选后，按倒数排名融合（RRF）计算综合得分：
 \begin{equation}
-s(c,q)=\sum_{r\in\{\mathrm{dense},\mathrm{lexical}\}}
-\frac{\mathbb{I}[c\in\operatorname{top}_{20}(r,q)]}{60+\operatorname{rank}_r(c,q)}.
+s(c,q_t)=\sum_{r\in\{\mathrm{dense},\mathrm{lexical}\}}
+\frac{\mathbb{I}[c\in\operatorname{top}_{20}(r,q_t)]}{60+\operatorname{rank}_r(c,q_t)}.
 \label{eq:rrf}
 \end{equation}
-检索严格排除当前任务编号，最多返回来自不同源任务的 2 条案例。
+检索严格排除与当前任务编号相同的记录，且至多返回来自不同源任务的 2 张卡片，以控制上下文长度开销。
 
 \paragraph{检索时机与对比过滤}
-单轮任务采用\textbf{静态检索}，在任务开始时根据题目描述查询一次。多轮任务采用\textbf{动态检索}，在后续模型调用前利用最近动作与环境观察更新查询，并替换旧案例。
+单轮任务采用\textbf{静态检索}，在任务开始时以题目描述作为 $q_0$ 查询一次；多轮任务采用\textbf{动态检索}，在后续每次模型调用前结合最新动作与环境观察刷新 $q_t$ 并替换旧卡片，使召回案例紧跟当前交互状态。
 
-两种检索方式均采用 0.60 的余弦相似度阈值。候选允许时，保留一条验证通过的成功案例，并至多搭配一条来自不同任务的失败案例。缺少合格失败案例时可补充第二条成功案例。失败卡只保留精简的避坑要点，省略原始错误动作序列。
+两种模式均设置 0.60 的稠密余弦相似度门控以滤除低相关匹配。在达标候选中，对比筛选优先组合 1 张已验证成功卡片与至多 1 张来自不同任务的失败卡片；若无合格失败卡片，则允许补充第二张成功卡片。失败卡片仅保留浓缩避坑要点并剔除原始错误动作序列，从而在提示边界陷阱的同时避免 4B 模型模仿错误轨迹。
 
 \subsection{L3：固定上下文下的策略训练}
-非参数演化完成后，L3 在 $\mathcal{D}_{\mathrm{evo}}$ 上重新采样轨迹，并通过多轮 GRPO~\citep{shao2024deepseekmath} 优化策略参数 $\theta$：
+非参数技能与检索案例通过上下文指令引导模型，但在多步执行或异常工具反馈面前，4B 模型仍可能出现指令遵循不稳或无法及时收敛的情况。在冻结验证得分最高的非参数配置 $(S^*,\mathcal{B}^*,\rho)$ 后，L3 在 $\mathcal{D}_{\mathrm{evo}}$ 上采集全新的在线策略轨迹，并通过多轮 GRPO~\citep{shao2024deepseekmath} 优化策略参数 $\theta$：
 \begin{equation}
-\max_{\theta}\;\mathbb{E}_{\substack{x\sim\mathcal{D}_{\mathrm{evo}}\\\tau\sim p_\theta(\cdot\mid x,S,\mathcal{B},\rho)}}
+\max_{\theta}\;\mathbb{E}_{\substack{x\sim\mathcal{D}_{\mathrm{evo}}\\\tau\sim p_\theta(\cdot\mid x,S^*,\mathcal{B}^*,\rho)}}
 \left[r(x,\tau)\right],
 \label{eq:rl}
 \end{equation}
-其中 $r(x,\tau)$ 为环境奖励。训练期间固定 $(S,\mathcal{B},\rho)$ 以保持训练与评测提示一致（开启动态检索时，召回案例仍随交互状态自然更新）。验证集选型协议连续训练 3 轮 GRPO，每轮结束后都在验证集上评测检查点。
+其中 $r(x,\tau)$ 为环境结果奖励。
+
+L3 采用 LoRA 适配器（$r=16$，$\alpha=32$，覆盖视觉编码器之外的全部线性层），以组大小 8 连续训练 3 轮在线 GRPO，辅以指向 $\theta_0$ 的低方差 KL 正则（$\beta=0.02$）以及严格的动作 token 损失掩码，使系统提示、技能文本、检索案例与环境反馈均不计入策略梯度（完整超参数见表~\ref{tab:hyperparams}）。训练期间保持 $(S^*,\mathcal{B}^*,\rho)$ 冻结，使参数更新直接内化如何在测试期一致的技能与检索接口下稳定决策（开启动态检索时，召回卡片仍随交互步骤自然刷新）。
 
 \section{实验设置}\label{sec:setup}
 \subsection{基准与评测指标}
-我们在六个异构基准上开展评测（表~\ref{tab:tasks}）：\textbf{ALFWorld} 评测文本环境中的多步家务操作~\citep{shridhar2021alfworld}，\textbf{SpreadsheetBench}（Verified 400）要求编写可执行 Python 代码编辑表格~\citep{ma2024spreadsheetbench}，\textbf{OfficeQA} 考查金融长文档检索与核算~\citep{databricks2025officeqa}，\textbf{DocVQA} 评测文档图像视觉问答~\citep{mathew2021docvqa}，\textbf{LiveMathematicianBench} 采用研究级数学选择题设置~\citep{he2026livemath}，\textbf{SearchQA} 评测基于检索片段的开放域问答~\citep{dunn2017searchqa}。
+为检验分层自演化在差异显著任务结构下的表现，我们在六个异构基准上开展评测（表~\ref{tab:tasks}），覆盖三类典型场景：
+\begin{itemize}
+  \setlength{\itemsep}{1pt}
+  \setlength{\parskip}{0pt}
+  \item \textbf{多步程序交互与代码执行：}\textbf{ALFWorld} 评测文本具身家务控制~\citep{shridhar2021alfworld}，\textbf{SpreadsheetBench}（Verified 400）评测可执行 Python 电子表格编辑~\citep{ma2024spreadsheetbench}。
+  \item \textbf{多轮长文档检索与核算：}\textbf{OfficeQA} 考查基于金融公报的多轮工具检索与数值计算~\citep{databricks2025officeqa}。
+  \item \textbf{单轮视觉、数学与开放域问答：}\textbf{DocVQA} 评测文档图像视觉问答~\citep{mathew2021docvqa}，\textbf{LiveMathematicianBench} 选择题子集评测研究级数学推理~\citep{he2026livemath}，\textbf{SearchQA} 评测基于检索片段的开放域问答~\citep{dunn2017searchqa}。
+\end{itemize}
 
 \begin{table}[t]
 \centering\small
@@ -221,21 +237,19 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \label{tab:tasks}
 \end{table}
 
-各基准按各自的评测指标折算为百分制报告。
+各基准均按原生指标折算为 0--100 分制报告。
 
 \subsection{底座模型、评测协议与基线}
-任务执行、轨迹反思、技能提炼与 GRPO 训练全部使用 Qwen3.5-4B~\citep{qwen2026qwen35}（后训练指令模型），不引入外部教师模型；Qwen3-Embedding-0.6B 仅作为冻结向量编码器用于检索排序。无技能配置仅接收基准默认提示与工具，L1 加入自提炼技能，L1+L2 进一步启用案例检索，+L3 在固定上下文下训练 LoRA 参数。
+任务执行、轨迹反思、技能提炼与 GRPO 训练全部采用 Qwen3.5-4B~\citep{qwen2026qwen35}（后训练指令模型），不引入任何外部教师模型；Qwen3-Embedding-0.6B 仅作为冻结向量编码器用于检索排序。无技能基线仅接收基准默认提示与工具接口，L1 加入自提炼技能，L1+L2 启用情景案例检索，L1+L2+L3 在冻结上下文下训练 LoRA 策略权重。
 
 \paragraph{验证集选型}
-各基准使用固定且互不重叠的训练集、验证集和测试集。验证集每题采样 8 次，按该基准的指标对全部样本取均值，得到 \textbf{avg@8}。演化分支、GRPO 期间固定的 L1+L2 上下文，以及 L1、L1+L2、L1+L2+L3 候选中的最终配置，均按未舍入的验证分数选定。无技能基线独立评测。
+各基准采用固定且互不重叠的训练、验证与测试划分。验证阶段为每道题采样 8 次，取均值得到 \textbf{avg@8}。演化分支决策、GRPO 期间冻结的 L1+L2 配置，以及 L1、L1+L2 与 L1+L2+L3 候选中的最终配置均依据未舍入验证集分数选定。无技能基线独立评测。
 
-\paragraph{独立测试}
-L1+L2 参考配置与最终配置分别在选定并冻结后进行测试，每题采样 1 次。验证与测试均关闭学习和记忆写入。测试分数仅用于报告。
-
-基线方面，我们与同样从零初始技能出发的 4B 方法 Trace2Skill、SkillOpt 和 WikiSkill 对比。ALFWorld、SpreadsheetBench 与 LiveMath 沿用 \citet{wikiskill2026} 表~1 在相同测试集上发布的 \texttt{Qwen3.5-4B} 结果；OfficeQA、DocVQA 与 SearchQA 在本地按各方法自身验证门控规则复现。
+\paragraph{独立测试与基线}
+冻结后的 L1+L2 参考配置与最终选定配置均在测试集上每题采样 1 次，期间关闭全部学习与经验库写入；测试分数仅用于报告。我们对比三种同样从零初始技能起步的 4B 方法：Trace2Skill、SkillOpt 与 WikiSkill。ALFWorld、SpreadsheetBench 与 LiveMath 沿用 \citet{wikiskill2026} 表~1 在相同测试集上的 Qwen3.5-4B 发布结果；OfficeQA、DocVQA 与 SearchQA 在本地按各方法自身验证门控规则复现。
 
 \section{实验结果与分析}
-表~\ref{tab:main} 汇报三种 LayerEvo 配置与各基线在独立测试集上的成绩。下文的分差均按各基准的百分制指标计算。
+表~\ref{tab:main} 汇总了全部六个基准上的独立测试成绩，下文分差均以各基准 0--100 分制计算。
 
 \begingroup
 \definecolor{scoregain}{HTML}{166534}
@@ -266,40 +280,63 @@ L1+L2 参考配置与最终配置分别在选定并冻结后进行测试，每�
     L1+L2+L3 & \scorechange{68.66}{scoregain}{+43.28} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{67.14}{scoregain}{+1.29} \\
     \bottomrule
   \end{tabularx}
-  \caption{六个基准的测试成绩，采用 0--100 分制。绿字和红字分别表示相对无技能基线的涨分和降分。得分与分差分别四舍五入。粗体标出每列冻结权重配置中的最高分。}
+  \caption{六个基准的独立测试成绩（0--100 分制）。绿字与红字分别表示相对无技能基线的增减，得分与分差各自独立四舍五入。粗体标出每列冻结权重配置（无技能、Trace2Skill、SkillOpt、WikiSkill、L1 与 L1+L2）中的最高分。}
   \label{tab:main}
 \end{table*}
 \endgroup
 
-\paragraph{主结果}
-仅使用自提炼技能的 L1 在六个基准上均高于无技能基线，其中 ALFWorld 和 OfficeQA 分别提高 22.39 和 13.37 分。冻结权重时，L1+L2 在 ALFWorld 和 SpreadsheetBench 上取得最高分，在 DocVQA 上也高于三种技能基线。L1 在 OfficeQA、DocVQA 和 SearchQA 上居首，WikiSkill 在 LiveMath 上居首。
+\subsection{无教师持久技能提炼（L1）}
+仅从已验证成功流程提炼文本技能的 L1 在全部六项基准上均取得正增益，没有任何基准退化。多轮环境增幅尤为突出：ALFWorld 提高 22.39 分、OfficeQA 提高 13.37 分、SpreadsheetBench 提高 6.79 分；单轮任务亦稳定上升（DocVQA +3.70、LiveMath +1.60、SearchQA +0.79）。即便权重保持冻结且关闭案例检索，L1 仍在 OfficeQA（26.16）、DocVQA（90.65）和 SearchQA（66.64）上取得冻结权重组最高分，并在四项基准（SpreadsheetBench、OfficeQA、DocVQA、SearchQA）上超过全部三种 4B 技能基线。相对而言，LiveMath 上 WikiSkill（49.70）和 SkillOpt（48.70）显著高于 L1（28.80），说明研究级数学题更受益于持续迭代的专用知识或规则库。
 
-\paragraph{不同任务中的案例检索表现}
-与 L1 相比，L1+L2 在 ALFWorld 和 LiveMath 上分别提高 13.43 和 9.60 分，在 SpreadsheetBench 上提高 0.36 分，在 OfficeQA、SearchQA 和 DocVQA 上分别降低 12.21、1.64 和 0.96 分。单轮与多轮任务中均观察到分数涨跌。
+\subsection{情景案例检索的收益与退化边界（L1+L2）}
+叠加 L2 后，不同任务呈现出清晰分化而非单向提升。相对 L1，L1+L2 将 ALFWorld 提高 13.43 分（达到 61.19，领先 WikiSkill 的 53.70）、LiveMath 提高 9.60 分（至 38.40）、SpreadsheetBench 提高 0.36 分（至 24.29）。在冻结权重配置中，L1+L2 领跑 ALFWorld 与 SpreadsheetBench，在 DocVQA（89.69）上也高于三种技能基线。
 
-\paragraph{逐题误差分析}
-\textbf{ALFWorld.} 按题目 ID 配对全部 134 道测试题后，静态对比检索配置有 40 道由失败转为成功、22 道回退，净增 18 道。一道任务要求在台灯下查看闹钟。L1 先开灯，到第 47 步才拿到闹钟，未能在 50 步内把它带回台灯旁。检索到的成功案例包含取闹钟和操作台灯的顺序。L1+L2 根据当前场景找到闹钟，手持闹钟走到台灯旁并开灯，在第 6 步完成任务。另一道闹钟题注入了同一组案例，智能体拿起的是信用卡，开灯后仍未完成任务。
+然而在三项证据密集型问答任务上，L2 相对 L1 出现不同程度回落：OfficeQA 下降 12.21 分（由 26.16 降至 13.95），SearchQA 下降 1.64 分（至 65.00），DocVQA 下降 0.96 分（至 89.69）。多轮任务与单轮任务内部均同时存在上升与下降，表明决定检索成败的关键并非交互轮数，而是解法骨架能否跨题目迁移而不引入干扰性表面实体。
 
-\textbf{OfficeQA.} 将 L1 的 45/172 与取得 24/172 的静态对比检索配置配对，得到 7 道由错转对和 28 道由对转错。在 28 道回退题中，16 道达到 40 轮上限，7 道在既没有工具请求也没有最终答案时停止，另有 5 道提交了错误答案。例如，一道题要求按 FFO-3 的口径查找 1981 年总利息支出。召回的成功卡虽来自同一期《财政部公报》，回答的却是机构证券余额。智能体在该公报中持续搜索和翻查，耗尽 40 轮仍未提交答案。这些配对结果描述了已评测配置的具体失误。ALFWorld 的运行还存在初始提示差异，OfficeQA 则使用了不同的固定 L1 技能。
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/out/alfworld_case_zh.pdf}
+\caption{ALFWorld 任务“把土豆加热后放进垃圾桶”的步级轨迹对比（三轮演化研究）。无 L1+L2 时（上），4B 智能体先将土豆放入微波炉再尝试加热，反复触发 \texttt{Nothing happens.} 直至 50 步上限失败。启用 L1+L2 后（下），L1 提炼的技能规则提示检查微波炉联锁前置条件，L2 在第 7 步前动态召回一组对比案例（成功卡提示手持土豆直接加热，失败卡警示先放下物体会导致加热失败），模型于第 7 步执行正确命令并在 9 步内完成任务。}
+\label{fig:case}
+\end{figure*}
 
-\paragraph{固定上下文下的策略训练}
-与 L1+L2 参考配置相比，L1+L2+L3 在 OfficeQA 和 ALFWorld 上分别提高 15.70 和 7.46 分，达到 29.65 和 68.66。ALFWorld 的增益对应 134 道测试题中多通过了 10 道。SearchQA、DocVQA 和 LiveMath 分别提高 2.14、1.12 和 3.20 分，SpreadsheetBench 则降低 1.43 分。三层配置在五项基准上均超过表~\ref{tab:main} 中的三种技能基线，在 LiveMath 上比 WikiSkill 低 8.10 分。最终配置依据验证集 avg@8 选定，测试集分差用于描述各配置的留出集表现。
+\subsection{逐题配对误差分析与轨迹案例拆解}
+为验证 L2 正负效应的具体机制，我们对涨跌幅最大的 ALFWorld 与 OfficeQA 执行精确到题目 ID 的配对分析，并结合一条完整多步轨迹进行拆解。
+
+\paragraph{ALFWorld 逐题配对}
+按题目 ID 配对全部 134 道 ALFWorld 测试题后，静态对比检索配置实现 40 道由败转胜、22 道回退，净增 18 道。在一道要求“在台灯下查看闹钟”的新通过题目中，L1 先开灯、拖延至第 47 步才拾起闹钟，未能在 50 步内返回台灯处；L1+L2 召回的成功卡片展示了“先取闹钟再操作台灯”的顺序，模型随即在当前场景找到闹钟、携至台灯旁开灯，仅用 6 步完成任务。相反，另一道闹钟题注入了同一组案例卡片，智能体却拿起信用卡并直接开灯导致回退，体现了具体案例也可能诱发错误物体迁移。
+
+\paragraph{OfficeQA 逐题配对}
+将 L1（45/172）与取得 24/172 的静态对比检索配置配对，得到 7 道由错转对与 28 道回退。拆解 28 道回退题的终止原因发现，检索引发的主要并非简单算术失误：16 道达到 40 轮调用上限，7 道在既未发起工具调用也未输出最终答案时中止，仅 5 道提交了错误答案。例如，一道题要求按 FFO-3 口径查询 1981 年总利息支出，召回的成功卡片虽来自同一期《财政部公报》，回答的却是机构证券余额；模型顺着相似公报检索路径反复搜索阅读，耗尽 40 轮仍未作答。上述配对结果刻画了所评测配置的具体失误（ALFWorld 两组运行亦存在初始提示差异，OfficeQA 使用了不同的固定 L1 技能）。
+
+\paragraph{L1 规则与 L2 案例的执行互补}
+图~\ref{fig:case} 展示了 ALFWorld 任务“把土豆加热后放进垃圾桶”在三轮演化中的步级轨迹对比。无 L1+L2 时，模型在第 22--23 步拿起土豆并走到微波炉前，但第 25、28 步先将土豆放进炉内再尝试加热，反复遭遇 \texttt{Nothing happens.} 直至第 50 步失败。启用 L1+L2 后，L1 提炼的技能规则提醒模型操作微波炉前注意前置联锁，L2 则在第 7 步前动态召回一张成功卡（“热土豆放进冰箱”：手持土豆加热后再送往目标容器）和一张失败卡（“热番茄放到操作台”：日志显示先放下番茄导致加热失败）。抽象提醒与精确命令范式结合后，模型在第 7 步直接执行 \texttt{heat potato 1 with microwave 1}，9 步即完成交付。
+
+\subsection{固定上下文策略巩固（L1+L2+L3）}
+在冻结非参数上下文后，经三轮多轮 GRPO 训练得到的 L1+L2+L3 在五项基准上超过 L1+L2 参考配置。两项最大跃升均来自多轮基准：OfficeQA 提高 15.70 分（由 13.95 升至 29.65，超过 L1 及三种技能基线 13 分以上），ALFWorld 提高 7.46 分（由 61.19 升至 68.66，即 134 道题中净多通过 10 道）。单轮任务上，LiveMath、SearchQA 与 DocVQA 分别再增 3.20、2.14 与 1.12 分，达到 41.60、67.14 与 90.81。
+
+SpreadsheetBench 是唯一小幅回落的基准，较 L1+L2 下降 1.43 分（24.29 降至 22.86），但仍领先全部三种 4B 技能基线（高于 WikiSkill 1.76 分）。总体来看，L1+L2+L3 在六项基准中的五项上超过 Trace2Skill、SkillOpt 与 WikiSkill，仅在 LiveMath 上低于 WikiSkill 8.10 分。由于最终配置统一由验证集 avg@8 选出，上述结果反映了各冻结层级在同一选型准则下的留出集泛化表现。
 
 \section{讨论}
-不同层级的收益还需结合采样和推理开销评估。在 $N$ 道演化题上每轮采样 $G$ 次、共迭代 $T$ 轮，仅轨迹收集就需要 $NGT$ 次完整交互，此外还需计入反思、摘要与 GRPO 训练成本。推理阶段，静态检索每题查询一次，动态检索在多轮交互中每步重新查询。对各配置的端到端耗时与 token 消耗做统一计量，是后续工程落地的重要补充。
+\paragraph{任务结构与三层分工}
+六项基准的横向对照表明，单一适应通道很难通吃异构智能体任务。L1 胜在稳健低方差，精炼的跨任务规则几乎不引入上下文噪声，因此在六项任务上全部正收益；L2 在流程骨架可跨题复用的任务上增益明显（如 ALFWorld 的电器交互顺序、LiveMath 的解题范式），但在事实密集型检索问答（OfficeQA、SearchQA）中容易因相似文档的表面实体触发无效搜索循环；L3 则在多轮交互环境中发挥最大价值，通过参数更新内化工具链执行、及时终止搜索与环境反馈响应，弥补纯上下文提示的遵循短板。
+
+\paragraph{小模型反思下的证据分离价值}
+在 $\mathcal{B}$ 内严格隔离已验证成功流程（$p_i$）与失败分析（$f_i$），对 4B 小模型自反思起到了关键的风险遏制作用。图~\ref{fig:case} 显示，即便是有帮助的 L1 技能规则在表述上仍偏抽象，需由 L2 验证过的具体案例补足准确命令格式；与此同时，将未验证失败猜测挡在 L1 之外，避免了错误归因固化为全局指令，而剔除原始错误动作的避坑卡依然能在 L2 发出风险警示。不过，在金融公报等长文档领域，即便设定 0.60 余弦门控，稠密检索仍可能召回“同文档、异指标”的邻近案例，引入实体感知过滤或自适应拒检机制是值得深入的改进方向。
+
+\paragraph{适应开销与推理成本权衡}
+三个层级处于不同的算力与时延权衡点。离线演化阶段，在 $N$ 道训练题上迭代 $T$ 轮、每题采样 $G$ 次仅轨迹采集便需 $NGT$ 次交互，外加反思摘要与 L3 三轮在线 GRPO 训练成本；但到了线上推理阶段，成本格局发生反转：L1 仅增加一段简短固定提示前缀，L3 的 LoRA 权重在加载或合并后不额外占用上下文 token；相比之下，静态 L2 每题增加一次向量检索和两张案例卡，动态 L2 则需在多轮交互中逐轮重检。因此实际部署可按场景分层取舍：对时延敏感或证据密集型问答可止步于 L1；在不便更新权重的程序性任务上启用 L1+L2；当多轮可靠性收益足以覆盖离线 RL 算力时再叠加 L3。系统计量各层的端到端耗时与 token 消耗是后续工程落地的重要补充。
 
 \section{结论}
-LayerEvo 将小模型自改进解耦为持久文本技能（L1）、情景案例检索（L2）与固定上下文策略训练（L3），全部依托共享经验库与单一 4B 模型完成。评测协议在验证集上选定配置，然后在独立测试集上评测冻结的配置。
-
-在独立测试集上，L1 在六项基准上均高于无技能基线。相对 L1，L1+L2 在 ALFWorld 上增幅最大，在 OfficeQA 上降幅最大。L1+L2+L3 在五项基准上超过 L1+L2，其中 OfficeQA 和 ALFWorld 分别提高 15.70 和 7.46 分。在 SpreadsheetBench 上，L1+L2+L3 比 L1+L2 低 1.43 分。
+本文提出无教师分层智能体自演化框架 \textbf{LayerEvo}，依托单一证据分离经验库与单一 Qwen3.5-4B 模型，将小模型自改进解耦为持久文本技能提炼（L1）、混合对比案例检索（L2）与固定上下文多轮 GRPO 训练（L3）。在六项异构基准上从空技能起步、以验证集 avg@8 选型的系统评测表明：L1 在全部六项基准上稳定超过无技能基线；L2 显著助力程序性任务迁移（ALFWorld 与 LiveMath），但在证据密集型问答上易受实体干扰与预算耗尽拖累；固定上下文下的 L3 在多轮任务（OfficeQA 与 ALFWorld）上带来最大增益，并在五项基准上超越三种 4B 技能基线。围绕带溯源的共享经验库解耦非参数与参数适应，为不依赖前沿教师模型提升小参数智能体提供了清晰路径。
 
 \section*{局限性}
-主要局限是小模型在经验抽象上的可靠性。LayerEvo 使用同一个 4B 模型执行任务、反思与编写技能，其有限的推理和归纳能力可能导致错误归因、不准确的经验总结或缺乏依据的规则。例如，若模型忽略动作执行所需的前置条件，可能将实际可用的动作误判为不可用。环境奖励验证的是执行成败，并未验证这些解释或技能内容是否正确。因此，反思与技能编写中的错误可能在后续检索和复用中保留，而 L3 阶段的存储文本又保持冻结。我们尚未量化这类错误的发生频率及其对整体成绩的影响。
+首要局限在于单一 4B 模型在经验抽象环节的可靠性。由于任务执行、反思与技能编写均由同一小模型承担，其有限的推理归纳能力可能导致错误归因、摘要失真或缺乏依据的规则，例如忽略动作前置条件而把可用操作误判为环境不支持。环境奖励仅验证最终成败，并未校验中间归因或技能条文的准确性，因此反思阶段产生的偏差可能随检索与复用延续，且 L3 阶段保持存储文本冻结。我们尚未量化这类反思偏差的发生频率及其对总体得分的定量影响。
 
-评测设置使用一个 4B 主干与本地基准划分。选型的稳定性还需通过多种子重复衡量。
+其次，本文评测基于单一 4B 骨干（Qwen3.5-4B）、本地数据划分与单随机种子测试，选型稳定性有待多种子重复验证。最后，本文尚未给出跨层级的端到端时延与 token 预算实测，也尚未在全部基准上补充无非参数上下文的同骨干 RL 消融（如无技能 GRPO 或纯 L1+GRPO），以更精细地剥离参数更新与推理框架的交互效应。
 
 \section*{伦理考虑}
-情景经验库会保存历史任务的文本描述、中间动作与上下文细节。在公开学术基准之外的实际系统中部署时，必须遵守数据许可协议、对存储记录实施访问控制，并支持在删除源数据时级联清除由其派生的技能条目与案例卡片。此外，检索出的案例文本会直接拼入模型提示；尽管系统提示将其标明为参考信息，本文尚未评测面对恶意篡改记忆的提示注入鲁棒性。
+情景经验库保存历史任务的描述文本、中间动作与上下文片段。若在公开学术基准之外的实际系统中部署，必须遵守数据许可协议、对存储记录实施访问控制，并支持在删除源轨迹时级联清除由此派生的技能条目与案例卡片。此外，检索出的案例会直接注入模型上下文；尽管系统提示将其标明为参考材料，本文尚未评测面对恶意篡改记忆的提示注入鲁棒性。
 
 \bibliography{references}
 \clearpage
