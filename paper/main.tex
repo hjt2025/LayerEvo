@@ -23,13 +23,13 @@
 \maketitle
 
 \begin{abstract}
-Existing agent self-evolution methods often optimize skills or model weights separately. Joint approaches can improve performance, but their effectiveness depends on initialization and task conditions. Some methods also rely on stronger closed-source teachers to generate skills or training data. We introduce \textbf{\mbox{LayerEvo}}, a hierarchical self-evolution framework built around a shared experience bank. During adaptation, LayerEvo uses a single \texttt{Qwen3.5-4B} model for task execution, reflection, and skill writing, without an external teacher. The bank organizes environment-scored training attempts into successful procedures and failure records, supporting both persistent skill evolution and task-relevant case retrieval. After experience collection and skill evolution, LayerEvo updates its policy with GRPO while keeping the skill, bank, and retrieval policy fixed. We specify an evaluation across six benchmarks that uses training tasks for adaptation and held-out validation scores to select configurations for test evaluation.
+Existing agent self-evolution methods often optimize skills or model weights separately. Joint approaches can improve performance, but their effectiveness depends on initialization and task conditions. Some methods also rely on stronger closed-source teachers to generate skills or training data. We introduce \textbf{\mbox{LayerEvo}}, a hierarchical self-evolution framework built around a shared experience bank. During adaptation, LayerEvo uses a single \texttt{Qwen3.5-4B} model for task execution, reflection, and skill writing, without an external teacher. The bank organizes environment-scored training attempts into successful procedures and failure records, supporting both persistent skill evolution and task-relevant case retrieval. After experience collection and skill evolution, LayerEvo updates its policy with GRPO while keeping the skill, bank, and retrieval policy fixed. Across six benchmarks, we use training tasks for adaptation and independent validation scores to select configurations for held-out testing. The skill-only L1 configuration scores above the no-skill baseline on all six benchmarks. L1+L2 scores higher than L1 on three benchmarks and lower on three. The GRPO-trained L1+L2+L3 configuration outperforms all three 4B skill baselines on five benchmarks. Its two largest gains over L1+L2 are on OfficeQA and ALFWorld.
 \end{abstract}
 
 \section{Introduction}
 In ALFWorld, an agent asked to place a clean bowl in a cabinet can locate the bowl, pick it up, and return it to the right cabinet, yet still fail because it skipped the washing step. The execution log records every action and environment response needed to diagnose that mistake. From the same log, an agent could distill a general washing rule, save the trajectory as a concrete example for future tasks, or use the binary outcome reward to update its weights. For a small 4B model adapting without a frontier teacher, it is not obvious which of these uses of experience actually helps, or when one interferes with another.
 
-Recent work has made strong progress along each direction separately: distilling text skills from execution feedback~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}, storing and retrieving procedural cases~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}, and combining skill use with reinforcement learning~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}. In practice, however, text rules, retrieved cases, and parameter updates behave very differently. On a household task, a high-level rule can tell the model when an object needs washing, whereas a concrete past episode shows the exact command sequence for interacting with a sink or cabinet. Conversely, on a question-answering task, injecting an example from another document can introduce distracting numbers or entities that hurt accuracy.
+Recent work has made strong progress along each direction separately: distilling text skills from execution feedback~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}, storing and retrieving procedural cases~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}, and combining skill use with reinforcement learning~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}. In practice, however, text rules, retrieved cases, and parameter updates behave very differently. On a household task, a high-level rule can tell the model when an object needs washing, whereas a concrete past episode shows the exact command sequence for interacting with a sink or cabinet. In question answering, numbers or entities from other examples may distract from the evidence for the current question.
 
 \begin{figure*}[t]
   \centering
@@ -220,8 +220,8 @@ We evaluate the L1+L2 reference and the final configuration after freezing each 
 
 We compare against three zero-initial-skill 4B baselines: Trace2Skill, SkillOpt, and WikiSkill. For ALFWorld, SpreadsheetBench, and LiveMath, we report the published \texttt{Qwen3.5-4B} results from Table~1 of \citet{wikiskill2026} on the same test splits; for OfficeQA, DocVQA, and SearchQA, we reproduce all three baselines locally under their own validation-gating rules.
 
-\section{Benchmark Comparison}
-Table~\ref{tab:main} distinguishes the frozen-policy L1+L2 reference from the final validation-selected configuration. The selected tier identifies the adaptation layers active in that configuration.
+\section{Experimental Results and Analysis}
+Table~\ref{tab:main} reports held-out test scores for the three LayerEvo configurations and the baselines. Score differences below use each benchmark's metric on the 0--100 scale.
 
 \begingroup
 \definecolor{scoregain}{HTML}{166534}
@@ -233,33 +233,46 @@ Table~\ref{tab:main} distinguishes the frozen-policy L1+L2 reference from the fi
   \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\textwidth}{l*{6}{>{\centering\arraybackslash}X}}
     \toprule
-    Method & SearchQA & Spreadsheet & OfficeQA & DocVQA & LiveMath & ALFWorld \\
-    {\scriptsize Test $n$} & {\scriptsize 1,400} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 125} & {\scriptsize 134} \\
+    & \multicolumn{3}{c}{\textbf{Multi-turn tasks}} & \multicolumn{3}{c}{\textbf{Single-turn tasks}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Method & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA \\
+    {\scriptsize Test $n$} & {\scriptsize 134} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 125} & {\scriptsize 1,400} \\
     \midrule
     \rowcolor{black!8}
     \multicolumn{7}{l}{\textbf{Qwen3.5-4B}} \\
-    No skill & \scorechange{65.86}{black}{} & \scorechange{17.14}{black}{} & \scorechange{12.79}{black}{} & \scorechange{86.95}{black}{} & \scorechange{27.20}{black}{} & \scorechange{25.37}{black}{} \\
-    Trace2Skill & \scorechange{64.57}{scoreloss}{-1.29} & \scorechange{17.50}{scoregain}{+0.36} & \scorechange{12.21}{scoreloss}{-0.58} & \scorechange{87.53}{scoregain}{+0.58} & \scorechange{31.50}{scoregain}{+4.30} & \scorechange{42.80}{scoregain}{+17.43} \\
-    SkillOpt & \scorechange{\textbf{66.43}}{scoregain}{+0.57} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{45.30}{scoregain}{+19.93} \\
-    WikiSkill & \scorechange{65.79}{scoreloss}{-0.07} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{\textbf{16.28}}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{53.70}{scoregain}{+28.33} \\
+    No skill & \scorechange{25.37}{black}{} & \scorechange{17.14}{black}{} & \scorechange{12.79}{black}{} & \scorechange{86.95}{black}{} & \scorechange{27.20}{black}{} & \scorechange{65.86}{black}{} \\
+    Trace2Skill & \scorechange{42.80}{scoregain}{+17.43} & \scorechange{17.50}{scoregain}{+0.36} & \scorechange{12.21}{scoreloss}{-0.58} & \scorechange{87.53}{scoregain}{+0.58} & \scorechange{31.50}{scoregain}{+4.30} & \scorechange{64.57}{scoreloss}{-1.29} \\
+    SkillOpt & \scorechange{45.30}{scoregain}{+19.93} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{\textbf{66.43}}{scoregain}{+0.57} \\
+    WikiSkill & \scorechange{53.70}{scoregain}{+28.33} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{\textbf{16.28}}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{65.79}{scoreloss}{-0.07} \\
     \midrule
     \multicolumn{7}{l}{\textit{LayerEvo}} \\
-    L1 & \scorechange{66.64}{scoregain}{+0.79} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{26.16}{scoregain}{+13.37} & \scorechange{90.65}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{47.76}{scoregain}{+22.39} \\
+    L1 & \scorechange{47.76}{scoregain}{+22.39} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{26.16}{scoregain}{+13.37} & \scorechange{90.65}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{66.64}{scoregain}{+0.79} \\
     \rowcolor{scorehighlight}
-    L1+L2 & \scorechange{65.00}{scoreloss}{-0.86} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{\textbf{89.69}}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{\textbf{61.19}}{scoregain}{+35.82} \\
-    L1+L2+L3 & \scorechange{67.14}{scoregain}{+1.29} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{68.66}{scoregain}{+43.28} \\
+    L1+L2 & \scorechange{\textbf{61.19}}{scoregain}{+35.82} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{\textbf{89.69}}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{65.00}{scoreloss}{-0.86} \\
+    L1+L2+L3 & \scorechange{68.66}{scoregain}{+43.28} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{67.14}{scoregain}{+1.29} \\
     \bottomrule
   \end{tabularx}
-  \caption{Test results on a 0--100 scale. The small green and red values show score gains and losses relative to No skill in each column. Bold marks the highest score among L1+L2 and the three skill baselines.}
+  \caption{Test results on a 0--100 scale. Green and red values show gains and losses relative to No skill. Scores and changes are rounded independently. Bold marks the highest score in each column among L1+L2, Trace2Skill, SkillOpt, and WikiSkill.}
   \label{tab:main}
 \end{table*}
 \endgroup
+
+\paragraph{Main results.}
+L1 uses only the distilled skill and improves over the no-skill baseline on all six benchmarks. The largest gains are 22.39 points on ALFWorld and 13.37 points on OfficeQA. With model weights fixed, L1+L2 outperforms all three skill baselines on ALFWorld, SpreadsheetBench, and DocVQA, scoring 61.19, 24.29, and 89.69, respectively. It trails SkillOpt on SearchQA and WikiSkill on OfficeQA and LiveMath, where those baselines have the highest scores among the three skill baselines.
+
+\paragraph{Case retrieval across tasks.}
+Compared with L1, L1+L2 scores 13.43 points higher on ALFWorld, 9.60 higher on LiveMath, and 0.36 higher on SpreadsheetBench. It scores 12.21 points lower on OfficeQA, 1.64 lower on SearchQA, and 0.96 lower on DocVQA. Both single-turn and multi-turn benchmarks show gains as well as losses. Whether retrieved action sequences help on ALFWorld or mismatched entities and numbers interfere on QA tasks remains to be verified at the task level.
+
+\paragraph{Policy training with fixed context.}
+Relative to the L1+L2 reference, L1+L2+L3 scores 15.70 points higher on OfficeQA, reaching 29.65, and 7.46 points higher on ALFWorld, reaching 68.66. The ALFWorld gain corresponds to 10 additional successes out of 134 tasks. SearchQA, DocVQA, and LiveMath gain 2.14, 1.12, and 3.20 points, respectively, while SpreadsheetBench drops by 1.43 points. The three-layer configuration outperforms all three skill baselines in Table~\ref{tab:main} on five benchmarks. On LiveMath it remains 8.10 points below WikiSkill. Final configurations are selected by validation avg@8, and these test differences describe the held-out performance of the reported configurations.
 
 \section{Discussion}
 Adaptation layers trade off accuracy against serving and collection cost in task-specific ways. Collecting $G$ rollouts over $N$ evolution tasks for $T$ rounds costs $NGT$ episodes prior to reflection or RL. At inference time, static retrieval adds one lookup per episode, and dynamic retrieval re-queries on every interactive turn. Measuring end-to-end wall-clock latency and token budgets across layers remains an important next step for deployment.
 
 \section{Conclusion}
 LayerEvo decouples small-model self-improvement into persistent text skills (L1), episodic case retrieval (L2), and fixed-context GRPO training (L3) backed by a shared experience bank and a single 4B model. The evaluation protocol uses validation scores to select configurations and tests the frozen selections on held-out tasks.
+
+On the held-out tests, L1 scores above the no-skill baseline on all six benchmarks. Relative to L1, L1+L2 shows its largest gain on ALFWorld and its largest drop on OfficeQA. L1+L2+L3 scores above L1+L2 on five benchmarks, including gains of 15.70 points on OfficeQA and 7.46 on ALFWorld. On SpreadsheetBench, L1+L2+L3 scores 1.43 points lower than L1+L2.
 
 \section*{Limitations}
 The main limitation is the reliability of experience abstraction with a small model. LayerEvo uses the same 4B model to act, reflect, and write skills; its limited reasoning and generalization capacity may lead to incorrect failure attribution, inaccurate experience summaries, or unsupported rules. For example, overlooking an unmet precondition can lead the reflector to mark an available action as unsupported. Environment rewards verify outcomes, not the correctness of these explanations or learned instructions. Errors in reflection and skill writing may therefore persist through later retrieval and reuse, while L3 keeps the stored text fixed. We have not quantified the frequency of these errors or their contribution to aggregate performance.

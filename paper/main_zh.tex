@@ -37,13 +37,13 @@
 \maketitle
 
 \begin{abstract}
-现有智能体自演化方法多分别优化技能或模型权重。联合优化虽能提升性能，但其效果仍受初始化与任务条件影响。部分方法还依赖更强的闭源教师模型生成技能或训练数据。本文提出 \textbf{LayerEvo}，以共享经验库组织分层智能体自演化。LayerEvo 在适应过程中仅使用 \texttt{Qwen3.5-4B}，由同一模型执行任务、反思轨迹和编写技能，无需外部教师。经验库将带环境评分的训练尝试整理为成功流程与失败记录，为持久技能演化和任务相关的案例检索提供共同依据。在技能与经验库演化完成后，LayerEvo 固定技能、经验库与检索规则，通过 GRPO 更新策略。评测协议覆盖六个基准，使用训练集进行适应，以独立验证集分数选定配置，再在保留的测试集上评测。
+现有智能体自演化方法多分别优化技能或模型权重。联合优化虽能提升性能，但其效果仍受初始化与任务条件影响。部分方法还依赖更强的闭源教师模型生成技能或训练数据。本文提出 \textbf{LayerEvo}，以共享经验库组织分层智能体自演化。LayerEvo 使用同一个 \texttt{Qwen3.5-4B} 模型执行任务、反思轨迹和编写技能，无需外部教师。经验库将带环境评分的训练尝试整理为成功流程与失败记录，为持久技能演化和任务相关的案例检索提供共同依据。在技能与经验库演化完成后，LayerEvo 固定技能、经验库与检索规则，通过 GRPO 更新策略。我们在六个基准上使用训练集进行适应，按独立验证集分数选定配置，并在留出的测试集上评测。测试结果显示，仅使用技能的 L1 在六项基准上均高于无技能基线。L1+L2 相对 L1 三项上升、三项下降。经过 GRPO 训练的 L1+L2+L3 在五项基准上均超过三种 4B 技能基线，相对 L1+L2 提升最多的两项是 OfficeQA 和 ALFWorld。
 \end{abstract}
 
 \section{引言}
 在 ALFWorld 家务环境中，若任务要求“把干净的碗放进柜子”，智能体即便找到了碗并将其放回正确的柜子，仍可能因漏掉清洗步骤而判为失败。交互日志完整记录了每一步动作与环境反馈，足以定位这类失误。面对同一批日志，智能体可以归纳通用的清洗规则，可以将整段尝试存作具体案例供后续参考，也可以直接用环境的成败奖励更新模型权重。但对于没有外部大模型指导的 4B 小模型，究竟哪种经验复用方式真正有效，不同方式之间又在什么条件下互相干扰，目前缺乏系统的横向对照。
 
-已有研究在这三条路线上分别取得了进展：从执行反馈中提炼文本技能~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}、构建并检索程序性案例记忆~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}，以及将技能库与强化学习联合训练~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}。然而在实际任务中，通用规则、具体案例与参数更新的作用边界截然不同。在家务交互里，抽象规则能提醒模型“何时需要清洗”，具体案例则能展示操作水槽或柜门的确切命令顺序；相反，在事实问答任务中，从其他题目检索到的数字与实体极易干扰当前判断，反而导致负迁移。
+已有研究在这三条路线上分别取得了进展：从执行反馈中提炼文本技能~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}、构建并检索程序性案例记忆~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}，以及将技能库与强化学习联合训练~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}。然而在实际任务中，通用规则、具体案例与参数更新的作用边界截然不同。在家务交互里，抽象规则能提醒模型“何时需要清洗”，具体案例则能展示操作水槽或柜门的确切命令顺序。在事实问答中，其他案例中的数字或实体可能干扰模型对当前题目证据的判断。
 
 \begin{figure*}[t]
 \centering
@@ -234,8 +234,8 @@ L1+L2 参考配置与最终配置分别在选定并冻结后进行测试，每�
 
 基线方面，我们与同样从零初始技能出发的 4B 方法 Trace2Skill、SkillOpt 和 WikiSkill 对比。ALFWorld、SpreadsheetBench 与 LiveMath 沿用 \citet{wikiskill2026} 表~1 在相同测试集上发布的 \texttt{Qwen3.5-4B} 结果；OfficeQA、DocVQA 与 SearchQA 在本地按各方法自身验证门控规则复现。
 
-\section{基准对比}
-表~\ref{tab:main} 分别列出固定模型权重的 L1+L2 参考配置和按验证集选出的最终配置。最终层级标明该配置启用了哪些适应层。
+\section{实验结果与分析}
+表~\ref{tab:main} 汇报三种 LayerEvo 配置与各基线在独立测试集上的成绩。下文的分差均按各基准的百分制指标计算。
 
 \begingroup
 \definecolor{scoregain}{HTML}{166534}
@@ -247,33 +247,46 @@ L1+L2 参考配置与最终配置分别在选定并冻结后进行测试，每�
   \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\textwidth}{l*{6}{>{\centering\arraybackslash}X}}
     \toprule
-    方法 & SearchQA & Spreadsheet & OfficeQA & DocVQA & LiveMath & ALFWorld \\
-    {\scriptsize 测试题数} & {\scriptsize 1,400} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 125} & {\scriptsize 134} \\
+    & \multicolumn{3}{c}{\textbf{多轮任务}} & \multicolumn{3}{c}{\textbf{单轮任务}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    方法 & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA \\
+    {\scriptsize 测试题数} & {\scriptsize 134} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 125} & {\scriptsize 1,400} \\
     \midrule
     \rowcolor{black!8}
     \multicolumn{7}{l}{\textbf{Qwen3.5-4B}} \\
-    无技能 & \scorechange{65.86}{black}{} & \scorechange{17.14}{black}{} & \scorechange{12.79}{black}{} & \scorechange{86.95}{black}{} & \scorechange{27.20}{black}{} & \scorechange{25.37}{black}{} \\
-    Trace2Skill & \scorechange{64.57}{scoreloss}{-1.29} & \scorechange{17.50}{scoregain}{+0.36} & \scorechange{12.21}{scoreloss}{-0.58} & \scorechange{87.53}{scoregain}{+0.58} & \scorechange{31.50}{scoregain}{+4.30} & \scorechange{42.80}{scoregain}{+17.43} \\
-    SkillOpt & \scorechange{\textbf{66.43}}{scoregain}{+0.57} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{45.30}{scoregain}{+19.93} \\
-    WikiSkill & \scorechange{65.79}{scoreloss}{-0.07} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{\textbf{16.28}}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{53.70}{scoregain}{+28.33} \\
+    无技能 & \scorechange{25.37}{black}{} & \scorechange{17.14}{black}{} & \scorechange{12.79}{black}{} & \scorechange{86.95}{black}{} & \scorechange{27.20}{black}{} & \scorechange{65.86}{black}{} \\
+    Trace2Skill & \scorechange{42.80}{scoregain}{+17.43} & \scorechange{17.50}{scoregain}{+0.36} & \scorechange{12.21}{scoreloss}{-0.58} & \scorechange{87.53}{scoregain}{+0.58} & \scorechange{31.50}{scoregain}{+4.30} & \scorechange{64.57}{scoreloss}{-1.29} \\
+    SkillOpt & \scorechange{45.30}{scoregain}{+19.93} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{\textbf{66.43}}{scoregain}{+0.57} \\
+    WikiSkill & \scorechange{53.70}{scoregain}{+28.33} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{\textbf{16.28}}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{65.79}{scoreloss}{-0.07} \\
     \midrule
     \multicolumn{7}{l}{\textit{LayerEvo}} \\
-    L1 & \scorechange{66.64}{scoregain}{+0.79} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{26.16}{scoregain}{+13.37} & \scorechange{90.65}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{47.76}{scoregain}{+22.39} \\
+    L1 & \scorechange{47.76}{scoregain}{+22.39} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{26.16}{scoregain}{+13.37} & \scorechange{90.65}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{66.64}{scoregain}{+0.79} \\
     \rowcolor{scorehighlight}
-    L1+L2 & \scorechange{65.00}{scoreloss}{-0.86} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{\textbf{89.69}}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{\textbf{61.19}}{scoregain}{+35.82} \\
-    L1+L2+L3 & \scorechange{67.14}{scoregain}{+1.29} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{68.66}{scoregain}{+43.28} \\
+    L1+L2 & \scorechange{\textbf{61.19}}{scoregain}{+35.82} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{\textbf{89.69}}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{65.00}{scoreloss}{-0.86} \\
+    L1+L2+L3 & \scorechange{68.66}{scoregain}{+43.28} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{67.14}{scoregain}{+1.29} \\
     \bottomrule
   \end{tabularx}
-  \caption{六个基准的测试成绩，采用 0--100 分制。原分右侧的绿字和红字分别表示相对该列无技能分数的上涨和下降。粗体标出 L1+L2 与三种技能基线中的最高分。}
+  \caption{六个基准的测试成绩，采用 0--100 分制。绿字和红字分别表示相对无技能基线的涨分和降分。得分与分差分别四舍五入。粗体标出每列 L1+L2、Trace2Skill、SkillOpt 和 WikiSkill 中的最高分。}
   \label{tab:main}
 \end{table*}
 \endgroup
+
+\paragraph{主结果}
+仅使用自提炼技能的 L1 在六个基准上均高于无技能基线，其中 ALFWorld 和 OfficeQA 分别提高 22.39 和 13.37 分。固定模型权重的 L1+L2 在 ALFWorld、SpreadsheetBench 和 DocVQA 上超过表中的三种技能基线，分别取得 61.19、24.29 和 89.69 分。在其余三项上，L1+L2 低于对应的最高分基线，即 SearchQA 上的 SkillOpt，以及 OfficeQA 和 LiveMath 上的 WikiSkill。
+
+\paragraph{不同任务中的案例检索表现}
+与 L1 相比，L1+L2 在 ALFWorld 和 LiveMath 上分别提高 13.43 和 9.60 分，在 SpreadsheetBench 上提高 0.36 分，在 OfficeQA、SearchQA 和 DocVQA 上分别降低 12.21、1.64 和 0.96 分。单轮与多轮任务中均观察到分数涨跌。检索案例中的动作顺序是否帮助了 ALFWorld 任务，以及来自其他题目的实体或数值是否干扰了问答任务，仍待逐题验证。
+
+\paragraph{固定上下文下的策略训练}
+与 L1+L2 参考配置相比，L1+L2+L3 在 OfficeQA 和 ALFWorld 上分别提高 15.70 和 7.46 分，达到 29.65 和 68.66。ALFWorld 的增益对应 134 道测试题中多通过了 10 道。SearchQA、DocVQA 和 LiveMath 分别提高 2.14、1.12 和 3.20 分，SpreadsheetBench 则降低 1.43 分。三层配置在五项基准上均超过表~\ref{tab:main} 中的三种技能基线，在 LiveMath 上比 WikiSkill 低 8.10 分。最终配置依据验证集 avg@8 选定，测试集分差用于描述各配置的留出集表现。
 
 \section{讨论}
 不同层级的收益还需结合采样和推理开销评估。在 $N$ 道演化题上每轮采样 $G$ 次、共迭代 $T$ 轮，仅轨迹收集就需要 $NGT$ 次完整交互，此外还需计入反思、摘要与 GRPO 训练成本。推理阶段，静态检索每题查询一次，动态检索在多轮交互中每步重新查询。对各配置的端到端耗时与 token 消耗做统一计量，是后续工程落地的重要补充。
 
 \section{结论}
 LayerEvo 将小模型自改进解耦为持久文本技能（L1）、情景案例检索（L2）与固定上下文策略训练（L3），全部依托共享经验库与单一 4B 模型完成。评测协议在验证集上选定配置，然后在独立测试集上评测冻结的配置。
+
+在独立测试集上，L1 在六项基准上均高于无技能基线。相对 L1，L1+L2 在 ALFWorld 上增幅最大，在 OfficeQA 上降幅最大。L1+L2+L3 在五项基准上超过 L1+L2，其中 OfficeQA 和 ALFWorld 分别提高 15.70 和 7.46 分。在 SpreadsheetBench 上，L1+L2+L3 比 L1+L2 低 1.43 分。
 
 \section*{局限性}
 主要局限是小模型在经验抽象上的可靠性。LayerEvo 使用同一个 4B 模型执行任务、反思与编写技能，其有限的推理和归纳能力可能导致错误归因、不准确的经验总结或缺乏依据的规则。例如，若模型忽略动作执行所需的前置条件，可能将实际可用的动作误判为不可用。环境奖励验证的是执行成败，并未验证这些解释或技能内容是否正确。因此，反思与技能编写中的错误可能在后续检索和复用中保留，而 L3 阶段的存储文本又保持冻结。我们尚未量化这类错误的发生频率及其对整体成绩的影响。
