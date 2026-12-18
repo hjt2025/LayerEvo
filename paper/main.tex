@@ -40,7 +40,7 @@ Recent work has made strong progress along each direction separately: distilling
 
 We study all three adaptation paths inside a single framework, \textbf{LayerEvo} (Figure~\ref{fig:arch}), using \texttt{Qwen3.5-4B} as actor, reflector, skill writer, and RL policy. Starting from an empty learned skill, LayerEvo collects environment-scored attempts on the evolution split and stores structured reflections in a shared experience bank. From this bank, L1 distills cross-task text instructions. L2 retrieves cases once at the start of single-turn tasks and refreshes them during multi-turn tasks. L3 runs multi-turn GRPO on fresh rollouts while holding the learned skill, bank, and retrieval policy fixed.
 
-We evaluate these choices across six benchmarks covering embodied household tasks, spreadsheet coding, financial document QA, visual document QA, research-level mathematics, and open-domain QA. Each benchmark learns its own skill strictly from zero initial skill ($S_0 = \emptyset$). The evaluation selects each benchmark's final configuration by validation avg@8 and measures its performance on the held-out test split.
+We evaluate these choices across six benchmarks covering embodied household tasks, spreadsheet coding, financial document QA, visual document QA, research-level mathematics, and open-domain QA. Each benchmark starts with an empty skill, $S_0 = \emptyset$. The evaluation selects each benchmark's final configuration by validation avg@8 and measures its performance on the held-out test split.
 
 \section{Related Work}
 \paragraph{Skill evolution.}
@@ -242,26 +242,31 @@ Table~\ref{tab:main} reports held-out test scores for the three LayerEvo configu
     \multicolumn{7}{l}{\textbf{Qwen3.5-4B}} \\
     No skill & \scorechange{25.37}{black}{} & \scorechange{17.14}{black}{} & \scorechange{12.79}{black}{} & \scorechange{86.95}{black}{} & \scorechange{27.20}{black}{} & \scorechange{65.86}{black}{} \\
     Trace2Skill & \scorechange{42.80}{scoregain}{+17.43} & \scorechange{17.50}{scoregain}{+0.36} & \scorechange{12.21}{scoreloss}{-0.58} & \scorechange{87.53}{scoregain}{+0.58} & \scorechange{31.50}{scoregain}{+4.30} & \scorechange{64.57}{scoreloss}{-1.29} \\
-    SkillOpt & \scorechange{45.30}{scoregain}{+19.93} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{\textbf{66.43}}{scoregain}{+0.57} \\
-    WikiSkill & \scorechange{53.70}{scoregain}{+28.33} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{\textbf{16.28}}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{65.79}{scoreloss}{-0.07} \\
+    SkillOpt & \scorechange{45.30}{scoregain}{+19.93} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{66.43}{scoregain}{+0.57} \\
+    WikiSkill & \scorechange{53.70}{scoregain}{+28.33} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{16.28}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{65.79}{scoreloss}{-0.07} \\
     \midrule
     \multicolumn{7}{l}{\textit{LayerEvo}} \\
-    L1 & \scorechange{47.76}{scoregain}{+22.39} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{26.16}{scoregain}{+13.37} & \scorechange{90.65}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{66.64}{scoregain}{+0.79} \\
+    L1 & \scorechange{47.76}{scoregain}{+22.39} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{\textbf{26.16}}{scoregain}{+13.37} & \scorechange{\textbf{90.65}}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{\textbf{66.64}}{scoregain}{+0.79} \\
     \rowcolor{scorehighlight}
-    L1+L2 & \scorechange{\textbf{61.19}}{scoregain}{+35.82} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{\textbf{89.69}}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{65.00}{scoreloss}{-0.86} \\
+    L1+L2 & \scorechange{\textbf{61.19}}{scoregain}{+35.82} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{89.69}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{65.00}{scoreloss}{-0.86} \\
     L1+L2+L3 & \scorechange{68.66}{scoregain}{+43.28} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{67.14}{scoregain}{+1.29} \\
     \bottomrule
   \end{tabularx}
-  \caption{Test results on a 0--100 scale. Green and red values show gains and losses relative to No skill. Scores and changes are rounded independently. Bold marks the highest score in each column among L1+L2, Trace2Skill, SkillOpt, and WikiSkill.}
+  \caption{Test results on a 0--100 scale. Green and red values show gains and losses relative to No skill. Scores and changes are rounded independently. Bold marks the highest score in each column among the frozen-weight configurations.}
   \label{tab:main}
 \end{table*}
 \endgroup
 
 \paragraph{Main results.}
-L1 uses only the distilled skill and improves over the no-skill baseline on all six benchmarks. The largest gains are 22.39 points on ALFWorld and 13.37 points on OfficeQA. With model weights fixed, L1+L2 outperforms all three skill baselines on ALFWorld, SpreadsheetBench, and DocVQA, scoring 61.19, 24.29, and 89.69, respectively. It trails SkillOpt on SearchQA and WikiSkill on OfficeQA and LiveMath, where those baselines have the highest scores among the three skill baselines.
+L1 uses only the distilled skill and improves over the no-skill baseline on all six benchmarks. The largest gains are 22.39 points on ALFWorld and 13.37 points on OfficeQA. Among frozen-weight configurations, L1+L2 leads on ALFWorld and SpreadsheetBench and exceeds all three skill baselines on DocVQA. L1 leads on OfficeQA, DocVQA, and SearchQA, while WikiSkill leads on LiveMath.
 
 \paragraph{Case retrieval across tasks.}
-Compared with L1, L1+L2 scores 13.43 points higher on ALFWorld, 9.60 higher on LiveMath, and 0.36 higher on SpreadsheetBench. It scores 12.21 points lower on OfficeQA, 1.64 lower on SearchQA, and 0.96 lower on DocVQA. Both single-turn and multi-turn benchmarks show gains as well as losses. Whether retrieved action sequences help on ALFWorld or mismatched entities and numbers interfere on QA tasks remains to be verified at the task level.
+Compared with L1, L1+L2 scores 13.43 points higher on ALFWorld, 9.60 higher on LiveMath, and 0.36 higher on SpreadsheetBench. It scores 12.21 points lower on OfficeQA, 1.64 lower on SearchQA, and 0.96 lower on DocVQA. Both single-turn and multi-turn benchmarks show gains as well as losses.
+
+\paragraph{Paired error analysis.}
+\textbf{ALFWorld.} Pairing all 134 test episodes by task ID yields 40 newly solved episodes and 22 regressions for the Static+Contrastive configuration, a net gain of 18. In one task, the agent must examine an alarm clock under a desk lamp. L1 switches on the lamp first, picks up the clock at step~47, and fails to bring it back within 50 steps. The retrieved success card describes picking up a clock and operating a lamp. L1+L2 locates the clock in the current scene, carries it to the lamp, and completes the task by turning on the lamp at step~6. The same cards precede a regression on another clock task in which the agent picks up a credit card and operates the lamp without the clock.
+
+\textbf{OfficeQA.} Pairing the L1 result (45/172) with the Static+Contrastive run at 24/172 yields 7 newly correct answers and 28 regressions. Of the regressions, 16 reach the 40-round limit, 7 stop without either a tool request or a final answer, and 5 return an incorrect answer. For example, a question asks for 1981 gross interest outlays under the FFO-3 definition. The success card comes from the same bulletin but concerns outstanding agency securities. The agent spends 40 rounds searching and reading the bulletin without submitting an answer. These pairs characterize the observed errors across the reported configurations. The ALFWorld runs also differ in their initial prompts, and the OfficeQA runs use different frozen L1 skills.
 
 \paragraph{Policy training with fixed context.}
 Relative to the L1+L2 reference, L1+L2+L3 scores 15.70 points higher on OfficeQA, reaching 29.65, and 7.46 points higher on ALFWorld, reaching 68.66. The ALFWorld gain corresponds to 10 additional successes out of 134 tasks. SearchQA, DocVQA, and LiveMath gain 2.14, 1.12, and 3.20 points, respectively, while SpreadsheetBench drops by 1.43 points. The three-layer configuration outperforms all three skill baselines in Table~\ref{tab:main} on five benchmarks. On LiveMath it remains 8.10 points below WikiSkill. Final configurations are selected by validation avg@8, and these test differences describe the held-out performance of the reported configurations.
@@ -334,7 +339,7 @@ Context / action budget & 32,768 / 4,096 tokens (up to 49,152 / 16,384 on long-c
 
 \section{ALFWorld RL References}
 \label{app:rl-comparisons}
-Table~\ref{tab:rl_external} lists the published ALFWorld results from Table~1 of \citet{xia2026skillrl}. SkillRL uses Qwen2.5-7B-Instruct and OpenAI~o3 for skill distillation and cold-start SFT data.
+Table~\ref{tab:rl_external} lists the published ALFWorld results from Table~1 of \citet{xia2026skillrl}. SkillRL uses Qwen2.5-7B-Instruct and OpenAI~\texttt{o3} for skill distillation and cold-start SFT data.
 
 \begin{table}[t]
 \centering\footnotesize

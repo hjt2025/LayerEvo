@@ -54,7 +54,7 @@
 
 本文提出 \textbf{LayerEvo}（图~\ref{fig:arch}），在同一套 \texttt{Qwen3.5-4B} 底座上解耦并对比这三种自改进路径。模型从零初始学习技能出发，在演化集上采样带环境评分的轨迹，并由自身反思整理为结构化经验库。基于同一经验库，L1 提炼跨任务通用的文本技能；L2 在推理阶段召回相关案例，单轮任务在开局查询，多轮任务随交互刷新案例。L3 则在固定技能、经验库与检索规则的前提下，采集新轨迹进行多轮 GRPO 策略训练。
 
-我们在六个差异明显的基准上开展评测，覆盖具身家务交互、电子表格编程、金融文档问答、文档图像问答、研究级数学推理和开放域问答。每个基准均严格从零初始技能（$S_0 = \emptyset$）独立学习技能。每个基准均按验证集 avg@8 选定最终配置，再在独立测试集上评测。
+我们在六个差异明显的基准上开展评测，覆盖具身家务交互、电子表格编程、金融文档问答、文档图像问答、研究级数学推理和开放域问答。各基准从空技能 $S_0 = \emptyset$ 独立开始学习。每个基准均按验证集 avg@8 选定最终配置，再在独立测试集上评测。
 
 \section{相关工作}
 \paragraph{技能自演化}
@@ -256,26 +256,31 @@ L1+L2 参考配置与最终配置分别在选定并冻结后进行测试，每�
     \multicolumn{7}{l}{\textbf{Qwen3.5-4B}} \\
     无技能 & \scorechange{25.37}{black}{} & \scorechange{17.14}{black}{} & \scorechange{12.79}{black}{} & \scorechange{86.95}{black}{} & \scorechange{27.20}{black}{} & \scorechange{65.86}{black}{} \\
     Trace2Skill & \scorechange{42.80}{scoregain}{+17.43} & \scorechange{17.50}{scoregain}{+0.36} & \scorechange{12.21}{scoreloss}{-0.58} & \scorechange{87.53}{scoregain}{+0.58} & \scorechange{31.50}{scoregain}{+4.30} & \scorechange{64.57}{scoreloss}{-1.29} \\
-    SkillOpt & \scorechange{45.30}{scoregain}{+19.93} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{\textbf{66.43}}{scoregain}{+0.57} \\
-    WikiSkill & \scorechange{53.70}{scoregain}{+28.33} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{\textbf{16.28}}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{65.79}{scoreloss}{-0.07} \\
+    SkillOpt & \scorechange{45.30}{scoregain}{+19.93} & \scorechange{14.00}{scoreloss}{-3.14} & \scorechange{13.37}{scoregain}{+0.58} & \scorechange{88.27}{scoregain}{+1.32} & \scorechange{48.70}{scoregain}{+21.50} & \scorechange{66.43}{scoregain}{+0.57} \\
+    WikiSkill & \scorechange{53.70}{scoregain}{+28.33} & \scorechange{21.10}{scoregain}{+3.96} & \scorechange{16.28}{scoregain}{+3.49} & \scorechange{89.45}{scoregain}{+2.50} & \scorechange{\textbf{49.70}}{scoregain}{+22.50} & \scorechange{65.79}{scoreloss}{-0.07} \\
     \midrule
     \multicolumn{7}{l}{\textit{LayerEvo}} \\
-    L1 & \scorechange{47.76}{scoregain}{+22.39} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{26.16}{scoregain}{+13.37} & \scorechange{90.65}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{66.64}{scoregain}{+0.79} \\
+    L1 & \scorechange{47.76}{scoregain}{+22.39} & \scorechange{23.93}{scoregain}{+6.79} & \scorechange{\textbf{26.16}}{scoregain}{+13.37} & \scorechange{\textbf{90.65}}{scoregain}{+3.70} & \scorechange{28.80}{scoregain}{+1.60} & \scorechange{\textbf{66.64}}{scoregain}{+0.79} \\
     \rowcolor{scorehighlight}
-    L1+L2 & \scorechange{\textbf{61.19}}{scoregain}{+35.82} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{\textbf{89.69}}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{65.00}{scoreloss}{-0.86} \\
+    L1+L2 & \scorechange{\textbf{61.19}}{scoregain}{+35.82} & \scorechange{\textbf{24.29}}{scoregain}{+7.14} & \scorechange{13.95}{scoregain}{+1.16} & \scorechange{89.69}{scoregain}{+2.74} & \scorechange{38.40}{scoregain}{+11.20} & \scorechange{65.00}{scoreloss}{-0.86} \\
     L1+L2+L3 & \scorechange{68.66}{scoregain}{+43.28} & \scorechange{22.86}{scoregain}{+5.71} & \scorechange{29.65}{scoregain}{+16.86} & \scorechange{90.81}{scoregain}{+3.86} & \scorechange{41.60}{scoregain}{+14.40} & \scorechange{67.14}{scoregain}{+1.29} \\
     \bottomrule
   \end{tabularx}
-  \caption{六个基准的测试成绩，采用 0--100 分制。绿字和红字分别表示相对无技能基线的涨分和降分。得分与分差分别四舍五入。粗体标出每列 L1+L2、Trace2Skill、SkillOpt 和 WikiSkill 中的最高分。}
+  \caption{六个基准的测试成绩，采用 0--100 分制。绿字和红字分别表示相对无技能基线的涨分和降分。得分与分差分别四舍五入。粗体标出每列冻结权重配置中的最高分。}
   \label{tab:main}
 \end{table*}
 \endgroup
 
 \paragraph{主结果}
-仅使用自提炼技能的 L1 在六个基准上均高于无技能基线，其中 ALFWorld 和 OfficeQA 分别提高 22.39 和 13.37 分。固定模型权重的 L1+L2 在 ALFWorld、SpreadsheetBench 和 DocVQA 上超过表中的三种技能基线，分别取得 61.19、24.29 和 89.69 分。在其余三项上，L1+L2 低于对应的最高分基线，即 SearchQA 上的 SkillOpt，以及 OfficeQA 和 LiveMath 上的 WikiSkill。
+仅使用自提炼技能的 L1 在六个基准上均高于无技能基线，其中 ALFWorld 和 OfficeQA 分别提高 22.39 和 13.37 分。冻结权重时，L1+L2 在 ALFWorld 和 SpreadsheetBench 上取得最高分，在 DocVQA 上也高于三种技能基线。L1 在 OfficeQA、DocVQA 和 SearchQA 上居首，WikiSkill 在 LiveMath 上居首。
 
 \paragraph{不同任务中的案例检索表现}
-与 L1 相比，L1+L2 在 ALFWorld 和 LiveMath 上分别提高 13.43 和 9.60 分，在 SpreadsheetBench 上提高 0.36 分，在 OfficeQA、SearchQA 和 DocVQA 上分别降低 12.21、1.64 和 0.96 分。单轮与多轮任务中均观察到分数涨跌。检索案例中的动作顺序是否帮助了 ALFWorld 任务，以及来自其他题目的实体或数值是否干扰了问答任务，仍待逐题验证。
+与 L1 相比，L1+L2 在 ALFWorld 和 LiveMath 上分别提高 13.43 和 9.60 分，在 SpreadsheetBench 上提高 0.36 分，在 OfficeQA、SearchQA 和 DocVQA 上分别降低 12.21、1.64 和 0.96 分。单轮与多轮任务中均观察到分数涨跌。
+
+\paragraph{逐题误差分析}
+\textbf{ALFWorld.} 按题目 ID 配对全部 134 道测试题后，静态对比检索配置有 40 道由失败转为成功、22 道回退，净增 18 道。一道任务要求在台灯下查看闹钟。L1 先开灯，到第 47 步才拿到闹钟，未能在 50 步内把它带回台灯旁。检索到的成功案例包含取闹钟和操作台灯的顺序。L1+L2 根据当前场景找到闹钟，手持闹钟走到台灯旁并开灯，在第 6 步完成任务。另一道闹钟题注入了同一组案例，智能体拿起的是信用卡，开灯后仍未完成任务。
+
+\textbf{OfficeQA.} 将 L1 的 45/172 与取得 24/172 的静态对比检索配置配对，得到 7 道由错转对和 28 道由对转错。在 28 道回退题中，16 道达到 40 轮上限，7 道在既没有工具请求也没有最终答案时停止，另有 5 道提交了错误答案。例如，一道题要求按 FFO-3 的口径查找 1981 年总利息支出。召回的成功卡虽来自同一期《财政部公报》，回答的却是机构证券余额。智能体在该公报中持续搜索和翻查，耗尽 40 轮仍未提交答案。这些配对结果描述了已评测配置的具体失误。ALFWorld 的运行还存在初始提示差异，OfficeQA 则使用了不同的固定 L1 技能。
 
 \paragraph{固定上下文下的策略训练}
 与 L1+L2 参考配置相比，L1+L2+L3 在 OfficeQA 和 ALFWorld 上分别提高 15.70 和 7.46 分，达到 29.65 和 68.66。ALFWorld 的增益对应 134 道测试题中多通过了 10 道。SearchQA、DocVQA 和 LiveMath 分别提高 2.14、1.12 和 3.20 分，SpreadsheetBench 则降低 1.43 分。三层配置在五项基准上均超过表~\ref{tab:main} 中的三种技能基线，在 LiveMath 上比 WikiSkill 低 8.10 分。最终配置依据验证集 avg@8 选定，测试集分差用于描述各配置的留出集表现。
@@ -348,7 +353,7 @@ KL 正则项 & 低方差 KL（\texttt{low\_var\_kl}），$\beta=0.02$ \\
 
 \section{ALFWorld 的 RL 文献参考}
 \label{app:rl-comparisons}
-表~\ref{tab:rl_external} 列出 \citet{xia2026skillrl} 表~1 已发表的 ALFWorld 强化学习结果。SkillRL 使用 Qwen2.5-7B-Instruct，并以 OpenAI~o3 蒸馏技能和生成冷启动 SFT 数据。
+表~\ref{tab:rl_external} 列出 \citet{xia2026skillrl} 表~1 已发表的 ALFWorld 强化学习结果。SkillRL 使用 Qwen2.5-7B-Instruct，并以 OpenAI~\texttt{o3} 蒸馏技能和生成冷启动 SFT 数据。
 
 \begin{table}[t]
 \centering\footnotesize
