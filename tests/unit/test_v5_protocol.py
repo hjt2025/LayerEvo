@@ -99,6 +99,9 @@ class MockV5Backend:
 @pytest.mark.parametrize('benchmark', v5.COUNTS)
 def test_v5_spec_all_six_benchmarks(benchmark):
     s = v5.specification(benchmark)
+    assert s['max_context_tokens'] == 49152
+    assert s['rl']['rollout_format'] == 'whole_trajectory'
+    assert s['l2']['injection'] == ('initial' if benchmark in v5.SINGLE_TURN else 'append_to_feedback')
     assert s['version'] == 'v5'
     assert [len(s['splits'][k]) for k in ('train', 'val', 'test')] == v5.COUNTS[benchmark]
     assert s['val_samples'] == 8
@@ -285,7 +288,7 @@ def test_all_zero_advantage_batch_detected():
     assert all(w.sum().item() == 0.0 for w in weights)
 
 
-def test_spreadsheet_prompt_restored_and_32k_context_fitting(tmp_path):
+def test_spreadsheet_prompt_and_whole_trajectory_context_budget(tmp_path):
     bench = v5_phase.native('spreadsheetbench').BENCH
     dataset_file = bench / 'data/spreadsheetbench_verified_400/dataset.json'
     if dataset_file.is_file():
@@ -317,29 +320,22 @@ def test_spreadsheet_prompt_restored_and_32k_context_fitting(tmp_path):
     assert '### Frozen execution strategy for this experiment' in prompt
     assert 'Skills must be reusable across workbooks' not in prompt  # no reflection meta-protocol leak
 
-    # 32K fitting drops oldest middle assistant+user exchange while keeping anchor and latest turn.
-    msgs = [
+    messages = [
         {'role': 'user', 'content': 'A' * 10000},
-        {'role': 'assistant', 'content': 'B' * 10000},
+        {'role': 'assistant', 'content': 'B' * 20000},
         {'role': 'user', 'content': 'C' * 10000},
         {'role': 'assistant', 'content': 'D' * 5000},
         {'role': 'user', 'content': 'E' * 5000},
     ]
-    visible, budget, dropped = v5_phase.fit_spreadsheet_context(
-        msgs, token_counter=lambda m: sum(len(x['content']) for x in m)
-    )
-    assert dropped == 2
-    assert len(visible) == 3
-    assert visible[0]['content'] == msgs[0]['content']
-    assert visible[-1]['content'] == msgs[-1]['content']
-    assert budget == 4096
 
-    # Anchor alone overflowing 32K returns budget == 0 cleanly.
-    _, zero_budget, _ = v5_phase.fit_spreadsheet_context(
-        [{'role': 'user', 'content': 'X' * 33000}],
-        token_counter=lambda m: sum(len(x['content']) for x in m),
-    )
-    assert zero_budget == 0
+    def token_counter(rows):
+        return sum(len(row['content']) for row in rows)
+
+    original = deepcopy(messages)
+    assert v5_phase.spreadsheet_completion_budget(messages, token_counter) == 0
+    assert messages == original
+    messages[-1]['content'] = 'E' * 1000
+    assert v5_phase.spreadsheet_completion_budget(messages, token_counter) == 2640
 
 
 @pytest.mark.parametrize('benchmark', v5.COUNTS)
@@ -410,7 +406,8 @@ def test_v5_l1_contract_and_size_enforcement():
     v5_l1.validate_skill_entry(good, alf_contract, benchmark='alfworld')
 
 
-def test_v5_prepare_generates_verl_vllm_fa2_without_hf_peft(tmp_path):
+@pytest.mark.parametrize(('benchmark', 'rounds'), [('docvqa', 1), ('searchqa', 1), ('officeqa', 40)])
+def test_v5_prepare_generates_verl_vllm_fa2_without_hf_peft(tmp_path, benchmark, rounds):
     import yaml
 
     cat = {
@@ -420,6 +417,13 @@ def test_v5_prepare_generates_verl_vllm_fa2_without_hf_peft(tmp_path):
             'answers': ['42'],
         }
     }
+    if benchmark == 'docvqa':
+        from PIL import Image
+
+        image_path = tmp_path / 'page.png'
+        Image.new('RGB', (32, 32)).save(image_path)
+        cat['t1']['image_path'] = str(image_path)
+        cat['t1']['prompt'][-1]['content'] = [{'type': 'image'}, {'type': 'text', 'text': 'q1'}]
     (tmp_path / 'catalog.json').write_text(json.dumps(cat))
     (tmp_path / 'train.jsonl').write_text(
         json.dumps({'task_id': 't1', 'prompt': cat['t1']['prompt']}) + '\n'
@@ -431,16 +435,16 @@ def test_v5_prepare_generates_verl_vllm_fa2_without_hf_peft(tmp_path):
         'training_task_ids': ['t1'],
         'test_task_ids': ['t2'],
         'environment_config': {
-            'benchmark': 'searchqa',
+            'benchmark': benchmark,
             'catalog_path': str(tmp_path / 'catalog.json'),
             'l2_min_semantic': 0.6,
         },
         'single_node': True,
         'world_size': 8,
         'train_batch_size': 1,
-        'max_context': 32768,
+        'max_context': 49152,
         'max_action_tokens': 4096,
-        'max_rounds': 1,
+        'max_rounds': rounds,
         'total_epochs': 3,
     }
     cfg_path = tmp_path / 'config.json'
@@ -449,6 +453,7 @@ def test_v5_prepare_generates_verl_vllm_fa2_without_hf_peft(tmp_path):
     out = tmp_path / 'job'
     receipt = v5_prepare.prepare_v5(cfg_path, out)
     assert receipt['executor'] == 'verl_v1_vllm_fa2'
+    assert receipt['rollout_format'] == 'whole_trajectory'
     assert receipt['hf_peft_forbidden'] is True
     assert receipt['attention_backend'] == 'flash_attention_2'
     assert receipt['flash_attention_after_step'] == 0
@@ -463,6 +468,8 @@ def test_v5_prepare_generates_verl_vllm_fa2_without_hf_peft(tmp_path):
 
     train_yaml = yaml.safe_load((out / 'train.yaml').read_text())
     assert train_yaml['trainer']['use_v1'] is True
+    assert train_yaml['data']['max_response_length'] == (49152 if rounds > 1 else 4096)
+    assert train_yaml['data']['max_prompt_length'] == 49152 - 512 - 1
     assert train_yaml['actor_rollout_ref']['rollout']['name'] == 'vllm'
     assert train_yaml['actor_rollout_ref']['rollout']['top_k'] == -1
     assert train_yaml['data']['apply_chat_template_kwargs']['enable_thinking'] is False
@@ -470,6 +477,18 @@ def test_v5_prepare_generates_verl_vllm_fa2_without_hf_peft(tmp_path):
     assert rt_env['worker_process_setup_hook'] == 'recipe.verl.v5_episode_loss.install'
     assert rt_env['env_vars']['LAYEREVO_V5_EPISODE_EQUAL_LOSS'] == '1'
     assert rt_env['env_vars']['LAYEREVO_V5_FILTER_ZERO_ADV'] == '1'
+    assert rt_env['env_vars']['LAYEREVO_WHOLE_TRAJECTORY'] == '1'
+    assert 'LAYEREVO_SEGMENTED_ROLLOUT' not in rt_env['env_vars']
+    if benchmark == 'docvqa':
+        from pyarrow import parquet
+
+        row, = parquet.read_table(out / 'train.parquet').to_pylist()
+        assert row['prompt'][-1]['content'] == '<image>\nq1'
+        assert row['images'][0]['bytes'] == image_path.read_bytes()
+
+    cfg_path.write_text(json.dumps({**cfg, 'segmented_action_training': True}))
+    with pytest.raises(ValueError, match='fresh whole-trajectory output'):
+        v5_prepare.prepare_v5(cfg_path, out)
 
 
 @pytest.mark.asyncio
@@ -560,11 +579,84 @@ def test_v5_protocol_manifest_matches_taskbook_and_splits():
         assert hashlib.sha256(split_path.read_bytes()).hexdigest() == info['split_sha256']
 
 
-def test_v5_backend_docvqa_image_resize_is_self_contained(tmp_path):
-    from PIL import Image
-    from recipe.agent_benchmarks import v5_backend
+@pytest.mark.asyncio
+@pytest.mark.parametrize('structured_feedback', [False, True])
+async def test_v5_loop_keeps_all_actions_in_one_masked_trajectory(tmp_path, monkeypatch, structured_feedback):
+    from recipe.agent_benchmarks import case_retrieval
 
-    img_path = tmp_path / 'big.png'
-    Image.new('RGB', (1600, 1200), color=(10, 20, 30)).save(img_path)
-    raw = v5_backend._docvqa_resized_image_bytes(img_path)
-    assert isinstance(raw, bytes) and len(raw) > 0
+    class Tokenizer:
+        eos_token_id = 3
+
+        def apply_chat_template(self, messages, *, tokenize, **kwargs):
+            rendered = ''.join(f"{row['role']}:{row['content']}\x03" for row in messages) + 'assistant:'
+            return list(map(ord, rendered)) if tokenize else rendered
+
+        def decode(self, ids, **kwargs):
+            return ''.join(chr(value) for value in ids if value != self.eos_token_id)
+
+        def encode(self, text, **kwargs):
+            return list(map(ord, text))
+
+    class Environment:
+        task_id = 'train'
+        append_dynamic_cases = True
+        dynamic_case_state = {'_case_memory_index': 'index', '_case_memory_index_sha256': 'digest'}
+        tools = [{'type': 'function'}] if structured_feedback else None
+        closed = False
+
+        def __init__(self, messages):
+            self.conversation = list(messages)
+
+        def step(self, text):
+            self.conversation.append({'role': 'assistant', 'content': text})
+            feedback = {'role': 'tool' if structured_feedback else 'user', 'content': 'feedback-' + text}
+            self.conversation.append(feedback)
+            return {'done': text == 'c', 'observation': [feedback] if structured_feedback else feedback['content']}
+
+        def score(self):
+            return {'reward': 1.0}
+
+        def close(self):
+            self.closed = True
+
+    def retrieve(index, task, messages, audit, digest):
+        turn = sum(row['role'] == 'assistant' for row in messages)
+        case = 'first' if turn < 2 else 'new'
+        return {'case_ids': [case], 'context': f'/{case}-case/', 'audit_path': str(audit)}
+
+    prompts = []
+    async def generate(*, prompt_ids, sampling_params, **kwargs):
+        prompts.append(list(prompt_ids))
+        assert sampling_params['logprobs'] is True
+        return SimpleNamespace(token_ids=[ord('a') + len(prompts) - 1, 3],
+                               log_probs=[-0.3, -0.4], extra_fields={'global_steps': 7})
+
+    monkeypatch.setattr(case_retrieval, 'retrieve_turn', retrieve)
+    monkeypatch.setattr(v5_agent_loop, 'AgentLoopOutput', SimpleNamespace)
+    raw = [{'role': 'user', 'content': 'task'}]
+    env = Environment(raw)
+    loop = object.__new__(v5_agent_loop.LayerEvoV5AgentLoop)
+    loop.environment_config = {
+        'rollout_output': tmp_path, 'max_context': 49152, 'max_action_tokens': 4096,
+        'context_reserve_tokens': 512, 'max_rounds': 3,
+    }
+    loop.rollout_config = SimpleNamespace(prompt_length=48639, response_length=49152)
+    loop.server_manager = SimpleNamespace(generate=generate)
+    loop.adapter = SimpleNamespace(create_environment=lambda *_: env)
+    loop.tokenizer = Tokenizer()
+
+    output = await loop.run({}, raw_prompt=raw, extra_info={'task_id': 'train'})
+    assert env.closed and output.reward_score == 1.0
+    assert len(prompts) == 3
+    full_sequence = output.prompt_ids + output.response_ids
+    assert all(prompt == full_sequence[:len(prompt)] for prompt in prompts)
+    assert [tid for tid, active in zip(output.response_ids, output.response_mask, strict=True) if active] == [
+        ord('a'), 3, ord('b'), 3, ord('c'), 3
+    ]
+    assert all(logprob == 0 for logprob, active in zip(output.response_logprobs, output.response_mask, strict=True)
+               if not active)
+    assert output.extra_fields['episode_generated_tokens'] == 6
+    assert 'feedback-b/new-case/' in loop.tokenizer.decode(prompts[2])
+    assert loop.tokenizer.decode(prompts[2]).count('/first-case/') == 1
+    record, = tmp_path.glob('*.json')
+    assert [r['appended'] for r in json.loads(record.read_text())['retrievals']] == [True, False, True]

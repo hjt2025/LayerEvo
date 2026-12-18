@@ -25,6 +25,8 @@ from pathlib import Path
 import uuid
 
 REPO = Path(__file__).resolve().parents[2]
+MAX_CONTEXT_TOKENS = 49152
+CONTEXT_RESERVE_TOKENS = 512
 COUNTS = {
     'alfworld': [39, 18, 134],
     'spreadsheetbench': [80, 40, 280],
@@ -71,6 +73,7 @@ def specification(benchmark):
         'val_samples': 8,
         'test_samples': 1,
         'seed': 42,
+        'max_context_tokens': MAX_CONTEXT_TOKENS,
         'sampling': {
             'temperature': 1.0,
             'top_p': 1.0,
@@ -90,6 +93,7 @@ def specification(benchmark):
         },
         'l2': {
             'timing': 'static' if benchmark in SINGLE_TURN else 'dynamic',
+            'injection': 'initial' if benchmark in SINGLE_TURN else 'append_to_feedback',
             'selection': 'contrastive-compact-v28',
             'min_semantic': 0.6,
             'same_task_excluded': True,
@@ -98,6 +102,7 @@ def specification(benchmark):
         },
         'rl': {
             'executor': 'verl_v1_vllm_fa2',
+            'rollout_format': 'whole_trajectory',
             'hf_peft_forbidden': True,
             'attention_backend': 'flash_attention_2',
             'loss_aggregation': 'episode_equal',
@@ -115,7 +120,7 @@ def specification(benchmark):
         'spreadsheet_prompt': {
             'official_template': 'PROMPT_NO_DF_RCT_FORMAT',
             'include_instruction_type': True,
-            'max_context_tokens': 32768,
+            'max_context_tokens': MAX_CONTEXT_TOKENS,
             'max_completion_tokens': 4096,
         },
         'validation_metric': 'mean_anls' if benchmark == 'docvqa' else 'accuracy',
@@ -181,7 +186,10 @@ def validate_state(state, spec, *, rl=False, require_l2=True):
         if len(value) != 64 or any(c not in '0123456789abcdef' for c in value):
             raise ValueError('Missing frozen asset digest: ' + key)
     if rl:
-        if not state.get('adapter'):
+        no_update = (state.get('rl_no_effective_update') is True
+                     and state.get('verl_boundary_step') is not None
+                     and state.get('verl_export_receipt', {}).get('step') == state['verl_boundary_step'])
+        if not state.get('adapter') and not no_update:
             raise ValueError('RL checkpoint must identify its adapter')
         if state.get('rl_executor') != spec['rl']['executor']:
             raise ValueError(f'RL must use {spec["rl"]["executor"]}; got {state.get("rl_executor")!r}')

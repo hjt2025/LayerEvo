@@ -2,7 +2,7 @@
 
 Key mathematical properties:
 1. Zero-advantage groups (all 8 episodes in a prompt group share identical reward, e.g. all 0 or all 1)
-   receive 0 response_mask and 0 token weight, contributing ZERO policy loss and ZERO KL pullback.
+   receive 0 token weight, contributing ZERO policy loss and ZERO KL pullback.
    When every group in a step has zero reward variance, the actor update is cleanly skipped.
 2. Active episodes e in E_active (M = |E_active|) with total generated action tokens L_e receive
    per-token weight w_{e,t} = 1 / (M * L_e), so every active trajectory has identical total weight
@@ -162,7 +162,6 @@ def install():
     """VERL V1 worker_process_setup_hook for LayerEvo v5."""
     import torch
     from tensordict import TensorDict
-    from omegaconf import OmegaConf
 
     from recipe.verl.cpu_activation import enable as enable_cpu_activation
     from verl.workers.engine.fsdp import transformer_impl
@@ -197,9 +196,10 @@ def install():
     if os.environ.get('LAYEREVO_V5_EPISODE_EQUAL_LOSS', '1') != '1':
         return
 
-    from verl.trainer.ppo.core_algos import get_policy_loss_fn, kl_penalty
+    from verl.trainer.ppo.core_algos import kl_penalty
     from verl.trainer.ppo.v1.trainer_base import PPOTrainer
     from verl.utils.metric import AggregationType, Metric
+    from verl.workers import engine_workers
     from verl.workers.utils import losses as verl_losses
     from verl.workers.utils.padding import no_padding_2_padding, response_to_nested
 
@@ -210,6 +210,8 @@ def install():
         @wraps(orig_ppo_loss)
         def v5_ppo_loss(config, model_output, data, dp_group=None):
             if 'episode_token_weights' not in data:
+                if 'advantages' in data:
+                    raise ValueError('v5 actor update is missing episode token weights')
                 return orig_ppo_loss(config, model_output, data, dp_group=dp_group)
 
             log_prob = no_padding_2_padding(model_output['log_probs'], data)
@@ -285,6 +287,7 @@ def install():
             return policy_loss, metrics
 
         verl_losses.ppo_loss = v5_ppo_loss
+        engine_workers.ppo_loss = v5_ppo_loss
         verl_losses._layerevo_v5_episode_loss = True
 
     # 2. Patch PPOTrainer._compute_advantage and _update_actor for zero-advantage filtering & audit.
@@ -305,19 +308,23 @@ def install():
         )
         padding_flags = [bool(tag.get('is_padding', False)) for tag in batch.tags]
         extra = [getattr(x, 'data', x) for x in data['extra_fields']]
-        filtered_masks, ep_weights, stats = compute_episode_token_weights(
+        _, ep_weights, stats = compute_episode_token_weights(
             batch.keys,
             data['response_mask'],
             data['rm_scores'],
             extra_fields=extra,
             padding_flags=padding_flags,
         )
+        if stats['total_episodes'] != len(batch) - sum(padding_flags):
+            raise ValueError('v5 requires one training row per episode')
+        if any(len(rewards) != self.config.actor_rollout_ref.rollout.n
+               for rewards in stats['group_rewards'].values()):
+            raise ValueError('v5 received an incomplete GRPO episode group')
+        for mask, fields, padding in zip(data['response_mask'], extra, padding_flags, strict=True):
+            if not padding and int(mask.sum()) != fields.get('episode_generated_tokens'):
+                raise ValueError('v5 training mask differs from the sampled action tokens')
         out = TensorDict(
             {
-                'response_mask': response_to_nested(
-                    torch.nn.utils.rnn.pad_sequence(filtered_masks, batch_first=True),
-                    data['response_mask'],
-                ),
                 'episode_token_weights': response_to_nested(
                     torch.nn.utils.rnn.pad_sequence(ep_weights, batch_first=True),
                     data['response_mask'],
@@ -336,7 +343,7 @@ def install():
 
     def v5_update_actor(self, batch, metrics):
         stats = getattr(self, '_layerevo_v5_last_stats', None)
-        directory = Path(self.config.trainer.default_local_dir).parent / 'segment_updates'
+        directory = Path(self.config.trainer.default_local_dir).parent / 'episode_updates'
         directory.mkdir(parents=True, exist_ok=True)
         if stats is not None and stats['active_episodes'] == 0:
             # Skip optimizer & KL update completely when every group has zero reward variance.
@@ -346,6 +353,7 @@ def install():
             metrics['v5/skipped_zero_advantage_step'] = 1.0
             audit = {
                 'global_step': self.global_steps,
+                'rollout_format': 'whole_trajectory',
                 'loss_aggregation': 'episode_equal',
                 'zero_advantage_groups_filtered': True,
                 'skipped_zero_advantage_step': True,
@@ -362,20 +370,15 @@ def install():
             )
             return batch
 
-        n = self.config.actor_rollout_ref.rollout.n
-        if len(batch) % n:
-            raise ValueError('Native action batch is not padded to a complete minibatch')
-        config = self.config
-        self.config = OmegaConf.create(OmegaConf.to_container(config, resolve=True))
-        self.config.actor_rollout_ref.actor.ppo_mini_batch_size = len(batch) // n
-        try:
-            result = orig_update_actor(self, batch, metrics)
-        finally:
-            self.config = config
+        if len(batch) != (self.config.actor_rollout_ref.actor.ppo_mini_batch_size
+                          * self.config.actor_rollout_ref.rollout.n):
+            raise ValueError('v5 requires one actor minibatch for the complete GRPO rollout')
+        result = orig_update_actor(self, batch, metrics)
 
         metrics['v5/skipped_zero_advantage_step'] = 0.0
         audit = {
             'global_step': self.global_steps,
+            'rollout_format': 'whole_trajectory',
             'loss_aggregation': 'episode_equal',
             'zero_advantage_groups_filtered': True,
             'skipped_zero_advantage_step': False,

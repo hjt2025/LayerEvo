@@ -117,16 +117,16 @@ def _estimate_prompt_tokens(messages: list[dict]) -> int:
         messages, tokenize=True, return_dict=False, add_generation_prompt=True, enable_thinking=False))
 
 
-async def episode(client, item: dict, state: dict, sample: int) -> dict:
+async def episode(client, item: dict, state: dict, sample: int, *, context_tokens=CONTEXT_TOKENS) -> dict:
     extra_suffix = ''
     if state.get('_case_memory_file'):
         from recipe.agent_benchmarks.case_retrieval import for_task
         extra_suffix = for_task(state, item['id'])
     messages = public_messages(item, state, extra_user_suffix=extra_suffix)
     prompt_tokens = _estimate_prompt_tokens(messages)
-    output_budget = min(MAX_COMPLETION_TOKENS, CONTEXT_TOKENS - prompt_tokens - 512)
+    output_budget = min(MAX_COMPLETION_TOKENS, context_tokens - prompt_tokens - 512)
     if output_budget < 512:
-        raise ValueError(f'SearchQA prompt exceeds 32K context budget (prompt_tokens={prompt_tokens})')
+        raise ValueError(f'SearchQA prompt exceeds {context_tokens}-token budget (prompt_tokens={prompt_tokens})')
     response = await client.chat.completions.create(
         model='qwen3.5-4b' if state.get('adapter') else 'qwen35-raw',
         messages=messages,

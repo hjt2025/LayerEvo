@@ -12,6 +12,20 @@ import json
 from pathlib import Path
 import subprocess
 
+from recipe.agent_benchmarks.v5 import CONTEXT_RESERVE_TOKENS
+
+
+def parquet_prompt(row):
+    """Convert image placeholders to the format expanded by VERL's RLHFDataset."""
+    if 'images' not in row:
+        return row['prompt']
+    return [
+        {**message, 'content': ''.join('<image>\n' if part['type'] == 'image' else part['text']
+                                      for part in message['content'])}
+        if isinstance(message['content'], list) else message
+        for message in row['prompt']
+    ]
+
 
 def prepare_v5(config_path, output):
     import pyarrow as pa
@@ -19,6 +33,8 @@ def prepare_v5(config_path, output):
     import yaml
 
     source = json.loads(Path(config_path).read_text())
+    if source.get('segmented_action_training'):
+        raise ValueError('Segmented v5 jobs require a fresh whole-trajectory output directory')
     adapter = importlib.import_module(source.get('adapter_module', 'recipe.verl.v5_adapter'))
     rows = adapter.load_training_rows(source)
     output = Path(output).resolve()
@@ -26,7 +42,7 @@ def prepare_v5(config_path, output):
 
     data = [
         {
-            'prompt': r['prompt'],
+            'prompt': parquet_prompt(r),
             'data_source': source.get('adapter_module', 'recipe.verl.v5_adapter'),
             'agent_name': 'layerevo_v5',
             'reward_model': {'style': 'rule', 'ground_truth': ''},
@@ -56,6 +72,7 @@ def prepare_v5(config_path, output):
     environment['sampling'] = clean_sampling
     environment['l2_min_semantic'] = float(environment.get('l2_min_semantic', 0.6))
     environment['rollout_output'] = str(output / 'rollouts')
+    environment['context_reserve_tokens'] = CONTEXT_RESERVE_TOKENS
     environment_path = output / 'environment.json'
     environment_path.write_text(json.dumps(environment, ensure_ascii=False, indent=2) + '\n')
 
@@ -76,7 +93,7 @@ def prepare_v5(config_path, output):
         'PYTHONUNBUFFERED': '1',
         'VERL_FILE_LOGGER_PATH': str(output / 'metrics.jsonl'),
         'PYTORCH_ALLOC_CONF': 'expandable_segments:True',
-        'LAYEREVO_SEGMENTED_ROLLOUT': '1',
+        'LAYEREVO_WHOLE_TRAJECTORY': '1',
         'LAYEREVO_RESPONSE_ONLY_HEAD': '1' if source.get('response_only_head', True) else '0',
         'LAYEREVO_V5_EPISODE_EQUAL_LOSS': '1',
         'LAYEREVO_V5_FILTER_ZERO_ADV': '1',
@@ -91,7 +108,7 @@ def prepare_v5(config_path, output):
             'NCCL_IB_DISABLE': '1',
             'CC': source.get('gcc_path', '/home/tsinghua/LayerEvo/.toolchain/bin/x86_64-conda-linux-gnu-gcc'),
         })
-    pair_budget = int(source.get('paired_microbatch_tokens', 24576))
+    pair_budget = int(source.get('paired_microbatch_tokens', 0))
     if pair_budget > 0:
         if pair_budget > source['max_context']:
             raise ValueError('Paired dense batches must fit within max_context')
@@ -109,8 +126,9 @@ def prepare_v5(config_path, output):
             'train_files': str(output / 'train.parquet'),
             'val_files': str(output / 'train.parquet'),
             'train_batch_size': batch,
-            'max_prompt_length': source.get('max_prompt_length', 28608),
-            'max_response_length': source.get('max_response_length', 4096),
+            'max_prompt_length': source['max_context'] - CONTEXT_RESERVE_TOKENS - 1,
+            'max_response_length': (source['max_context'] if source['max_rounds'] > 1
+                                    else source['max_action_tokens']),
             'filter_overlong_prompts': False,
             'truncation': 'error',
             'seed': source.get('seed', 42),
@@ -241,6 +259,7 @@ def prepare_v5(config_path, output):
     receipt = {
         'version': 'v5',
         'executor': 'verl_v1_vllm_fa2',
+        'rollout_format': 'whole_trajectory',
         'hf_peft_forbidden': True,
         'verl_revision': revision,
         'source_config': str(Path(config_path).resolve()),

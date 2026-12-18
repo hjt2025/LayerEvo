@@ -3,10 +3,11 @@
   "date": "2026-12-17",
   "status": "prepared_not_started",
   "taskbook": "docs/BOWEN_V5_SIX_BENCHMARK_TASK_20261217.md",
-  "taskbook_sha256": "27d35235364630d5f0b23ee8d932de6c5d53a39dc8fe80e3498dda6b785a0504",
+  "taskbook_sha256": "46f4ea81f81448de4593d0a7e8e0e917f00b70aa0eb22041866a8acb1797740f",
   "changes_summary": "docs/V5_PROTOCOL_AND_CHANGES.md",
   "execution_owner": "BoWen agent on BoWen hardware",
   "splits_source": "configs/v4/splits/*.json",
+  "max_context_tokens": 49152,
   "reuse_v4_dirty_rollouts_or_memory": false,
   "sampling": {
     "temperature": 1.0,
@@ -78,7 +79,9 @@
       "docvqa",
       "livemathematicianbench",
       "searchqa"
-    ]
+    ],
+    "dynamic_injection": "append_to_feedback",
+    "static_injection": "initial"
   },
   "rl": {
     "executor": "verl_v1_vllm_fa2",
@@ -100,13 +103,14 @@
     "lora_alpha": 32,
     "lora_target_modules": "all-linear",
     "lora_exclude_modules": ".*visual.*",
-    "single_node_launcher": "recipe/verl/run_v5_single_node.sh"
+    "single_node_launcher": "recipe/verl/run_v5_single_node.sh",
+    "rollout_format": "whole_trajectory"
   },
   "spreadsheetbench_prompt": {
     "template": "PROMPT_NO_DF_RCT_FORMAT",
     "include_instruction_type": true,
     "forbid_reflection_protocol_in_system_prompt": true,
-    "max_context_tokens": 32768,
+    "max_context_tokens": 49152,
     "max_completion_tokens": 4096,
     "context_reserve_tokens": 512
   },
@@ -122,7 +126,7 @@
       "max_rounds": 50,
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 117,
-      "output_directory": "runs/v5_20261217/alfworld"
+      "output_directory": "runs/v5_whole_trajectory_20261218/alfworld"
     },
     "spreadsheetbench": {
       "split_file": "configs/v4/splits/spreadsheetbench.json",
@@ -135,7 +139,7 @@
       "max_rounds": 30,
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 240,
-      "output_directory": "runs/v5_20261217/spreadsheetbench"
+      "output_directory": "runs/v5_whole_trajectory_20261218/spreadsheetbench"
     },
     "officeqa": {
       "split_file": "configs/v4/splits/officeqa.json",
@@ -148,7 +152,7 @@
       "max_rounds": 40,
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 150,
-      "output_directory": "runs/v5_20261217/officeqa"
+      "output_directory": "runs/v5_whole_trajectory_20261218/officeqa"
     },
     "docvqa": {
       "split_file": "configs/v4/splits/docvqa.json",
@@ -161,7 +165,7 @@
       "max_rounds": 1,
       "validation_metric": "mean_anls",
       "rl_updates_if_batch_1": 321,
-      "output_directory": "runs/v5_20261217/docvqa"
+      "output_directory": "runs/v5_whole_trajectory_20261218/docvqa"
     },
     "livemathematicianbench": {
       "split_file": "configs/v4/splits/livemathematicianbench.json",
@@ -174,7 +178,7 @@
       "max_rounds": 1,
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 105,
-      "output_directory": "runs/v5_20261217/livemathematicianbench"
+      "output_directory": "runs/v5_whole_trajectory_20261218/livemathematicianbench"
     },
     "searchqa": {
       "split_file": "configs/v4/splits/searchqa.json",
@@ -187,7 +191,7 @@
       "max_rounds": 1,
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 1200,
-      "output_directory": "runs/v5_20261217/searchqa"
+      "output_directory": "runs/v5_whole_trajectory_20261218/searchqa"
     }
   }
 }

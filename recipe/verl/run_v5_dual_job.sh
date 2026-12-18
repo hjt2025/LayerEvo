@@ -121,7 +121,7 @@ except RuntimeError as error:
     )
 EXPORT
 
-for audit_dir in rollouts segment_updates; do
+for audit_dir in rollouts episode_updates; do
     if ssh "$REMOTE" test -d "$ROOT/$audit_dir"; then
         mkdir -p "$ROOT/$audit_dir"
         rsync -az "$REMOTE:$ROOT/$audit_dir/" "$ROOT/$audit_dir/"
