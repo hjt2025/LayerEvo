@@ -54,7 +54,7 @@ def public_messages(item, state, extra_user_suffix=''):
             {'role':'user','content':user}]
 
 
-async def episode(client, item, state, sample, seed):
+async def episode(client, item, state, sample, seed, *, context_tokens=32768):
     shuffled = offline.ChoiceShuffler()._shuffle_item_choices(item,seed)
     extra_suffix = ''
     if state.get('_case_memory_file'):
@@ -63,9 +63,9 @@ async def episode(client, item, state, sample, seed):
     messages = public_messages(shuffled,state,extra_user_suffix=extra_suffix)
     tokens = len(tokenizer().apply_chat_template(messages,tokenize=True,
         return_dict=False,add_generation_prompt=True,enable_thinking=False))
-    output_budget = min(16384, 32768 - tokens - 512)
+    output_budget = min(16384, context_tokens - tokens - 512)
     if output_budget < 512:
-        raise ValueError(f'Math prompt exceeds 32K context budget (prompt_tokens={tokens})')
+        raise ValueError(f'Math prompt exceeds {context_tokens}-token budget (prompt_tokens={tokens})')
     response = await client.chat.completions.create(
         model='qwen3.5-4b' if state.get('adapter') else 'qwen35-raw',messages=messages,
         max_completion_tokens=output_budget,temperature=1.,top_p=1.,presence_penalty=2.,

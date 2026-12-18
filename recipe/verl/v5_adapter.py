@@ -1,8 +1,8 @@
 """Unified VERL V1 + vLLM environment adapter for all six LayerEvo v5 benchmarks.
 
 Supports:
-- Dynamic multi-turn (segmented_rollout=True, online L2 min_semantic=0.6):
-    alfworld, spreadsheetbench (restored official PROMPT_NO_DF_RCT_FORMAT + 32K), officeqa (40 turns + tools)
+- Dynamic multi-turn (append-only L2, one training sequence per episode):
+    alfworld, spreadsheetbench (official PROMPT_NO_DF_RCT_FORMAT), officeqa (40 turns + tools)
 - Static single-turn (train-only frozen L2 min_semantic=0.6):
     docvqa (multimodal images + continuous ANLS), livemathematicianbench, searchqa
 """
@@ -49,7 +49,7 @@ class V5SpreadsheetEnvironment(BudgetTracking):
         self.conversation = list(messages)
         self.truncated = False
         self.truncation_reason = None
-        self.segmented_rollout = True
+        self.append_dynamic_cases = True
         self.dynamic_case_state = config['dynamic_case_state']
         if not self.dynamic_case_state.get('_case_memory_dynamic'):
             self.close()
@@ -80,7 +80,7 @@ class V5OfficeEnvironment(OfficeEnvironment):
     def __init__(self, messages, config):
         super().__init__(messages, config)
         self.max_rounds = int(config.get('max_rounds', 40))
-        self.segmented_rollout = True
+        self.append_dynamic_cases = True
         self.dynamic_case_state = config['dynamic_case_state']
         if not self.dynamic_case_state.get('_case_memory_dynamic'):
             raise ValueError('v5 OfficeQA requires online dynamic L2 (static fallback forbidden)')
@@ -90,7 +90,12 @@ def create_environment(messages, config):
     benchmark = config['benchmark']
     if benchmark == 'alfworld':
         from recipe.alfworld.v4_verl_adapter import create_environment as create_alf_env
-        return create_alf_env(messages, config)
+        if not config['dynamic_case_state'].get('_case_memory_dynamic'):
+            raise ValueError('v5 ALFWorld requires online dynamic L2 (static fallback forbidden)')
+        environment = create_alf_env(messages, config)
+        environment.append_dynamic_cases = True
+        environment.segmented_rollout = False
+        return environment
     if benchmark == 'spreadsheetbench':
         return V5SpreadsheetEnvironment(messages, config)
     if benchmark == 'officeqa':
@@ -112,6 +117,7 @@ def training_metadata(config):
         'benchmark': benchmark,
         'heldout_used': False,
         'executor': 'verl_v1_vllm_fa2',
+        'rollout_format': 'whole_trajectory',
         'loss_aggregation': 'episode_equal',
         'filter_zero_advantage_groups': True,
         'l2_min_semantic': env.get('l2_min_semantic', 0.6),

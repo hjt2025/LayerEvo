@@ -4,7 +4,7 @@ Key v5 guarantees:
 - Enforces clean decoding on every vLLM request: presence_penalty=0.0, top_k removed,
   enable_thinking=False.
 - Restores SpreadsheetBench official PROMPT_NO_DF_RCT_FORMAT (with instruction_type and
-  both multi-turn action explanations) plus per-turn 32K context budget fitting.
+  both multi-turn action explanations) plus per-turn context budget fitting.
 - Supports avg@8 validation (samples=8) and pure L1 evaluation (use_l2=False).
 - Preserves same LiveMath choice-shuffle permutation across a group's 8 rollouts.
 """
@@ -28,9 +28,8 @@ from recipe.agent_benchmarks.run_suite import read, write
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_VLLM_BASE = os.environ.get('LAYEREVO_V5_VLLM_BASE', 'http://127.0.0.1:18092/v1')
-SPREADSHEET_CONTEXT_TOKENS = 32768
+SPREADSHEET_CONTEXT_TOKENS = v5.MAX_CONTEXT_TOKENS
 SPREADSHEET_MAX_COMPLETION_TOKENS = 4096
-SPREADSHEET_CONTEXT_RESERVE = 512
 SPREADSHEET_MAX_ROUNDS = 30
 CURRENT = ContextVar('v5_episode', default=None)
 
@@ -203,35 +202,14 @@ def spreadsheet_prompt_for_item(item, tag, bench, skills=''):
     return prompt
 
 
-def fit_spreadsheet_context(messages, token_counter, *,
-                            max_context=SPREADSHEET_CONTEXT_TOKENS,
-                            max_completion_tokens=SPREADSHEET_MAX_COMPLETION_TOKENS,
-                            reserve=SPREADSHEET_CONTEXT_RESERVE):
-    """Enforce the 32K context budget by dropping oldest middle assistant+user pairs if needed.
-
-    Preserves messages[0] (the task prompt + strategy + current dynamic L2) and the latest turn.
-    Returns (visible_messages, output_budget, dropped_message_count).
-    """
-    selected = list(messages)
-    dropped = 0
-    while True:
-        input_tokens = int(token_counter(selected))
-        remaining = max_context - input_tokens - reserve
-        if remaining >= max_completion_tokens:
-            return selected, max_completion_tokens, dropped
-        if len(selected) <= 3:
-            # Cannot drop any further without losing anchor prompt or latest observation.
-            output_budget = min(max_completion_tokens, remaining)
-            return selected, max(0, output_budget), dropped
-        # Drop the oldest assistant+user exchange right after the initial task user message.
-        del selected[1:3]
-        dropped += 2
+def spreadsheet_completion_budget(messages, token_counter):
+    remaining = SPREADSHEET_CONTEXT_TOKENS - token_counter(messages) - v5.CONTEXT_RESERVE_TOKENS
+    return max(0, min(SPREADSHEET_MAX_COMPLETION_TOKENS, remaining))
 
 
 async def spreadsheet_episode(client, item, state, sample, *, label='v5', bench=None, token_counter=None):
-    """Run one SpreadsheetBench episode with official PROMPT_NO_DF_RCT_FORMAT & 32K guard."""
-    from layerevo.evolution.case_memory import inject_current_cases
-    from recipe.agent_benchmarks.case_retrieval import for_task, retrieve_turn
+    """Run one SpreadsheetBench episode with PROMPT_NO_DF_RCT_FORMAT and a context guard."""
+    from recipe.agent_benchmarks.case_retrieval import append_episode_cases, for_task, retrieve_turn
     from recipe.agent_benchmarks.provider import tokenizer
     from recipe.spreadsheet_evolution.local_backend import LocalSpreadsheetEnvironment
 
@@ -255,10 +233,11 @@ async def spreadsheet_episode(client, item, state, sample, *, label='v5', bench=
     steps = []
     usage = []
     truncated = False
+    additions, previous_cases = {}, ()
     try:
         for turn in range(1, SPREADSHEET_MAX_ROUNDS + 1):
             retrieval = None
-            candidate_messages = messages
+            visible = messages
             if state.get('_case_memory_dynamic'):
                 retrieval = await asyncio.to_thread(
                     retrieve_turn,
@@ -268,9 +247,11 @@ async def spreadsheet_episode(client, item, state, sample, *, label='v5', bench=
                     Path(state['_case_memory_file']).parent / 'dynamic_retrieval' / f'sample{sample:02d}',
                     state['_case_memory_index_sha256'],
                 )
-                candidate_messages = inject_current_cases(messages, retrieval['context'])
-            visible, output_budget, dropped = fit_spreadsheet_context(candidate_messages, counter)
+                visible, previous_cases = append_episode_cases(messages, retrieval, additions, previous_cases)
+            output_budget = spreadsheet_completion_budget(visible, counter)
             if output_budget <= 0:
+                if not steps:
+                    raise ValueError('SpreadsheetBench initial prompt leaves no room for a response')
                 truncated = True
                 break
             response = await client.chat.completions.create(
@@ -290,7 +271,7 @@ async def spreadsheet_episode(client, item, state, sample, *, label='v5', bench=
                 'turn': turn,
                 'finish_reason': choice.finish_reason,
                 'max_completion_tokens': output_budget,
-                'history_messages_dropped': dropped,
+                'history_messages_dropped': 0,
                 'usage': response.usage.model_dump() if response.usage else {},
                 **({'case_retrieval_audit': retrieval['audit_path']} if retrieval else {}),
             })
@@ -336,6 +317,8 @@ async def phase(folder, benchmark, ids, state, samples, seed, label, endpoints=N
         'seed': seed,
         'label': label,
         'sampling': spec['sampling'],
+        'context_tokens': spec['max_context_tokens'],
+        'rollout_format': spec['rl']['rollout_format'],
         'concurrency': 64 if benchmark not in v5.SINGLE_TURN else 128,
     }
     if (folder / 'input.json').exists() and read(folder / 'input.json') != descriptor:
@@ -379,9 +362,15 @@ async def phase(folder, benchmark, ids, state, samples, seed, label, endpoints=N
                             )
                         elif benchmark == 'livemathematicianbench':
                             # Keep identical choice permutation across all 8 rollouts of one task group.
-                            row = await module.episode(client, items[task], state, sample, seed)
+                            row = await module.episode(client, items[task], state, sample, seed,
+                                                       context_tokens=spec['max_context_tokens'])
+                        elif benchmark in {'alfworld', 'officeqa'}:
+                            row = await module.episode(client, items[task], state, sample,
+                                                       context_tokens=spec['max_context_tokens'],
+                                                       append_dynamic_cases=True)
                         else:
-                            row = await module.episode(client, items[task], state, sample)
+                            row = await module.episode(client, items[task], state, sample,
+                                                       context_tokens=spec['max_context_tokens'])
                         row['generation_input_files'] = context['files']
                         if not context['files']:
                             raise ValueError('No real generation context was recorded')

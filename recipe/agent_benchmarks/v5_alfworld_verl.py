@@ -90,18 +90,16 @@ def prepare_job(root, state, train_ids, test_ids, *, base_model=None, smoke=Fals
         'world_size': 2,
         'offload': True,
         'train_batch_size': 1,
-        'max_context': 32768,
+        'max_context': spec['max_context_tokens'],
         'max_action_tokens': 4096,
         'max_rounds': 50,
-        'max_prompt_length': 28608,
-        'max_response_length': 4096,
         'total_epochs': 3,
         'total_training_steps': 1 if smoke else 3 * len(ids),
         'save_freq': 1 if smoke else len(ids),
         'stop_after_step': 1 if smoke else len(ids),
         'max_actor_ckpt_to_keep': 3,
         'enable_activation_offload': True,
-        'segmented_action_training': True,
+        'whole_trajectory_training': True,
         'shuffle_train': False,
         'learning_rate': spec['rl']['learning_rate'],
         'beta': spec['rl']['beta'],
@@ -114,8 +112,7 @@ def prepare_job(root, state, train_ids, test_ids, *, base_model=None, smoke=Fals
         'ray_address': os.environ.get('LAYEREVO_RAY_ADDRESS', '219.223.187.24:6392'),
         'project_name': 'layerevo_v5_alfworld_verl',
         'reward_mode': 'native_success',
-        'paired_microbatch_tokens': 24576,
-        'paired_microbatch_sort_by_length': True,
+        'paired_microbatch_tokens': 0,
     }
     write(job / 'config.json', config)
     return prepare_v5(job / 'config.json', job)
@@ -126,13 +123,14 @@ async def evaluate_avg_k(root, ids, state, *, samples=8, use_l2=True):
     from openai import AsyncOpenAI
     from transformers import AutoTokenizer
     from recipe.agent_benchmarks.v4_alfworld_verl import EvaluationEnvironment
-    from recipe.verl.v5_agent_loop import run_v5_dynamic_episode
+    from recipe.verl.episode import run_episode
 
     root = Path(root)
     if (root / 'summary.json').exists():
         return read(root / 'summary.json')
     root.mkdir(parents=True, exist_ok=True)
     eval_state = state if use_l2 else v5.l1_only_state(state)
+    max_context = v5.MAX_CONTEXT_TOKENS
     tokenizer = AutoTokenizer.from_pretrained(REPO / '.models/Qwen3.5-4B', local_files_only=True)
     clients = [
         AsyncOpenAI(base_url=f'http://127.0.0.1:{port}/v1', api_key='EMPTY', timeout=1200, max_retries=2)
@@ -167,17 +165,13 @@ async def evaluate_avg_k(root, ids, state, *, samples=8, use_l2=True):
                     extra_fields={},
                 )
 
-            if use_l2:
-                result = await run_v5_dynamic_episode(
-                    env.conversation, tokenizer, generate, env, path.parent, 32768, 4096, 50
-                )
-            else:
-                from recipe.verl.episode import run_episode
-                result = await run_episode(
-                    env.conversation, tokenizer, generate, lambda _m: env, path.parent,
-                    max_context=32768, max_action_tokens=4096, max_rounds=50,
-                    max_response_tokens=32768, enable_thinking=False,
-                )
+            env.append_dynamic_cases = use_l2
+            result = await run_episode(
+                env.conversation, tokenizer, generate, lambda _m: env, path.parent,
+                max_context=max_context, max_action_tokens=4096, max_rounds=50,
+                max_response_tokens=max_context,
+                context_reserve_tokens=v5.CONTEXT_RESERVE_TOKENS,
+            )
             row = {'task_id': task, 'sample': sample, 'passed': bool(result['reward_score'])}
             write(path, row)
             return row

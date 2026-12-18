@@ -68,22 +68,23 @@ def items():
     return output
 
 
-def fit_context(messages):
+def fit_context(messages, context_tokens=CONTEXT_TOKENS):
     selected = list(messages)
     while True:
         count = len(tokenizer().apply_chat_template(template_messages(selected), tools=offline._TOOL_SCHEMAS,
             tokenize=True, return_dict=False, add_generation_prompt=True, enable_thinking=False))
-        if count + MAX_COMPLETION_TOKENS + 512 <= CONTEXT_TOKENS:
+        if count + MAX_COMPLETION_TOKENS + 512 <= context_tokens:
             return selected
         next_assistant = next((i for i in range(3, len(selected)) if selected[i]['role'] == 'assistant'), None)
         if next_assistant is None:
-            if count + 512 + 256 <= CONTEXT_TOKENS:
+            if count + 512 + 256 <= context_tokens:
                 return selected
-            raise ValueError('OfficeQA anchors/latest interaction exceed 32K context with 16K output reservation')
+            raise ValueError(f'OfficeQA anchors/latest interaction exceed the {context_tokens}-token context budget')
         del selected[2:next_assistant]
 
 
-async def episode(client, item, state, sample):
+async def episode(client, item, state, sample, *, context_tokens=CONTEXT_TOKENS,
+                  append_dynamic_cases=False):
     docs = [str(DEFAULT_DOCS.resolve())]
     candidates = tool_runtime.resolve_candidate_files(item['source_files'], docs)
     if len({Path(p).name for p in candidates}) != len(set(item['source_files'])):
@@ -97,21 +98,30 @@ async def episode(client, item, state, sample):
         user += for_task(state, item['id'])
     messages = [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]
     steps = []; answer = ''; failure = ''; usage = []
+    additions, previous_cases = {}, ()
     for turn in range(1, MAX_TOOL_TURNS + 1):
         retrieval = None
         if state.get('_case_memory_dynamic'):
-            from recipe.agent_benchmarks.case_retrieval import retrieve_turn
+            from recipe.agent_benchmarks.case_retrieval import append_episode_cases, retrieve_turn
             from layerevo.evolution.case_memory import inject_current_cases
             audit_root = Path(state['_case_memory_file']).parent/'dynamic_retrieval'/f'sample{sample:02d}'
             retrieval = await asyncio.to_thread(retrieve_turn, state['_case_memory_index'], item['id'],
                 messages, audit_root, state['_case_memory_index_sha256'])
-            visible = fit_context(inject_current_cases(messages, retrieval['context']))
+            if append_dynamic_cases:
+                visible, previous_cases = append_episode_cases(messages, retrieval, additions, previous_cases)
+            else:
+                visible = fit_context(inject_current_cases(messages, retrieval['context']), context_tokens)
         else:
-            visible = fit_context(messages)
+            visible = messages if append_dynamic_cases else fit_context(messages, context_tokens)
         input_tokens = len(tokenizer().apply_chat_template(template_messages(visible),
             tools=offline._TOOL_SCHEMAS, tokenize=True, return_dict=False,
             add_generation_prompt=True, enable_thinking=False))
-        output_budget = min(MAX_COMPLETION_TOKENS, CONTEXT_TOKENS - input_tokens - 512)
+        output_budget = min(MAX_COMPLETION_TOKENS, context_tokens - input_tokens - 512)
+        if append_dynamic_cases and output_budget <= 0:
+            if not steps:
+                raise ValueError('OfficeQA initial prompt leaves no room for a response')
+            failure = 'Whole trajectory reached the context budget'
+            break
         response = await client.chat.completions.create(
             model='qwen3.5-4b' if state.get('adapter') else 'qwen35-raw', messages=visible,
             tools=offline._TOOL_SCHEMAS, tool_choice='auto', max_completion_tokens=output_budget,

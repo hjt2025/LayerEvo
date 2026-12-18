@@ -312,6 +312,27 @@ def dynamic_index(path):
     return read(source), hashlib.sha256(source.read_bytes()).hexdigest()
 
 
+def append_case_context(observation, context):
+    """Add retrieved cases to the current observation, preserving tool message roles."""
+    if isinstance(observation, str):
+        return observation + context
+    if not observation:
+        return [{'role': 'user', 'content': context}]
+    return [*observation[:-1], {**observation[-1], 'content': observation[-1]['content'] + context}]
+
+
+def append_episode_cases(messages, retrieval, additions, previous_cases):
+    """Render append-only L2 while leaving the environment's raw history intact."""
+    cases = tuple(retrieval['case_ids'])
+    if cases and cases != previous_cases:
+        additions[len(messages) - 1] = retrieval['context']
+    visible = list(messages)
+    for index, context in additions.items():
+        row = visible[index]
+        visible[index] = {**row, 'content': row['content'] + context}
+    return visible, cases
+
+
 def retrieve_turn(index_path, task, messages, audit_root, expected_sha=None):
     index, digest = dynamic_index(str(index_path))
     if expected_sha is not None and digest != expected_sha:

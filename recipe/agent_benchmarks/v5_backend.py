@@ -19,6 +19,7 @@ from recipe.agent_benchmarks.v5_phase import (
     phase,
     spreadsheet_prompt_for_item,
 )
+from recipe.math_evolution.dual_backend import DualBackend
 
 REPO = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get('LAYEREVO_V5_RUN_ROOT', str(REPO / 'runs/v5_runs')))
@@ -29,6 +30,21 @@ VERL_PYTHON = os.environ.get(
     'LAYEREVO_VERL_PYTHON', str(Path.home() / '.venvs/layerevo-verl/bin/python')
 )
 parallel_branch_workers = 1
+
+
+def managed_alfworld(benchmark):
+    return benchmark == 'alfworld' and os.environ.get('LAYEREVO_V5_MANAGE_DUAL_VLLM') == '1'
+
+
+def alfworld_backend():
+    return DualBackend(ROOT / 'alfworld', tool_calling=True, max_model_len=v5.MAX_CONTEXT_TOKENS)
+
+
+async def inference_endpoints(benchmark, adapter=None):
+    if managed_alfworld(benchmark):
+        await alfworld_backend().ensure(adapter)
+        return ['http://127.0.0.1:18090/v1', 'http://127.0.0.1:18091/v1']
+    return None
 
 
 def digest(path):
@@ -43,26 +59,6 @@ def update_status(benchmark, **values):
 
 def task_question(item):
     return str(item.get('question') or item.get('instruction'))
-
-
-def _docvqa_resized_image_bytes(image_path, max_pixels=1_048_576):
-    import io
-    import math
-    from PIL import Image
-
-    file_path = Path(image_path)
-    with Image.open(file_path) as img:
-        w, h = img.size
-        if w * h > max_pixels:
-            scale = math.sqrt(max_pixels / (w * h))
-            resized = img.convert('RGB').resize(
-                (max(32, int(w * scale)), max(32, int(h * scale))),
-                Image.Resampling.LANCZOS,
-            )
-            buf = io.BytesIO()
-            resized.save(buf, format='PNG', optimize=True)
-            return buf.getvalue()
-        return file_path.read_bytes()
 
 
 async def augment(folder, benchmark, ids, state):
@@ -162,9 +158,11 @@ async def cold(benchmark, folder):
     spec = v5.specification(benchmark)
     train = spec['splits']['train']
     raw = folder / 'epoch01/train'
+    endpoints = await inference_endpoints(benchmark)
     if not (raw / 'summary.json').exists():
         update_status(benchmark, stage='cold_start_sampling', train_tasks=len(train), rollouts=len(train) * 8)
-        await phase(raw, benchmark, train, deepcopy(v3.INITIAL), 8, spec['seed'], 'v5-cold-train-only')
+        await phase(raw, benchmark, train, deepcopy(v3.INITIAL), 8, spec['seed'],
+                    'v5-cold-train-only', endpoints=endpoints)
     for sample in range(1, 9):
         rows = read(raw / f'sample{sample:02d}.json')
         if len(rows) != len(train) or {r['task_id'] for r in rows} != set(train):
@@ -199,6 +197,7 @@ async def evolve(request):
     epoch = request['depth'] + 1
     update_status(benchmark, stage='joint_sampling', node=str(folder.name), depth=request['depth'])
     state, _ = await augment(folder, benchmark, request['train_ids'], request['parent_state'])
+    endpoints = await inference_endpoints(benchmark)
     await phase(
         folder / f'epoch{epoch:02d}/train',
         benchmark,
@@ -207,6 +206,7 @@ async def evolve(request):
         request['samples'],
         request['seed'],
         'v5-joint-train-only',
+        endpoints=endpoints,
     )
     model = v5_l1.reflector(
         benchmark,
@@ -244,6 +244,11 @@ async def evaluate(request):
     else:
         state = v5.l1_only_state(state)
     n_samples = int(request.get('samples', spec['val_samples'] if request['split'] == 'val' else spec['test_samples']))
+    endpoints = await inference_endpoints(benchmark, state.get('adapter'))
+    if state.get('adapter'):
+        state['_v5_actor_model'] = (
+            'qwen3.5-4b' if endpoints else os.environ.get('LAYEREVO_V5_ADAPTER_MODEL', 'qwen3.5-4b')
+        )
     update_status(
         benchmark,
         stage=request['split'],
@@ -255,6 +260,7 @@ async def evaluate(request):
     return await phase(
         folder, benchmark, request['ids'], state, n_samples, 4200,
         f'v5-read-only-{request["split"]}-{"l1l2" if use_l2 else "l1"}',
+        endpoints=endpoints,
     )
 
 
@@ -272,6 +278,8 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
     target_step = stop_after_step or (steps_per_epoch * epoch)
     if (job / 'config.json').exists() and (job / 'train.jsonl').exists():
         existing = read(job / 'config.json')
+        if not existing.get('whole_trajectory_training'):
+            raise ValueError('Existing v5 job requires a fresh whole-trajectory directory')
         if existing.get('training_task_ids') != list(train_ids):
             raise ValueError('Existing VERL job uses different training_task_ids')
         existing['stop_after_step'] = target_step
@@ -374,11 +382,7 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
                 'answers': item.get('answers', []),
                 'image_path': item['image_path'],
             }
-            rows.append({
-                'task_id': task,
-                'prompt': prompt_msgs,
-                'images': [{'bytes': _docvqa_resized_image_bytes(item['image_path'])}],
-            })
+            rows.append({'task_id': task, 'prompt': prompt_msgs})
         max_rounds, max_action_tokens = 1, 16384
     elif benchmark == 'livemathematicianbench':
         from recipe.livemathematicianbench.vendor import offline as math_offline
@@ -432,18 +436,16 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         'world_size': world_size,
         'offload': not single_node,
         'train_batch_size': train_batch_size,
-        'max_context': 32768,
+        'max_context': spec['max_context_tokens'],
         'max_action_tokens': max_action_tokens,
         'max_rounds': max_rounds,
-        'max_prompt_length': 32768 - min(max_action_tokens, 4096) - 64,
-        'max_response_length': max_action_tokens,
         'total_epochs': spec['rl']['epochs'],
         'total_training_steps': total_steps,
         'save_freq': steps_per_epoch,
         'stop_after_step': stop_after_step or (steps_per_epoch * epoch),
         'max_actor_ckpt_to_keep': 3,
-        'enable_activation_offload': not single_node,
-        'segmented_action_training': True,
+        'enable_activation_offload': not single_node or max_rounds > 1,
+        'whole_trajectory_training': True,
         'shuffle_train': False,
         'learning_rate': learning_rate,
         'beta': beta,
@@ -454,8 +456,7 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         'seed': spec['seed'],
         'lr_warmup_steps_ratio': 0.0,
         'embedding_endpoint': EMBEDDING_ENDPOINT,
-        'paired_microbatch_tokens': 24576,
-        'paired_microbatch_sort_by_length': True,
+        'paired_microbatch_tokens': 0,
         'reward_mode': 'native_success',
     }
     write(job / 'config.json', cfg)
@@ -478,7 +479,7 @@ def run_verl_rl_epoch(request):
         benchmark,
         request['train_ids'],
         spec['splits']['test'],
-        request['parent_state'],
+        request['frozen_l1_l2'],
         epoch,
         single_node=single_node,
         world_size=world_size,
@@ -489,16 +490,34 @@ def run_verl_rl_epoch(request):
     boundary = receipt['planned_updates'] // spec['rl']['epochs'] * epoch
     launcher = REPO / ('recipe/verl/run_v5_single_node.sh' if single_node else 'recipe/verl/run_v5_dual_job.sh')
     cmd = ['bash', str(launcher), str(rl_root)]
-    subprocess.run(cmd, cwd=REPO, check=True)
+    update_status(benchmark, stage='verl_train', epoch=epoch, target_step=boundary)
+    if managed_alfworld(benchmark):
+        alfworld_backend().stop_sync()
 
     adapter_dir = rl_root / f'boundary_export_{boundary}/lora_adapter'
-    export_receipt = read(rl_root / f'boundary_export_{boundary}/export.json')
-    if digest(adapter_dir / 'adapter_model.safetensors') != export_receipt['weights_sha256']:
-        raise ValueError('VERL exported LoRA adapter SHA-256 mismatch')
+    export_path = adapter_dir.parent / 'export.json'
+    no_update_path = rl_root / 'no_update.json'
+
+    def no_update_at_boundary():
+        return no_update_path.is_file() and read(no_update_path).get('step') == boundary
+
+    if not export_path.is_file() and not no_update_at_boundary():
+        subprocess.run(cmd, cwd=REPO, check=True)
+    if export_path.is_file():
+        export_receipt = read(export_path)
+        if digest(adapter_dir / 'adapter_model.safetensors') != export_receipt['weights_sha256']:
+            raise ValueError('VERL exported LoRA adapter SHA-256 mismatch')
+        adapter = str(adapter_dir.resolve())
+    elif no_update_at_boundary() and not request['parent_state'].get('adapter'):
+        export_receipt = read(no_update_path)
+        adapter = None
+    else:
+        raise ValueError(f'Missing VERL adapter export for v5 step {boundary}')
 
     result = deepcopy(request['parent_state'])
     result.update(
-        adapter=str(adapter_dir.resolve()),
+        adapter=adapter,
+        rl_no_effective_update=adapter is None,
         rl_executor=spec['rl']['executor'],
         rl_epoch=epoch,
         rl_training_task_ids=list(request['train_ids']),

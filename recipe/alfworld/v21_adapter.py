@@ -129,13 +129,13 @@ def prepare_source(root=ROOT):
     return root
 
 
-def fit_context(messages):
+def fit_context(messages, context_tokens=CONTEXT_TOKENS):
     selected = list(messages)
     while True:
         count = len(tokenizer().apply_chat_template(
             template_messages(selected), tokenize=True, return_dict=False,
             add_generation_prompt=True, enable_thinking=False))
-        if count + MAX_OUTPUT_TOKENS + 512 <= CONTEXT_TOKENS:
+        if count + MAX_OUTPUT_TOKENS + 512 <= context_tokens:
             return selected
         if len(selected) <= 4:
             return selected
@@ -143,7 +143,8 @@ def fit_context(messages):
         selected = selected[:2] + selected[4:]
 
 
-async def episode(client, item: dict, state: dict, sample: int) -> dict:
+async def episode(client, item: dict, state: dict, sample: int, *, context_tokens=CONTEXT_TOKENS,
+                  append_dynamic_cases=False) -> dict:
     session = OfficialSession(item['game_file'])
     skills = (state.get('skills') or '').strip()
     system = text_baseline.system_prompt(include_initial_skill=False) + (
@@ -153,6 +154,7 @@ async def episode(client, item: dict, state: dict, sample: int) -> dict:
     failure = ''
     initial_pub = ''
     messages = []
+    additions, previous_cases = {}, ()
     try:
         observation = await asyncio.to_thread(session.reset)
         initial_pub = text_baseline.public_observation(session, observation)
@@ -164,20 +166,29 @@ async def episode(client, item: dict, state: dict, sample: int) -> dict:
         for turn in range(1, MAX_ENV_STEPS + 1):
             retrieval = None
             if state.get('_case_memory_dynamic'):
-                from recipe.agent_benchmarks.case_retrieval import retrieve_turn
+                from recipe.agent_benchmarks.case_retrieval import append_episode_cases, retrieve_turn
                 from layerevo.evolution.case_memory import inject_current_cases
                 audit_root = Path(state['_case_memory_file']).parent / 'dynamic_retrieval' / f'sample{sample:02d}'
                 retrieval = await asyncio.to_thread(
                     retrieve_turn, state['_case_memory_index'], item['id'],
                     messages, audit_root, state['_case_memory_index_sha256'],
                 )
-                visible = fit_context(inject_current_cases(messages, retrieval['context']))
+                if append_dynamic_cases:
+                    visible, previous_cases = append_episode_cases(messages, retrieval, additions, previous_cases)
+                else:
+                    visible = fit_context(inject_current_cases(messages, retrieval['context']), context_tokens)
             else:
-                visible = fit_context(messages)
+                visible = messages if append_dynamic_cases else fit_context(messages, context_tokens)
             input_tokens = len(tokenizer().apply_chat_template(
                 template_messages(visible), tokenize=True, return_dict=False,
                 add_generation_prompt=True, enable_thinking=False))
-            output_budget = min(MAX_OUTPUT_TOKENS, max(256, CONTEXT_TOKENS - input_tokens - 512))
+            remaining = context_tokens - input_tokens - 512
+            if append_dynamic_cases and remaining <= 0:
+                if not steps:
+                    raise ValueError('ALFWorld initial prompt leaves no room for a response')
+                failure = 'Whole trajectory reached the context budget'
+                break
+            output_budget = min(MAX_OUTPUT_TOKENS, remaining if append_dynamic_cases else max(256, remaining))
             response = await client.chat.completions.create(
                 model='qwen3.5-4b' if state.get('adapter') else 'qwen35-raw',
                 messages=visible,
@@ -214,7 +225,7 @@ async def episode(client, item: dict, state: dict, sample: int) -> dict:
             messages.append({'role': 'user', 'content': text_baseline.public_observation(session, next_obs)})
             if done:
                 break
-        if not session.won:
+        if not session.won and not failure:
             failure = f'Failed to complete ALFWorld goal within {MAX_ENV_STEPS} steps'
     finally:
         await asyncio.to_thread(session.close)

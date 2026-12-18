@@ -12,7 +12,8 @@ from layerevo.rl.grpo.rollout import continuation_ids
 
 async def run_episode(messages, tokenizer, generate, environment_factory, output,
                       max_context=8192, max_action_tokens=4096, max_rounds=5,
-                      max_response_tokens=8192, enable_thinking=False):
+                      max_response_tokens=8192, enable_thinking=False, *,
+                      max_prompt_tokens=None, context_reserve_tokens=0):
     environment = await asyncio.to_thread(environment_factory, messages)
     if getattr(environment, 'segmented_rollout', False):
         from recipe.verl.dynamic_episode import run_dynamic_episode
@@ -29,18 +30,43 @@ async def run_episode(messages, tokenizer, generate, environment_factory, output
     versions = []
     termination_reason = 'max_rounds'
     try:
+        retrievals = []
+        previous_cases = ()
+
+        async def append_cases(observation):
+            nonlocal previous_cases
+            from recipe.agent_benchmarks.case_retrieval import append_case_context, retrieve_turn
+
+            state = environment.dynamic_case_state
+            receipt = await asyncio.to_thread(
+                retrieve_turn, state['_case_memory_index'], environment.task_id,
+                environment.conversation, Path(output) / identifier / 'retrieval',
+                state['_case_memory_index_sha256'],
+            )
+            cases = tuple(receipt['case_ids'])
+            appended = bool(cases and cases != previous_cases)
+            retrievals.append({'case_ids': list(cases), 'appended': appended,
+                               'audit_path': receipt['audit_path']})
+            previous_cases = cases
+            return append_case_context(observation, receipt['context']) if appended else observation
+
+        append_dynamic = getattr(environment, 'append_dynamic_cases', False)
+        if append_dynamic:
+            conversation[-1] = {**conversation[-1], 'content': await append_cases(conversation[-1]['content'])}
         tools = getattr(environment, 'tools', None)
         template = {'tools': tools} if tools else {}
-        initial = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+        initial = tokenizer.apply_chat_template(conversation, tokenize=True, add_generation_prompt=True,
                                                 enable_thinking=enable_thinking, **template)
-        initial = list(getattr(initial, 'input_ids', initial))
-        if not initial or len(initial) >= max_context:
+        initial = list(initial['input_ids'] if isinstance(initial, dict) else getattr(initial, 'input_ids', initial))
+        context_limit = max_context - context_reserve_tokens
+        if (not initial or len(initial) >= context_limit
+                or (max_prompt_tokens is not None and len(initial) > max_prompt_tokens)):
             raise ValueError('Prompt exceeds context; refusing silent truncation')
         sequence, mask, logprobs = list(initial), [], []
         for _ in range(max_rounds):
-            budget = min(max_action_tokens, max_context - len(sequence), max_response_tokens - len(mask))
+            budget = min(max_action_tokens, context_limit - len(sequence), max_response_tokens - len(mask))
             if budget <= 0:
-                termination_reason = 'context_limit' if len(sequence) >= max_context else 'response_limit'
+                termination_reason = 'context_limit' if len(sequence) >= context_limit else 'response_limit'
                 break
             started = time.monotonic()
             result = await generate(sequence, budget, identifier)
@@ -72,11 +98,12 @@ async def run_episode(messages, tokenizer, generate, environment_factory, output
                 break
             if rounds == max_rounds:
                 break
-            updated, suffix = continuation_ids(tokenizer, conversation, step['observation'],
+            observation = await append_cases(step['observation']) if append_dynamic else step['observation']
+            updated, suffix = continuation_ids(tokenizer, conversation, observation,
                                                 sequence, enable_thinking, tools=tools)
-            if (len(sequence) + len(suffix) >= max_context
+            if (len(sequence) + len(suffix) >= context_limit
                     or len(mask) + len(suffix) >= max_response_tokens):
-                termination_reason = ('context_limit' if len(sequence) + len(suffix) >= max_context
+                termination_reason = ('context_limit' if len(sequence) + len(suffix) >= context_limit
                                       else 'response_limit')
                 break
             conversation = updated
@@ -92,15 +119,20 @@ async def run_episode(messages, tokenizer, generate, environment_factory, output
         reward = score.get('reward')
         if not isinstance(reward, (int, float)) or not math.isfinite(reward):
             raise RuntimeError('Missing or nonfinite environment reward')
+        if append_dynamic and len(set(versions)) > 1:
+            raise ValueError('Policy changed within an episode')
         record = {'rollout_id': identifier, 'task_id': getattr(environment, 'task_id', identifier),
                   'conversation': getattr(environment, 'conversation', conversation), 'score': score,
                   'generated_tokens': sum(mask), 'external_tokens': len(mask) - sum(mask),
                   'rounds': rounds, 'thinking': enable_thinking, 'metrics': metrics,
                   'termination_reason': termination_reason,
                   'limits': {'max_context': max_context, 'max_response_tokens': max_response_tokens,
-                             'max_action_tokens': max_action_tokens, 'max_rounds': max_rounds},
+                             'max_action_tokens': max_action_tokens, 'max_rounds': max_rounds,
+                             'context_reserve_tokens': context_reserve_tokens},
                   'policy_steps': sorted(set(versions)),
                   'history_tokenization': 'preserve_sampled_ids; append masked template suffix only'}
+        if append_dynamic:
+            record.update(l2_timing='dynamic_append', retrievals=retrievals)
         directory = Path(output)
         directory.mkdir(parents=True, exist_ok=True)
         temporary = directory / f'{identifier}.tmp'
@@ -110,6 +142,7 @@ async def run_episode(messages, tokenizer, generate, environment_factory, output
                 'response_mask': mask, 'response_logprobs': logprobs, 'reward_score': reward,
                 'num_turns': rounds * 2, 'metrics': metrics,
                 'extra_fields': {'rollout_id': identifier,
+                                 'episode_generated_tokens': sum(mask),
                                  'min_global_steps': min(versions) if versions else None,
                                  'max_global_steps': max(versions) if versions else None}}
     finally:

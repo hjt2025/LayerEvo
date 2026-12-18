@@ -36,13 +36,14 @@ def health(port):
         return False
 
 
-def restart_existing_replica(unit, root, port, adapter, tools):
+def restart_existing_replica(unit, root, port, adapter, tools, max_model_len=None):
     script = '''set -e
 unit=$1
 root=$2
 port=$3
 adapter=$4
 tools=$5
+max_model_len=$6
 if ! systemctl --user cat "$unit.service" >/dev/null 2>&1; then exit 3; fi
 launcher=/home/tsinghua/LayerEvo/recipe/math_evolution/serve_dual.sh
 if [[ "$tools" == tools && -f "$HOME/.config/layerevo/serve_qwen_v029.sh" ]]; then
@@ -50,10 +51,15 @@ if [[ "$tools" == tools && -f "$HOME/.config/layerevo/serve_qwen_v029.sh" ]]; th
 fi
 folder="$XDG_RUNTIME_DIR/systemd/user/$unit.service.d"
 mkdir -p "$folder" "$root"
+max_context_env=""
+if [[ -n "$max_model_len" ]]; then
+ max_context_env="Environment=LAYEREVO_MAX_MODEL_LEN=$max_model_len"
+fi
 cat > "$folder/zz-layerevo-backend.conf" <<UNIT
 [Service]
 ExecStart=
 ExecStart=/bin/bash "$launcher" "$port" "$adapter" "$tools"
+$max_context_env
 StandardOutput=append:$root/model_$port.log
 StandardError=append:$root/model_$port.log
 UNIT
@@ -61,7 +67,7 @@ systemctl --user daemon-reload
 systemctl --user reset-failed "$unit.service" 2>/dev/null || true
 systemctl --user start "$unit.service"
 '''
-    args = [unit, str(root), str(port), adapter, tools]
+    args = [unit, str(root), str(port), adapter, tools, str(max_model_len or '')]
     result = subprocess.run(['bash', '-s', '--', *args], input=script, text=True) if port == 18090 else subprocess.run(
         ['ssh', '-o', 'ConnectTimeout=15', REMOTE, shlex.join(['bash', '-s', '--', *args])], input=script, text=True)
     if result.returncode == 3:
@@ -71,11 +77,13 @@ systemctl --user start "$unit.service"
 
 
 class DualBackend:
-    def __init__(self, root, tool_calling=False, sft_max_length=4096, keep_sft_checkpoints=0):
+    def __init__(self, root, tool_calling=False, sft_max_length=4096, keep_sft_checkpoints=0,
+                 max_model_len=None):
         self.root = Path(root)
         self.tool_calling = tool_calling
         self.sft_max_length = sft_max_length
         self.keep_sft_checkpoints = keep_sft_checkpoints
+        self.max_model_len = max_model_len
 
     def ensure_helpers(self):
         for unit, argv in [
@@ -109,8 +117,11 @@ class DualBackend:
                 write(state, {'adapter': adapter, 'gpus': 1, 'tool_calling': self.tool_calling,
                     'ready_at': time.time(), 'available_hosts': ['remote'], 'outage_record': str(outage_path)})
                 return
-        if (state.exists() and read(state).get('adapter') == adapter
-                and read(state).get('tool_calling', False) == self.tool_calling and health(18090) and health(18091)):
+        current = read(state) if state.exists() else {}
+        if (current.get('adapter') == adapter
+                and current.get('tool_calling', False) == self.tool_calling
+                and current.get('max_model_len') == self.max_model_len
+                and health(18090) and health(18091)):
             return
         self.stop_sync()
         if adapter:
@@ -118,9 +129,11 @@ class DualBackend:
             digest = hashlib.sha256((Path(adapter) / 'adapter_model.safetensors').read_bytes()).hexdigest()
             ssh('set -e\nprintf "%s  %s\\n" "$1" "$2/adapter_model.safetensors" | sha256sum -c\n', digest, adapter)
         subprocess.run(['systemctl', '--user', 'reset-failed', 'layerevo-math256-model-local.service'], capture_output=True)
+        model_env = f'LAYEREVO_MAX_MODEL_LEN={self.max_model_len}' if self.max_model_len else ''
         if not restart_existing_replica('layerevo-math256-model-local', self.root, 18090, adapter,
-                                       'tools' if self.tool_calling else ''):
+                                       'tools' if self.tool_calling else '', self.max_model_len):
             command(['systemd-run', '--user', '--unit=layerevo-math256-model-local',
+                 *(['--setenv=' + model_env] if model_env else []),
                  '--property=WorkingDirectory=' + str(REPO), '--property=TimeoutStopSec=25',
                  '--property=Restart=on-failure', '--property=RestartSec=10',
                  '--property=StandardOutput=append:' + str(self.root / 'model_local.log'),
@@ -128,19 +141,22 @@ class DualBackend:
                  'bash', str(REPO / 'recipe/math_evolution/serve_dual.sh'), '18090', adapter,
                  'tools' if self.tool_calling else ''])
         if not restart_existing_replica('layerevo-math256-model-remote', self.root, 18091, adapter,
-                                       'tools' if self.tool_calling else ''):
+                                       'tools' if self.tool_calling else '', self.max_model_len):
             ssh('''set -e
 mkdir -p "$1"
 systemctl --user reset-failed layerevo-math256-model-remote.service 2>/dev/null || true
-systemd-run --user --unit=layerevo-math256-model-remote --property=WorkingDirectory=/home/tsinghua/LayerEvo \
+backend_env=()
+if [[ -n "$4" ]]; then backend_env=("--setenv=$4"); fi
+systemd-run --user --unit=layerevo-math256-model-remote --property=WorkingDirectory=/home/tsinghua/LayerEvo "${backend_env[@]}" \
  --property=TimeoutStopSec=25 --property=Restart=on-failure --property=RestartSec=10 \
  --property="StandardOutput=append:$1/model_remote.log" \
  --property="StandardError=append:$1/model_remote.log" \
  bash /home/tsinghua/LayerEvo/recipe/math_evolution/serve_dual.sh 18091 "$2" "$3"
-''', str(self.root), adapter, 'tools' if self.tool_calling else '')
+''', str(self.root), adapter, 'tools' if self.tool_calling else '', model_env)
         for _ in range(180):
             if health(18090) and health(18091):
-                write(state, {'adapter': adapter, 'gpus': 2, 'tool_calling': self.tool_calling, 'ready_at': time.time()})
+                write(state, {'adapter': adapter, 'gpus': 2, 'tool_calling': self.tool_calling,
+                              'max_model_len': self.max_model_len, 'ready_at': time.time()})
                 return
             time.sleep(5)
         raise RuntimeError('Both math inference replicas must become healthy')
