@@ -1,15 +1,12 @@
 {
-  "version": "noskill_pure_rl_val3",
+  "version": "v5_noskill_pure_rl_val3",
   "date": "2026-12-16",
   "status": "specified_not_executed",
   "taskbook": "docs/BOWEN_NOSKILL_PURE_RL_6BMK_TASK_20261216.md",
-  "taskbook_sha256": "44f8c3bc6a54ed37fc93de9fa344b1b7b5f85d1c3447c352c6c21cabd1c5a864",
-  "reference_v4_commit": "ea7fb20bd7d15fd4b09b03d9b5dd77f87fb78b2d",
-  "reference_v4_protocol": "configs/v4/protocol_20261214.json",
-  "reference_v4_protocol_sha256": "f0ce56a48e6eee92dec536dab072669ac2454cddcf655042e7c055a9ae5fe4eb",
+  "taskbook_sha256": "c730d3717c023b31afe4ea2e1bd3ff0983d06f2ac1f585fad367f5c0ee20a90f",
   "execution_owner": "BoWen agent on BoWen hardware",
   "backend_implementation_status": "requires independent No-Skill entry and per-benchmark rollout acceptance",
-  "budget_scope": "match the final three-epoch GRPO stage of v4; account for v4 evolution/search costs separately",
+  "budget_scope": "match the three-epoch GRPO stage of v5; report evolution and evaluation costs separately",
   "same_total_compute_cost_claim": false,
   "initial_policy": {
     "base_model_family": "Qwen3.5-4B",
@@ -33,7 +30,6 @@
     "epochs": 3,
     "rollouts_per_train_task": 8,
     "default_global_prompt_batch": 1,
-    "effective_batch_and_optimizer_updates_must_match_v4": true,
     "loss_scope": "all generated action tokens on their actual sampled contexts; no environment/input tokens",
     "advantage_grouping": "eight complete episodes per task using final episode reward",
     "optimizer_restart_each_epoch": false,
@@ -42,11 +38,15 @@
     "early_stop_on_val_drop": false,
     "branching": false,
     "smoke_weights_enter_formal_training": false,
-    "segmented_action_training_for_multiturn": true,
-    "action_token_cap_is_not_episode_total_cap": true
+    "action_token_cap_is_not_episode_total_cap": true,
+    "effective_batch_and_planned_training_steps_must_match_v5": true,
+    "whole_trajectory_training": true,
+    "loss_aggregation": "episode_equal",
+    "filter_zero_advantage_groups": true,
+    "skip_optimizer_step_if_all_groups_filtered": true
   },
   "recipe_defaults": {
-    "executor": "native VERL V1 / FSDP2 + vLLM",
+    "executor": "VERL V1 + FSDP2 + vLLM + FlashAttention 2",
     "lora_rank": 16,
     "lora_alpha": 32,
     "lora_target_modules": "all-linear",
@@ -56,7 +56,18 @@
     "lr_scheduler_type": "cosine",
     "lr_warmup_steps_ratio": 0.0,
     "seed": 42,
-    "sampling_and_environment_budgets": "copy corresponding v4 effective configuration per benchmark"
+    "sampling_and_environment_budgets": "match corresponding v5 effective configuration per benchmark",
+    "hf_peft_forbidden": true,
+    "flash_attention_after_step": 0,
+    "max_context_tokens": 49152,
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "presence_penalty": 0.0,
+      "top_k": null,
+      "verl_vllm_top_k": -1,
+      "enable_thinking": false
+    }
   },
   "selection": {
     "split": "val",
@@ -87,23 +98,15 @@
       "rl_epochs": 3,
       "episodes_per_train_task_per_epoch": 8,
       "planned_training_episodes": 936,
-      "optimizer_updates_if_global_prompt_batch_1": 117,
       "validation_metric": "accuracy",
       "metric_note": "native benchmark score",
       "val_evaluations": 3,
       "test_evaluations": 3,
-      "reference_v4_effective_config_required": true,
-      "output_directory": "runs/bowen_noskill_grpo_val3_20261216/alfworld",
-      "verified_local_v4_budget_reference": {
-        "max_context": 32768,
-        "max_action_tokens": 4096,
-        "max_rounds": 50,
-        "temperature": 1.0,
-        "top_p": 1.0,
-        "top_k": 40,
-        "presence_penalty": 2.0,
-        "reward_mode": "native_success"
-      }
+      "output_directory": "runs/bowen_v5_noskill_grpo_val3_20261216/alfworld",
+      "reference_v5_effective_config_required": true,
+      "planned_steps_if_global_prompt_batch_1": 117,
+      "max_rounds": 50,
+      "max_action_tokens": 4096
     },
     "spreadsheetbench": {
       "split_file": "configs/v4/splits/spreadsheetbench.json",
@@ -114,13 +117,15 @@
       "rl_epochs": 3,
       "episodes_per_train_task_per_epoch": 8,
       "planned_training_episodes": 1920,
-      "optimizer_updates_if_global_prompt_batch_1": 240,
       "validation_metric": "accuracy",
       "metric_note": "native benchmark score",
       "val_evaluations": 3,
       "test_evaluations": 3,
-      "reference_v4_effective_config_required": true,
-      "output_directory": "runs/bowen_noskill_grpo_val3_20261216/spreadsheetbench"
+      "output_directory": "runs/bowen_v5_noskill_grpo_val3_20261216/spreadsheetbench",
+      "reference_v5_effective_config_required": true,
+      "planned_steps_if_global_prompt_batch_1": 240,
+      "max_rounds": 30,
+      "max_action_tokens": 4096
     },
     "officeqa": {
       "split_file": "configs/v4/splits/officeqa.json",
@@ -131,13 +136,15 @@
       "rl_epochs": 3,
       "episodes_per_train_task_per_epoch": 8,
       "planned_training_episodes": 1200,
-      "optimizer_updates_if_global_prompt_batch_1": 150,
       "validation_metric": "accuracy",
       "metric_note": "normalized EM",
       "val_evaluations": 3,
       "test_evaluations": 3,
-      "reference_v4_effective_config_required": true,
-      "output_directory": "runs/bowen_noskill_grpo_val3_20261216/officeqa"
+      "output_directory": "runs/bowen_v5_noskill_grpo_val3_20261216/officeqa",
+      "reference_v5_effective_config_required": true,
+      "planned_steps_if_global_prompt_batch_1": 150,
+      "max_rounds": 40,
+      "max_action_tokens": 16384
     },
     "docvqa": {
       "split_file": "configs/v4/splits/docvqa.json",
@@ -148,13 +155,15 @@
       "rl_epochs": 3,
       "episodes_per_train_task_per_epoch": 8,
       "planned_training_episodes": 2568,
-      "optimizer_updates_if_global_prompt_batch_1": 321,
       "validation_metric": "mean_anls",
       "metric_note": "continuous ANLS reward; retain original images",
       "val_evaluations": 3,
       "test_evaluations": 3,
-      "reference_v4_effective_config_required": true,
-      "output_directory": "runs/bowen_noskill_grpo_val3_20261216/docvqa"
+      "output_directory": "runs/bowen_v5_noskill_grpo_val3_20261216/docvqa",
+      "reference_v5_effective_config_required": true,
+      "planned_steps_if_global_prompt_batch_1": 321,
+      "max_rounds": 1,
+      "max_action_tokens": 16384
     },
     "livemathematicianbench": {
       "split_file": "configs/v4/splits/livemathematicianbench.json",
@@ -165,13 +174,15 @@
       "rl_epochs": 3,
       "episodes_per_train_task_per_epoch": 8,
       "planned_training_episodes": 840,
-      "optimizer_updates_if_global_prompt_batch_1": 105,
       "validation_metric": "accuracy",
       "metric_note": "native benchmark score",
       "val_evaluations": 3,
       "test_evaluations": 3,
-      "reference_v4_effective_config_required": true,
-      "output_directory": "runs/bowen_noskill_grpo_val3_20261216/livemathematicianbench"
+      "output_directory": "runs/bowen_v5_noskill_grpo_val3_20261216/livemathematicianbench",
+      "reference_v5_effective_config_required": true,
+      "planned_steps_if_global_prompt_batch_1": 105,
+      "max_rounds": 1,
+      "max_action_tokens": 16384
     },
     "searchqa": {
       "split_file": "configs/v4/splits/searchqa.json",
@@ -182,24 +193,29 @@
       "rl_epochs": 3,
       "episodes_per_train_task_per_epoch": 8,
       "planned_training_episodes": 9600,
-      "optimizer_updates_if_global_prompt_batch_1": 1200,
       "validation_metric": "accuracy",
       "metric_note": "SQuAD EM",
       "val_evaluations": 3,
       "test_evaluations": 3,
-      "reference_v4_effective_config_required": true,
-      "output_directory": "runs/bowen_noskill_grpo_val3_20261216/searchqa"
+      "output_directory": "runs/bowen_v5_noskill_grpo_val3_20261216/searchqa",
+      "reference_v5_effective_config_required": true,
+      "planned_steps_if_global_prompt_batch_1": 1200,
+      "max_rounds": 1,
+      "max_action_tokens": 16384
     }
   },
   "totals": {
     "experiments": 6,
     "training_episodes": 17064,
-    "optimizer_updates_if_global_prompt_batch_1": 2133,
     "complete_val_evaluations": 18,
     "complete_test_evaluations": 18,
     "formal_val_task_evaluations": 1056,
     "formal_test_task_evaluations": 7455,
     "formal_val_episodes": 8448,
-    "formal_test_episodes": 7455
-  }
+    "formal_test_episodes": 7455,
+    "planned_steps_if_global_prompt_batch_1": 2133
+  },
+  "reference_v5_commit": "83d02a599c952a019764f0fad7558eb7b3bd3ae9",
+  "reference_v5_protocol": "configs/v5/protocol_v5.json",
+  "reference_v5_protocol_sha256": "b7a1cdf9f99666523c7131e61d4e140cf62915bd97847c9e4e51787cfb05ea4a"
 }
