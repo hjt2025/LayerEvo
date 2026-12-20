@@ -3,7 +3,7 @@
   "date": "2026-12-16",
   "status": "specified_not_executed",
   "taskbook": "docs/BOWEN_NOSKILL_PURE_RL_6BMK_TASK_20261216.md",
-  "taskbook_sha256": "c730d3717c023b31afe4ea2e1bd3ff0983d06f2ac1f585fad367f5c0ee20a90f",
+  "taskbook_sha256": "ce969d34a5c61d95e71df7eef24ba59c73a66d7dc14f69bfb77ea1b6ca72270a",
   "execution_owner": "BoWen agent on BoWen hardware",
   "backend_implementation_status": "requires independent No-Skill entry and per-benchmark rollout acceptance",
   "budget_scope": "match the three-epoch GRPO stage of v5; report evolution and evaluation costs separately",
@@ -86,7 +86,13 @@
     "validation_aggregation": "avg@8",
     "test_evaluate_after_each_epoch": true,
     "test_samples_per_task": 1,
-    "final_test_reuses_selected_epoch_result": true
+    "final_test_reuses_selected_epoch_result": true,
+    "final_test_avg8": {
+      "checkpoint": "selected_rl",
+      "samples_per_task": 8,
+      "split": "test",
+      "used_for_selection": false
+    }
   },
   "benchmarks": {
     "alfworld": {
@@ -213,9 +219,11 @@
     "formal_test_task_evaluations": 7455,
     "formal_val_episodes": 8448,
     "formal_test_episodes": 7455,
-    "planned_steps_if_global_prompt_batch_1": 2133
+    "planned_steps_if_global_prompt_batch_1": 2133,
+    "complete_final_test_avg8_evaluations": 6,
+    "formal_final_test_avg8_episodes": 19880
   },
   "reference_v5_commit": "83d02a599c952a019764f0fad7558eb7b3bd3ae9",
   "reference_v5_protocol": "configs/v5/protocol_v5.json",
-  "reference_v5_protocol_sha256": "b7a1cdf9f99666523c7131e61d4e140cf62915bd97847c9e4e51787cfb05ea4a"
+  "reference_v5_protocol_sha256": "22093ffa2e058fa0e216e2328100acd6de43bcc74ce499606ff5dba538c4ca45"
 }

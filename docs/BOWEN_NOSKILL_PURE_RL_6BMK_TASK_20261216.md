@@ -2,7 +2,7 @@
 
 日期：2026-12-16。请 BoWen 的 agent 在 BoWen 自己机器实施、验收并完成六组实验。本文件是新增实验任务，尚未产生实验成绩；保留既有实验、日志和检查点，按机器资源排队运行。
 
-主算法见 [v5 六基准任务书](BOWEN_V5_SIX_BENCHMARK_TASK_20261217.md)。本次补充 **No-Skill GRPO（纯 RL）**：从同一原始 Qwen3.5-4B 开始，关闭 L1 和 L2，连续训练三个完整 GRPO epoch；每轮用同一检查点评估独立验证集 Avg@8 和完整测试集，最后只按验证集选最优检查点，并将该轮已有的测试成绩作为最终成绩。
+主算法见 [v5 六基准任务书](BOWEN_V5_SIX_BENCHMARK_TASK_20261217.md)。本次补充 **No-Skill GRPO（纯 RL）**：从同一原始 Qwen3.5-4B 开始，关闭 L1 和 L2，连续训练三个完整 GRPO epoch；每轮用同一检查点评估独立验证集 Avg@8 和完整测试集，最后只按验证集选最优检查点，并报告选中轮次的单采样测试成绩及完整测试集 Avg@8。
 
 机器可读任务定义：[pure_rl_baseline_20261216.json](../configs/v5/pure_rl_baseline_20261216.json)。它是任务与预算清单，agent 仍须实现、验证本机训练入口，不能直接当作 `recipe.verl.v5_prepare` 的单个 job 配置。
 
@@ -24,7 +24,7 @@
 
 默认 global `train_batch_size=1`，每个计划训练步消耗一个任务的 8 条 episode。无有效优势的步按 v5 规则跳过更新。若对应 v5 正式组已采用其他 global batch，先在 `budget_reference.json` 固定双方相同的有效 batch、梯度累积、每轮任务覆盖及计划训练步数，并据此记录实际步数；表中计划步数专指 batch=1。允许调整物理 microbatch、GPU 并行和 offload，不允许掉尾批、少训任务或改变计划步数预算。
 
-每基准 **3 次完整 val Avg@8、3 次完整 test**，六组共 18 次 val 和 18 次 test。每轮 val 每题独立采样 8 次，汇总未四舍五入的主指标均值（DocVQA 用 mean ANLS，其余用各自原生 accuracy）。每轮 test 每题生成 1 次。六组合计 8,448 条验证集轨迹和 7,455 条测试集轨迹。R0 可单独做 val 功能检查，且不参与最终择优或正式 test。
+每基准 **3 次完整 val Avg@8、3 次完整 test**，六组共 18 次 val 和 18 次 test。每轮 val 每题独立采样 8 次，汇总未四舍五入的主指标均值（DocVQA 用 mean ANLS，其余用各自原生 accuracy）。每轮 test 每题生成 1 次。六组合计 8,448 条验证集轨迹和 7,455 条逐轮测试集轨迹。最终检查点补测另计，每基准一次完整 test Avg@8，六组合计 19,880 条轨迹。R0 可单独做 val 功能检查，且不参与最终择优或正式 test。
 
 ## 二、No-Skill 的严格定义
 
@@ -49,7 +49,7 @@
 4. 从 R1 权重与 optimizer 状态继续 R2，再从 R2 连续进入 R3。每轮保存检查点，分别评估 val Avg@8 和完整 test，并写入对应轮次目录。
 5. **val 降分仍继续训练，不回退、不淘汰、不分裂、不早停。** 学习率调度按完整三轮总更新数连续推进，不能在每轮重置 optimizer、scheduler 或 warmup。
 6. 三轮完成后，只在 R1／R2／R3 中按未四舍五入的验证集 Avg@8 择优。同分选较早轮次。将选中轮次、验证分数、checkpoint 和 adapter hash 写入 `selected_rl.json`。
-7. 核对选中轮次的 test 记录与 `selected_rl.json` 中的检查点和 adapter hash 一致，直接引用该轮已有的完整 test 结果作为最终成绩。三轮 test 分数只用于报告，检查点选择、续训决策、seed、提示词及超参数均不得参考 test。
+7. 核对选中轮次的 test 记录与 `selected_rl.json` 中的检查点和 adapter hash 一致，直接引用该轮已有的完整单采样 test 结果。随后用同一冻结检查点，在完整 test 上每题采样 8 次，按原生主指标取均值，单独保存到 `test_avg8/final/`。只对选中的最终检查点补测 test Avg@8。所有 test 分数只用于报告，检查点选择、续训决策、seed、提示词及超参数均不得参考 test。
 
 不能复用旧脚本的“57 个 ALFWorld train＋val 任务”“6 轮 RL”或“按 test 选最优”流程。ALFWorld 使用 39 题训练，每轮评估完整的 18 题 val 和 134 题 test。其余五组也沿用固定划分。
 
@@ -88,8 +88,8 @@ BoWen agent 自行完成六基准所需适配，不把“入口未实现”写�
 
 ## 六、回传文件与完成标准
 
-每基准回传配置、模型与划分 hash、提示词审计、每轮采样统计和全部动作训练审计、三个 checkpoint／adapter 的 hash、optimizer／scheduler 连续性证据、三份完整 val Avg@8 与三份完整 test 的 summary 及逐题逐样本结果、`selected_rl.json` 和选中轮次的 test 结果路径。说明模型 token 数、rollout 数、更新数、GPU小时、总耗时、基础设施恢复记录及真实的零梯度组。
+每基准回传配置、模型与划分 hash、提示词审计、每轮采样统计和全部动作训练审计、三个 checkpoint／adapter 的 hash、optimizer／scheduler 连续性证据、三份完整 val Avg@8 与三份完整 test 的 summary 及逐题逐样本结果、`selected_rl.json` 、选中轮次的单采样 test 路径和最终 test Avg@8 的 summary、逐题逐样本结果及 adapter hash。说明模型 token 数、rollout 数、更新数、GPU小时、总耗时、基础设施恢复记录及真实的零梯度组。
 
-汇总表固定六行：基准、train／val／test 数、三个 RL 轮各自的 val Avg@8、完整 test 主指标及基础设施错误数、选中轮次和对应的最终 test 主指标、训练 episode 数、optimizer 更新数、对应 v5 预算配置路径。只填写实际得到的数据；未完成写明阶段。可并列展示对应 v5 主算法的 val-selected 最终结果和差值，但不从 test 成绩重新选轮次。
+汇总表固定六行：基准、train／val／test 数、三个 RL 轮各自的 val Avg@8、完整 test 主指标及基础设施错误数、选中轮次和对应的最终单采样 test 与 test Avg@8、训练 episode 数、optimizer 更新数、对应 v5 预算配置路径。只填写实际得到的数据；未完成写明阶段。可并列展示对应 v5 主算法的 val-selected 最终结果和差值，但不从 test 成绩重新选轮次。
 
-完成标准：六组均完成三个连续 train epoch、三次完整 val Avg@8 和三次完整 test。每组仅按 val Avg@8 选出一个检查点，并复用其 test 结果作为最终成绩。全部正式评估基础设施错误为 0，L1／L2 始终关闭，预算与对应 v5 可核验。提交本机实现代码和结果索引到 BoWen 分支，提供 commit、启动命令、文件清单和 hash 校验表；大权重可独立传递，但必须给出可复核位置与 hash。
+完成标准：六组均完成三个连续 train epoch、三次完整 val Avg@8 和三次完整 test。每组仅按 val Avg@8 选出一个检查点，复用其单采样 test 结果，并完成一次最终 test Avg@8。全部正式评估基础设施错误为 0，L1／L2 始终关闭，预算与对应 v5 可核验。提交本机实现代码和结果索引到 BoWen 分支，提供 commit、启动命令、文件清单和 hash 校验表；大权重可独立传递，但必须给出可复核位置与 hash。

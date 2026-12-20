@@ -188,6 +188,7 @@ $$\mathcal{L}_{\text{v5}} = \frac{1}{M} \sum_{e \in \mathcal{E}_{\text{active}}}
 2. **主排序键**：未四舍五入的 `avg@8` `val` 主指标（越高越好；DocVQA 为 `mean_anls`，其余为 `accuracy`）。
 3. **同分优先级**：严格按 **`RL > L1+L2 > L1`** 破平；若同层仍平分，优先较早轮次（`round` 较小），再按稳定节点 `id` 字典序。
 4. **先冻结再测 test**：先落盘 `selected_rl.json` 与 `selected_final.json` 并核对资产 SHA-256，随后对 `selected_final` 执行完整 `test`（1 次/题；若胜出为 `L1` 层则以 `use_l2=False` 评测；若为 `L1+L2` 则 `use_l2=True`、无 adapter；若为 `RL` 则加载对应 VERL 导出 adapter 且 `use_l2=True`）。若 `selected_final` 恰与先前测过的 `selected_l1_l2` 为同一状态，仍按协议独立核对并落盘 `selected_final/test/summary.json`，不得以两次 test 成绩反选胜者。
+5. **最终版本补测 test Avg@8**：只对 `selected_final.json` 锁定的版本，在同一完整测试集上每题独立采样 8 次，按原生主指标取均值（DocVQA 用 mean ANLS）。沿用选中版本的模型、skill、案例库、注入策略与 adapter，保存逐题逐样本结果、评分汇总和资产 hash 到 `test_avg8/final/`。与单采样 test 分开报告，最终选中版本始终由 val Avg@8 决定。
 
 ---
 
@@ -257,7 +258,7 @@ export VERL_ENV=$HOME/.venvs/layerevo-verl
 2. 演进与分裂谱系：`cold-l1` 与 `cold` 的 `avg@8` val；所有 `J1..J3` 分支的父节点、深度、seed、`avg@8` val、分裂决策、`v5_contract_audit.json` 与 `skill.md`（及字符数、hash）、`frozen_case_index.json` hash。
 3. 中间选择与对照：`selected_l1_l2.json`、选中版本完整可读 `skill.md`、`selected_l1_l2/val_l1_only`（如有）及探索性 `selected_l1_l2/test/summary.json`。
 4. VERL V1 + FA2 训练审计：`prepared.json`、`metrics.jsonl`、`performance/flash_attention_rank*.jsonl`、`episode_updates/step*.json`（含活跃组/零优势过滤组与跳过步统计）、R1/R2/R3 各自 `export.json`（含 `lora_b_absolute_sum` 与 `weights_sha256`）及 `avg@8` val 逐题结果。
-5. 最终选择与正式测试：`selected_rl.json`、`selected_final.json`、`selected_final/test/summary.json`、逐题原生分数、以及选择时间早于 test 启动的时间戳凭据。
+5. 最终选择与正式测试：`selected_rl.json`、`selected_final.json`、`selected_final/test/summary.json`、`test_avg8/final/summary.json`、逐题逐样本原生分数、以及选择时间早于 test 启动的时间戳凭据。
 6. 动态/静态 L2 与解码审计：抽样真实 `generation_inputs/`（证明干净解码、SpreadsheetBench 官方提示词与 48K 预算检查、DocVQA 图像输入）和动态组多轮重检审计。
 7. 错误、重试与恢复记录。
 

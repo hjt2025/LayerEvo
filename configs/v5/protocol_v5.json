@@ -3,7 +3,7 @@
   "date": "2026-12-17",
   "status": "prepared_not_started",
   "taskbook": "docs/BOWEN_V5_SIX_BENCHMARK_TASK_20261217.md",
-  "taskbook_sha256": "46f4ea81f81448de4593d0a7e8e0e917f00b70aa0eb22041866a8acb1797740f",
+  "taskbook_sha256": "50edee76db9688eb41a086df94130ae10890374b30a5332117dea8f7a35efd76",
   "changes_summary": "docs/V5_PROTOCOL_AND_CHANGES.md",
   "execution_owner": "BoWen agent on BoWen hardware",
   "splits_source": "configs/v4/splits/*.json",
@@ -20,7 +20,13 @@
   "validation": {
     "samples_per_task": 8,
     "aggregation": "avg@8",
-    "test_samples_per_task": 1
+    "test_samples_per_task": 1,
+    "final_test_avg8": {
+      "checkpoint": "selected_final",
+      "samples_per_task": 8,
+      "split": "test",
+      "used_for_selection": false
+    }
   },
   "selection": {
     "eligible_tiers": [
