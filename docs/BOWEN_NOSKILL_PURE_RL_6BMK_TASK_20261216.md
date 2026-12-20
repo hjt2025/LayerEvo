@@ -2,7 +2,7 @@
 
 日期：2026-12-16。请 BoWen 的 agent 在 BoWen 自己机器实施、验收并完成六组实验。本文件是新增实验任务，尚未产生实验成绩；保留既有实验、日志和检查点，按机器资源排队运行。
 
-主算法见 [v4 任务书](BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md)。本次补充 **No-Skill GRPO（纯 RL）**：从同一原始 Qwen3.5-4B 开始，关闭 L1 和 L2，连续训练三个完整 GRPO epoch；每轮评估独立演化集／验证集，最后选一个最优检查点测一次 test。
+主算法见 [v4 任务书](BOWEN_V4_FINAL_ALGORITHM_TASK_20261214.md)。本次补充 **No-Skill GRPO（纯 RL）**：从同一原始 Qwen3.5-4B 开始，关闭 L1 和 L2，连续训练三个完整 GRPO epoch；每轮用同一检查点评估独立验证集 Avg@8 和完整测试集，最后只按验证集选最优检查点，并将该轮已有的测试成绩作为最终成绩。
 
 机器可读任务定义：[pure_rl_baseline_20261216.json](../configs/v4/pure_rl_baseline_20261216.json)。它是任务与预算清单，agent 仍须实现、验证本机训练入口，不能直接当作 `recipe.verl.prepare` 的单个 job 配置。
 
@@ -24,7 +24,7 @@
 
 默认 global `train_batch_size=1`，每步一个任务的8条 episode 共同完成一次更新。若对应 v4 正式组已采用其他 global batch，先在 `budget_reference.json` 固定双方相同的有效 batch、梯度累积、每轮任务覆盖及 optimizer 更新次数，并据此记录实际步数；表中更新数专指 batch=1。允许调整物理 microbatch、GPU 并行和 offload，不允许掉尾批、少训任务或改变有效更新预算。
 
-每基准 **3次完整 val、1次最终 test**；六组共18次 val、6次 test。val/test 每题一次生成。可另做 R0 的 val 功能检查，但 R0 不参与最终 checkpoint 选择，也不额外测 R0 test。
+每基准 **3 次完整 val Avg@8、3 次完整 test**，六组共 18 次 val 和 18 次 test。每轮 val 每题独立采样 8 次，汇总未四舍五入的主指标均值（DocVQA 用 mean ANLS，其余用各自原生 accuracy）。每轮 test 每题生成 1 次。六组合计 8,448 条验证集轨迹和 7,455 条测试集轨迹。R0 可单独做 val 功能检查，且不参与最终择优或正式 test。
 
 ## 二、No-Skill 的严格定义
 
@@ -45,13 +45,13 @@
 
 1. 冻结划分、基础提示词、模型、奖励函数、有效训练配置、seed 和预算；保存 `config.json`、`splits.json`、`budget_reference.json`、`prompt_audit.json`。`budget_reference.json` 指向对应 v4 组的实际配置并逐项比较。
 2. 从原始权重连续训练 R1，完整覆盖全部 train 任务，每题采样8条完整 episode。保存可恢复检查点，包括 LoRA、optimizer、scheduler、RNG 与数据游标。
-3. 冻结 R1，用相同 No-Skill 策略评估完整 val。记录逐题原始输出、未四舍五入的主指标、完成数、基础设施错误数，以及 adapter hash。
-4. 从刚完成的 R1 权重与 optimizer 状态继续 R2；重复 train、checkpoint、val。再从 R2 连续进入 R3。
+3. 冻结 R1，用同一 No-Skill 检查点评估完整 val Avg@8 和完整 test。分别保存到 `rl/epoch01/val/` 和 `rl/epoch01/test/`，记录逐题逐样本原始输出、未四舍五入的主指标、完成数、基础设施错误数、评估 seed 和 adapter hash。
+4. 从 R1 权重与 optimizer 状态继续 R2，再从 R2 连续进入 R3。每轮保存检查点，分别评估 val Avg@8 和完整 test，并写入对应轮次目录。
 5. **val 降分仍继续训练，不回退、不淘汰、不分裂、不早停。** 学习率调度按完整三轮总更新数连续推进，不能在每轮重置 optimizer、scheduler 或 warmup。
-6. 三轮完成后，只在 R1／R2／R3 中按未四舍五入的 val 主指标择优；平分选较早轮次。先持久化 `selected_rl.json`，固定轮次、分数、checkpoint 和 adapter hash。
-7. 重新加载选中的 checkpoint，核对 No-Skill 输入和 hash，对完整 test 评估一次。test 不参与 checkpoint、seed、提示词或超参数选择。
+6. 三轮完成后，只在 R1／R2／R3 中按未四舍五入的验证集 Avg@8 择优。同分选较早轮次。将选中轮次、验证分数、checkpoint 和 adapter hash 写入 `selected_rl.json`。
+7. 核对选中轮次的 test 记录与 `selected_rl.json` 中的检查点和 adapter hash 一致，直接引用该轮已有的完整 test 结果作为最终成绩。三轮 test 分数只用于报告，检查点选择、续训决策、seed、提示词及超参数均不得参考 test。
 
-不能复用旧脚本的“57个 ALFWorld train＋val 任务”“6轮 RL”“每轮测 test”“按 test 选最优”流程。本次 ALFWorld 只能39题训练、18题 val、134题最终 test；其余五组也必须使用上述精确划分。
+不能复用旧脚本的“57 个 ALFWorld train＋val 任务”“6 轮 RL”或“按 test 选最优”流程。ALFWorld 使用 39 题训练，每轮评估完整的 18 题 val 和 134 题 test。其余五组也沿用固定划分。
 
 基础设施错误在同一 checkpoint、同一选择和固定评估配置下恢复缺失题，不能当作模型答错或重新挑模型的机会。断点恢复不重复增加训练轮次／更新数；重复启动须识别已完成记录。
 
@@ -95,8 +95,8 @@ BoWen agent 自行完成六基准所需适配，不把“入口未实现”写�
 
 ## 六、回传文件与完成标准
 
-每基准回传配置、模型与划分 hash、提示词审计、每轮采样统计和全部动作训练审计、三个 checkpoint／adapter 的 hash、optimizer／scheduler 连续性证据、三份完整 val summary 及逐题结果、`selected_rl.json`、唯一一次最终 test 的 summary 与逐题结果。说明模型 token 数、rollout 数、更新数、GPU小时、总耗时、基础设施恢复记录及真实的零梯度组。
+每基准回传配置、模型与划分 hash、提示词审计、每轮采样统计和全部动作训练审计、三个 checkpoint／adapter 的 hash、optimizer／scheduler 连续性证据、三份完整 val Avg@8 与三份完整 test 的 summary 及逐题逐样本结果、`selected_rl.json` 和选中轮次的 test 结果路径。说明模型 token 数、rollout 数、更新数、GPU小时、总耗时、基础设施恢复记录及真实的零梯度组。
 
-汇总表固定六行：基准、train／val／test 数、三个 RL 轮的 val 主指标、选中轮次、最终 test 主指标、test 基础设施错误、训练 episode 数、optimizer 更新数、对应 v4 预算配置路径。只填写实际得到的数据；未完成写明阶段。可并列展示已有 v4 的 val-selected 最终结果和差值，但不从 test 成绩重新选轮次。
+汇总表固定六行：基准、train／val／test 数、三个 RL 轮各自的 val Avg@8、完整 test 主指标及基础设施错误数、选中轮次和对应的最终 test 主指标、训练 episode 数、optimizer 更新数、对应 v4 预算配置路径。只填写实际得到的数据；未完成写明阶段。可并列展示已有 v4 的 val-selected 最终结果和差值，但不从 test 成绩重新选轮次。
 
-完成标准：六组均完成三个连续 train epoch 和三次完整 val，选出唯一 checkpoint，完成一次全 test，全部正式评估基础设施错误为0，L1／L2 始终关闭，预算与对应 v4 可核验。提交本机实现代码和结果索引到 BoWen 分支，提供 commit、启动命令、文件清单和 hash 校验表；大权重可独立传递，但必须给出可复核位置与 hash。
+完成标准：六组均完成三个连续 train epoch、三次完整 val Avg@8 和三次完整 test。每组仅按 val Avg@8 选出一个检查点，并复用其 test 结果作为最终成绩。全部正式评估基础设施错误为 0，L1／L2 始终关闭，预算与对应 v4 可核验。提交本机实现代码和结果索引到 BoWen 分支，提供 commit、启动命令、文件清单和 hash 校验表；大权重可独立传递，但必须给出可复核位置与 hash。

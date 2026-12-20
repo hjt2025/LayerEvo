@@ -3,7 +3,7 @@
   "date": "2026-12-16",
   "status": "specified_not_executed",
   "taskbook": "docs/BOWEN_NOSKILL_PURE_RL_6BMK_TASK_20261216.md",
-  "taskbook_sha256": "cd86224680d567db1dc93c333f046e8219ed891daf96f407adb093417346c113",
+  "taskbook_sha256": "44f8c3bc6a54ed37fc93de9fa344b1b7b5f85d1c3447c352c6c21cabd1c5a864",
   "reference_v4_commit": "ea7fb20bd7d15fd4b09b03d9b5dd77f87fb78b2d",
   "reference_v4_protocol": "configs/v4/protocol_20261214.json",
   "reference_v4_protocol_sha256": "f0ce56a48e6eee92dec536dab072669ac2454cddcf655042e7c055a9ae5fe4eb",
@@ -69,9 +69,13 @@
     "include_R0": false,
     "maximize_unrounded_primary_metric": true,
     "tie_break": "earlier epoch",
-    "persist_selection_before_test": true,
-    "test_evaluations_per_benchmark": 1,
-    "test_used_for_selection": false
+    "test_evaluations_per_benchmark": 3,
+    "test_used_for_selection": false,
+    "validation_samples_per_task": 8,
+    "validation_aggregation": "avg@8",
+    "test_evaluate_after_each_epoch": true,
+    "test_samples_per_task": 1,
+    "final_test_reuses_selected_epoch_result": true
   },
   "benchmarks": {
     "alfworld": {
@@ -87,7 +91,7 @@
       "validation_metric": "accuracy",
       "metric_note": "native benchmark score",
       "val_evaluations": 3,
-      "test_evaluations": 1,
+      "test_evaluations": 3,
       "reference_v4_effective_config_required": true,
       "output_directory": "runs/bowen_noskill_grpo_val3_20261216/alfworld",
       "verified_local_v4_budget_reference": {
@@ -114,7 +118,7 @@
       "validation_metric": "accuracy",
       "metric_note": "native benchmark score",
       "val_evaluations": 3,
-      "test_evaluations": 1,
+      "test_evaluations": 3,
       "reference_v4_effective_config_required": true,
       "output_directory": "runs/bowen_noskill_grpo_val3_20261216/spreadsheetbench"
     },
@@ -131,7 +135,7 @@
       "validation_metric": "accuracy",
       "metric_note": "normalized EM",
       "val_evaluations": 3,
-      "test_evaluations": 1,
+      "test_evaluations": 3,
       "reference_v4_effective_config_required": true,
       "output_directory": "runs/bowen_noskill_grpo_val3_20261216/officeqa"
     },
@@ -148,7 +152,7 @@
       "validation_metric": "mean_anls",
       "metric_note": "continuous ANLS reward; retain original images",
       "val_evaluations": 3,
-      "test_evaluations": 1,
+      "test_evaluations": 3,
       "reference_v4_effective_config_required": true,
       "output_directory": "runs/bowen_noskill_grpo_val3_20261216/docvqa"
     },
@@ -165,7 +169,7 @@
       "validation_metric": "accuracy",
       "metric_note": "native benchmark score",
       "val_evaluations": 3,
-      "test_evaluations": 1,
+      "test_evaluations": 3,
       "reference_v4_effective_config_required": true,
       "output_directory": "runs/bowen_noskill_grpo_val3_20261216/livemathematicianbench"
     },
@@ -182,7 +186,7 @@
       "validation_metric": "accuracy",
       "metric_note": "SQuAD EM",
       "val_evaluations": 3,
-      "test_evaluations": 1,
+      "test_evaluations": 3,
       "reference_v4_effective_config_required": true,
       "output_directory": "runs/bowen_noskill_grpo_val3_20261216/searchqa"
     }
@@ -192,8 +196,10 @@
     "training_episodes": 17064,
     "optimizer_updates_if_global_prompt_batch_1": 2133,
     "complete_val_evaluations": 18,
-    "complete_test_evaluations": 6,
+    "complete_test_evaluations": 18,
     "formal_val_task_evaluations": 1056,
-    "formal_test_task_evaluations": 2485
+    "formal_test_task_evaluations": 7455,
+    "formal_val_episodes": 8448,
+    "formal_test_episodes": 7455
   }
 }
