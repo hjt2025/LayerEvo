@@ -1,0 +1,159 @@
+{
+  "version": "v5-noskill-pure-rl",
+  "aligned_to": "configs/v5/protocol_v5.json",
+  "status": "ready_for_execution",
+  "execution_owner": "BoWen agent on BoWen hardware",
+  "splits_source": "configs/v4/splits/*.json",
+  "max_context_tokens": 49152,
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "presence_penalty": 0.0,
+    "top_k": null,
+    "verl_vllm_top_k": -1,
+    "enable_thinking": false
+  },
+  "validation": {
+    "samples_per_task": 8,
+    "aggregation": "avg@8",
+    "test_samples_per_task": 1
+  },
+  "selection": {
+    "eligible_tiers": [
+      "RL"
+    ],
+    "primary_key": "unrounded avg@8 validation score",
+    "tie_break_secondary": [
+      "earlier round",
+      "stable node ID"
+    ],
+    "test_used_for_selection": false
+  },
+  "l1": {
+    "enabled": false,
+    "fixed_skills": ""
+  },
+  "l2": {
+    "enabled": false,
+    "timing": "off"
+  },
+  "rl": {
+    "executor": "verl_v1_vllm_fa2",
+    "hf_peft_forbidden": true,
+    "engine": "VERL V1 + FSDP2 + vLLM + FlashAttention 2",
+    "flash_attention_after_step": 0,
+    "loss_aggregation": "episode_equal",
+    "filter_zero_advantage_groups": true,
+    "epochs": 3,
+    "rollouts_per_train_task": 8,
+    "default_train_batch_size": 1,
+    "learning_rate": 1e-06,
+    "kl_coef": 0.02,
+    "lr_scheduler_type": "cosine",
+    "lr_warmup_steps_ratio": 0.0,
+    "freeze_l1_l2": false,
+    "rollback": false,
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "lora_target_modules": "all-linear",
+    "lora_exclude_modules": ".*visual.*",
+    "single_node_launcher": "recipe/verl/run_v5_single_node.sh",
+    "rollout_format": "whole_trajectory"
+  },
+  "spreadsheetbench_prompt": {
+    "template": "PROMPT_NO_DF_RCT_FORMAT",
+    "include_instruction_type": true,
+    "forbid_reflection_protocol_in_system_prompt": true,
+    "max_context_tokens": 49152,
+    "max_completion_tokens": 4096,
+    "context_reserve_tokens": 512
+  },
+  "benchmarks": {
+    "alfworld": {
+      "split_file": "configs/v4/splits/alfworld.json",
+      "split_sha256": "6dbb139c57c53b84188be2ae02f78fe4a45d76f34a19ba344d9fb39ab04cdb74",
+      "train_count": 39,
+      "val_count": 18,
+      "val_trajectories_per_eval": 144,
+      "test_count": 134,
+      "max_rounds": 50,
+      "validation_metric": "accuracy",
+      "rl_updates_if_batch_1": 117,
+      "l2_timing": "off",
+      "output_directory": "runs/v5_noskill_pure_rl_48k/alfworld"
+    },
+    "spreadsheetbench": {
+      "split_file": "configs/v4/splits/spreadsheetbench.json",
+      "split_sha256": "962b18c26df648eacfc17ca42a352628ecdd068e51e954287b9a54f7c30bc35a",
+      "train_count": 80,
+      "val_count": 40,
+      "val_trajectories_per_eval": 320,
+      "test_count": 280,
+      "max_rounds": 30,
+      "validation_metric": "accuracy",
+      "rl_updates_if_batch_1": 240,
+      "l2_timing": "off",
+      "output_directory": "runs/v5_noskill_pure_rl_48k/spreadsheetbench"
+    },
+    "officeqa": {
+      "split_file": "configs/v4/splits/officeqa.json",
+      "split_sha256": "9da9b556a56e61fa0ff20d8d4d41214b038809f8dfd4dc92816c130480519ae9",
+      "train_count": 50,
+      "val_count": 24,
+      "val_trajectories_per_eval": 192,
+      "test_count": 172,
+      "max_rounds": 40,
+      "validation_metric": "accuracy",
+      "rl_updates_if_batch_1": 150,
+      "l2_timing": "off",
+      "output_directory": "runs/v5_noskill_pure_rl_48k/officeqa"
+    },
+    "docvqa": {
+      "split_file": "configs/v4/splits/docvqa.json",
+      "split_sha256": "21ef74bc6301df39f7e92865b1a66943cf65cc929ba01b0ca64b358083dd4d87",
+      "train_count": 107,
+      "val_count": 53,
+      "val_trajectories_per_eval": 424,
+      "test_count": 374,
+      "max_rounds": 1,
+      "validation_metric": "mean_anls",
+      "rl_updates_if_batch_1": 321,
+      "l2_timing": "off",
+      "output_directory": "runs/v5_noskill_pure_rl_48k/docvqa"
+    },
+    "livemathematicianbench": {
+      "split_file": "configs/v4/splits/livemathematicianbench.json",
+      "split_sha256": "3794992f08c74e434dc3011a56612956d7f16adb8dae4bd480a3a702c7864aad",
+      "train_count": 35,
+      "val_count": 17,
+      "val_trajectories_per_eval": 136,
+      "test_count": 125,
+      "max_rounds": 1,
+      "validation_metric": "accuracy",
+      "rl_updates_if_batch_1": 105,
+      "l2_timing": "off",
+      "output_directory": "runs/v5_noskill_pure_rl_48k/livemathematicianbench"
+    },
+    "searchqa": {
+      "split_file": "configs/v4/splits/searchqa.json",
+      "split_sha256": "a80eb091c39cde43fd3c105a8a30ffc69c8349e945a9151ad31370be415db796",
+      "train_count": 400,
+      "val_count": 200,
+      "val_trajectories_per_eval": 1600,
+      "test_count": 1400,
+      "max_rounds": 1,
+      "validation_metric": "accuracy",
+      "rl_updates_if_batch_1": 1200,
+      "l2_timing": "off",
+      "output_directory": "runs/v5_noskill_pure_rl_48k/searchqa"
+    }
+  },
+  "priority_order": [
+    "spreadsheetbench",
+    "docvqa",
+    "livemathematicianbench",
+    "alfworld",
+    "officeqa",
+    "searchqa"
+  ]
+}

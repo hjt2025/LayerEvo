@@ -266,7 +266,8 @@ async def evaluate(request):
 
 def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *,
                         single_node=False, world_size=2, train_batch_size=1,
-                        learning_rate=1e-6, beta=0.02, stop_after_step=None):
+                        learning_rate=1e-6, beta=0.02, stop_after_step=None,
+                        l2_timing=None):
     """Build VERL V1 + vLLM + FlashAttention 2 training artifacts for one v5 benchmark."""
     from recipe.agent_benchmarks.case_retrieval import for_task
     from recipe.verl.v5_prepare import prepare_v5
@@ -274,6 +275,9 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
     job = Path(job_dir)
     job.mkdir(parents=True, exist_ok=True)
     spec = v5.specification(benchmark)
+    active_l2_timing = spec['l2']['timing'] if l2_timing is None else l2_timing
+    if active_l2_timing not in {'static', 'dynamic', 'off'}:
+        raise ValueError(f'Unsupported l2_timing: {active_l2_timing}')
     steps_per_epoch = len(train_ids) // train_batch_size
     target_step = stop_after_step or (steps_per_epoch * epoch)
     if (job / 'config.json').exists() and (job / 'train.jsonl').exists():
@@ -288,7 +292,10 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
     module = native(benchmark)
     all_items = catalog(benchmark)
     skills = state['skills']
-    augmented_state, _ = asyncio.run(augment(job / 'l2_assets', benchmark, train_ids, state))
+    if active_l2_timing == 'off':
+        augmented_state = None
+    else:
+        augmented_state, _ = asyncio.run(augment(job / 'l2_assets', benchmark, train_ids, state))
 
     env_cfg = {
         'benchmark': benchmark,
@@ -296,6 +303,7 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         'training_splits': ['train'],
         'fixed_skills': skills,
         'omit_initial_skill': True,
+        'l2_timing': active_l2_timing,
         'l2_min_semantic': spec['l2']['min_semantic'],
         'sampling': {'temperature': 1.0, 'top_p': 1.0, 'top_k': -1, 'presence_penalty': 0.0},
     }
@@ -305,7 +313,9 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         from recipe.alfworld.official_session import OfficialSession
         from recipe.alfworld.text_baseline import public_observation, system_prompt
 
-        env_cfg['runtime_system_prompt'] = system_prompt(False) + '\nEvolved reusable rules:\n' + skills
+        env_cfg['runtime_system_prompt'] = (
+            system_prompt(False) + ('\nEvolved reusable rules:\n' + skills if skills else '')
+        )
         env_cfg['dynamic_case_state'] = augmented_state
         cat = []
         for task in train_ids:
@@ -369,7 +379,7 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         cat = {}
         for task in train_ids:
             item = all_items[task]
-            suffix = for_task(augmented_state, task)
+            suffix = for_task(augmented_state, task) if augmented_state is not None else ''
             sys_msg = module.build_system(skills)
             user_text = str(item['question']).strip() + '\n\nReturn the final answer inside <answer>...</answer>.' + suffix
             prompt_msgs = [
@@ -392,7 +402,7 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         for task in train_ids:
             item = all_items[task]
             shuffled = math_offline.ChoiceShuffler()._shuffle_item_choices(item, shuffle_seed)
-            suffix = for_task(augmented_state, task)
+            suffix = for_task(augmented_state, task) if augmented_state is not None else ''
             prompt_msgs = module.public_messages(shuffled, {'skills': skills}, extra_user_suffix=suffix)
             cat[task] = {
                 'task_id': task,
@@ -406,7 +416,7 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         cat = {}
         for task in train_ids:
             item = all_items[task]
-            suffix = for_task(augmented_state, task)
+            suffix = for_task(augmented_state, task) if augmented_state is not None else ''
             prompt_msgs = module.public_messages(item, {'skills': skills}, extra_user_suffix=suffix)
             cat[task] = {
                 'task_id': task,

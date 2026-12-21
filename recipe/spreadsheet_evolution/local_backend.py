@@ -51,6 +51,21 @@ def extract_code(response):
     return response
 
 
+def _parse_sheet_name(raw_sheet_name, available_sheets):
+    """Preserve Excel-quoted spaces and doubled quotes; strip unquoted whitespace only as fallback."""
+    if raw_sheet_name in available_sheets:
+        return raw_sheet_name
+    trimmed = raw_sheet_name.strip()
+    if len(trimmed) >= 2 and trimmed[0] == "'" and trimmed[-1] == "'":
+        unquoted = trimmed[1:-1].replace("''", "'")
+        if unquoted in available_sheets:
+            return unquoted
+        return unquoted
+    if trimmed in available_sheets:
+        return trimmed
+    return raw_sheet_name
+
+
 def compare_workbooks(bench, gold, output, instruction_type, answer_position):
     scorer = load_source(bench, 'evaluation/evaluation.py', 'verified400_native_scorer')
     original_compare = scorer.cell_level_compare
@@ -82,7 +97,7 @@ def compare_workbooks(bench, gold, output, instruction_type, answer_position):
                 sheet_name, cell_range = region.rsplit('!', 1)
             else:
                 sheet_name, cell_range = wb_gt.sheetnames[0], region
-            sheet_name = sheet_name.strip().strip("'")
+            sheet_name = _parse_sheet_name(sheet_name, wb_gt.sheetnames)
             cell_range = cell_range.strip().strip("'")
             passed, _ = compare_range(wb_gt, wb_proc, sheet_name, cell_range)
             results.append(passed)
