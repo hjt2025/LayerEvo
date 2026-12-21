@@ -69,7 +69,7 @@ def specification(benchmark):
     if l2_timing not in {'static', 'dynamic'} or (benchmark in SINGLE_TURN and l2_timing == 'dynamic'):
         raise ValueError(f'Unsupported v5 L2 timing for {benchmark}: {l2_timing}')
     l1_implementation = os.environ.get(L1_IMPLEMENTATION_ENV, 'v5')
-    if l1_implementation not in {'v5', 'v6'}:
+    if l1_implementation not in {'v5', 'v6', 'v6.1'}:
         raise ValueError(f'Unsupported L1 implementation: {l1_implementation}')
     return {
         'version': 'v5',
@@ -99,9 +99,11 @@ def specification(benchmark):
             'max_single_skill_characters': 1200,
             'max_skill_actions': 1,
             'success_only': True,
-            **({'implementation': 'v6',
-                'method': 'v6 domain-neutral reflection and capability-scoped skill edits',
-                'max_skill_characters': 8000} if l1_implementation == 'v6' else {}),
+            **({'implementation': l1_implementation,
+                'method': ('v6.1 epoch-level global outline with parallel per-section skill materialization'
+                           if l1_implementation == 'v6.1'
+                           else 'v6 domain-neutral reflection and capability-scoped skill edits'),
+                'max_skill_characters': 8000} if l1_implementation in {'v6', 'v6.1'} else {}),
         },
         'l2': {
             'timing': l2_timing,

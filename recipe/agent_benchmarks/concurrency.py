@@ -74,7 +74,14 @@ async def tune_rollout_slots(slots, endpoints, save):
                 continue
             snapshots = [r for r in results if not isinstance(r, BaseException)]
             alive = len(snapshots)
-            dynamic_max = min(slots.maximum, max(16, getattr(slots, 'per_replica_max', 16) * alive))
+            per_max = getattr(slots, 'per_replica_max', 16)
+            if per_max >= 24 and alive > 1:
+                # Proxy-backed single-turn jobs route away from congested cards;
+                # size concurrency off the replicas that still have headroom.
+                open_snaps = [row for row in snapshots if row[0] < 0.70 and row[1] == 0]
+                if open_snaps:
+                    snapshots = open_snaps
+            dynamic_max = min(slots.maximum, max(16, per_max * len(snapshots)))
             kv_usage = max(row[0] for row in snapshots)
             waiting = max(row[1] for row in snapshots)
             preemptions = sum(row[2] for row in snapshots)
@@ -86,7 +93,8 @@ async def tune_rollout_slots(slots, endpoints, save):
             elif kv_usage <= 0.55 and waiting == 0:
                 current = min(dynamic_max, current + 4)
             save({'effective': current, 'max_kv_usage': kv_usage, 'max_waiting': waiting,
-                  'preemptions': preemptions, 'alive_endpoints': alive, 'dynamic_max': dynamic_max})
+                  'preemptions': preemptions, 'alive_endpoints': alive,
+                  'open_endpoints': len(snapshots), 'dynamic_max': dynamic_max})
             async with slots.condition:
                 slots.condition.notify_all()
         except (OSError, ValueError):

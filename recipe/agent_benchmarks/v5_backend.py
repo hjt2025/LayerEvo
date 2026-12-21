@@ -44,7 +44,11 @@ def dual_inference_backend(benchmark):
 
 
 def l1_implementation(spec):
-    if spec['l1'].get('implementation') == 'v6':
+    impl = spec['l1'].get('implementation')
+    if impl == 'v6.1':
+        from recipe.agent_benchmarks import v6_1_l1
+        return v6_1_l1
+    if impl == 'v6':
         from recipe.agent_benchmarks import v6_l1
         return v6_l1
     return v5_l1

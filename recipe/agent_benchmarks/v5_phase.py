@@ -126,9 +126,54 @@ class V5CapturingClient(AsyncOpenAI):
         ]
         self._cooldown_until = [0.0] * len(urls)
         self._fail_counts = [0] * len(urls)
+        self._replica_load = {}
+        self._poll_task = None
+
+        async def _poll_metrics():
+            from urllib.request import ProxyHandler, build_opener
+
+            opener = build_opener(ProxyHandler({}))
+
+            def _fetch(base_url):
+                url = base_url.rstrip('/').removesuffix('/v1') + '/metrics'
+                with opener.open(url, timeout=1.5) as resp:
+                    text = resp.read().decode(errors='replace')
+                kv = waiting = 0.0
+                for line in text.splitlines():
+                    if line.startswith('vllm:kv_cache_usage_perc{'):
+                        kv = max(kv, float(line.split()[-1]))
+                    elif line.startswith('vllm:num_requests_waiting{'):
+                        waiting = max(waiting, float(line.split()[-1]))
+                return (kv, waiting)
+
+            while True:
+                results = await asyncio.gather(
+                    *(asyncio.to_thread(_fetch, u) for u in urls),
+                    return_exceptions=True,
+                )
+                for i, res in enumerate(results):
+                    if isinstance(res, tuple):
+                        self._replica_load[i] = res
+                await asyncio.sleep(2.0)
 
         def _eligible(idx):
             return idx < 2 or time.monotonic() >= self._cooldown_until[idx]
+
+        def _pick_overflow(start_idx):
+            if len(self.replicas) < 2 or not self._replica_load:
+                return start_idx
+            cur = self._replica_load.get(start_idx)
+            if not cur or (cur[0] < 0.70 and cur[1] < 2.0):
+                return start_idx
+            open_choices = [
+                (self._replica_load[i][0] + self._replica_load[i][1] * 0.5, i)
+                for i in range(len(self.replicas))
+                if i != start_idx and _eligible(i) and i in self._replica_load
+                and self._replica_load[i][0] < 0.55 and self._replica_load[i][1] == 0.0
+            ]
+            if not open_choices:
+                return start_idx
+            return min(open_choices)[1]
 
         def _mark_extra_failed(idx):
             if idx >= 2:
@@ -158,6 +203,12 @@ class V5CapturingClient(AsyncOpenAI):
             start_idx = context['gpu'] % len(self.replicas)
             if not _eligible(start_idx):
                 start_idx = (context['gpu'] + turn) % primary_count
+                context['gpu'] = start_idx
+            if len(self.replicas) > 1 and self._poll_task is None:
+                self._poll_task = asyncio.create_task(_poll_metrics())
+            overflow_idx = _pick_overflow(start_idx)
+            if overflow_idx != start_idx:
+                start_idx = overflow_idx
                 context['gpu'] = start_idx
             order = [start_idx] + [i for i in range(primary_count) if i != start_idx] + [
                 i for i in range(primary_count, len(self.replicas)) if i != start_idx and _eligible(i)
@@ -224,6 +275,9 @@ class V5CapturingClient(AsyncOpenAI):
         self.chat.completions.create = create
 
     async def close(self):
+        if self._poll_task is not None:
+            self._poll_task.cancel()
+            await asyncio.gather(self._poll_task, return_exceptions=True)
         await asyncio.gather(*(client.close() for client in self.replicas))
         await super().close()
 

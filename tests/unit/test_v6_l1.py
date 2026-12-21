@@ -9,7 +9,7 @@ def test_v6_library_budget_and_policy():
     model = v6_l1.reflector('alfworld', 'http://127.0.0.1:9/v1')
     assert model.max_skill_characters == 8000
     assert model.max_single_skill_characters == 1200
-    assert model.max_skill_steps == 8
+    assert model.max_skill_steps == 10
     assert not hasattr(model, 'max_skill_actions')
     assert model.skill_uses_failure_lessons is False
     assert model.repair_outline_coverage is True

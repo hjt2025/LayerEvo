@@ -38,7 +38,7 @@ def digest(path):
 
 
 def ablation_test_samples(spec):
-    return 8 if spec['l1'].get('implementation') == 'v6' else spec['test_samples']
+    return 8 if spec['l1'].get('implementation') in {'v6', 'v6.1'} else spec['test_samples']
 
 
 def prepare(root):

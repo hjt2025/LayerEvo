@@ -1,16 +1,15 @@
 # 给 BoWen 的 v6 六基准全流程任务书（终版）
 
-日期：2026-12-21。本任务书定义 **LayerEvo v6**（期望为论文最后一个实验版本）的完整协议、评测矩阵、代码入口与验收标准。**旧版 v5 已停用，后续六基准全部统一按 v6 执行**。
+日期：2026-12-21（更新 2026-12-22：`v6.1`）。本任务书定义 **LayerEvo v6.1**（基于 v6 的全局大纲 + 并行技能演化终版）的完整协议、评测矩阵、代码入口与验收标准。**旧版 v5 已停用，后续六基准全部统一按 `v6.1` 执行**。
 
 ---
 
-## 一、核心原则与 v6 协议要点
+## 一、核心原则与 v6.1 协议要点
 
-1. **L1 反射与规划（`recipe/agent_benchmarks/v6_l1.py`）**：
+1. **L1 反射与并行规划（`recipe/agent_benchmarks/v6_1_l1.py`、`v6_l1.py`）**：
    - 使用领域无关反思提示词 `V6_SUCCESS` / `V6_SUCCESS_MERGE`；
-   - 支持按能力族新增或修改技能（允许多条动作、逐条物化）；
-   - 保留 `check_delete_guard` 防删保护（规则库 `>= 2` 条时删除须指名现存替代规则 `rNNN`）；
-   - 技能库预算与校验由 `v6_l1.py`（及 `v5_l1.py` 透传）统一约束。
+   - **Epoch 级全局大纲 + 按 Section 并行物化**：整轮有效反思累积为 `experience_memory.json`（保留 `mNNNN` 溯源），调用 1 次全局 `memory_l1.organize_memory` 生成能力族大纲（最多 12 个 section），随后并行物化各 section 技能（默认并发 `6`），最后无盲删合并入库（同名标题原地更新保留 `rNNN`，新能力族顺序追加，超预算时优先丢弃证据最少的新增条目）；
+   - 保留 `check_delete_guard` 防删保护；单条技能 `<= 1,200` 字符、**`<= 10` 步**，总库 `<= 8,000` 字符。
 2. **消融最终口径升级为测试集 `@8`（`recipe/agent_benchmarks/v5_l2_ablation.py`）**：
    - `ablation_test_samples(spec)` 在 `spec['l1']['implementation'] == 'v6'` 时固定返回 **`8`**。
    - **所有消融臂**（主臂、`alternatives`、`l1_only`、`l2_only`）均跑**完整测试集 Avg@8**，不复用 `@1` 结果，保证消融结论足够置信。
@@ -66,8 +65,8 @@
 
 ```bash
 export PYTHONPATH=/home/tsinghua/LayerEvo   # 按实际仓库路径调整
-export LAYEREVO_L1_IMPLEMENTATION=v6
-export LAYEREVO_V5_RUN_ROOT="$PWD/runs/v6_runs_48k"
+export LAYEREVO_L1_IMPLEMENTATION=v6.1
+export LAYEREVO_V5_RUN_ROOT="$PWD/runs/v6_1_runs_48k"
 export LAYEREVO_V5_SINGLE_NODE=1            # 单机多卡；双机设 0 且 WORLD_SIZE=2
 export LAYEREVO_V5_WORLD_SIZE=8             # 按实际可用训练卡数设置
 export LAYEREVO_V5_TRAIN_BATCH_SIZE=1
@@ -118,8 +117,8 @@ python -u -m recipe.agent_benchmarks.v5_run \
 
 每个基准完成时请确认以下文件齐备、且全部 `errors == 0`：
 
-1. `specification.json`（确认 `l1.implementation == "v6"`、`l1.max_skill_characters == 8000`、`context_tokens == 49152`、`l2.min_semantic == 0.6`）
-2. `cold/epoch01/v6_contract_audit.json` 与 `cold/skill.md`（检查技能条目数、`add/modify/delete` 统计，确认未塌缩成 1 条通用规则）
+1. `specification.json`（确认 `l1.implementation == "v6.1"`、`l1.max_skill_characters == 8000`、`context_tokens == 49152`、`l2.min_semantic == 0.6`）
+2. `cold/epoch01/v6_contract_audit.json`、`cold/epoch01/parallel_update/parallel_summary.json` 与 `cold/skill.md`（确认并行 section 物化完成、技能库未塌缩）
 3. `cold/val_l1/summary.json`、`cold/val/summary.json` 及各 `nodes/*/val/summary.json`
 4. `selected_l1_l2.json`、`selected_l1_l2/test/response.json`
 5. `l2_injection_ablation/comparison.json`（确认 `request.json` 中 **`samples_per_task == 8`**，主臂 / `alternatives` / `l1_only` / `l2_only` 均为测试集 `@8` 且 `errors == 0`）
@@ -132,6 +131,7 @@ python -u -m recipe.agent_benchmarks.v5_run \
 
 ```bash
 python -m pytest -q \
+  tests/unit/test_v6_1_l1.py \
   tests/unit/test_v6_l1.py \
   tests/unit/test_v5_protocol.py \
   tests/unit/test_benchmark_concurrency.py \
