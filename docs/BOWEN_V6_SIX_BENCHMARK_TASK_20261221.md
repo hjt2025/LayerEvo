@@ -100,6 +100,7 @@ python -u -m recipe.agent_benchmarks.v5_run \
 ### 4.4 硬件适配、自动调参、调度与吞吐优化
 
 - **允许 BoWen 的 agent 根据本机硬件（GPU 数量/显存、CPU、内存）自动调整训练与推理超参数**：例如 RL 的 `batch_size` / `micro_batch_size` / `LAYEREVO_V5_TRAIN_BATCH_SIZE`、`LAYEREVO_V5_WORLD_SIZE`、以及推理并发与 vLLM 参数，以尽量吃满算力、加速推理和训练；只需保持**数据划分、干净解码、验证集 `@8` 选优、以及主表/消融测试集 `@8` 口径不变**，并在结果目录记录实际使用的参数。
+- **CUDA Graph 加速（已默认关闭 `--enforce-eager`）**：`recipe/math_evolution/serve_dual.sh`（无 LoRA 原始权重推理）与 `recipe/verl/v5_prepare.py`（VERL rollout）已默认启用 CUDA Graph（分别可通过 `LAYEREVO_ENFORCE_EAGER=1` 或 `source.enforce_eager=true` 回退；`serve_dual.sh` 加载 LoRA 时自动保留 `--enforce-eager`）。可显著提升 decode 吞吐，首次启动多 1–2 分钟编译预热。
 - `recipe/agent_benchmarks/embedding_proxy.py`：最小在途数（least-inflight）路由，推荐多副本 CPU `Qwen3-Embedding-0.6B`（`float32`，维度 `1024`，`0` 显存占用）避免动态检索卡死 GPU。
 - `recipe/math_evolution/dual_proxy.py`：每 2s 轮询各卡 `/metrics`（`kv_cache_usage_perc`、`num_requests_waiting`），高水位自动避让防止抢占抖动。
 - `recipe/agent_benchmarks/v5_phase.py` + `concurrency.py`：支持 `LAYEREVO_V5_ADAPTIVE=1`、`LAYEREVO_V5_METRICS_ENDPOINTS=...`、`LAYEREVO_V5_CONCURRENCY=...`；动态并发上限按卡数自动缩放（多轮 `16/卡`，单轮 `24/卡`）。

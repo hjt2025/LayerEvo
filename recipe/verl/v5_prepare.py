@@ -202,7 +202,7 @@ def prepare_v5(config_path, output):
                 'max_num_seqs': int(source.get('rollout_max_num_seqs', 16)),
                 'max_num_batched_tokens': int(source.get('max_num_batched_tokens', 8192)),
                 'load_format': 'safetensors',
-                'enforce_eager': bool(source.get('enforce_eager', True)),
+                'enforce_eager': bool(source.get('enforce_eager', False)),
                 'enable_sleep_mode': True,
                 'enable_prefix_caching': True,
                 'free_cache_engine': True,
