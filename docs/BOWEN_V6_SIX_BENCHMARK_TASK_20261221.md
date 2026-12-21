@@ -2,21 +2,15 @@
 
 日期：2026-12-21。本任务书定义 **LayerEvo v6**（期望为论文最后一个实验版本）的完整协议、评测矩阵、代码入口与验收标准。**旧版 v5 已停用，后续六基准全部统一按 v6 执行**。
 
-> 已在 ALFWorld 上实测验证（方案 1 改动）：
-> - `cold/epoch01` 技能数：**1 条 → 6 条**（`add: 6, modify: 12, delete: 0`）；
-> - `cold/val_l1`（纯 L1 验证 Avg@8）：`59/144 (40.97%)` → **`78/144 (54.17%)`（+13.20 pp）**；
-> - `cold/val`（L1+L2 验证 Avg@8）：`85/144 (59.03%)` → **`88/144 (61.11%)`（+2.08 pp）**；
-> - `joint-d1/epoch02/train`：`169/312 (54.17%)` → **`185/312 (59.29%)`（+5.12 pp）**，技能增至 **10 条**。
-
 ---
 
-## 一、核心原则与 v6 相对 v5 的关键改动
+## 一、核心原则与 v6 协议要点
 
-1. **L1 反射与规划升级（`recipe/agent_benchmarks/v6_l1.py`）**：
-   - **领域无关反思提示词**：使用 `V6_SUCCESS` / `V6_SUCCESS_MERGE`（移除 `filenames` / `sheet names` / `years` 等跨基准泄漏词）。
-   - **恢复 v1.7 多条规划策略（方案 1）**：移除 `skill_generalization.POLICY` 与 `skill_generalization.REVIEW` 对“单条精简规则”的偏置；不再设置 `model.max_skill_actions = 1` 硬锁；明确鼓励补充缺失能力族（*"Multiple skills can be added, with each materialized in a separate model call"*）。
-   - **防删保护（`check_delete_guard`）**：规则库 `>= 2` 条时，禁止在未指名现存替代规则 `rNNN` 的情况下删除已有规则（避免 v1.7 的高增删抖动）。
-   - **预算放宽**：总库上限 `max_skill_characters = 8000`（单条 `<= 1200` 字符），单条步数上限从 `6` 放宽至 **`8`**（`v5_l1.py` 已支持按 `guard['max_steps']` 透传，不影响旧 v5 记录）。
+1. **L1 反射与规划（`recipe/agent_benchmarks/v6_l1.py`）**：
+   - 使用领域无关反思提示词 `V6_SUCCESS` / `V6_SUCCESS_MERGE`；
+   - 支持按能力族新增或修改技能（允许多条动作、逐条物化）；
+   - 保留 `check_delete_guard` 防删保护（规则库 `>= 2` 条时删除须指名现存替代规则 `rNNN`）；
+   - 技能库预算与校验由 `v6_l1.py`（及 `v5_l1.py` 透传）统一约束。
 2. **消融最终口径升级为测试集 `@8`（`recipe/agent_benchmarks/v5_l2_ablation.py`）**：
    - `ablation_test_samples(spec)` 在 `spec['l1']['implementation'] == 'v6'` 时固定返回 **`8`**。
    - **所有消融臂**（主臂、`alternatives`、`l1_only`、`l2_only`）均跑**完整测试集 Avg@8**，不复用 `@1` 结果，保证消融结论足够置信。
@@ -103,22 +97,18 @@ python -u -m recipe.agent_benchmarks.v5_run \
 > - `LAYEREVO_V5_MANAGE_DUAL_VLLM=0` 时需自行通过 `LAYEREVO_V5_VLLM_BASE`、`LAYEREVO_V5_REFLECTION_BASE` 指向 `dual_proxy`（端口如 `28102`）。
 > - 如需阶段性只跑到 L1+L2（不含 RL），可临时加 `LAYEREVO_STOP_AFTER_L1_L2=1`；**正式交付需跑完完整流程**。
 
-### 4.4 调度与吞吐优化（已内置）
+### 4.4 硬件适配、自动调参、调度与吞吐优化
 
+- **允许 BoWen 的 agent 根据本机硬件（GPU 数量/显存、CPU、内存）自动调整训练与推理超参数**：例如 RL 的 `batch_size` / `micro_batch_size` / `LAYEREVO_V5_TRAIN_BATCH_SIZE`、`LAYEREVO_V5_WORLD_SIZE`、以及推理并发与 vLLM 参数，以尽量吃满算力、加速推理和训练；只需保持**数据划分、干净解码、验证集 `@8` 选优、以及主表/消融测试集 `@8` 口径不变**，并在结果目录记录实际使用的参数。
 - `recipe/agent_benchmarks/embedding_proxy.py`：最小在途数（least-inflight）路由，推荐多副本 CPU `Qwen3-Embedding-0.6B`（`float32`，维度 `1024`，`0` 显存占用）避免动态检索卡死 GPU。
 - `recipe/math_evolution/dual_proxy.py`：每 2s 轮询各卡 `/metrics`（`kv_cache_usage_perc`、`num_requests_waiting`），高水位自动避让防止抢占抖动。
 - `recipe/agent_benchmarks/v5_phase.py` + `concurrency.py`：支持 `LAYEREVO_V5_ADAPTIVE=1`、`LAYEREVO_V5_METRICS_ENDPOINTS=...`、`LAYEREVO_V5_CONCURRENCY=...`；动态并发上限按卡数自动缩放（多轮 `16/卡`，单轮 `24/卡`）。
 
 ---
 
-## 五、本地已跑进度（避免重复算力）
+## 五、本地已认领基准（避免重复算力）
 
-- **本地已启动并在跑**：
-  - `alfworld` v6 全流程（已完成 C0：`val_l1` `54.17%`、`val` `61.11%`；J1 train `59.29%`、10 条技能，`val` 进行中）；
-  - `livemathematicianbench` v6 仅 L1+L2（C0 train `32/280 = 11.43%` 已完成，反思中）；
-  - `livemathematicianbench` 纯基线 `test_avg8_raw`（`433/1,000` 进行中）。
-- **已完成的旧 v5 对照**：
-  - `alfworld` v5：`raw` Avg@8 `508/1,072 (47.39%)`，最终版 Avg@8 `552/1,072 (51.49%)`（仅作对照，不再跑新 v5）。
+- **本地正在跑**：`alfworld`（v6 全流程）、`livemathematicianbench`（v6 L1+L2 及纯基线 `test_avg8_raw`）。
 - 请 BoWen 优先认领其余基准（`spreadsheetbench`、`officeqa`、`docvqa`、`searchqa`），并在需要时补齐 `livemathematicianbench` v6 的 RL 与消融 `@8`。
 
 ---
