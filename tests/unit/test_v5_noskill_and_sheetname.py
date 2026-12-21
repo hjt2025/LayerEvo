@@ -35,8 +35,16 @@ def test_parse_sheet_name_preserves_trailing_spaces_and_escaped_quotes():
 def test_noskill_rl_protocol_matches_v5_protocol():
     v5 = json.loads((REPO / 'configs/v5/protocol_v5.json').read_text())
     ns = json.loads((REPO / 'configs/v5/protocol_noskill_rl.json').read_text())
-    for key in ('splits_source', 'max_context_tokens', 'sampling', 'validation', 'spreadsheetbench_prompt'):
+    for key in ('splits_source', 'max_context_tokens', 'sampling', 'spreadsheetbench_prompt'):
         assert ns[key] == v5[key]
+    assert ns['validation']['samples_per_task'] == v5['validation']['samples_per_task'] == 8
+    assert ns['validation']['aggregation'] == v5['validation']['aggregation'] == 'avg@8'
+    assert ns['validation']['test_samples_per_task'] == v5['validation']['test_samples_per_task'] == 1
+    assert ns['validation']['test_evaluate_after_each_epoch'] is True
+    assert ns['validation']['final_test_samples_per_task'] == 8
+    assert ns['selection']['final_test_avg8']['samples_per_task'] == 8
+    assert ns['selection']['final_test_avg8']['used_for_selection'] is False
+    assert ns['selection']['test_used_for_selection'] is False
     assert ns['l1'] == {'enabled': False, 'fixed_skills': ''}
     assert ns['l2'] == {'enabled': False, 'timing': 'off'}
     for key in v5['rl']:

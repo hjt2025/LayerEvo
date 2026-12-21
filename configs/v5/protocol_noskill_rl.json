@@ -16,18 +16,36 @@
   "validation": {
     "samples_per_task": 8,
     "aggregation": "avg@8",
-    "test_samples_per_task": 1
+    "evaluate_after_each_epoch": true,
+    "test_samples_per_task": 1,
+    "test_evaluate_after_each_epoch": true,
+    "final_test_samples_per_task": 8,
+    "final_test_aggregation": "avg@8"
   },
   "selection": {
     "eligible_tiers": [
       "RL"
     ],
+    "candidates": [
+      "R1",
+      "R2",
+      "R3"
+    ],
+    "include_R0": false,
     "primary_key": "unrounded avg@8 validation score",
     "tie_break_secondary": [
-      "earlier round",
-      "stable node ID"
+      "earlier epoch"
     ],
-    "test_used_for_selection": false
+    "test_used_for_selection": false,
+    "test_evaluations_per_benchmark": 3,
+    "final_test_reuses_selected_epoch_result": true,
+    "final_test_avg8": {
+      "checkpoint": "selected_rl",
+      "samples_per_task": 8,
+      "aggregation": "avg@8",
+      "split": "test",
+      "used_for_selection": false
+    }
   },
   "l1": {
     "enabled": false,
@@ -80,7 +98,10 @@
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 117,
       "l2_timing": "off",
-      "output_directory": "runs/v5_noskill_pure_rl_48k/alfworld"
+      "output_directory": "runs/v5_noskill_pure_rl_48k/alfworld",
+      "val_evaluations": 3,
+      "test_evaluations": 3,
+      "final_test_avg8_trajectories": 1072
     },
     "spreadsheetbench": {
       "split_file": "configs/v4/splits/spreadsheetbench.json",
@@ -93,7 +114,10 @@
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 240,
       "l2_timing": "off",
-      "output_directory": "runs/v5_noskill_pure_rl_48k/spreadsheetbench"
+      "output_directory": "runs/v5_noskill_pure_rl_48k/spreadsheetbench",
+      "val_evaluations": 3,
+      "test_evaluations": 3,
+      "final_test_avg8_trajectories": 2240
     },
     "officeqa": {
       "split_file": "configs/v4/splits/officeqa.json",
@@ -106,7 +130,10 @@
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 150,
       "l2_timing": "off",
-      "output_directory": "runs/v5_noskill_pure_rl_48k/officeqa"
+      "output_directory": "runs/v5_noskill_pure_rl_48k/officeqa",
+      "val_evaluations": 3,
+      "test_evaluations": 3,
+      "final_test_avg8_trajectories": 1376
     },
     "docvqa": {
       "split_file": "configs/v4/splits/docvqa.json",
@@ -119,7 +146,10 @@
       "validation_metric": "mean_anls",
       "rl_updates_if_batch_1": 321,
       "l2_timing": "off",
-      "output_directory": "runs/v5_noskill_pure_rl_48k/docvqa"
+      "output_directory": "runs/v5_noskill_pure_rl_48k/docvqa",
+      "val_evaluations": 3,
+      "test_evaluations": 3,
+      "final_test_avg8_trajectories": 2992
     },
     "livemathematicianbench": {
       "split_file": "configs/v4/splits/livemathematicianbench.json",
@@ -132,7 +162,10 @@
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 105,
       "l2_timing": "off",
-      "output_directory": "runs/v5_noskill_pure_rl_48k/livemathematicianbench"
+      "output_directory": "runs/v5_noskill_pure_rl_48k/livemathematicianbench",
+      "val_evaluations": 3,
+      "test_evaluations": 3,
+      "final_test_avg8_trajectories": 1000
     },
     "searchqa": {
       "split_file": "configs/v4/splits/searchqa.json",
@@ -145,7 +178,10 @@
       "validation_metric": "accuracy",
       "rl_updates_if_batch_1": 1200,
       "l2_timing": "off",
-      "output_directory": "runs/v5_noskill_pure_rl_48k/searchqa"
+      "output_directory": "runs/v5_noskill_pure_rl_48k/searchqa",
+      "val_evaluations": 3,
+      "test_evaluations": 3,
+      "final_test_avg8_trajectories": 11200
     }
   },
   "priority_order": [
@@ -155,5 +191,6 @@
     "alfworld",
     "officeqa",
     "searchqa"
-  ]
+  ],
+  "taskbook": "docs/BOWEN_NOSKILL_PURE_RL_6BMK_TASK_20261216.md"
 }
