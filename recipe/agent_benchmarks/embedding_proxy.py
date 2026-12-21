@@ -14,6 +14,7 @@ class EmbeddingPool:
         if not self.endpoints:
             raise ValueError('At least one embedding endpoint is required')
         self._counter = itertools.count()
+        self._inflight = {endpoint: 0 for endpoint in self.endpoints}
         self._lock = threading.Lock()
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -37,13 +38,16 @@ class EmbeddingPool:
     def embed(self, payload, timeout=300):
         with self._lock:
             start = next(self._counter) % len(self.endpoints)
+            rotated = self.endpoints[start:] + self.endpoints[:start]
+            order = sorted(rotated, key=lambda ep: self._inflight[ep])
         errors = []
         deadline = time.monotonic() + timeout
-        for offset in range(len(self.endpoints)):
-            endpoint = self.endpoints[(start + offset) % len(self.endpoints)]
+        for endpoint in order:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
+            with self._lock:
+                self._inflight[endpoint] += 1
             try:
                 request = urllib.request.Request(endpoint + '/v1/embeddings', data=payload,
                                                  headers={'Content-Type': 'application/json'})
@@ -51,6 +55,9 @@ class EmbeddingPool:
                     return response.read()
             except (OSError, ValueError) as exc:
                 errors.append(type(exc).__name__)
+            finally:
+                with self._lock:
+                    self._inflight[endpoint] -= 1
         raise RuntimeError(f'No embedding replica available: {errors}')
 
 

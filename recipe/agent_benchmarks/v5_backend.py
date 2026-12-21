@@ -25,6 +25,7 @@ REPO = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get('LAYEREVO_V5_RUN_ROOT', str(REPO / 'runs/v5_runs')))
 REFLECTION_BASE = os.environ.get('LAYEREVO_V5_REFLECTION_BASE', 'http://127.0.0.1:18092/v1')
 EMBEDDING_ENDPOINT = os.environ.get('LAYEREVO_EMBEDDING_ENDPOINT', 'http://127.0.0.1:28196/v1/embeddings')
+DUAL_NODE_EMBEDDING_ENDPOINT = 'http://127.0.0.1:28196/v1/embeddings'
 BASE_MODEL = os.environ.get('LAYEREVO_MODEL_PATH', str(REPO / '.models/Qwen3.5-4B'))
 VERL_PYTHON = os.environ.get(
     'LAYEREVO_VERL_PYTHON', str(Path.home() / '.venvs/layerevo-verl/bin/python')
@@ -32,18 +33,60 @@ VERL_PYTHON = os.environ.get(
 parallel_branch_workers = 1
 
 
-def managed_alfworld(benchmark):
-    return benchmark == 'alfworld' and os.environ.get('LAYEREVO_V5_MANAGE_DUAL_VLLM') == '1'
+def manages_dual_inference(benchmark):
+    return (benchmark in {'alfworld', 'livemathematicianbench'}
+            and os.environ.get('LAYEREVO_V5_MANAGE_DUAL_VLLM') == '1')
 
 
-def alfworld_backend():
-    return DualBackend(ROOT / 'alfworld', tool_calling=True, max_model_len=v5.MAX_CONTEXT_TOKENS)
+def dual_inference_backend(benchmark):
+    return DualBackend(ROOT / benchmark, tool_calling=benchmark not in v5.SINGLE_TURN,
+                       max_model_len=v5.MAX_CONTEXT_TOKENS)
+
+
+def l1_implementation(spec):
+    if spec['l1'].get('implementation') == 'v6':
+        from recipe.agent_benchmarks import v6_l1
+        return v6_l1
+    return v5_l1
+
+
+def extra_raw_endpoints(min_context_tokens=v5.MAX_CONTEXT_TOKENS, timeout=3.0):
+    from urllib.request import ProxyHandler, build_opener
+    from recipe.math_evolution.dual_proxy import load_replica_config
+
+    try:
+        aliases, _ = load_replica_config()
+    except (OSError, ValueError, KeyError):
+        return []
+    opener = build_opener(ProxyHandler({}))
+    ready = []
+    for base in aliases:
+        try:
+            with opener.open(f'{base}/health', timeout=timeout) as resp:
+                if resp.status != 200:
+                    continue
+            with opener.open(f'{base}/v1/models', timeout=timeout) as resp:
+                models = json.load(resp).get('data', [])
+            if any(
+                row.get('id') == 'qwen35-raw'
+                and (row.get('max_model_len') or 0) >= min_context_tokens
+                for row in models
+            ):
+                ready.append(f'{base}/v1')
+        except Exception:
+            continue
+    return ready
 
 
 async def inference_endpoints(benchmark, adapter=None):
-    if managed_alfworld(benchmark):
-        await alfworld_backend().ensure(adapter)
-        return ['http://127.0.0.1:18090/v1', 'http://127.0.0.1:18091/v1']
+    if manages_dual_inference(benchmark):
+        await dual_inference_backend(benchmark).ensure(adapter)
+        endpoints = ['http://127.0.0.1:18090/v1', 'http://127.0.0.1:18091/v1']
+        if not adapter:
+            for extra in await asyncio.to_thread(extra_raw_endpoints):
+                if extra not in endpoints:
+                    endpoints.append(extra)
+        return endpoints
     return None
 
 
@@ -167,7 +210,8 @@ async def cold(benchmark, folder):
         rows = read(raw / f'sample{sample:02d}.json')
         if len(rows) != len(train) or {r['task_id'] for r in rows} != set(train):
             raise ValueError('Cold source has missing or held-out tasks')
-    model = v5_l1.reflector(
+    l1 = l1_implementation(spec)
+    model = l1.reflector(
         benchmark,
         REFLECTION_BASE,
         adapter=native(benchmark),
@@ -176,7 +220,7 @@ async def cold(benchmark, folder):
     )
     model.timeout = 7200
     try:
-        state = await v5_l1.update_l1(
+        state = await l1.update_l1(
             folder, 1, train, deepcopy(v3.INITIAL), model,
             lambda **values: update_status(benchmark, **values),
         )
@@ -208,7 +252,8 @@ async def evolve(request):
         'v5-joint-train-only',
         endpoints=endpoints,
     )
-    model = v5_l1.reflector(
+    l1 = l1_implementation(spec)
+    model = l1.reflector(
         benchmark,
         REFLECTION_BASE,
         adapter=native(benchmark),
@@ -217,7 +262,7 @@ async def evolve(request):
     )
     model.timeout = 7200
     try:
-        value = await v5_l1.update_l1(
+        value = await l1.update_l1(
             folder, epoch, request['train_ids'], deepcopy(request['parent_state']), model,
             lambda **values: update_status(benchmark, node=folder.name, **values),
         )
@@ -232,7 +277,7 @@ async def evolve(request):
     return await seal(folder, benchmark, value)
 
 
-async def evaluate(request):
+async def evaluate(request, *, publish_status=True):
     benchmark, folder = request['benchmark'], Path(request['workdir'])
     spec = v5.specification(benchmark)
     if request['ids'] != spec['splits'][request['split']] or request['learn'] or request['write_memory']:
@@ -249,18 +294,21 @@ async def evaluate(request):
         state['_v5_actor_model'] = (
             'qwen3.5-4b' if endpoints else os.environ.get('LAYEREVO_V5_ADAPTER_MODEL', 'qwen3.5-4b')
         )
-    update_status(
-        benchmark,
-        stage=request['split'],
-        phase=str(folder.name),
-        use_l2=use_l2,
-        samples=n_samples,
-        total=len(request['ids']) * n_samples,
-    )
+    if publish_status:
+        update_status(
+            benchmark,
+            stage=request['split'],
+            phase=str(folder.name),
+            use_l2=use_l2,
+            samples=n_samples,
+            total=len(request['ids']) * n_samples,
+        )
     return await phase(
         folder, benchmark, request['ids'], state, n_samples, 4200,
         f'v5-read-only-{request["split"]}-{"l1l2" if use_l2 else "l1"}',
         endpoints=endpoints,
+        adaptive=(benchmark == 'alfworld' and n_samples == 8 and request['split'] == 'test'
+                  and bool(endpoints) and len(endpoints) >= 2),
     )
 
 
@@ -286,6 +334,9 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
             raise ValueError('Existing v5 job requires a fresh whole-trajectory directory')
         if existing.get('training_task_ids') != list(train_ids):
             raise ValueError('Existing VERL job uses different training_task_ids')
+        original_timing = 'static' if benchmark in v5.SINGLE_TURN else 'dynamic'
+        if existing['environment_config'].get('l2_timing', original_timing) != active_l2_timing:
+            raise ValueError('Existing VERL job uses a different L2 timing')
         existing['stop_after_step'] = target_step
         write(job / 'config.json', existing)
         return prepare_v5(job / 'config.json', job)
@@ -324,18 +375,19 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
                 obs = public_observation(session, session.reset())
             finally:
                 session.close()
+            cases = for_task(augmented_state, task) if env_cfg['l2_timing'] == 'static' else ''
             cat.append({
                 'task_id': task,
                 'game_file': all_items[task]['game_file'],
-                'observation': obs,
+                'observation': obs + cases,
                 'native_observation': obs,
-                'retrieved_cases': '',
+                'retrieved_cases': cases,
             })
             rows.append({
                 'task_id': task,
                 'prompt': [
                     {'role': 'system', 'content': runtime_prompt(env_cfg)},
-                    {'role': 'user', 'content': obs},
+                    {'role': 'user', 'content': obs + cases},
                 ],
             })
         max_rounds, max_action_tokens = 50, 4096
@@ -346,6 +398,8 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         for task in train_ids:
             item = all_items[task]
             prompt_text = spreadsheet_prompt_for_item(item, f'v5-rl-e{epoch:02d}', module.BENCH, skills=skills)
+            if env_cfg['l2_timing'] == 'static':
+                prompt_text += for_task(augmented_state, task)
             prompt_msgs = [{'role': 'user', 'content': prompt_text}]
             cat[task] = {'task_id': task, 'task': item, 'prompt': prompt_msgs}
             rows.append({'task_id': task, 'prompt': prompt_msgs})
@@ -366,6 +420,8 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
             )
             sys_msg = offline._build_system(skills, search_mode='offline', use_local_tools=True, max_tool_turns=40)
             usr_msg = offline._build_user(item, candidates, search_mode='offline', max_tool_turns=40, oracle_context=oracle)
+            if env_cfg['l2_timing'] == 'static':
+                usr_msg += for_task(augmented_state, task)
             prompt_msgs = [{'role': 'system', 'content': sys_msg}, {'role': 'user', 'content': usr_msg}]
             cat[task] = {
                 'task_id': task,
@@ -465,7 +521,10 @@ def prepare_verl_rl_job(job_dir, benchmark, train_ids, test_ids, state, epoch, *
         'lora_exclude_modules': spec['rl']['lora_exclude_modules'],
         'seed': spec['seed'],
         'lr_warmup_steps_ratio': 0.0,
-        'embedding_endpoint': EMBEDDING_ENDPOINT,
+        'embedding_endpoint': os.environ.get(
+            'LAYEREVO_VERL_EMBEDDING_ENDPOINT',
+            EMBEDDING_ENDPOINT if single_node else DUAL_NODE_EMBEDDING_ENDPOINT,
+        ),
         'paired_microbatch_tokens': 0,
         'reward_mode': 'native_success',
     }
@@ -501,8 +560,8 @@ def run_verl_rl_epoch(request):
     launcher = REPO / ('recipe/verl/run_v5_single_node.sh' if single_node else 'recipe/verl/run_v5_dual_job.sh')
     cmd = ['bash', str(launcher), str(rl_root)]
     update_status(benchmark, stage='verl_train', epoch=epoch, target_step=boundary)
-    if managed_alfworld(benchmark):
-        alfworld_backend().stop_sync()
+    if manages_dual_inference(benchmark):
+        dual_inference_backend(benchmark).stop_sync()
 
     adapter_dir = rl_root / f'boundary_export_{boundary}/lora_adapter'
     export_path = adapter_dir.parent / 'export.json'
@@ -543,7 +602,7 @@ async def preflight(request):
     if not set(sum((spec['splits'][k] for k in ('train', 'val', 'test')), [])) <= set(catalog(benchmark)):
         raise ValueError('Native data does not cover the pinned split IDs')
     # Verify L1 contract and FlashAttention + VERL v5 hooks import cleanly (no training started).
-    _ = v5_l1._contract_for(benchmark, adapter=native(benchmark))
+    _ = l1_implementation(spec)._contract_for(benchmark, adapter=native(benchmark))
     import recipe.verl.v5_episode_loss  # noqa: F401
     import recipe.verl.v5_prepare  # noqa: F401
     return {
@@ -562,6 +621,99 @@ async def preflight(request):
         'sampling_clean_verified': True,
         'l1_contract_guard_verified': True,
     }
+
+
+def run_l2_ablation(root, spec):
+    from recipe.agent_benchmarks import v5_l2_ablation
+
+    output, _ = v5_l2_ablation.prepare(root)
+    if v5.read(output / 'status.json')['state'] == 'complete':
+        return
+    endpoints = asyncio.run(inference_endpoints(spec['benchmark']))
+    v5_l2_ablation.execute(root, endpoints=endpoints, manage_backend=False)
+
+
+def run_test_avg8(root, spec):
+    summary = v5.read(root / 'summary.json')
+    final = v5.read(root / 'selected_final.json')
+    if summary['state'] != 'complete' or summary['test_used_for_selection'] or summary['selected_final'] != final:
+        raise ValueError('Test Avg@8 requires a finalized, validation-selected v5 checkpoint')
+    directory = root / 'test_avg8'
+    directory.mkdir(parents=True, exist_ok=True)
+    report = directory / 'summary.json'
+    status = directory / 'status.json'
+    with (directory / 'eval.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if report.is_file():
+            return v5.read(report)
+        arms = v5.read(status).get('arms', ['final']) if status.is_file() else ['final']
+        if arms not in (['final'], ['raw', 'final']):
+            raise ValueError('Test Avg@8 requires final, with raw allowed as a one-off supplement')
+        policies = {'raw': (v3.INITIAL, False), 'final': (final['state'], final['use_l2'])}
+        results = {}
+        try:
+            for label in arms:
+                state, use_l2 = policies[label]
+                v5.write(status, {'state': 'running', 'arms': arms, 'arm': label, 'completed_arms': list(results)})
+                result = asyncio.run(evaluate({
+                    'benchmark': spec['benchmark'], 'workdir': str(directory / label),
+                    'state': state, 'ids': spec['splits']['test'], 'split': 'test', 'samples': 8,
+                    'learn': False, 'write_memory': False, 'use_l2': use_l2,
+                }, publish_status=False))
+                v5.score(result, spec, 'test', samples=8)
+                results[label] = result
+        except Exception as error:
+            v5.write(status, {'state': 'failed', 'arms': arms, 'arm': label, 'error': str(error)})
+            raise
+        receipt = {'state': 'complete', 'split': 'test', 'samples_per_task': 8,
+                   'final_checkpoint': final['id'], 'test_used_for_selection': False, 'arms': results}
+        v5.write(report, receipt)
+        v5.write(status, {'state': 'complete', 'arms': arms, 'completed_arms': list(results)})
+        return receipt
+
+
+def run_rl_test_supplement(root, spec):
+    summary = v5.read(root / 'summary.json')
+    nodes = summary['rl_candidates']
+    if (summary['state'] != 'complete' or summary['test_used_for_selection']
+            or [n['round'] for n in nodes] != list(range(1, spec['rl_epochs'] + 1))):
+        raise ValueError('RL test supplement requires all finalized GRPO checkpoints')
+    directory = root / 'rl_test_supplement'
+    directory.mkdir(parents=True, exist_ok=True)
+    report, status = directory / 'summary.json', directory / 'status.json'
+    with (directory / 'eval.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if report.is_file():
+            return v5.read(report)
+        results = {}
+        for node in nodes:
+            arm = node['id']
+            state = node['state']
+            v5.write(status, {'state': 'running', 'arm': arm, 'completed_arms': list(results)})
+            try:
+                v5.validate_state(state, spec, rl=True)
+                if state.get('adapter') and (
+                    digest(Path(state['adapter']) / 'adapter_model.safetensors')
+                    != state['verl_export_receipt']['weights_sha256']
+                ):
+                    raise ValueError(f'Adapter hash differs from the recorded checkpoint for {arm}')
+                result = asyncio.run(evaluate({
+                    'benchmark': spec['benchmark'], 'workdir': str(directory / arm),
+                    'state': state, 'ids': spec['splits']['test'], 'split': 'test',
+                    'samples': spec['test_samples'], 'learn': False, 'write_memory': False,
+                    'use_l2': node['use_l2'],
+                }, publish_status=False))
+                v5.score(result, spec, 'test')
+            except Exception as error:
+                v5.write(status, {'state': 'failed', 'arm': arm, 'completed_arms': list(results), 'error': str(error)})
+                raise
+            results[arm] = {'round': node['round'], 'step': state['verl_boundary_step'],
+                            'val_avg8': node['val_score'], 'test': result}
+        receipt = {'state': 'complete', 'split': 'test', 'samples_per_task': spec['test_samples'],
+                   'test_used_for_selection': False, 'selected_rl': summary['selected_rl']['id'], 'arms': results}
+        v5.write(report, receipt)
+        v5.write(status, {'state': 'complete', 'completed_arms': list(results)})
+        return receipt
 
 
 def execute(request):

@@ -61,6 +61,7 @@ def affinity_key(path, body, method):
 class ReplicaScheduler:
     def __init__(self, affinity_slack=2.0, max_affinity_entries=4096):
         self.active = {}
+        self.load = {}
         self.cursor = 0
         self.affinity = OrderedDict()
         self.affinity_slack = affinity_slack
@@ -78,13 +79,25 @@ class ReplicaScheduler:
         while len(self.affinity) > self.max_affinity_entries:
             self.affinity.popitem(last=False)
 
+    def update_load(self, snapshot):
+        with self.lock:
+            self.load = dict(snapshot)
+
+    def _score_locked(self, endpoint, weights):
+        base = self.active.get(endpoint, 0) / weights.get(endpoint, 1)
+        item = self.load.get(endpoint)
+        if not item:
+            return base
+        kv, waiting = item
+        return base + waiting * 4.0 + (kv * 8.0 if kv >= 0.65 else kv * 2.0)
+
     def acquire(self, candidates, weights, key=None):
         with self.lock:
-            minimum = min(self.active.get(endpoint, 0) / weights.get(endpoint, 1) for endpoint in candidates)
+            minimum = min(self._score_locked(endpoint, weights) for endpoint in candidates)
             if key is not None and key in self.affinity:
                 preferred = self.affinity[key]
                 if (preferred in candidates
-                        and self.active.get(preferred, 0) / weights.get(preferred, 1) <= minimum + self.affinity_slack):
+                        and self._score_locked(preferred, weights) <= minimum + self.affinity_slack):
                     self.affinity.move_to_end(key)
                     self.active[preferred] = self.active.get(preferred, 0) + 1
                     self.affinity_hits += 1
@@ -93,7 +106,7 @@ class ReplicaScheduler:
             slots = [endpoint for endpoint in candidates for _ in range(weights.get(endpoint, 1))]
             for offset in range(len(slots)):
                 endpoint = slots[(self.cursor + offset) % len(slots)]
-                if self.active.get(endpoint, 0) / weights.get(endpoint, 1) == minimum:
+                if self._score_locked(endpoint, weights) == minimum:
                     self.cursor = (self.cursor + offset + 1) % len(slots)
                     self.active[endpoint] = self.active.get(endpoint, 0) + 1
                     if key is not None:
@@ -116,6 +129,7 @@ class ReplicaScheduler:
         with self.lock:
             return {
                 'active': dict(self.active),
+                'load': {ep: {'kv': v[0], 'waiting': v[1]} for ep, v in self.load.items()},
                 'affinity_entries': len(self.affinity),
                 'affinity_hits': self.affinity_hits,
                 'affinity_misses': self.affinity_misses,
@@ -335,6 +349,33 @@ def main():
     except (OSError, ValueError, KeyError):
         supplement = None
     supplementary_turns = itertools.cycle([False, False, True])
+
+    def poll_metrics():
+        while True:
+            try:
+                aliases_now, _ = load_replica_config(args.replica_config)
+            except (OSError, ValueError, KeyError):
+                aliases_now = extra_aliases
+            targets = list(dict.fromkeys(list(args.endpoints) + list(aliases_now.keys())))
+            snapshot = {}
+            for ep in targets:
+                try:
+                    with opener.open(ep + '/metrics', timeout=1.5) as resp:
+                        text = resp.read().decode(errors='replace')
+                    kv = waiting = 0.0
+                    for line in text.splitlines():
+                        if line.startswith('vllm:kv_cache_usage_perc{'):
+                            kv = max(kv, float(line.split()[-1]))
+                        elif line.startswith('vllm:num_requests_waiting{'):
+                            waiting = max(waiting, float(line.split()[-1]))
+                    snapshot[ep] = (kv, waiting)
+                except Exception:
+                    continue
+            if snapshot:
+                scheduler.update_load(snapshot)
+            time.sleep(2.0)
+
+    threading.Thread(target=poll_metrics, daemon=True).start()
 
     class Handler(BaseHTTPRequestHandler):
         def forward(self):

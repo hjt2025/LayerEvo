@@ -21,6 +21,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 from pathlib import Path
 import uuid
 
@@ -36,6 +37,8 @@ COUNTS = {
     'searchqa': [400, 200, 1400],
 }
 SINGLE_TURN = {'docvqa', 'livemathematicianbench', 'searchqa'}
+L2_TIMING_ENV = 'LAYEREVO_V5_L2_TIMING'
+L1_IMPLEMENTATION_ENV = 'LAYEREVO_L1_IMPLEMENTATION'
 TIER_PRIORITY = {'RL': 0, 'L1+L2': 1, 'L1': 2}
 FORBIDDEN_TIERS = {'no_skill', 'baseline', 'raw'}
 
@@ -62,6 +65,12 @@ def specification(benchmark):
     ids = [str(x) for group in groups for x in group]
     if len(ids) != len(set(ids)):
         raise ValueError('Splits overlap or contain duplicate IDs')
+    l2_timing = os.environ.get(L2_TIMING_ENV, 'static' if benchmark in SINGLE_TURN else 'dynamic')
+    if l2_timing not in {'static', 'dynamic'} or (benchmark in SINGLE_TURN and l2_timing == 'dynamic'):
+        raise ValueError(f'Unsupported v5 L2 timing for {benchmark}: {l2_timing}')
+    l1_implementation = os.environ.get(L1_IMPLEMENTATION_ENV, 'v5')
+    if l1_implementation not in {'v5', 'v6'}:
+        raise ValueError(f'Unsupported L1 implementation: {l1_implementation}')
     return {
         'version': 'v5',
         'benchmark': benchmark,
@@ -90,10 +99,13 @@ def specification(benchmark):
             'max_single_skill_characters': 1200,
             'max_skill_actions': 1,
             'success_only': True,
+            **({'implementation': 'v6',
+                'method': 'v6 domain-neutral reflection and capability-scoped skill edits',
+                'max_skill_characters': 8000} if l1_implementation == 'v6' else {}),
         },
         'l2': {
-            'timing': 'static' if benchmark in SINGLE_TURN else 'dynamic',
-            'injection': 'initial' if benchmark in SINGLE_TURN else 'append_to_feedback',
+            'timing': l2_timing,
+            'injection': 'initial' if l2_timing == 'static' else 'append_to_feedback',
             'selection': 'contrastive-compact-v28',
             'min_semantic': 0.6,
             'same_task_excluded': True,
@@ -331,6 +343,25 @@ def run(root, spec, backend):
             )
             return score(summary, spec, split, samples=n_samples), summary
 
+        candidate_tests = {}
+
+        def report_candidate_test(candidate, directory):
+            if spec['benchmark'] == 'alfworld':
+                return
+            location = directory + '/test'
+            evaluate(location, candidate['state'], 'test', use_l2=candidate['use_l2'])
+            candidate_tests[candidate['id']] = location
+
+        def selected_test(candidate, name):
+            location = candidate_tests.get(candidate['id'])
+            output = root / name
+            if location and not output.exists():
+                # Keep the existing report path while reusing the same candidate's test receipts.
+                output.parent.mkdir(parents=True, exist_ok=True)
+                target = os.path.relpath(root / location, output.parent)
+                output.symlink_to(target, target_is_directory=True)
+            return evaluate(name, candidate['state'], 'test', use_l2=candidate['use_l2'])[1]
+
         call('preflight', 'preflight')
         train = spec['splits']['train']
         cold = call(
@@ -363,6 +394,7 @@ def run(root, spec, backend):
             'state': cold,
             'val_score': cold_score,
         }
+        report_candidate_test(base, 'cold')
 
         frontier = [{'id': 'joint', 'source': base}]
         joint_candidates = []
@@ -409,6 +441,7 @@ def run(root, spec, backend):
             for node, following in results:
                 joint_candidates.append(node)
                 next_frontier.extend(following)
+                report_candidate_test(node, 'nodes/' + node['id'])
             frontier = next_frontier
 
         # Include C0 alongside J1..J3 so a stronger cold-start L1+L2 is never discarded.
@@ -430,9 +463,21 @@ def run(root, spec, backend):
                 'val_score': sel_l1_score,
             })
 
-        _, ablation_test = evaluate(
-            'selected_l1_l2/test', selected_l1_l2['state'], 'test', use_l2=True
-        )
+        ablation_test = selected_test(selected_l1_l2, 'selected_l1_l2/test')
+        if os.environ.get('LAYEREVO_STOP_AFTER_L1_L2') == '1':
+            result = {
+                'state': 'complete_l1_l2',
+                'benchmark': spec['benchmark'],
+                'test_used_for_selection': False,
+                'selected_l1_l2': selected_l1_l2,
+                'l1_l2_test': ablation_test,
+                'cold': base,
+                'joint_candidates': joint_candidates,
+            }
+            write(root / 'l1_l2_summary.json', result)
+            return result
+        if hasattr(backend, 'run_l2_ablation'):
+            backend.run_l2_ablation(root, spec)
 
         current = selected_l1_l2['state']
         rl_nodes = []
@@ -454,14 +499,16 @@ def run(root, spec, backend):
                 if current.get(key) != selected_l1_l2['state'].get(key):
                     raise ValueError('RL changed frozen L1/L2: ' + key)
             value, _ = evaluate(f'rl/epoch{epoch:02d}/val', current, 'val', use_l2=True)
-            rl_nodes.append({
+            node = {
                 'id': f'rl{epoch}',
                 'tier': 'RL',
                 'round': epoch,
                 'use_l2': True,
                 'state': current,
                 'val_score': value,
-            })
+            }
+            rl_nodes.append(node)
+            report_candidate_test(node, f'rl/epoch{epoch:02d}')
 
         best_rl = choose_final(rl_nodes)
         write(root / 'selected_rl.json', best_rl)
@@ -470,12 +517,7 @@ def run(root, spec, backend):
         final_winner = choose_final(all_candidates)
         write(root / 'selected_final.json', final_winner)
 
-        _, final_test = evaluate(
-            'selected_final/test',
-            final_winner['state'],
-            'test',
-            use_l2=final_winner['use_l2'],
-        )
+        final_test = selected_test(final_winner, 'selected_final/test')
         summary = {
             'state': 'complete',
             'version': 'v5',
@@ -496,8 +538,23 @@ def run(root, spec, backend):
             'final_test': final_test,
             'test_used_for_selection': False,
         }
+        if candidate_tests:
+            summary['candidate_test_paths'] = candidate_tests
         write(root / 'summary.json', summary)
         return summary
+
+
+def execution_specification(benchmark, root, requested_timing=None):
+    path = Path(root) / 'specification.json'
+    pinned = read(path) if path.is_file() else None
+    if requested_timing is None and pinned is not None:
+        requested_timing = pinned['l2']['timing']
+    if requested_timing is not None:
+        os.environ[L2_TIMING_ENV] = requested_timing
+    spec = specification(benchmark)
+    if pinned is not None and spec != pinned:
+        raise ValueError('Changed v5 specification requires a fresh output root')
+    return spec
 
 
 def main():
@@ -505,13 +562,12 @@ def main():
     parser.add_argument('--benchmark', choices=COUNTS, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--backend', help='module exposing synchronous execute(request)')
+    parser.add_argument('--l2-timing', choices=('static', 'dynamic'))
     parser.add_argument('--prepare-only', action='store_true')
     args = parser.parse_args()
-    spec = specification(args.benchmark)
+    spec = execution_specification(args.benchmark, args.output, args.l2_timing)
     if args.prepare_only:
         path = args.output / 'specification.json'
-        if path.exists() and read(path) != spec:
-            parser.error('Output already contains a different v5 specification')
         write(path, spec)
         print('v5 protocol pinned (VERL + vLLM + FlashAttention 2); execution not started.')
         return
