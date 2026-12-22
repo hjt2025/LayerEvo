@@ -1,6 +1,8 @@
-# 给 BoWen 的 v6 六基准全流程任务书（终版）
+# 给 BoWen 的 v6.1 六基准全流程任务书（含 v6＋v6.1 双版本要求）
 
-日期：2026-12-21（更新 2026-12-22：`v6.1`）。本任务书定义 **LayerEvo v6.1**（基于 v6 的全局大纲 + 并行技能演化终版）的完整协议、评测矩阵、代码入口与验收标准。**旧版 v5 已停用，后续六基准全部统一按 `v6.1` 执行**。
+日期：2026-12-22。本任务书定义 **LayerEvo v6.1**（全局大纲 + 并行技能演化）的完整协议、评测矩阵、代码入口与验收标准。**旧版 v5 已停用；`v6` 与 `v6.1` 两个版本均需要跑完全部 6 个 benchmark**（`v6` 口径见同目录 `BOWEN_V6_SIX_BENCHMARK_TASK_20261221.md`），输出目录分开存放、不得互相覆盖。
+
+> 说明：同一基准的 **纯基线（`raw`）测试集 `@8`** 只需跑一次，供 `v6` 与 `v6.1` 共用对比。
 
 ---
 
@@ -11,7 +13,7 @@
    - **Epoch 级全局大纲 + 按 Section 并行物化**：整轮有效反思累积为 `experience_memory.json`（保留 `mNNNN` 溯源），调用 1 次全局 `memory_l1.organize_memory` 生成能力族大纲（最多 12 个 section），随后并行物化各 section 技能（默认并发 `6`），最后无盲删合并入库（同名标题原地更新保留 `rNNN`，新能力族顺序追加，超预算时优先丢弃证据最少的新增条目）；
    - 保留 `check_delete_guard` 防删保护；单条技能 `<= 1,200` 字符、**`<= 10` 步**，总库 `<= 8,000` 字符。
 2. **消融最终口径升级为测试集 `@8`（`recipe/agent_benchmarks/v5_l2_ablation.py`）**：
-   - `ablation_test_samples(spec)` 在 `spec['l1']['implementation'] == 'v6'` 时固定返回 **`8`**。
+   - `ablation_test_samples(spec)` 在 `spec['l1']['implementation'] in {'v6', 'v6.1'}` 时固定返回 **`8`**。
    - **所有消融臂**（主臂、`alternatives`、`l1_only`、`l2_only`）均跑**完整测试集 Avg@8**，不复用 `@1` 结果，保证消融结论足够置信。
 3. **其余底座规范沿用已验证的 48K 干净协议**：
    - 干净解码：`temperature=1.0`, `top_p=1.0`, `presence_penalty=0.0`, 移除 `top_k`, `enable_thinking=False`；
@@ -106,10 +108,10 @@ python -u -m recipe.agent_benchmarks.v5_run \
 
 ---
 
-## 五、本地已认领基准（避免重复算力）
+## 五、本地已认领与双版本分工（避免重复算力）
 
-- **本地正在跑**：`alfworld`（v6 全流程）、`livemathematicianbench`（v6 L1+L2 及纯基线 `test_avg8_raw`）。
-- 请 BoWen 优先认领其余基准（`spreadsheetbench`、`officeqa`、`docvqa`、`searchqa`），并在需要时补齐 `livemathematicianbench` v6 的 RL 与消融 `@8`。
+- **本地正在跑**：`alfworld`（`v6` 全流程）、`livemathematicianbench`（`v6` L1+L2），以及全基准纯基线 `test_avg8_raw`。
+- **双版本要求**：**`v6`（`LAYEREVO_L1_IMPLEMENTATION=v6`，输出 `runs/v6_runs_48k/<benchmark>`）与 `v6.1`（`LAYEREVO_L1_IMPLEMENTATION=v6.1`，输出 `runs/v6_1_runs_48k/<benchmark>`）两个版本都需要跑齐全部 6 个 benchmark**；请 BoWen 优先补齐其余基准与 `v6.1` 全量 6 个基准（`raw` 测试集 `@8` 同口径共用，无需重复跑）。
 
 ---
 
