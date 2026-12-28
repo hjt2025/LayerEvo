@@ -80,7 +80,7 @@ def prepare_job(root, state, train_ids, test_ids, *, base_model=None, smoke=Fals
 
     config = {
         'adapter_module': 'recipe.verl.v5_adapter',
-        'base_model': str(base_model or (REPO / '.models/Qwen3.5-4B')),
+        'base_model': str(base_model or os.environ.get('LAYEREVO_MODEL_PATH', str(REPO / '.models/Qwen3.5-4B'))),
         'initial_adapter': None,
         'train': str(job / 'train.jsonl'),
         'training_task_ids': ids,
@@ -131,7 +131,7 @@ async def evaluate_avg_k(root, ids, state, *, samples=8, use_l2=True):
     root.mkdir(parents=True, exist_ok=True)
     eval_state = state if use_l2 else v5.l1_only_state(state)
     max_context = v5.MAX_CONTEXT_TOKENS
-    tokenizer = AutoTokenizer.from_pretrained(REPO / '.models/Qwen3.5-4B', local_files_only=True)
+    tokenizer = AutoTokenizer.from_pretrained(os.environ.get('LAYEREVO_MODEL_PATH', str(REPO / '.models/Qwen3.5-4B')), local_files_only=True)
     clients = [
         AsyncOpenAI(base_url=f'http://127.0.0.1:{port}/v1', api_key='EMPTY', timeout=1200, max_retries=2)
         for port in (18090, 18091)

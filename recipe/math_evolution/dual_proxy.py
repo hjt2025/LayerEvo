@@ -61,6 +61,7 @@ def affinity_key(path, body, method):
 class ReplicaScheduler:
     def __init__(self, affinity_slack=2.0, max_affinity_entries=4096):
         self.active = {}
+        self.load = {}
         self.cursor = 0
         self.affinity = OrderedDict()
         self.affinity_slack = affinity_slack
@@ -78,13 +79,25 @@ class ReplicaScheduler:
         while len(self.affinity) > self.max_affinity_entries:
             self.affinity.popitem(last=False)
 
+    def update_load(self, snapshot):
+        with self.lock:
+            self.load = dict(snapshot)
+
+    def _score_locked(self, endpoint, weights):
+        base = self.active.get(endpoint, 0) / weights.get(endpoint, 1)
+        item = self.load.get(endpoint)
+        if not item:
+            return base
+        kv, waiting = item
+        return base + waiting * 4.0 + (kv * 8.0 if kv >= 0.65 else kv * 2.0)
+
     def acquire(self, candidates, weights, key=None):
         with self.lock:
-            minimum = min(self.active.get(endpoint, 0) / weights.get(endpoint, 1) for endpoint in candidates)
+            minimum = min(self._score_locked(endpoint, weights) for endpoint in candidates)
             if key is not None and key in self.affinity:
                 preferred = self.affinity[key]
                 if (preferred in candidates
-                        and self.active.get(preferred, 0) / weights.get(preferred, 1) <= minimum + self.affinity_slack):
+                        and self._score_locked(preferred, weights) <= minimum + self.affinity_slack):
                     self.affinity.move_to_end(key)
                     self.active[preferred] = self.active.get(preferred, 0) + 1
                     self.affinity_hits += 1
@@ -93,7 +106,7 @@ class ReplicaScheduler:
             slots = [endpoint for endpoint in candidates for _ in range(weights.get(endpoint, 1))]
             for offset in range(len(slots)):
                 endpoint = slots[(self.cursor + offset) % len(slots)]
-                if self.active.get(endpoint, 0) / weights.get(endpoint, 1) == minimum:
+                if self._score_locked(endpoint, weights) == minimum:
                     self.cursor = (self.cursor + offset + 1) % len(slots)
                     self.active[endpoint] = self.active.get(endpoint, 0) + 1
                     if key is not None:
@@ -116,6 +129,7 @@ class ReplicaScheduler:
         with self.lock:
             return {
                 'active': dict(self.active),
+                'load': {ep: {'kv': v[0], 'waiting': v[1]} for ep, v in self.load.items()},
                 'affinity_entries': len(self.affinity),
                 'affinity_hits': self.affinity_hits,
                 'affinity_misses': self.affinity_misses,
@@ -189,7 +203,7 @@ class RequestAdmission:
         if self.config:
             try:
                 value = json.loads(self.config.read_text())['limit']
-                if type(value) is int and 1 <= value <= 512:
+                if type(value) is int and 1 <= value <= 64:
                     self.limit = value
             except (OSError, ValueError, KeyError):
                 pass
@@ -239,38 +253,40 @@ def candidate_endpoints(endpoints, aliases, path, body, method, turn):
 
 
 def forward_to_replicas(opener, endpoints, path, body, method, model_aliases=None, optional_gpu_timeout=180,
-                        health=None):
+                        health=None, primary_endpoints=(), primary_timeout=3300):
     if not endpoints:
         raise ValueError('At least one inference endpoint is required')
     data, code, endpoint = b'{"error":"No compatible inference replica"}', 503, endpoints[-1]
     for endpoint in endpoints:
         forwarded = body
         aliases = (model_aliases or {}).get(endpoint)
+        optional = bool(aliases) and endpoint not in primary_endpoints
         if aliases and body is not None:
             payload = json.loads(body)
             if payload.get('model') not in aliases:
                 continue
             payload['model'] = aliases[payload['model']]
             forwarded = json.dumps(payload).encode()
-        if aliases and health and not health.ready(endpoint, opener):
+        if optional and health and not health.ready(endpoint, opener):
             continue
         request = urllib.request.Request(endpoint + path, data=forwarded, method=method,
             headers={'Content-Type': 'application/json', 'Authorization': 'Bearer EMPTY'})
         try:
-            with opener.open(request, timeout=optional_gpu_timeout if aliases else 3300) as response:
-                if aliases and health:
+            timeout = primary_timeout if endpoint in primary_endpoints or not aliases else optional_gpu_timeout
+            with opener.open(request, timeout=timeout) as response:
+                if optional and health:
                     health.succeeded(endpoint)
                 return response.read(), response.status, endpoint
         except urllib.error.HTTPError as error:
             data, code = error.read(), error.code
             error.close()
-            if aliases and health and (code >= 500 or code in {401, 403, 404, 408, 429}):
+            if optional and health and (code >= 500 or code in {401, 403, 404, 408, 429}):
                 health.failed(endpoint, f'HTTP {code}')
             if code < 500 and code != 429 and not aliases:
                 return data, code, endpoint
         except Exception as error:
             data, code = json.dumps({'error': str(error)}).encode(), 503
-            if aliases and health:
+            if optional and health:
                 health.failed(endpoint, error)
     return data, code, endpoint
 
@@ -310,6 +326,7 @@ def main():
     parser.add_argument('--replica-config', type=Path)
     parser.add_argument('--supplement-config', type=Path)
     parser.add_argument('--optional-gpu-timeout', type=float, default=180)
+    parser.add_argument('--primary-timeout', type=float, default=3300)
     parser.add_argument('--admission-config', type=Path,
                         default=Path.home()/'.config/layerevo/inference_admission.json')
     parser.add_argument('--max-context-tokens', type=int)
@@ -332,6 +349,33 @@ def main():
     except (OSError, ValueError, KeyError):
         supplement = None
     supplementary_turns = itertools.cycle([False, False, True])
+
+    def poll_metrics():
+        while True:
+            try:
+                aliases_now, _ = load_replica_config(args.replica_config)
+            except (OSError, ValueError, KeyError):
+                aliases_now = extra_aliases
+            targets = list(dict.fromkeys(list(args.endpoints) + list(aliases_now.keys())))
+            snapshot = {}
+            for ep in targets:
+                try:
+                    with opener.open(ep + '/metrics', timeout=1.5) as resp:
+                        text = resp.read().decode(errors='replace')
+                    kv = waiting = 0.0
+                    for line in text.splitlines():
+                        if line.startswith('vllm:kv_cache_usage_perc{'):
+                            kv = max(kv, float(line.split()[-1]))
+                        elif line.startswith('vllm:num_requests_waiting{'):
+                            waiting = max(waiting, float(line.split()[-1]))
+                    snapshot[ep] = (kv, waiting)
+                except Exception:
+                    continue
+            if snapshot:
+                scheduler.update_load(snapshot)
+            time.sleep(2.0)
+
+    threading.Thread(target=poll_metrics, daemon=True).start()
 
     class Handler(BaseHTTPRequestHandler):
         def forward(self):
@@ -405,7 +449,8 @@ def main():
                 candidates = scheduler.acquire(candidates, weights_now, key=key)
                 try:
                     result = forward_to_replicas(opener, candidates, self.path, body, self.command,
-                        model_aliases=aliases_now, optional_gpu_timeout=args.optional_gpu_timeout, health=health)
+                        model_aliases=aliases_now, optional_gpu_timeout=args.optional_gpu_timeout, health=health,
+                        primary_endpoints=args.endpoints, primary_timeout=args.primary_timeout)
                 finally:
                     scheduler.release(candidates[0])
                 if key is not None and result[1] == 200 and result[2] != candidates[0]:

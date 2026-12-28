@@ -29,6 +29,18 @@ def load_training_rows(config):
     return load_skillopt_rows(config)
 
 
+def dynamic_cases_enabled(config):
+    timing = config.get('l2_timing', 'dynamic')
+    if timing == 'off':
+        return False
+    state = config['dynamic_case_state']
+    if (timing not in {'static', 'dynamic'}
+            or (timing == 'dynamic') != bool(state.get('_case_memory_dynamic'))
+            or not state.get('_case_memory_file')):
+        raise ValueError('v5 training retrieval does not match the pinned L2 timing and lookup')
+    return timing == 'dynamic'
+
+
 class V5SpreadsheetEnvironment(BudgetTracking):
     """VERL V1 SpreadsheetBench environment using official PROMPT_NO_DF_RCT_FORMAT + LocalSpreadsheetEnvironment."""
 
@@ -49,11 +61,8 @@ class V5SpreadsheetEnvironment(BudgetTracking):
         self.conversation = list(messages)
         self.truncated = False
         self.truncation_reason = None
-        self.append_dynamic_cases = True
-        self.dynamic_case_state = config['dynamic_case_state']
-        if not self.dynamic_case_state.get('_case_memory_dynamic'):
-            self.close()
-            raise ValueError('v5 SpreadsheetBench requires online dynamic L2 (static fallback forbidden)')
+        self.append_dynamic_cases = dynamic_cases_enabled(config)
+        self.dynamic_case_state = config.get('dynamic_case_state') if self.append_dynamic_cases else None
 
     def mark_truncated(self, reason):
         self.truncated = True
@@ -80,20 +89,20 @@ class V5OfficeEnvironment(OfficeEnvironment):
     def __init__(self, messages, config):
         super().__init__(messages, config)
         self.max_rounds = int(config.get('max_rounds', 40))
-        self.append_dynamic_cases = True
-        self.dynamic_case_state = config['dynamic_case_state']
-        if not self.dynamic_case_state.get('_case_memory_dynamic'):
-            raise ValueError('v5 OfficeQA requires online dynamic L2 (static fallback forbidden)')
+        self.append_dynamic_cases = dynamic_cases_enabled(config)
+        self.dynamic_case_state = config.get('dynamic_case_state') if self.append_dynamic_cases else None
 
 
 def create_environment(messages, config):
     benchmark = config['benchmark']
     if benchmark == 'alfworld':
-        from recipe.alfworld.v4_verl_adapter import create_environment as create_alf_env
-        if not config['dynamic_case_state'].get('_case_memory_dynamic'):
-            raise ValueError('v5 ALFWorld requires online dynamic L2 (static fallback forbidden)')
-        environment = create_alf_env(messages, config)
-        environment.append_dynamic_cases = True
+        from recipe.alfworld.grpo_adapter import TextEnvironment
+        dynamic = dynamic_cases_enabled(config)
+        if not config.get('omit_initial_skill'):
+            raise ValueError('v5 requires omit_initial_skill=True (S_0 = empty)')
+        environment = TextEnvironment(messages, config)
+        environment.append_dynamic_cases = dynamic
+        environment.dynamic_case_state = config.get('dynamic_case_state') if dynamic else None
         environment.segmented_rollout = False
         return environment
     if benchmark == 'spreadsheetbench':
@@ -120,7 +129,16 @@ def training_metadata(config):
         'rollout_format': 'whole_trajectory',
         'loss_aggregation': 'episode_equal',
         'filter_zero_advantage_groups': True,
-        'l2_min_semantic': env.get('l2_min_semantic', 0.6),
+        **(
+            {
+                'l2_selection_mode': env['l2_selection_mode'],
+                'l2_alpha': env.get('l2_alpha', 0.6),
+                'l2_min_fused': env.get('l2_min_fused', 0.40),
+                'l2_max_failed': env.get('l2_max_failed', 1),
+            }
+            if env.get('l2_selection_mode') == 'weighted-fused-compact-v1'
+            else {'l2_min_semantic': env.get('l2_min_semantic', 0.6)}
+        ),
         'sampling': env.get('sampling', {}),
         'reward': 'continuous DocVQA ANLS in [0, 1]' if benchmark == 'docvqa' else 'native terminal correctness: 1 or 0',
         'observations_masked_from_loss': True,

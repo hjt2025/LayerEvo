@@ -15,6 +15,7 @@ from recipe.docvqa import v17 as docvqa
 from recipe.livemathematicianbench import v17 as livemath
 from recipe.math_evolution.dual_backend import DualBackend
 from recipe.officeqa import v17 as office
+from recipe.searchqa import v17 as searchqa
 from recipe.spreadsheet_evolution import v17 as sheet
 
 ADAPTERS = {
@@ -23,12 +24,14 @@ ADAPTERS = {
     'officeqa': office,
     'docvqa': docvqa,
     'livemathematicianbench': livemath,
+    'searchqa': searchqa,
 }
 DEFAULT_SOURCES = {
     **SOURCES,
     'alfworld': alfworld.ROOT,
     'docvqa': docvqa.ROOT,
     'livemathematicianbench': livemath.ROOT,
+    'searchqa': searchqa.ROOT,
 }
 
 
@@ -225,7 +228,8 @@ async def run(root, after, sources=None, reuse_from=None, variant='v2.1', backen
         return read(root/'summary.json')
     if backend_ready:
         write(root/'backend_state.json', backend_ready)
-    await DualBackend(root, tool_calling=True).ensure(None)
+    if os.environ.get('LAYEREVO_EXTERNAL_BACKEND') != '1':
+        await DualBackend(root, tool_calling=True).ensure(None)
     ready = read(root/'backend_state.json')
     write(root/'status.json', {'state': 'running', 'version': variant, 'epochs_per_benchmark': 3})
     async def reflect(model, phase, ids, output):
@@ -326,6 +330,8 @@ async def run(root, after, sources=None, reuse_from=None, variant='v2.1', backen
         if variant == 'v2.6':
             from recipe.agent_benchmarks.skill_replay import make_gate
             reflection_options['candidate_gate'] = make_gate(adapter.phase, tag)
+        if os.environ.get('LAYEREVO_EXTERNAL_BACKEND') == '1':
+            reflection_options['reflection_base_url'] = os.environ['LAYEREVO_INFERENCE_BASE_URL']
         async def reflect_with_contract(model, phase, ids, analysis_output):
             if variant in {'v2.6', 'v2.8'}:
                 from layerevo.evolution.skill_generalization import bind_policy as bind_contract

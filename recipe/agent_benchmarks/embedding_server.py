@@ -10,12 +10,17 @@ def main():
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--port', type=int, default=28196)
     parser.add_argument('--device', default='cuda')
+    parser.add_argument('--report-device', default=None)
+    parser.add_argument('--batch-size', type=int, default=0)
     args = parser.parse_args()
+    report_device = args.report_device or args.device
+    batch_size = args.batch_size if args.batch_size > 0 else (2 if args.device == 'cpu' else 4)
     import torch
     from transformers import AutoModel, AutoTokenizer
     torch.set_num_threads(4)
     tokenizer = AutoTokenizer.from_pretrained(args.model, padding_side='left', local_files_only=True)
-    model = AutoModel.from_pretrained(args.model, dtype=torch.bfloat16,
+    dtype = torch.float32 if args.device == 'cpu' else torch.bfloat16
+    model = AutoModel.from_pretrained(args.model, dtype=dtype,
         local_files_only=True, attn_implementation='sdpa').to(args.device).eval()
     lock = threading.Lock()
 
@@ -30,7 +35,7 @@ def main():
 
         def do_GET(self):
             if self.path == '/health':
-                self.send(200, {'model': 'Qwen3-Embedding-0.6B', 'device': args.device,
+                self.send(200, {'model': 'Qwen3-Embedding-0.6B', 'device': report_device,
                                 'dimensions': model.config.hidden_size})
             else:
                 self.send(404, {'error': 'unknown path'})
@@ -52,8 +57,8 @@ def main():
                     raise ValueError('Unsupported embedding model')
                 vectors = []
                 with lock, torch.inference_mode():
-                    for start in range(0, len(texts), 2):
-                        batch = tokenizer(texts[start:start+2], padding=True, truncation=True,
+                    for start in range(0, len(texts), batch_size):
+                        batch = tokenizer(texts[start:start+batch_size], padding=True, truncation=True,
                             max_length=4096, return_tensors='pt').to(args.device)
                         hidden = model(**batch).last_hidden_state[:, -1]
                         vectors.extend(torch.nn.functional.normalize(hidden.float(), p=2, dim=1).cpu().tolist())

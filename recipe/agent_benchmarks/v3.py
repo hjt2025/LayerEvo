@@ -41,9 +41,7 @@ def freeze(path, value):
     write(path, value)
 
 
-def prepare(root, benchmark, api_only=False):
-    if api_only and benchmark != 'searchqa':
-        raise ValueError('API-only migration is currently authorized for SearchQA only')
+def prepare(root, benchmark):
     source = REPO / 'runs' / SOURCES[benchmark]
     splits = read(source / 'splits.json')
     adapter = skillopt_v21.ADAPTERS[benchmark]
@@ -53,7 +51,7 @@ def prepare(root, benchmark, api_only=False):
     # This validates exact IDs, eight samples, empty initial policy and complete results.
     skillopt_v21.reuse_initial(root, source)
     files = [Path(__file__), Path(isolated_l1.__file__)]
-    manifest = {
+    freeze(root / 'manifest.json', {
         'version': 'v3', 'benchmark': benchmark, 'epochs': 3,
         'l1': 'v2.1 isolated success-only skill evolution',
         'cold_start': 'reuse no-skill/no-case train+val trajectories; update L1 only; no test',
@@ -63,36 +61,9 @@ def prepare(root, benchmark, api_only=False):
                'selection_mode': 'contrastive-compact-v28', 'min_semantic': 0.48,
                'same_task_excluded': True, 'test_trajectories_indexed': False,
                'update': 'cumulative training reflections and verified trajectory evidence each epoch'},
-        'cold_source': str(source), 'gpus': [] if api_only else ['local', 'lab'],
-        'external_generation_api': api_only,
+        'cold_source': str(source), 'gpus': ['local', 'lab'], 'external_generation_api': False,
         'source_sha256': {str(p.relative_to(REPO)): digest(p) for p in files},
-    }
-    if benchmark == 'officeqa':
-        from layerevo.evolution.skill_contract import REVIEW_POLICY
-        contract = adapter.l1_contract()
-        freeze(root / 'environment_contract.json', contract)
-        manifest['reliability_repairs'] = {
-            'reject_failed_read_grep_glob_feedback': True,
-            'retain_l2_experience_when_l1_update_is_skipped': True,
-            'repair_missing_outline_assignments': True,
-            'explicit_environment_contract': contract,
-            'review_policy_sha256': hashlib.sha256(REVIEW_POLICY.encode()).hexdigest(),
-            'formal_skill_inputs': 'success-only; failure lessons remain excluded',
-        }
-    path = root / 'manifest.json'
-    if api_only and path.exists() and read(path) != manifest:
-        previous = read(path)
-        execution_fields = {'gpus', 'external_generation_api', 'source_sha256'}
-        if ({k: v for k, v in previous.items() if k not in execution_fields}
-                != {k: v for k, v in manifest.items() if k not in execution_fields}):
-            raise ValueError('API migration cannot change the v3 learning or evaluation protocol')
-        receipt = root / 'backend_migrations' / f'{time.time_ns()}.json'
-        write(receipt, {'reason': 'User requested SearchQA API-only; free local+lab GPUs for GRPO',
-                        'time': time.time(), 'previous_manifest_sha256': digest(path),
-                        'previous_manifest': previous, 'new_manifest': manifest,
-                        'completed_phases': [str(p.relative_to(root)) for p in root.glob('epoch*/**/summary.json')]})
-        write(path, manifest)
-    freeze(path, manifest)
+    })
     freeze(root / 'empty_seed.json', [])
     return splits
 
@@ -106,14 +77,6 @@ def reflector(benchmark, base_url):
     model.max_skill_characters = 24000
     model.reflection_concurrency = 8
     model.skill_uses_failure_lessons = False
-    if benchmark == 'officeqa':
-        from layerevo.evolution.skill_contract import REVIEW_POLICY
-        facts = '\nOfficeQA runtime facts:\n' + json.dumps(
-            skillopt_v21.ADAPTERS[benchmark].l1_contract(), ensure_ascii=False)
-        model.base_protocol += facts
-        model.l1_method_instructions = facts
-        model.skill_review_instructions = REVIEW_POLICY
-        model.repair_outline_coverage = True
     return model
 
 
@@ -135,20 +98,7 @@ async def update_l1(root, epoch, train, current, model, status):
             current = await isolated_l1.evolve('L1', model, [enriched], step,
                                               current=current, experience_epoch=epoch)
         except ModelAttemptsExhausted as error:
-            infrastructure_errors = ('InternalServerError', 'APIConnectionError', 'APITimeoutError',
-                                     'RateLimitError', 'TimeoutError', 'ConnectionError')
-            if (os.environ.get('LAYEREVO_API_ONLY') == '1'
-                    and any(name in error.details.get('last_error', '') for name in infrastructure_errors)):
-                raise RuntimeError(f'API infrastructure failure at {step}; update remains pending') from error
             current, _ = skip_update(current, step, error)
-            bank = step / 'experience_memory.json'
-            if bank.exists():
-                # The reflection was merged before skill generation failed. Preserve
-                # that L2 experience while retaining the unchanged L1 skill.
-                current['skill_memory_path'] = str(bank.resolve())
-                write(step / 'experience_retained.json', {
-                    'l1_update_skipped': True, 'l2_experience_preserved': True,
-                    'skill_memory_path': str(bank.resolve())})
         write(path, current)
     return current
 
@@ -173,21 +123,11 @@ async def augmented_phase(root, benchmark, ids, train, state, samples, label, ap
     # Explicit API argument only where supported; ALFWorld obtains it from the environment.
     if benchmark == 'alfworld':
         return await adapter.phase(root, ids, augmented, samples, label)
-    phase_api_base = api_base
-    if benchmark == 'searchqa' and os.environ.get('LAYEREVO_API_ONLY') == '1':
-        if (root / 'summary.json').exists():
-            cached = read(root / 'summary.json')
-            if (cached.get('state') != 'complete' or cached.get('errors')
-                    or cached.get('total') != len(ids) * samples):
-                raise ValueError('Cannot migrate an incomplete cached SearchQA phase')
-            # Preserve the original generation provenance and let the adapter validate
-            # the entire pinned policy before returning its completed cached phase.
-            phase_api_base = read(root / 'input.json').get('api_base')
-    return await adapter.phase(root, ids, augmented, samples, label, api_base=phase_api_base)
+    return await adapter.phase(root, ids, augmented, samples, label, api_base=api_base)
 
 
-async def run_benchmark(root, benchmark, api_base, on_update, api_only=False):
-    splits = prepare(root, benchmark, api_only=api_only)
+async def run_benchmark(root, benchmark, api_base, on_update):
+    splits = prepare(root, benchmark)
     train = splits['train'] + splits['val']
     def status(**kwargs):
         value = {'state': 'running', 'benchmark': benchmark, 'time': time.time(), **kwargs}
@@ -238,47 +178,35 @@ async def run_benchmark(root, benchmark, api_base, on_update, api_only=False):
 
 
 async def run(root=OUTPUT, api_base='http://127.0.0.1:28095/v1', prepare_only=False,
-              benchmarks=None, shared_backend=False, api_only=False):
+              benchmarks=None, shared_backend=False):
     benchmarks = tuple(SOURCES) if benchmarks is None else tuple(benchmarks)
     if not benchmarks or len(set(benchmarks)) != len(benchmarks) or set(benchmarks) - set(SOURCES):
         raise ValueError('Select unique supported benchmarks')
     root = root.resolve()
     for b in benchmarks:
-        prepare(root / b, b, api_only=api_only)
+        prepare(root / b, b)
     if prepare_only:
         print('Validated and pinned all six cold-start sources', flush=True)
         return
-    if api_only:
-        if shared_backend:
-            raise ValueError('API-only execution cannot share a GPU backend')
-        from openai import AsyncOpenAI
-        async with AsyncOpenAI(base_url=api_base, api_key='EMPTY', timeout=30) as client:
-            models = await client.models.list()
-            if 'qwen35-raw' not in [model.id for model in models.data]:
-                raise ValueError('API proxy is missing the pinned model alias')
-        os.environ['LAYEREVO_API_ONLY'] = '1'
-        write(root / 'searchqa' / 'api_backend_state.json', {
-            'gpus': 0, 'api_base': api_base, 'api_only': True, 'ready_at': time.time()})
-    elif shared_backend:
+    if shared_backend:
         if not all(await asyncio.gather(*(asyncio.to_thread(health, port) for port in (18090, 18091)))):
             raise RuntimeError('Shared backend requires two healthy replicas; never restart another run')
         write(root / 'backend_state.json', {'adapter': '', 'gpus': 2, 'tool_calling': True,
                                            'shared': True, 'ready_at': time.time()})
     else:
         await DualBackend(root, tool_calling=True).ensure(None)
-    backend = read(root / 'backend_state.json') if not api_only else {}
-    if not api_only and backend.get('gpus') != 2:
+    backend = read(root / 'backend_state.json')
+    if backend.get('gpus') != 2:
         raise RuntimeError('v3 requires both local and lab GPU replicas')
     os.environ['LAYEREVO_EXTERNAL_BACKEND'] = '1'
     os.environ['LAYEREVO_INFERENCE_BASE_URL'] = api_base
-    supervisor_root = root / 'searchqa_api_supervisor' if api_only else root
     jobs = {}
     def update(b, value):
         jobs[b] = value
-        write(supervisor_root / 'status.json', {'state': 'running', 'jobs': jobs, 'time': time.time()})
+        write(root / 'status.json', {'state': 'running', 'jobs': jobs, 'time': time.time()})
     async def one(b):
         try:
-            return await run_benchmark(root / b, b, api_base, update, api_only=api_only)
+            return await run_benchmark(root / b, b, api_base, update)
         except Exception as exc:
             value = {'state': 'failed', 'error': f'{type(exc).__name__}: {exc}', 'time': time.time()}
             write(root / b / 'status.json', value)
@@ -286,7 +214,7 @@ async def run(root=OUTPUT, api_base='http://127.0.0.1:28095/v1', prepare_only=Fa
             traceback.print_exc()
             return value
     results = await asyncio.gather(*(one(b) for b in benchmarks))
-    write(supervisor_root / 'summary.json', {'state': 'complete' if all(r['state'] == 'complete' for r in results)
+    write(root / 'summary.json', {'state': 'complete' if all(r['state'] == 'complete' for r in results)
                                  else 'complete_with_errors', 'jobs': dict(zip(benchmarks, results))})
 
 
@@ -297,13 +225,11 @@ def main():
     parser.add_argument('--prepare-only', action='store_true')
     parser.add_argument('--benchmarks', nargs='+', choices=list(SOURCES), default=list(SOURCES))
     parser.add_argument('--shared-backend', action='store_true', help='Use healthy replicas without restarting them')
-    parser.add_argument('--api-only', action='store_true', help='Move SearchQA to the pinned API without claiming GPUs')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with (args.output / 'suite.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        asyncio.run(run(args.output, args.api_base, args.prepare_only, args.benchmarks,
-                        args.shared_backend, args.api_only))
+        asyncio.run(run(args.output, args.api_base, args.prepare_only, args.benchmarks, args.shared_backend))
 
 
 if __name__ == '__main__':

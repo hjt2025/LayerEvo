@@ -32,7 +32,9 @@ class TextWorldProcess:
                 raise RuntimeError(f"TextWorld worker exited: {self._diagnostics()}")
             self._process.stdin.write(json.dumps({"command": command, **kwargs}) + "\n")
             self._process.stdin.flush()
-            if not select.select([self._process.stdout], [], [], self.timeout)[0]:
+            poller = select.poll()
+            poller.register(self._process.stdout, select.POLLIN | select.POLLHUP | select.POLLERR)
+            if not poller.poll(int(self.timeout * 1000)):
                 self._process.kill()
                 self._process.wait()
                 raise TimeoutError(f"TextWorld {command} exceeded {self.timeout}s")

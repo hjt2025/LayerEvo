@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -63,14 +64,35 @@ def prepare_v5(config_path, output):
         raise ValueError('Training prompt batch must be positive')
     if len(rows) % batch:
         raise ValueError('Training data must divide evenly across the global prompt batch')
+    mini_batch = int(source.get('ppo_mini_batch_size', batch))
+    if mini_batch < 1 or batch % mini_batch:
+        raise ValueError(f'ppo_mini_batch_size={mini_batch} must evenly divide train_batch_size={batch}')
+    ppo_mbs = int(source.get('ppo_micro_batch_size_per_gpu', 1))
+    logp_mbs = int(source.get('log_prob_micro_batch_size_per_gpu', 1))
+    if ppo_mbs < 1 or logp_mbs < 1:
+        raise ValueError('Micro batch sizes must be positive')
+    # Ensure exact divisibility for (prompts * rollout.n) across world_size GPUs.
+    if (mini_batch * 8) % (world_size * ppo_mbs):
+        ppo_mbs = 1
+    if (batch * 8) % (world_size * logp_mbs):
+        logp_mbs = 1
 
-    # Enforce clean v5 sampling: presence_penalty=0.0, top_k=-1, enable_thinking=False.
-    clean_sampling = {'temperature': 1.0, 'top_p': 1.0, 'top_k': -1, 'presence_penalty': 0.0}
     environment = {k: source[k] for k in ('max_context', 'max_action_tokens', 'max_rounds')}
     environment['reward_mode'] = source.get('reward_mode', 'native_success')
     environment.update(source.get('environment_config', {}))
+    src_sampling = dict(environment.get('sampling') or {})
+    if src_sampling.get('protocol_version'):
+        clean_sampling = src_sampling
+    else:
+        # Default v5/v6 clean sampling: presence_penalty=0.0, top_k=-1, enable_thinking=False.
+        clean_sampling = {'temperature': 1.0, 'top_p': 1.0, 'top_k': -1, 'presence_penalty': 0.0}
     environment['sampling'] = clean_sampling
-    environment['l2_min_semantic'] = float(environment.get('l2_min_semantic', 0.6))
+    if environment.get('l2_selection_mode') == 'weighted-fused-compact-v1':
+        environment['l2_alpha'] = float(environment.get('l2_alpha', 0.6))
+        environment['l2_min_fused'] = float(environment.get('l2_min_fused', 0.40))
+        environment['l2_max_failed'] = int(environment.get('l2_max_failed', 1))
+    else:
+        environment['l2_min_semantic'] = float(environment.get('l2_min_semantic', 0.6))
     environment['rollout_output'] = str(output / 'rollouts')
     environment['context_reserve_tokens'] = CONTEXT_RESERVE_TOKENS
     environment_path = output / 'environment.json'
@@ -97,6 +119,13 @@ def prepare_v5(config_path, output):
         'LAYEREVO_RESPONSE_ONLY_HEAD': '1' if source.get('response_only_head', True) else '0',
         'LAYEREVO_V5_EPISODE_EQUAL_LOSS': '1',
         'LAYEREVO_V5_FILTER_ZERO_ADV': '1',
+        **({'LAYEREVO_PROTOCOL_VERSION': os.environ['LAYEREVO_PROTOCOL_VERSION']} if 'LAYEREVO_PROTOCOL_VERSION' in os.environ else {}),
+        **({'LAYEREVO_MAX_MODEL_LEN': os.environ['LAYEREVO_MAX_MODEL_LEN']} if 'LAYEREVO_MAX_MODEL_LEN' in os.environ else {}),
+        **({'SPREADSHEET_EXEC_PYTHON': os.environ['SPREADSHEET_EXEC_PYTHON']} if 'SPREADSHEET_EXEC_PYTHON' in os.environ else {}),
+        **({'SPREADSHEET_BWRAP': os.environ['SPREADSHEET_BWRAP']} if 'SPREADSHEET_BWRAP' in os.environ else {}),
+        **({'LAYEREVO_DENSE_PACK_TRAIN_TOKENS': os.environ['LAYEREVO_DENSE_PACK_TRAIN_TOKENS']} if 'LAYEREVO_DENSE_PACK_TRAIN_TOKENS' in os.environ else {}),
+        **({'LAYEREVO_DENSE_PACK_INFER_TOKENS': os.environ['LAYEREVO_DENSE_PACK_INFER_TOKENS']} if 'LAYEREVO_DENSE_PACK_INFER_TOKENS' in os.environ else {}),
+        **({'LAYEREVO_DENSE_PACK_MAX_PAD_RATIO': os.environ['LAYEREVO_DENSE_PACK_MAX_PAD_RATIO']} if 'LAYEREVO_DENSE_PACK_MAX_PAD_RATIO' in os.environ else {}),
         'LAYEREVO_EMBEDDING_ENDPOINT': source.get(
             'embedding_endpoint', 'http://127.0.0.1:28196/v1/embeddings'
         ),
@@ -142,21 +171,24 @@ def prepare_v5(config_path, output):
                 'lora_rank': int(source.get('lora_rank', 16)),
                 'lora_alpha': int(source.get('lora_alpha', 32)),
                 'target_modules': source.get('lora_target_modules', 'all-linear'),
-                'exclude_modules': source.get('lora_exclude_modules', '.*visual.*'),
+                'exclude_modules': source.get('lora_exclude_modules', os.environ.get('LAYEREVO_LORA_EXCLUDE_MODULES', '.*visual.*')),
                 'enable_gradient_checkpointing': True,
                 'enable_activation_offload': bool(source.get('enable_activation_offload', offload)),
                 'use_remove_padding': False,
                 # Loaded with sdpa initially and switched to flash_attention_2 from step 0 by flash_attention.py
                 # (preserving Torch log-softmax head parity on Qwen3.5 hybrid layers).
                 'override_config': {'attn_implementation': source.get('init_attn_implementation', 'sdpa')},
-                'use_fused_kernels': True,
+                'use_fused_kernels': (
+                    False if 'gemma' in Path(source['base_model']).name.lower()
+                    else bool(source.get('use_fused_kernels', True))
+                ),
                 'fused_kernel_options': {'impl_backend': 'torch'},
             },
             'actor': {
                 'strategy': 'fsdp2',
-                'ppo_mini_batch_size': batch,
+                'ppo_mini_batch_size': mini_batch,
                 'checkpoint': {'save_lora_only': True},
-                'ppo_micro_batch_size_per_gpu': 1,
+                'ppo_micro_batch_size_per_gpu': ppo_mbs,
                 'use_dynamic_bsz': False,
                 'use_kl_loss': True,
                 'kl_loss_coef': float(source.get('beta', 0.02)),
@@ -179,7 +211,7 @@ def prepare_v5(config_path, output):
             },
             'ref': {
                 'strategy': 'fsdp2',
-                'log_prob_micro_batch_size_per_gpu': 1,
+                'log_prob_micro_batch_size_per_gpu': logp_mbs,
                 'log_prob_use_dynamic_bsz': False,
                 'fsdp_config': {
                     'fsdp_size': n_gpus_per_node if single_node else 1,
@@ -192,9 +224,9 @@ def prepare_v5(config_path, output):
                 'name': 'vllm',
                 'mode': 'async',
                 'n': 8,
-                'temperature': 1.0,
-                'top_p': 1.0,
-                'top_k': -1,
+                'temperature': float(clean_sampling.get('temperature', 1.0)),
+                'top_p': float(clean_sampling.get('top_p', 1.0)),
+                'top_k': int(clean_sampling.get('top_k', -1)),
                 'seed': source.get('seed', 42),
                 'tensor_model_parallel_size': 1,
                 'gpu_memory_utilization': float(source.get('rollout_gpu_memory_utilization', 0.60)),
@@ -202,11 +234,11 @@ def prepare_v5(config_path, output):
                 'max_num_seqs': int(source.get('rollout_max_num_seqs', 16)),
                 'max_num_batched_tokens': int(source.get('max_num_batched_tokens', 8192)),
                 'load_format': 'safetensors',
-                'enforce_eager': bool(source.get('enforce_eager', True)),
+                'enforce_eager': bool(source.get('enforce_eager', False)),
                 'enable_sleep_mode': True,
                 'enable_prefix_caching': True,
                 'free_cache_engine': True,
-                'log_prob_micro_batch_size_per_gpu': 1,
+                'log_prob_micro_batch_size_per_gpu': logp_mbs,
                 'log_prob_use_dynamic_bsz': False,
                 'multi_turn': {'enable': True},
                 'agent': {
@@ -277,7 +309,16 @@ def prepare_v5(config_path, output):
         'flash_attention_after_step': 0,
         'loss_aggregation': 'episode_equal',
         'filter_zero_advantage_groups': True,
-        'l2_min_semantic': environment['l2_min_semantic'],
+        **(
+            {
+                'l2_selection_mode': environment['l2_selection_mode'],
+                'l2_alpha': environment['l2_alpha'],
+                'l2_min_fused': environment['l2_min_fused'],
+                'l2_max_failed': environment['l2_max_failed'],
+            }
+            if environment.get('l2_selection_mode') == 'weighted-fused-compact-v1'
+            else {'l2_min_semantic': environment['l2_min_semantic']}
+        ),
         'max_context': source['max_context'],
         'max_action_tokens': source['max_action_tokens'],
         'max_rounds': source['max_rounds'],

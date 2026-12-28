@@ -2,6 +2,7 @@
 # Single-node multi-GPU LayerEvo v5 GRPO launcher (VERL V1 + vLLM + FlashAttention 2).
 # Calls recipe.verl.v5_prepare (never v4 prepare), runs verl.trainer.main_ppo, and exports LoRA.
 set -euo pipefail
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY
 
 REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 VERL_ENV=${VERL_ENV:-$HOME/.venvs/layerevo-verl}

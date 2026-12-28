@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-doc-id="v7_paper_v9">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LayerEvo v7 实验结果总结（主实验 + 三大消融 · 可可视化编辑）</title>
+<style>
+  :root {
+    --bg-canvas: #f4f6f9;
+    --bg-page: #ffffff;
+    --bg-subtle: #f8fafc;
+    --ink: #17202e;
+    --ink-secondary: #4a5568;
+    --ink-muted: #718096;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --emerald: #0f8a5f;
+    --emerald-bg: #ecfdf5;
+    --cobalt: #2563eb;
+    --cobalt-bg: #eff6ff;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --rose: #be123c;
+    --rose-bg: #fff1f2;
+    --slate-pill: #f1f5f9;
+    --radius: 6px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg-canvas); color: var(--ink);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.65; letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .editor-toolbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border); padding: 8px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .tb-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .tb-divider { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .segmented { display: inline-flex; background: var(--slate-pill); border: 1px solid var(--border); border-radius: var(--radius); padding: 2px; }
+  .segmented button {
+    border: none; background: transparent; color: var(--ink-secondary);
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 4px; cursor: pointer;
+  }
+  .segmented button.active { background: #ffffff; color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+  .icon-btn {
+    width: 30px; height: 30px; border: 1px solid transparent; background: transparent; color: var(--ink-secondary);
+    border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { background: var(--slate-pill); color: var(--ink); border-color: var(--border); }
+  .icon-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .action-btn {
+    height: 30px; border: 1px solid var(--border); background: #ffffff; color: var(--ink);
+    border-radius: 5px; padding: 0 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .action-btn:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+  .action-btn.primary { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+  .action-btn.primary:hover { background: #263348; }
+  .action-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .save-status { font-size: 12px; color: var(--ink-muted); display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); }
+  .status-dot.dirty { background: var(--amber); }
+
+  .toc-bar { background: #ffffff; border-bottom: 1px solid var(--border); padding: 0 16px; overflow-x: auto; }
+  .toc-inner { max-width: 1180px; margin: 0 auto; display: flex; gap: 20px; align-items: center; }
+  .toc-inner a {
+    font-size: 12.5px; font-weight: 500; color: var(--ink-secondary); text-decoration: none;
+    padding: 9px 0; border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  .toc-inner a:hover { color: var(--ink); border-bottom-color: var(--emerald); }
+
+  .doc-shell {
+    max-width: 1180px; margin: 20px auto 48px; background: var(--bg-page);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 36px 44px 48px;
+  }
+
+  body.edit-mode [data-editable] { border-radius: 4px; transition: outline-color 0.12s, background-color 0.12s; }
+  body.edit-mode [data-editable]:hover { outline: 1px dashed #94a3b8; outline-offset: 2px; }
+  body.edit-mode [data-editable]:focus { outline: 2px solid var(--cobalt); outline-offset: 2px; background: #f8fbff; }
+  body.edit-mode td[contenteditable="true"]:hover,
+  body.edit-mode span.main-val[contenteditable="true"]:hover { background: #f8fbff; outline: 1px dashed #94a3b8; border-radius: 3px; }
+  body.edit-mode td[contenteditable="true"]:focus,
+  body.edit-mode span.main-val[contenteditable="true"]:focus { background: #eff6ff; outline: 2px solid var(--cobalt); border-radius: 3px; }
+  body.preview-mode .edit-only { display: none !important; }
+
+  .doc-header { border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px; }
+  .doc-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .chip {
+    font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 4px;
+    background: var(--slate-pill); color: var(--ink-secondary); border: 1px solid var(--border);
+  }
+  .chip-emerald { background: var(--emerald-bg); color: var(--emerald); border-color: #a7f3d0; }
+  .chip-cobalt { background: var(--cobalt-bg); color: var(--cobalt); border-color: #bfdbfe; }
+  h1.doc-title { margin: 0 0 8px; font-size: 26px; font-weight: 700; line-height: 1.28; color: var(--ink); }
+  p.doc-subtitle { margin: 0; font-size: 14px; color: var(--ink-secondary); max-width: 960px; }
+
+  .part-banner {
+    margin-top: 36px; margin-bottom: 16px; padding-bottom: 8px;
+    border-bottom: 2px solid var(--ink);
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .part-banner:first-of-type { margin-top: 0; }
+  .part-banner h2 { margin: 0; font-size: 19px; font-weight: 700; color: var(--ink); }
+  .part-tag {
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+    color: var(--ink-secondary); background: var(--slate-pill); padding: 2px 8px; border-radius: 4px;
+  }
+
+  section.sub-sec { margin-top: 20px; }
+  h3.sub-title {
+    margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sec-num {
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+    color: var(--emerald); background: var(--emerald-bg); padding: 2px 6px; border-radius: 4px;
+  }
+  .sec-desc { margin: 0 0 12px; color: var(--ink-secondary); font-size: 13.5px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 15px; background: var(--bg-subtle); }
+  .kpi-card.highlight { background: var(--emerald-bg); border-color: #a7f3d0; }
+  .kpi-card.cobalt { background: var(--cobalt-bg); border-color: #bfdbfe; }
+  .kpi-label { font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 4px; }
+  .kpi-value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; color: var(--ink); }
+  .kpi-card.highlight .kpi-value { color: var(--emerald); }
+  .kpi-card.cobalt .kpi-value { color: var(--cobalt); }
+  .kpi-meta { margin-top: 4px; font-size: 12px; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: #ffffff; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  thead th {
+    background: var(--bg-subtle); color: var(--ink-secondary); font-weight: 600; font-size: 12px;
+    text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+  }
+  thead th.num { text-align: right; }
+  thead th.group-head { text-align: center; border-bottom: 1px solid var(--border); color: var(--ink); font-weight: 700; }
+  thead tr.sub-head th { font-size: 11px; font-weight: 500; color: var(--ink-muted); padding: 4px 10px 7px; }
+  tbody td, tfoot td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafcff; }
+  tr.group-sep td {
+    background: #f1f5f9; font-size: 11.5px; font-weight: 700; color: var(--ink-secondary);
+    padding: 5px 10px; border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong);
+  }
+  tr.row-ours-train td { background: rgba(15, 138, 95, 0.08); color: #0a5c3f; }
+  tr.row-ours-frozen td { background: rgba(37, 99, 235, 0.06); color: #1d4ed8; }
+  tr.row-amber td { background: rgba(180, 83, 9, 0.05); }
+  tfoot tr { background: #f8fafc; font-weight: 600; border-top: 1px solid var(--border-strong); }
+  tfoot tr:first-child { border-top: 2px solid var(--border-strong); }
+  td.num { text-align: right; white-space: nowrap; }
+  td.strong, td.best-cell, td.best-cell .main-val, td.best-cell .avg-val { font-weight: 700; }
+  td.avg-col { border-left: 1px solid var(--border); font-weight: 600; }
+  td.col-method { font-weight: 600; white-space: nowrap; }
+  td.col-note { font-size: 12px; color: var(--ink-secondary); }
+  .bmk-name { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .bmk-sub { font-size: 11.5px; color: var(--ink-muted); white-space: nowrap; }
+  .pos { color: var(--emerald); font-weight: 600; }
+  .neg { color: var(--rose); font-weight: 600; }
+  .neu, .muted { color: var(--ink-muted); }
+  .inline-delta { font-size: 10.5px; font-weight: 500; margin-left: 3px; font-variant-numeric: tabular-nums; }
+  .d-pos { color: #15803d; }
+  .d-neg { color: #b91c1c; }
+  .d-neu { color: #64748b; }
+  code { font-family: var(--font-mono); font-size: 11.5px; background: var(--slate-pill); padding: 1px 5px; border-radius: 4px; color: #1e293b; }
+  .t-score { display: block; font-weight: 600; color: var(--ink); }
+  .v-score { display: block; font-size: 11px; color: var(--ink-muted); }
+  .cell-selected { background: var(--emerald-bg); border: 1px solid #a7f3d0; border-radius: 4px; padding: 2px 5px; display: inline-block; }
+  .cell-selected .t-score { color: var(--emerald); }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+  .badge-intern { background: var(--cobalt-bg); color: var(--cobalt); }
+  .badge-synergy { background: var(--emerald-bg); color: var(--emerald); }
+  .badge-neutral { background: var(--slate-pill); color: var(--ink-secondary); }
+
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; margin-top: 16px; }
+  .chart-block { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; background: #ffffff; margin-top: 14px; }
+  .chart-grid-2 .chart-block { margin-top: 0; }
+  .chart-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chart-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .legend-toggle {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ink-secondary);
+    cursor: pointer; border: 1px solid var(--border); background: #ffffff; border-radius: 4px; padding: 2px 7px; user-select: none;
+  }
+  .legend-toggle.off { opacity: 0.4; text-decoration: line-through; }
+  .swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  .chart-svg-wrap { width: 100%; overflow-x: auto; }
+  .chart-svg-wrap svg { display: block; width: 100%; height: auto; }
+
+  .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .mini-chart { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: #ffffff; }
+  .mini-chart-title { font-size: 12.5px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+
+  .prose-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .prose-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prose-box { border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 15px; background: var(--bg-subtle); }
+  .prose-box h4 { margin: 0 0 5px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .prose-box p { margin: 0; font-size: 12.8px; color: var(--ink-secondary); }
+
+  details.proto-fold {
+    margin-top: 28px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-subtle); padding: 10px 14px;
+  }
+  details.proto-fold summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--ink-secondary); }
+  details.proto-fold .table-wrap { margin-top: 10px; }
+
+  .user-note-block { position: relative; border: 1px solid #bfdbfe; background: #f8fbff; border-radius: var(--radius); padding: 12px 36px 12px 14px; margin: 12px 0; }
+  .note-del-btn {
+    position: absolute; top: 8px; right: 8px; border: none; background: transparent;
+    color: var(--ink-muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 5px; border-radius: 4px;
+  }
+  .note-del-btn:hover { background: var(--rose-bg); color: var(--rose); }
+  .table-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .table-caption { font-size: 12px; color: var(--ink-muted); margin-top: 6px; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--ink); color: #ffffff;
+    font-size: 12.5px; padding: 8px 14px; border-radius: 6px; opacity: 0; pointer-events: none;
+    transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 960px) {
+    .doc-shell { padding: 22px 18px 32px; margin: 10px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chart-grid-2, .prose-grid, .prose-grid.two-col { grid-template-columns: 1fr; }
+    .mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid, .mini-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #ffffff; font-size: 11px; }
+    .editor-toolbar, .toc-bar, .edit-only, .toast { display: none !important; }
+    .doc-shell { margin: 0; padding: 0; border: none; max-width: none; }
+    [data-editable] { outline: none !important; background: transparent !important; }
+    .chart-block, .table-wrap, .prose-box, .mini-chart { break-inside: avoid; }
+  }
+</style>
+</head>
+<body class="edit-mode">
+
+<div class="editor-toolbar" role="toolbar" aria-label="文档可视化编辑工具栏">
+  <div class="tb-group">
+    <div class="segmented" role="group" aria-label="编辑或预览模式">
+      <button id="btnModeEdit" class="active" onclick="setMode('edit')" title="直接点击任意文字或表格单元格进行可视化编辑">编辑</button>
+      <button id="btnModePreview" onclick="setMode('preview')" title="隐藏编辑提示框，预览最终排版">预览</button>
+    </div>
+    <div class="tb-divider"></div>
+    <button class="icon-btn edit-only" onclick="fmt('bold')" title="加粗 (Ctrl/Cmd+B)">
+      <svg viewBox="0 0 24 24"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
+    </button>
+    <button class="icon-btn edit-only" onclick="fmt('italic')" title="斜体 (Ctrl/Cmd+I)">
+      <svg viewBox="0 0 24 24"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
+    </button>
+    <button class="icon-btn edit-only" onclick="fmt('underline')" title="下划线 (Ctrl/Cmd+U)">
+      <svg viewBox="0 0 24 24"><path d="M6 3v7a6 6 0 0 0 6 6 6 6 0 0 0 6-6V3"/><line x1="4" y1="21" x2="20" y2="21"/></svg>
+    </button>
+    <button class="icon-btn edit-only" onclick="fmtHighlight()" title="荧光高亮选中文字">
+      <svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+    </button>
+    <button class="icon-btn edit-only" onclick="fmt('removeFormat')" title="清除格式">
+      <svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+    </button>
+    <div class="tb-divider edit-only"></div>
+    <button class="icon-btn edit-only" onclick="fmt('undo')" title="撤销">
+      <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+    </button>
+    <button class="icon-btn edit-only" onclick="fmt('redo')" title="重做">
+      <svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+    </button>
+    <div class="tb-divider edit-only"></div>
+    <button class="icon-btn edit-only" onclick="addNoteBlock()" title="插入自定义批注块">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+    </button>
+    <button class="icon-btn edit-only" onclick="recalcAndRender()" title="按当前主表数值重算均值、行内增减与图表">
+      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    </button>
+  </div>
+
+  <div class="tb-group">
+    <span class="save-status" id="saveStatus"><span class="status-dot" id="statusDot"></span><span id="statusText">已加载原始验证数据</span></span>
+    <button class="action-btn primary" onclick="exportHTML()" title="保存包含所有可视化修改的独立 HTML 文件">
+      <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      保存 HTML
+    </button>
+    <button class="action-btn" onclick="exportWord()" title="导出可在 Word / WPS / 飞书导入的 .doc 文档">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      导出 Word
+    </button>
+    <button class="action-btn" onclick="exportMarkdown()" title="导出纯 Markdown 文档">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      导出 MD
+    </button>
+    <button class="action-btn" onclick="window.print()" title="打印或另存为 PDF">
+      <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      打印/PDF
+    </button>
+    <button class="icon-btn edit-only" onclick="resetOriginal()" title="清除本地编辑，恢复原始数据">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+  </div>
+</div>
+
+<nav class="toc-bar" aria-label="章节导航">
+  <div class="toc-inner">
+    <a href="#part-main">主实验（Table 1）</a>
+    <a href="#part-abla1">消融一：层级消融与奖励曲线</a>
+    <a href="#part-abla2">消融二：L2 检索方法消融</a>
+    <a href="#part-abla3">消融三：知识内化性</a>
+  </div>
+</nav>
+
+<main class="doc-shell" id="docRoot">
+  <header class="doc-header">
+    <div class="doc-kicker">
+      <span class="chip chip-emerald" data-editable>LayerEvo v7 · 论文实验汇总</span>
+      <span class="chip chip-cobalt" data-editable>Qwen3.5-4B · 48K Context</span>
+      <span class="chip" data-editable>统一基线 No skill (39.22)</span>
+      <span class="chip" data-editable>Val@8 选型 · Test Avg@8 终测 · 0 Errors</span>
+    </div>
+    <h1 class="doc-title" data-editable>LayerEvo v7 完整实验结果：主实验与三大消融分析</h1>
+    <p class="doc-subtitle" data-editable>
+      全篇统一以对齐评测的 <code>No skill</code>（均值 <strong>39.22</strong>）作为基准计算所有相对增减；外部不训练基线（<code>Trace2Skill</code>、<code>SkillOpt</code>、<code>WikiSkill</code>）采用同机对齐基线实测数值，LayerEvo 全部采用已归档验证的 <strong>v7</strong> 数据（<code>L1+L2</code>、<code>L1+L2+L3</code> 及各项消融）。页面所有文字与主表数值均可直接点击可视化编辑。
+    </p>
+  </header>
+
+  <!-- ==================== PART I: MAIN EXPERIMENTS ==================== -->
+  <div class="part-banner" id="part-main">
+    <h2 data-editable>主实验（Main Results）</h2>
+    <span class="part-tag">Table 1 · 统一基线 No skill (39.22) · 不训练对照 (L1+L2) vs. 训练对照 (L1+L2+L3)</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card highlight">
+      <div class="kpi-label" data-editable>L1+L2+L3（LayerEvo 完整三层）</div>
+      <div class="kpi-value" id="kpiL123">54.21%</div>
+      <div class="kpi-meta" id="kpiL123Meta">vs. No skill +14.99 pp · vs. WikiSkill +4.88 pp</div>
+    </div>
+    <div class="kpi-card cobalt">
+      <div class="kpi-label" data-editable>L1+L2（LayerEvo 不训练版）</div>
+      <div class="kpi-value" id="kpiL12">47.45%</div>
+      <div class="kpi-meta" id="kpiL12Meta">vs. No skill +8.23 pp · 超越 Trace2Skill / SkillOpt</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label" data-editable>最强外部基线（WikiSkill）</div>
+      <div class="kpi-value" id="kpiWiki">49.34%</div>
+      <div class="kpi-meta" id="kpiWikiMeta">vs. No skill +10.12 pp · L1+L2+L3 领先 +4.88 pp</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label" data-editable>统一基线（No skill）</div>
+      <div class="kpi-value" id="kpiBase">39.22%</div>
+      <div class="kpi-meta" id="kpiBaseMeta">Trace2Skill 42.69% · SkillOpt 46.01%</div>
+    </div>
+  </div>
+
+  <div id="customNotesContainer"></div>
+
+  <section class="sub-sec">
+    <h3 class="sub-title"><span class="sec-num">Table 1</span><span data-editable>六基准主实验对比表（统一以 No skill 为基线计算增减，0–100 分制）</span></h3>
+    <div class="table-wrap">
+      <table id="mainResultsTable">
+        <thead>
+          <tr>
+            <th rowspan="2">Method</th>
+            <th colspan="3" class="group-head">Multi-turn tasks</th>
+            <th colspan="3" class="group-head">Single-turn tasks</th>
+            <th rowspan="2" class="num avg-col">均值<br><span class="bmk-sub">Macro Avg</span></th>
+          </tr>
+          <tr class="sub-head">
+            <th class="num">ALFWorld<br>(134)</th>
+            <th class="num">Spreadsheet<br>(280)</th>
+            <th class="num">OfficeQA<br>(172)</th>
+            <th class="num">DocVQA<br>(374)</th>
+            <th class="num">LiveMath<br>(125)</th>
+            <th class="num">SearchQA<br>(1,400)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group-sep"><td colspan="8">不训练 / 冻结权重方法（Non-Parametric / Training-Free，行内增减相对 No skill）</td></tr>
+          <tr class="row-base" data-row-id="raw" data-kind="frozen_base"><td class="col-method">No skill</td><td class="num" data-col="0"><span class="main-val">25.37</span></td><td class="num" data-col="1"><span class="main-val">17.14</span></td><td class="num" data-col="2"><span class="main-val">12.79</span></td><td class="num" data-col="3"><span class="main-val">86.95</span></td><td class="num" data-col="4"><span class="main-val">27.20</span></td><td class="num" data-col="5"><span class="main-val">65.86</span></td><td class="num avg-col" data-col="avg"><span class="avg-val">39.22</span></td></tr>
+          <tr class="row-base" data-row-id="t2s" data-kind="frozen_base" data-ref="raw"><td class="col-method">Trace2Skill</td><td class="num" data-col="0"><span class="main-val">42.80</span><span class="inline-delta d-pos">+17.43</span></td><td class="num" data-col="1"><span class="main-val">17.50</span><span class="inline-delta d-pos">+0.36</span></td><td class="num" data-col="2"><span class="main-val">12.21</span><span class="inline-delta d-neg">-0.58</span></td><td class="num" data-col="3"><span class="main-val">87.53</span><span class="inline-delta d-pos">+0.58</span></td><td class="num" data-col="4"><span class="main-val">31.50</span><span class="inline-delta d-pos">+4.30</span></td><td class="num" data-col="5"><span class="main-val">64.57</span><span class="inline-delta d-neg">-1.29</span></td><td class="num avg-col" data-col="avg"><span class="avg-val">42.69</span><span class="inline-delta d-pos">+3.47</span></td></tr>
+          <tr class="row-base" data-row-id="skillopt" data-kind="frozen_base" data-ref="raw"><td class="col-method">SkillOpt</td><td class="num" data-col="0"><span class="main-val">45.30</span><span class="inline-delta d-pos">+19.93</span></td><td class="num" data-col="1"><span class="main-val">14.00</span><span class="inline-delta d-neg">-3.14</span></td><td class="num" data-col="2"><span class="main-val">13.37</span><span class="inline-delta d-pos">+0.58</span></td><td class="num" data-col="3"><span class="main-val">88.27</span><span class="inline-delta d-pos">+1.32</span></td><td class="num" data-col="4"><span class="main-val">48.70</span><span class="inline-delta d-pos">+21.50</span></td><td class="num" data-col="5"><span class="main-val">66.43</span><span class="inline-delta d-pos">+0.57</span></td><td class="num avg-col" data-col="avg"><span class="avg-val">46.01</span><span class="inline-delta d-pos">+6.79</span></td></tr>
+          <tr class="row-base" data-row-id="wikiskill" data-kind="frozen_base" data-ref="raw"><td class="col-method">WikiSkill</td><td class="num" data-col="0"><span class="main-val">53.70</span><span class="inline-delta d-pos">+28.33</span></td><td class="num best-cell" data-col="1"><span class="main-val">21.10</span><span class="inline-delta d-pos">+3.96</span></td><td class="num" data-col="2"><span class="main-val">16.28</span><span class="inline-delta d-pos">+3.49</span></td><td class="num best-cell" data-col="3"><span class="main-val">89.45</span><span class="inline-delta d-pos">+2.50</span></td><td class="num" data-col="4"><span class="main-val">49.70</span><span class="inline-delta d-pos">+22.50</span></td><td class="num" data-col="5"><span class="main-val">65.79</span><span class="inline-delta d-neg">-0.07</span></td><td class="num avg-col" data-col="avg"><span class="avg-val">49.34</span><span class="inline-delta d-pos">+10.12</span></td></tr>
+          <tr class="row-ours-frozen" data-row-id="l1_l2" data-kind="ours_frozen" data-ref="raw"><td class="col-method"><strong>L1+L2 (LayerEvo)</strong></td><td class="num" data-col="0"><span class="main-val">62.31</span><span class="inline-delta d-pos">+36.94</span></td><td class="num" data-col="1"><span class="main-val">13.44</span><span class="inline-delta d-neg">-3.70</span></td><td class="num" data-col="2"><span class="main-val">17.01</span><span class="inline-delta d-pos">+4.22</span></td><td class="num" data-col="3"><span class="main-val">88.58</span><span class="inline-delta d-pos">+1.63</span></td><td class="num" data-col="4"><span class="main-val">39.30</span><span class="inline-delta d-pos">+12.10</span></td><td class="num" data-col="5"><span class="main-val">64.04</span><span class="inline-delta d-neg">-1.82</span></td><td class="num avg-col" data-col="avg"><span class="avg-val">47.45</span><span class="inline-delta d-pos">+8.23</span></td></tr>
+          <tr class="group-sep"><td colspan="8">参数训练完整三层（Parametric Co-Evolution，行内增减相对 No skill）</td></tr>
+          <tr class="row-ours-train" data-row-id="l1_l2_l3" data-kind="ours_train" data-ref="raw"><td class="col-method"><strong>L1+L2+L3 (LayerEvo)</strong></td><td class="num best-cell" data-col="0"><span class="main-val">63.53</span><span class="inline-delta d-pos">+38.16</span></td><td class="num" data-col="1"><span class="main-val">13.79</span><span class="inline-delta d-neg">-3.35</span></td><td class="num best-cell" data-col="2"><span class="main-val">21.73</span><span class="inline-delta d-pos">+8.94</span></td><td class="num" data-col="3"><span class="main-val">88.58</span><span class="inline-delta d-pos">+1.63</span></td><td class="num best-cell" data-col="4"><span class="main-val">63.80</span><span class="inline-delta d-pos">+36.60</span></td><td class="num best-cell" data-col="5"><span class="main-val">73.85</span><span class="inline-delta d-pos">+7.99</span></td><td class="num avg-col best-cell" data-col="avg"><span class="avg-val">54.21</span><span class="inline-delta d-pos">+14.99</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-caption" data-editable>
+      注：粗体标出每列最高分（<code>L1+L2+L3</code> 在 4/6 基准及宏平均取得第一）。所有行内绿/红小字均统一相对 <code>No skill</code>（39.22）计算；纯 <code>L3 (Pure RL)</code> 放在下方「消融实验一：层级消融」。点击任意主数值即可直接编辑，行内增减、均值与双图实时同步。
+    </p>
+    <div class="table-actions edit-only">
+      <button class="action-btn" onclick="addRowToTable('mainResultsTable')">+ 添加自定义对比行</button>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-block">
+        <div class="chart-header">
+          <div class="chart-title" data-editable>图 1a · 全部方法六基准宏平均对比</div>
+        </div>
+        <div class="chart-svg-wrap" id="macroRankChart"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-header">
+          <div class="chart-title" data-editable>图 1b · 分基准对比：No skill vs. WikiSkill vs. L1+L2 vs. L1+L2+L3</div>
+          <div class="chart-legend" id="mainBarLegend"></div>
+        </div>
+        <div class="chart-svg-wrap" id="mainBarChart"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ABLATION 1: LAYER ABLATION + REWARD CURVES ==================== -->
+  <div class="part-banner" id="part-abla1">
+    <h2 data-editable>消融实验一：层级消融与训练奖励曲线分析</h2>
+    <span class="part-tag">No skill / L1 / L2 / L3 / L1+L2 / L1+L3 / L1+L2+L3</span>
+  </div>
+
+  <section class="sub-sec">
+    <h3 class="sub-title"><span class="sec-num">Table 2</span><span data-editable>全层级组合消融对比（统一相对 No skill 39.22 计算增减）</span></h3>
+    <p class="sec-desc" data-editable>
+      系统拆解单层（<code>L1</code>、<code>L2</code>、<code>L3</code>）、双层（<code>L1+L2</code>、<code>L1+L3</code>）与完整三层（<code>L1+L2+L3</code>）的贡献，突出核心亮点：<strong>有一定上下文再做 RL（<code>L1+L3</code> 51.29% / <code>L1+L2+L3</code> 54.21%）显著强于无上下文纯 <code>L3</code>（44.44%）</strong>。
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>层级组合</th>
+            <th class="num">ALFWorld</th>
+            <th class="num">Spreadsheet</th>
+            <th class="num">OfficeQA</th>
+            <th class="num">DocVQA</th>
+            <th class="num">LiveMath</th>
+            <th class="num">SearchQA</th>
+            <th class="num avg-col">均值</th>
+            <th class="num">Δ vs. No skill</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class=""><td class="col-method">No skill</td><td class="num">25.37</td><td class="num best-cell">17.14</td><td class="num">12.79</td><td class="num">86.95</td><td class="num">27.20</td><td class="num">65.86</td><td class="num avg-col">39.22</td><td class="num">—</td><td class="col-note">统一基座（无技能、无检索、冻结权重）</td></tr><tr class=""><td class="col-method">L1</td><td class="num">62.31</td><td class="num">12.32</td><td class="num">14.17</td><td class="num">91.33</td><td class="num">35.70</td><td class="num">64.04</td><td class="num avg-col">46.65</td><td class="num"><span class="pos">+7.43</span></td><td class="col-note">单层跨任务能力族技能（冻结权重）</td></tr><tr class=""><td class="col-method">L2</td><td class="num">49.91</td><td class="num">12.81</td><td class="num">24.42</td><td class="num">88.58</td><td class="num">32.70</td><td class="num">64.35</td><td class="num avg-col">45.46</td><td class="num"><span class="pos">+6.24</span></td><td class="col-note">单层加权双通道案例检索（冻结权重）</td></tr><tr class=""><td class="col-method">L3 (Pure RL)</td><td class="num">47.95</td><td class="num">12.95</td><td class="num">24.13</td><td class="num">88.71</td><td class="num">27.40</td><td class="num">65.47</td><td class="num avg-col">44.44</td><td class="num"><span class="pos">+5.22</span></td><td class="col-note">同超参纯 GRPO 参数微调（无 L1/L2 支架）</td></tr><tr class="row-ours-frozen"><td class="col-method"><strong>L1+L2</strong></td><td class="num">62.31</td><td class="num">13.44</td><td class="num">17.01</td><td class="num">88.58</td><td class="num">39.30</td><td class="num">64.04</td><td class="num avg-col">47.45</td><td class="num"><span class="pos">+8.23</span></td><td class="col-note">L1 技能 + L2 三档门控（冻结权重）</td></tr><tr class="row-amber"><td class="col-method"><strong>L1+L3</strong></td><td class="num best-cell">63.53</td><td class="num">12.32</td><td class="num best-cell">24.93</td><td class="num best-cell">92.51</td><td class="num">40.60</td><td class="num best-cell">73.85</td><td class="num avg-col">51.29</td><td class="num"><span class="pos">+12.07</span></td><td class="col-note">保留 L1、关闭 L2 后开展 3-epoch GRPO</td></tr><tr class="row-ours-train"><td class="col-method"><strong>L1+L2+L3</strong></td><td class="num best-cell">63.53</td><td class="num">13.79</td><td class="num">21.73</td><td class="num">88.58</td><td class="num best-cell">63.80</td><td class="num best-cell">73.85</td><td class="num avg-col best-cell">54.21</td><td class="num"><span class="pos">+14.99</span></td><td class="col-note">冻结最优 L1+L2 上下文 + L3 GRPO（v7）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sub-sec">
+    <h3 class="sub-title"><span class="sec-num">奖励曲线分析</span><span data-editable>核心亮点：从训练奖励曲线看为什么“有上下文再做 RL”显著强于纯 L3</span></h3>
+    <p class="sec-desc" data-editable>
+      对比 6 基准验证集平均奖励演进（<code>Pre-RL → RL1 → RL2 → RL3</code>）与从 v7 VERL 日志（<code>metrics.jsonl</code>）提取的真实 Epoch 3 step 级在线训练奖励 <code>critic/rewards/mean</code> 及有效优势组比例（<code>v5/active_groups</code>）。
+    </p>
+
+    <div class="chart-block">
+      <div class="chart-header">
+        <div class="chart-title" data-editable>图 2a · 六基准验证集平均奖励演进（起点 → 上下文 → RL1 → RL2 → RL3）</div>
+        <div class="chart-legend">
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#0f8a5f;"></span>L1+L2+L3（实线）</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#d97706;"></span>L1+L3（虚线）</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#be123c;"></span>L3 (Pure RL · 点划线)</span>
+        </div>
+      </div>
+      <div class="mini-grid" id="valRewardGrid" style="margin-top:0;"></div>
+    </div>
+
+    <div class="chart-block">
+      <div class="chart-header">
+        <div class="chart-title" data-editable>图 2b · 全部 6 基准真实 VERL 在线训练奖励曲线（Epoch 3 进度 0%→100%，<code>critic/rewards/mean</code>）</div>
+        <div class="chart-legend">
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#0f8a5f;"></span>L1+L2+L3 在线奖励</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#d97706;"></span>L1+L3（虚线）</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#be123c;"></span>L3 (Pure RL · 点线)</span>
+        </div>
+      </div>
+      <div class="mini-grid" id="onlineRewardGrid" style="margin-top:0;"></div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:14px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Benchmark / 主线起点</th>
+            <th class="num">L3 (Pure RL)<br><span class="bmk-sub">Val@8: RL1→RL2→RL3</span></th>
+            <th class="num">L1+L3<br><span class="bmk-sub">Val@8: RL1→RL2→RL3</span></th>
+            <th class="num">L1+L2+L3<br><span class="bmk-sub">Val@8: RL1→RL2→RL3</span></th>
+            <th class="num">L3 在线奖励<br><span class="bmk-sub">Epoch 3 均值</span></th>
+            <th class="num">L1+L3 在线奖励<br><span class="bmk-sub">Epoch 3 均值</span></th>
+            <th class="num">L1+L2+L3 在线奖励<br><span class="bmk-sub">Epoch 3 均值</span></th>
+            <th class="num">终测：L1+L2+L3 vs. L3</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">ALFWorld</div><div class="bmk-sub"><code>l1_only</code></div></td>
+        <td class="num">43.8 → 41.7 → 41.7</td>
+        <td class="num">61.1 → 60.4 → 68.1</td>
+        <td class="num strong">61.1 → 60.4 → 68.1</td>
+        <td class="num">50.00% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num">66.99%（复用）</td>
+        <td class="num strong">66.99% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num pos">63.53 vs 47.95 (+15.58)</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">Spreadsheet</div><div class="bmk-sub"><code>raw</code></div></td>
+        <td class="num">8.4 → 12.2 → 12.2</td>
+        <td class="num">8.8 → 8.1 → 6.2</td>
+        <td class="num strong">8.8 → 10.0 → 12.8</td>
+        <td class="num">17.97% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num">12.50%</td>
+        <td class="num strong">15.94% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num pos">13.79 vs 12.95 (+0.84)</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">OfficeQA</div><div class="bmk-sub"><code>l1_l2_dynamic</code></div></td>
+        <td class="num">27.1 → 33.3 → 28.6</td>
+        <td class="num">24.0 → 23.4 → 27.6</td>
+        <td class="num strong">20.8 → 27.1 → 24.5</td>
+        <td class="num">29.25% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num">27.50%</td>
+        <td class="num strong">27.25% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num neg">21.73 vs 24.13 (-2.40)</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">DocVQA</div><div class="bmk-sub"><code>l2_only</code></div></td>
+        <td class="num">91.1 → 93.9 → 94.0</td>
+        <td class="num">93.2 → 93.7 → 94.0</td>
+        <td class="num strong">91.9 → 92.0 → 92.0</td>
+        <td class="num">94.21% <span class="bmk-sub">(skip 76)</span></td>
+        <td class="num">93.58%</td>
+        <td class="num strong">92.28% <span class="bmk-sub">(skip 80)</span></td>
+        <td class="num neg">88.58 vs 88.71 (-0.13)</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">LiveMath</div><div class="bmk-sub"><code>l1_l2_static_top2</code></div></td>
+        <td class="num">27.9 → 22.1 → 28.7</td>
+        <td class="num">47.1 → 43.4 → 50.0</td>
+        <td class="num strong">61.8 → 70.6 → 70.6</td>
+        <td class="num">14.64% <span class="bmk-sub">(skip 1)</span></td>
+        <td class="num">30.71%</td>
+        <td class="num strong">68.93% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num pos">63.80 vs 27.40 (+36.40)</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">SearchQA</div><div class="bmk-sub"><code>l1_only</code></div></td>
+        <td class="num">68.2 → 71.3 → 71.5</td>
+        <td class="num">69.7 → 70.6 → 72.4</td>
+        <td class="num strong">69.7 → 70.6 → 72.4</td>
+        <td class="num">78.41% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num">74.81%（复用）</td>
+        <td class="num strong">74.81% <span class="bmk-sub">(skip 0)</span></td>
+        <td class="num pos">73.85 vs 65.47 (+8.38)</td>
+      </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><strong>6 基准宏平均</strong></td>
+            <td class="num">46.11 (RL3)</td>
+            <td class="num">53.06 (RL3)</td>
+            <td class="num strong">56.72 (RL3)</td>
+            <td class="num">47.41%</td>
+            <td class="num">51.01% (+3.60)</td>
+            <td class="num pos"><strong>57.70% (+10.29)</strong></td>
+            <td class="num pos"><strong>54.21 vs 44.44 (+9.78)</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="prose-grid">
+      <div class="prose-box" data-editable>
+        <h4>1. 上下文抬高 RL 起跑线，打破零方差组梯度饥饿</h4>
+        <p>6 基准 Epoch 3 真实在线训练奖励均值呈清晰三阶梯：纯 <code>L3</code> 仅为 <strong>47.41%</strong>，<code>L1+L3</code> 升至 <strong>51.01%（+3.60 pp）</strong>，<code>L1+L2+L3</code> 跃升至 <strong>57.70%（+10.29 pp vs. L3）</strong>，与终测宏平均差距（54.21% vs. 44.44%，+9.78 pp）高度吻合。其中 ALFWorld 上纯 <code>L3</code> 在线奖励停在 50.00%（Val@8 41.7%），而带上下文后稳在 <strong>66.99%（Val@8 68.1%）</strong>。</p>
+      </div>
+      <div class="prose-box" data-editable>
+        <h4>2. LiveMath 奖励曲线直接印证 L2+L3 倍增效应</h4>
+        <p>LiveMath 最直观展现上下文支架的梯度倍增效应：同在 Epoch 3（steps 15–21），纯 <code>L3</code> 在线奖励坍缩至 <strong>14.64%</strong>（且出现零方差跳过步，Val@8 困在 28.7%）；<code>L1+L3</code> 升至 <strong>30.71%</strong>（+16.07 pp，Val@8 50.0%）；加入 <code>L2 (wf_top2)</code> 后的 <code>L1+L2+L3</code> 飙升至 <strong>68.93%（纯 L3 的 4.7 倍，+54.29 pp）</strong>，Val@8 冲至 70.6%，终测达 <strong>63.80%</strong>。</p>
+      </div>
+      <div class="prose-box" data-editable>
+        <h4>3. 上下文信噪比决定 RL 天花板（DocVQA / OfficeQA）</h4>
+        <p>在 DocVQA 上 <code>L1+L3</code> 路径的 Val@8 连续三轮单调抬升（92.32 → 93.25 → 93.71 → 94.04%），终测达 <strong>92.51%</strong>；在 OfficeQA 上 <code>L1+L3</code> 在线奖励 27.50% 也兑现了 <strong>24.93%</strong>（超过纯 L3 24.13%）。这说明 RL 的提升幅度与前置上下文的质量高度正相关。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ABLATION 2: L2 RETRIEVAL ABLATION ==================== -->
+  <div class="part-banner" id="part-abla2">
+    <h2 data-editable>消融实验二：L2 检索方法消融（v7 实跑全候选）</h2>
+    <span class="part-tag">加权双通道融合 · off / wf_top2 (0.0) / wf_040 (0.40) × Static / Dynamic</span>
+  </div>
+
+  <section class="sub-sec">
+    <h3 class="sub-title"><span class="sec-num">Table 3</span><span data-editable>v7 L2 检索策略对照矩阵（上行 Test Avg@8 / 下行 Val@8）</span></h3>
+    <p class="sec-desc" data-editable>
+      严格基于 v7 实跑候选（加权双通道融合 <code>0.6 × cos + 0.4 × bm25_norm</code>，Top-2 去重，<code>max_failed=1</code>），对比关闭 L2（<code>L1</code>）、单层 <code>L2</code>、Static / Dynamic 与两档阈值（<code>wf_040</code> vs. <code>wf_top2</code>）。绿色高亮框为 v7 三档门控选中项。
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Benchmark</th>
+            <th class="num">L1<br><span class="bmk-sub">(L2 off)</span></th>
+            <th class="num">L2<br><span class="bmk-sub">(仅检索)</span></th>
+            <th class="num">L1+L2 Static<br><span class="bmk-sub">(wf_040)</span></th>
+            <th class="num">L1+L2 Static<br><span class="bmk-sub">(wf_top2)</span></th>
+            <th class="num">L1+L2 Dynamic<br><span class="bmk-sub">(wf_040)</span></th>
+            <th class="num">L1+L2 Dynamic<br><span class="bmk-sub">(wf_top2)</span></th>
+            <th>v7 三档门控选中</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">ALFWorld</div><div class="bmk-sub">多轮</div></td>
+        <td class="num"><div class="cell-selected"><span class="t-score">62.31</span><span class="v-score">Val 67.36</span></div></td>
+        <td class="num"><div class=""><span class="t-score">49.91</span><span class="v-score">Val 51.39</span></div></td>
+        <td class="num"><div class=""><span class="t-score">59.33</span><span class="v-score">Val 59.72</span></div></td>
+        <td class="num"><div class=""><span class="t-score">59.98</span><span class="v-score">Val 60.42</span></div></td>
+        <td class="num"><div class=""><span class="t-score">54.20</span><span class="v-score">Val 66.67</span></div></td>
+        <td class="num"><div class=""><span class="t-score">55.41</span><span class="v-score">Val 60.42</span></div></td>
+        <td><code>l1_only</code><div class="bmk-sub">off (关闭 L2)</div></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">Spreadsheet</div><div class="bmk-sub">多轮</div></td>
+        <td class="num"><div class=""><span class="t-score">12.32</span><span class="v-score">Val 9.06</span></div></td>
+        <td class="num"><div class=""><span class="t-score">12.81</span><span class="v-score">Val 9.69</span></div></td>
+        <td class="num"><div class=""><span class="t-score">13.75</span><span class="v-score">Val 9.69</span></div></td>
+        <td class="num"><div class=""><span class="t-score">14.91</span><span class="v-score">Val 9.38</span></div></td>
+        <td class="num"><div class=""><span class="t-score">13.48</span><span class="v-score">Val 9.69</span></div></td>
+        <td class="num"><div class=""><span class="t-score">14.33</span><span class="v-score">Val 8.12</span></div></td>
+        <td><code>raw</code><div class="bmk-sub">off (关闭 L2)</div></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">OfficeQA</div><div class="bmk-sub">多轮</div></td>
+        <td class="num"><div class=""><span class="t-score">14.17</span><span class="v-score">Val 18.23</span></div></td>
+        <td class="num"><div class=""><span class="t-score">24.42</span><span class="v-score">Val 23.44</span></div></td>
+        <td class="num"><div class=""><span class="t-score">14.90</span><span class="v-score">Val 22.92</span></div></td>
+        <td class="num"><div class=""><span class="t-score">20.28</span><span class="v-score">Val 20.31</span></div></td>
+        <td class="num"><div class="cell-selected"><span class="t-score">17.01</span><span class="v-score">Val 25.52</span></div></td>
+        <td class="num"><div class=""><span class="t-score">16.93</span><span class="v-score">Val 15.10</span></div></td>
+        <td><code>l1_l2_dynamic</code><div class="bmk-sub">wf_040 (min_fused=0.40)</div></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">DocVQA</div><div class="bmk-sub">单轮</div></td>
+        <td class="num"><div class=""><span class="t-score">91.33</span><span class="v-score">Val 92.32</span></div></td>
+        <td class="num"><div class="cell-selected"><span class="t-score">88.58</span><span class="v-score">Val 93.09</span></div></td>
+        <td class="num"><div class=""><span class="t-score">90.37</span><span class="v-score">Val 91.34</span></div></td>
+        <td class="num"><div class=""><span class="t-score">90.07</span><span class="v-score">Val 88.93</span></div></td>
+        <td class="num"><span class="muted">—</span></td>
+        <td class="num"><span class="muted">—</span></td>
+        <td><code>l2_only</code><div class="bmk-sub">wf_040 (min_fused=0.40)</div></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">LiveMath</div><div class="bmk-sub">单轮</div></td>
+        <td class="num"><div class=""><span class="t-score">35.70</span><span class="v-score">Val 37.50</span></div></td>
+        <td class="num"><div class=""><span class="t-score">32.70</span><span class="v-score">Val 35.29</span></div></td>
+        <td class="num"><div class=""><span class="t-score">39.60</span><span class="v-score">Val 43.38</span></div></td>
+        <td class="num"><div class="cell-selected"><span class="t-score">39.30</span><span class="v-score">Val 48.53</span></div></td>
+        <td class="num"><span class="muted">—</span></td>
+        <td class="num"><span class="muted">—</span></td>
+        <td><code>l1_l2_static_top2</code><div class="bmk-sub">wf_top2 (min_fused=0.0)</div></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">SearchQA</div><div class="bmk-sub">单轮</div></td>
+        <td class="num"><div class="cell-selected"><span class="t-score">64.04</span><span class="v-score">Val 62.94</span></div></td>
+        <td class="num"><div class=""><span class="t-score">64.35</span><span class="v-score">Val 61.25</span></div></td>
+        <td class="num"><div class=""><span class="t-score">63.27</span><span class="v-score">Val 62.19</span></div></td>
+        <td class="num"><div class=""><span class="t-score">52.03</span><span class="v-score">Val 50.12</span></div></td>
+        <td class="num"><span class="muted">—</span></td>
+        <td class="num"><span class="muted">—</span></td>
+        <td><code>l1_only</code><div class="bmk-sub">off (关闭 L2)</div></td>
+      </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><strong>6 基准宏平均 (Test@8)</strong></td>
+            <td class="num">46.65</td>
+            <td class="num">45.46</td>
+            <td class="num">46.87</td>
+            <td class="num">46.09</td>
+            <td class="num muted">—（仅多轮）</td>
+            <td class="num muted">—（仅多轮）</td>
+            <td><strong>选优均值 47.45</strong></td>
+          </tr>
+          <tr>
+            <td><strong>多轮 3 基准均值 (Test@8)</strong></td>
+            <td class="num">29.60</td>
+            <td class="num">29.05</td>
+            <td class="num">29.33</td>
+            <td class="num">31.72</td>
+            <td class="num">28.23</td>
+            <td class="num">28.89</td>
+            <td>多轮 Static 整体稳于 Dynamic</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="chart-block">
+      <div class="chart-header">
+        <div class="chart-title" data-editable>图 3 · v7 L2 检索阈值对比（Test Avg@8：L1 off vs. Static wf_040 vs. Static wf_top2）</div>
+        <div class="chart-legend">
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#94a3b8;"></span>L1 (L2 off)</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#2563eb;"></span>L1+L2 Static (wf_040)</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#0f8a5f;"></span>L1+L2 Static (wf_top2)</span>
+        </div>
+      </div>
+      <div class="chart-svg-wrap" id="l2BarChart"></div>
+    </div>
+
+    <div class="prose-grid two-col">
+      <div class="prose-box" data-editable>
+        <h4>1. 三档自适应门控优于任意单一固定阈值</h4>
+        <p><strong>LiveMath</strong>（<code>wf_top2</code> Val@8 48.53% 胜过 <code>wf_040</code> 43.38%，后续 RL 冲上 63.80%）与 <strong>Spreadsheet</strong>（<code>wf_top2</code> Test@8 14.91%）受益于高召回；但在 <strong>SearchQA</strong> 上无门槛 <code>wf_top2</code> 会引入噪声导致 Test@8 从 63.27% 暴跌至 <strong>52.03%（-11.24 pp）</strong>。三档门控（<code>off / wf_top2 / wf_040</code>）按 Val@8 自动避噪，6 基准宏平均达 <strong>47.45%</strong>，高于任意固定策略。</p>
+      </div>
+      <div class="prose-box" data-editable>
+        <h4>2. 多轮任务中 Static 与 Dynamic 的实证对比</h4>
+        <p>在 3 个多轮基准上，<code>Static (wf_top2)</code> 与 <code>Static (wf_040)</code> 测试均值（31.72% / 29.33%）均高于对应 <code>Dynamic</code> 变体（28.89% / 28.23%）：ALFWorld 与 Spreadsheet 上 Static 更稳，仅 OfficeQA 上 Dynamic 在验证集（25.52%）与 <code>wf_040</code> 测试集（17.01% vs. 14.90%）领先 Static。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ABLATION 3: KNOWLEDGE INTERNALIZATION ==================== -->
+  <div class="part-banner" id="part-abla3">
+    <h2 data-editable>消融实验三：知识内化性（Knowledge Internalization）</h2>
+    <span class="part-tag">统一相对 No skill (39.22) · 剥离 L1/L2 上下文检验 L3 LoRA 权重沉淀</span>
+  </div>
+
+  <section class="sub-sec">
+    <h3 class="sub-title"><span class="sec-num">Table 4</span><span data-editable>最优 L3 权重带上下文 vs. 剥离 L1/L2 对照（相对统一基线 No skill）</span></h3>
+    <p class="sec-desc" data-editable>
+      将 <code>L1+L2+L3</code> 训练得到的最优 LoRA 权重在完全移除 L1 技能与 L2 案例上下文的纯提示词下评测，相对统一基线 <code>No skill</code>（39.22）量化纯权重内化收益与保留率。
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Benchmark / 最终选型</th>
+            <th class="num">No skill</th>
+            <th class="num">Best RL (带上下文)</th>
+            <th class="num">上下文总增益</th>
+            <th class="num">Best RL (剥离 L1/L2)</th>
+            <th class="num">纯权重内化增益</th>
+            <th class="num">知识保留率</th>
+            <th>内化模式</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">ALFWorld</div><div class="bmk-sub"><code>l1_only+rl3</code></div></td>
+        <td class="num">25.37</td>
+        <td class="num strong">63.53</td>
+        <td class="num pos">+38.16</td>
+        <td class="num strong">49.53</td>
+        <td class="num pos">+24.16</td>
+        <td class="num">63.3%</td>
+        <td><span class="badge badge-intern">显著权重内化 + 协同</span></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">Spreadsheet</div><div class="bmk-sub"><code>raw+rl3</code></div></td>
+        <td class="num">17.14</td>
+        <td class="num strong">13.79</td>
+        <td class="num neg">-3.35</td>
+        <td class="num strong">13.35</td>
+        <td class="num neg">-3.79</td>
+        <td class="num">N/A（上下文负增益）</td>
+        <td><span class="badge badge-neutral">微幅/未增益</span></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">OfficeQA</div><div class="bmk-sub"><code>l1_l2_dynamic+rl2</code></div></td>
+        <td class="num">12.79</td>
+        <td class="num strong">21.73</td>
+        <td class="num pos">+8.94</td>
+        <td class="num strong">26.45</td>
+        <td class="num pos">+13.66</td>
+        <td class="num">152.8%</td>
+        <td><span class="badge badge-intern">权重完全内化</span></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">DocVQA</div><div class="bmk-sub"><code>l2_only</code></div></td>
+        <td class="num">86.95</td>
+        <td class="num strong">89.63</td>
+        <td class="num pos">+2.68</td>
+        <td class="num strong">90.46</td>
+        <td class="num pos">+3.51</td>
+        <td class="num">130.9%</td>
+        <td><span class="badge badge-intern">权重完全内化</span></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">LiveMath</div><div class="bmk-sub"><code>l1_l2_static_top2+rl2</code></div></td>
+        <td class="num">27.20</td>
+        <td class="num strong">63.80</td>
+        <td class="num pos">+36.60</td>
+        <td class="num strong">27.60</td>
+        <td class="num pos">+0.40</td>
+        <td class="num">1.1%</td>
+        <td><span class="badge badge-synergy">上下文协同驱动</span></td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">SearchQA</div><div class="bmk-sub"><code>l1_only+rl3</code></div></td>
+        <td class="num">65.86</td>
+        <td class="num strong">73.85</td>
+        <td class="num pos">+7.99</td>
+        <td class="num strong">73.95</td>
+        <td class="num pos">+8.09</td>
+        <td class="num">101.2%</td>
+        <td><span class="badge badge-intern">权重完全内化</span></td>
+      </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><strong>6 基准宏平均</strong></td>
+            <td class="num">39.22</td>
+            <td class="num">54.39</td>
+            <td class="num pos">+15.17</td>
+            <td class="num">46.89</td>
+            <td class="num pos">+7.67</td>
+            <td class="num"><strong>50.6%</strong>（宏平均比）</td>
+            <td>过半增益沉淀入权重</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="chart-block">
+      <div class="chart-header">
+        <div class="chart-title" data-editable>图 4 · 知识内化哑铃图（No skill vs. 剥离 L1/L2 后 LoRA 权重 vs. 完整带上下文 Best RL）</div>
+        <div class="chart-legend">
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#94a3b8;"></span>No skill (39.22)</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#2563eb;"></span>Best RL（剥离 L1/L2）</span>
+          <span class="legend-toggle" style="cursor:default;"><span class="swatch" style="background:#0f8a5f;"></span>Best RL（带上下文）</span>
+        </div>
+      </div>
+      <div class="chart-svg-wrap" id="internChart"></div>
+    </div>
+
+    <div class="prose-grid two-col">
+      <div class="prose-box" data-editable>
+        <h4>模式一：显著权重内化（SearchQA / DocVQA / OfficeQA / ALFWorld）</h4>
+        <p>在 6 基准宏平均上，剥离全部 L1/L2 上下文后的 LoRA 权重仍达 <strong>46.89%（+7.67 pp vs. No skill，宏平均知识保留率 50.6%）</strong>。其中 <strong>SearchQA</strong>（73.95%，保留率 101.2%）、<strong>DocVQA</strong>（90.46%，保留率 130.9%）与 <strong>OfficeQA</strong>（剥离后 26.45%，反超带上下文 +4.72 pp，保留率 152.8%）实现完全权重内化；<strong>ALFWorld</strong> 剥离后也达 <strong>49.53%（+24.16 pp，保留率 63.3%）</strong>，显著高于纯 L3（47.95%）。</p>
+      </div>
+      <div class="prose-box" data-editable>
+        <h4>模式二：上下文协同驱动（LiveMath）</h4>
+        <p><strong>LiveMath</strong> 带上下文高达 <strong>63.80%（+36.60 pp）</strong>，而剥离 L1/L2 后回落至 <strong>27.60%（+0.40 pp，保留率 1.1%）</strong>，表明在复杂数学推理上，L3 并非机械记忆答案，而是习得了<strong>高效利用 L1 规则与 L2 检索范例的上下文协同推理能力</strong>，印证了三层组合不可或缺的互补性。</p>
+      </div>
+    </div>
+  </section>
+
+  <details class="proto-fold">
+    <summary>展开查看：v7 实验协议与锁定超参速查（Qwen3.5-4B · 48K · 0 Errors）</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Benchmark</th>
+            <th class="num">Train / Val / Test</th>
+            <th>指标</th>
+            <th>默认 L2 时机</th>
+            <th class="num">RL LR</th>
+            <th class="num">TBS / Mini / Micro</th>
+            <th class="num">RL 配置</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">ALFWorld</div><div class="bmk-sub">多轮</div></td>
+        <td class="num">39 / 18 / 134</td>
+        <td>Accuracy</td>
+        <td><code>dynamic</code></td>
+        <td class="num"><code>2.0e-5</code></td>
+        <td class="num"><code>13 / 13 / 1</code></td>
+        <td class="num">3 epochs · β=0.02</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">Spreadsheet</div><div class="bmk-sub">多轮</div></td>
+        <td class="num">80 / 40 / 280</td>
+        <td>Accuracy</td>
+        <td><code>dynamic</code></td>
+        <td class="num"><code>1.5e-5</code></td>
+        <td class="num"><code>16 / 8 / 1</code></td>
+        <td class="num">3 epochs · β=0.02</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">OfficeQA</div><div class="bmk-sub">多轮</div></td>
+        <td class="num">50 / 24 / 172</td>
+        <td>Accuracy</td>
+        <td><code>dynamic</code></td>
+        <td class="num"><code>1.5e-5</code></td>
+        <td class="num"><code>5 / 5 / 1</code></td>
+        <td class="num">3 epochs · β=0.02</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">DocVQA</div><div class="bmk-sub">单轮</div></td>
+        <td class="num">107 / 53 / 374</td>
+        <td>Mean ANLS</td>
+        <td><code>static</code></td>
+        <td class="num"><code>5.0e-6</code></td>
+        <td class="num"><code>1 / 1 / 2</code></td>
+        <td class="num">3 epochs · β=0.02</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">LiveMath</div><div class="bmk-sub">单轮</div></td>
+        <td class="num">35 / 17 / 125</td>
+        <td>Accuracy</td>
+        <td><code>static</code></td>
+        <td class="num"><code>1.5e-5</code></td>
+        <td class="num"><code>5 / 5 / 1</code></td>
+        <td class="num">3 epochs · β=0.02</td>
+      </tr>
+      <tr>
+        <td class="col-bmk"><div class="bmk-name">SearchQA</div><div class="bmk-sub">单轮</div></td>
+        <td class="num">400 / 200 / 1400</td>
+        <td>Accuracy</td>
+        <td><code>static</code></td>
+        <td class="num"><code>1.5e-5</code></td>
+        <td class="num"><code>20 / 10 / 2</code></td>
+        <td class="num">3 epochs · β=0.02</td>
+      </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script id="v7-data" type="application/json">{"benchmarks": [{"key": "alfworld", "label": "ALFWorld", "turn_type": "多轮", "pre_arm": "l1_only", "pre_rl_val": {"raw": 0.3888888888888889, "l1_only": 0.6736111111111112, "l1_l2_dynamic": 0.6666666666666666, "l1_l2_static": 0.5972222222222222, "l1_l2_static_top2": 0.6041666666666666, "l1_l2_dynamic_top2": 0.6041666666666666, "l2_only": 0.5138888888888888}, "rl_val": {"rl1": 0.6111111111111112, "rl2": 0.6041666666666666, "rl3": 0.6805555555555556}, "l1_l3_val": {"l1_only": 0.6736111111111112, "rl1": 0.6111111111111112, "rl2": 0.6041666666666666, "rl3": 0.6805555555555556}, "raw": 25.37, "l1": 62.31343283582089, "stat040": 59.32835820895522, "stattop2": 59.98134328358209, "best_ctx": 63.526119402985074, "no_ctx": 49.53358208955223, "l3_test": 47.95, "l3_val": {"rl1": 0.4375, "rl2": 0.4166666666666667, "rl3": 0.4166666666666667}}, {"key": "spreadsheetbench", "label": "Spreadsheet", "turn_type": "多轮", "pre_arm": "raw", "pre_rl_val": {"raw": 0.1, "l1_only": 0.090625, "l1_l2_dynamic": 0.096875, "l1_l2_static": 0.096875, "l1_l2_static_top2": 0.09375, "l1_l2_dynamic_top2": 0.08125, "l2_only": 0.096875}, "rl_val": {"rl1": 0.0875, "rl2": 0.1, "rl3": 0.128125}, "l1_l3_val": {"l1_only": 0.090625, "rl1": 0.0875, "rl2": 0.08125, "rl3": 0.0625}, "raw": 17.14, "l1": 12.321428571428573, "stat040": 13.750000000000002, "stattop2": 14.910714285714285, "best_ctx": 13.794642857142858, "no_ctx": 13.348214285714285, "l3_test": 12.95, "l3_val": {"rl1": 0.084375, "rl2": 0.121875, "rl3": 0.121875}}, {"key": "officeqa", "label": "OfficeQA", "turn_type": "多轮", "pre_arm": "l1_l2_dynamic", "pre_rl_val": {"raw": 0.24479166666666666, "l1_only": 0.18229166666666666, "l1_l2_dynamic": 0.2552083333333333, "l1_l2_static": 0.22916666666666666, "l1_l2_static_top2": 0.203125, "l1_l2_dynamic_top2": 0.15104166666666666, "l2_only": 0.234375}, "rl_val": {"rl1": 0.20833333333333334, "rl2": 0.2708333333333333, "rl3": 0.24479166666666666}, "l1_l3_val": {"l1_only": 0.18229166666666666, "rl1": 0.23958333333333334, "rl2": 0.234375, "rl3": 0.2760416666666667}, "raw": 12.79, "l1": 14.171511627906977, "stat040": 14.898255813953487, "stattop2": 20.276162790697676, "best_ctx": 21.7296511627907, "no_ctx": 26.453488372093027, "l3_test": 24.13, "l3_val": {"rl1": 0.2708333333333333, "rl2": 0.3333333333333333, "rl3": 0.2864583333333333}}, {"key": "docvqa", "label": "DocVQA", "turn_type": "单轮", "pre_arm": "l2_only", "pre_rl_val": {"raw": 0.925760425276747, "l1_only": 0.9232208733890933, "l1_l2_static": 0.9134131338025794, "l1_l2_static_top2": 0.8892736893463389, "l2_only": 0.930947187411097}, "rl_val": {"rl1": 0.9194792773349706, "rl2": 0.9197678234274302, "rl3": 0.9197358284003716}, "l1_l3_val": {"l1_only": 0.9232208733890933, "rl1": 0.9324841554149125, "rl2": 0.9371379268593844, "rl3": 0.9403808513876862}, "raw": 86.95, "l1": 91.33498961207174, "stat040": 90.3743726308952, "stattop2": 90.07090281400833, "best_ctx": 89.62887638773435, "no_ctx": 90.45600779415605, "l3_test": 88.71, "l3_val": {"rl1": 0.9106121508217611, "rl2": 0.9393194603142285, "rl3": 0.9401322193885605}}, {"key": "livemathematicianbench", "label": "LiveMath", "turn_type": "单轮", "pre_arm": "l1_l2_static_top2", "pre_rl_val": {"raw": 0.23529411764705882, "l1_only": 0.375, "l1_l2_static": 0.4338235294117647, "l1_l2_static_top2": 0.4852941176470588, "l2_only": 0.35294117647058826}, "rl_val": {"rl1": 0.6176470588235294, "rl2": 0.7058823529411765, "rl3": 0.7058823529411765}, "l1_l3_val": {"l1_only": 0.375, "rl1": 0.47058823529411764, "rl2": 0.4338235294117647, "rl3": 0.5}, "raw": 27.2, "l1": 35.699999999999996, "stat040": 39.6, "stattop2": 39.300000000000004, "best_ctx": 63.800000000000004, "no_ctx": 27.6, "l3_test": 27.4, "l3_val": {"rl1": 0.27941176470588236, "rl2": 0.22058823529411764, "rl3": 0.2867647058823529}}, {"key": "searchqa", "label": "SearchQA", "turn_type": "单轮", "pre_arm": "l1_only", "pre_rl_val": {"raw": 0.62875, "l1_only": 0.629375, "l1_l2_static": 0.621875, "l1_l2_static_top2": 0.50125, "l2_only": 0.6125}, "rl_val": {"rl1": 0.696875, "rl2": 0.70625, "rl3": 0.724375}, "l1_l3_val": {"l1_only": 0.629375, "rl1": 0.696875, "rl2": 0.70625, "rl3": 0.724375}, "raw": 65.86, "l1": 64.04464285714285, "stat040": 63.26785714285714, "stattop2": 52.026785714285715, "best_ctx": 73.84821428571429, "no_ctx": 73.94642857142857, "l3_test": 65.47, "l3_val": {"rl1": 0.6825, "rl2": 0.713125, "rl3": 0.715}}], "reward_logs": {"alfworld": {"l3": {"points": [{"prog": 0.0, "step": 7, "reward": 66.35}, {"prog": 0.5, "step": 8, "reward": 35.58}, {"prog": 1.0, "step": 9, "reward": 48.08}], "n_steps": 3, "mean_reward": 50.0, "active_ratio": 48.7, "skipped_steps": 0, "smoothed": false}, "l1_l3": {"points": [{"prog": 0.0, "step": 7, "reward": 72.12}, {"prog": 0.5, "step": 8, "reward": 66.35}, {"prog": 1.0, "step": 9, "reward": 62.5}], "n_steps": 3, "mean_reward": 66.99, "active_ratio": 56.4, "skipped_steps": 0, "smoothed": false}, "main": {"points": [{"prog": 0.0, "step": 7, "reward": 72.12}, {"prog": 0.5, "step": 8, "reward": 66.35}, {"prog": 1.0, "step": 9, "reward": 62.5}], "n_steps": 3, "mean_reward": 66.99, "active_ratio": 56.4, "skipped_steps": 0, "smoothed": false}, "reused": true}, "spreadsheetbench": {"l3": {"points": [{"prog": 0.0, "step": 11, "reward": 12.5}, {"prog": 0.25, "step": 12, "reward": 8.59}, {"prog": 0.5, "step": 13, "reward": 27.34}, {"prog": 0.75, "step": 14, "reward": 10.16}, {"prog": 1.0, "step": 15, "reward": 31.25}], "n_steps": 5, "mean_reward": 17.97, "active_ratio": 48.8, "skipped_steps": 0, "smoothed": false}, "l1_l3": {"points": [{"prog": 0.0, "step": 11, "reward": 7.81}, {"prog": 0.25, "step": 12, "reward": 11.72}, {"prog": 0.5, "step": 13, "reward": 13.28}, {"prog": 0.75, "step": 14, "reward": 7.81}, {"prog": 1.0, "step": 15, "reward": 21.88}], "n_steps": 5, "mean_reward": 12.5, "active_ratio": 41.2, "skipped_steps": 0, "smoothed": false}, "main": {"points": [{"prog": 0.0, "step": 11, "reward": 11.72}, {"prog": 0.25, "step": 12, "reward": 16.41}, {"prog": 0.5, "step": 13, "reward": 20.31}, {"prog": 0.75, "step": 14, "reward": 7.81}, {"prog": 1.0, "step": 15, "reward": 23.44}], "n_steps": 5, "mean_reward": 15.94, "active_ratio": 48.8, "skipped_steps": 0, "smoothed": false}, "reused": false}, "officeqa": {"l3": {"points": [{"prog": 0.0, "step": 11, "reward": 22.5}, {"prog": 0.25, "step": 12, "reward": 35.0}, {"prog": 0.5, "step": 13, "reward": 27.5}, {"prog": 0.75, "step": 14, "reward": 25.0}, {"prog": 1.0, "step": 15, "reward": 36.25}], "n_steps": 5, "mean_reward": 29.25, "active_ratio": 50.0, "skipped_steps": 0, "smoothed": false}, "l1_l3": {"points": [{"prog": 0.0, "step": 21, "reward": 17.5}, {"prog": 0.1111, "step": 22, "reward": 17.5}, {"prog": 0.2222, "step": 23, "reward": 22.5}, {"prog": 0.3333, "step": 24, "reward": 35.0}, {"prog": 0.4444, "step": 25, "reward": 37.5}, {"prog": 0.5556, "step": 26, "reward": 17.5}, {"prog": 0.6667, "step": 27, "reward": 10.0}, {"prog": 0.7778, "step": 28, "reward": 30.0}, {"prog": 0.8889, "step": 29, "reward": 45.0}, {"prog": 1.0, "step": 30, "reward": 42.5}], "n_steps": 10, "mean_reward": 27.5, "active_ratio": 42.0, "skipped_steps": 0, "smoothed": false}, "main": {"points": [{"prog": 0.0, "step": 21, "reward": 17.5}, {"prog": 0.1111, "step": 22, "reward": 15.0}, {"prog": 0.2222, "step": 23, "reward": 32.5}, {"prog": 0.3333, "step": 24, "reward": 27.5}, {"prog": 0.4444, "step": 25, "reward": 30.0}, {"prog": 0.5556, "step": 26, "reward": 32.5}, {"prog": 0.6667, "step": 27, "reward": 10.0}, {"prog": 0.7778, "step": 28, "reward": 32.5}, {"prog": 0.8889, "step": 29, "reward": 35.0}, {"prog": 1.0, "step": 30, "reward": 40.0}], "n_steps": 10, "mean_reward": 27.25, "active_ratio": 46.0, "skipped_steps": 0, "smoothed": false}, "reused": false}, "docvqa": {"l3": {"points": [{"prog": 0.0, "step": 215, "reward": 60.5}, {"prog": 0.0472, "step": 220, "reward": 91.33}, {"prog": 0.0943, "step": 225, "reward": 94.31}, {"prog": 0.1415, "step": 230, "reward": 88.06}, {"prog": 0.1887, "step": 235, "reward": 91.09}, {"prog": 0.2358, "step": 240, "reward": 97.03}, {"prog": 0.283, "step": 245, "reward": 98.44}, {"prog": 0.3302, "step": 250, "reward": 98.51}, {"prog": 0.3774, "step": 255, "reward": 96.01}, {"prog": 0.4245, "step": 260, "reward": 97.08}, {"prog": 0.4717, "step": 265, "reward": 90.68}, {"prog": 0.5189, "step": 270, "reward": 82.93}, {"prog": 0.566, "step": 275, "reward": 91.64}, {"prog": 0.6132, "step": 280, "reward": 97.31}, {"prog": 0.6604, "step": 285, "reward": 96.06}, {"prog": 0.7075, "step": 290, "reward": 98.11}, {"prog": 0.7547, "step": 295, "reward": 98.88}, {"prog": 0.8019, "step": 300, "reward": 99.19}, {"prog": 0.8491, "step": 305, "reward": 89.21}, {"prog": 0.8962, "step": 310, "reward": 86.65}, {"prog": 0.9434, "step": 315, "reward": 96.58}, {"prog": 0.9906, "step": 320, "reward": 98.36}, {"prog": 1.0, "step": 321, "reward": 99.08}], "n_steps": 107, "mean_reward": 94.21, "active_ratio": 29.0, "skipped_steps": 76, "smoothed": true}, "l1_l3": {"points": [{"prog": 0.0, "step": 215, "reward": 90.32}, {"prog": 0.0472, "step": 220, "reward": 96.3}, {"prog": 0.0943, "step": 225, "reward": 89.62}, {"prog": 0.1415, "step": 230, "reward": 89.17}, {"prog": 0.1887, "step": 235, "reward": 98.3}, {"prog": 0.2358, "step": 240, "reward": 87.5}, {"prog": 0.283, "step": 245, "reward": 86.25}, {"prog": 0.3302, "step": 250, "reward": 97.7}, {"prog": 0.3774, "step": 255, "reward": 91.45}, {"prog": 0.4245, "step": 260, "reward": 92.08}, {"prog": 0.4717, "step": 265, "reward": 89.43}, {"prog": 0.5189, "step": 270, "reward": 83.76}, {"prog": 0.566, "step": 275, "reward": 92.67}, {"prog": 0.6132, "step": 280, "reward": 98.75}, {"prog": 0.6604, "step": 285, "reward": 100.0}, {"prog": 0.7075, "step": 290, "reward": 99.66}, {"prog": 0.7547, "step": 295, "reward": 99.66}, {"prog": 0.8019, "step": 300, "reward": 100.0}, {"prog": 0.8491, "step": 305, "reward": 88.49}, {"prog": 0.8962, "step": 310, "reward": 85.94}, {"prog": 0.9434, "step": 315, "reward": 97.09}, {"prog": 0.9906, "step": 320, "reward": 98.93}, {"prog": 1.0, "step": 321, "reward": 99.29}], "n_steps": 107, "mean_reward": 93.58, "active_ratio": 19.6, "skipped_steps": 86, "smoothed": true}, "main": {"points": [{"prog": 0.0, "step": 215, "reward": 86.75}, {"prog": 0.0472, "step": 220, "reward": 96.4}, {"prog": 0.0943, "step": 225, "reward": 93.49}, {"prog": 0.1415, "step": 230, "reward": 88.77}, {"prog": 0.1887, "step": 235, "reward": 90.69}, {"prog": 0.2358, "step": 240, "reward": 93.69}, {"prog": 0.283, "step": 245, "reward": 92.32}, {"prog": 0.3302, "step": 250, "reward": 94.07}, {"prog": 0.3774, "step": 255, "reward": 96.69}, {"prog": 0.4245, "step": 260, "reward": 97.5}, {"prog": 0.4717, "step": 265, "reward": 90.47}, {"prog": 0.5189, "step": 270, "reward": 81.47}, {"prog": 0.566, "step": 275, "reward": 91.0}, {"prog": 0.6132, "step": 280, "reward": 96.25}, {"prog": 0.6604, "step": 285, "reward": 96.25}, {"prog": 0.7075, "step": 290, "reward": 95.89}, {"prog": 0.7547, "step": 295, "reward": 95.71}, {"prog": 0.8019, "step": 300, "reward": 99.81}, {"prog": 0.8491, "step": 305, "reward": 87.81}, {"prog": 0.8962, "step": 310, "reward": 82.91}, {"prog": 0.9434, "step": 315, "reward": 86.15}, {"prog": 0.9906, "step": 320, "reward": 89.2}, {"prog": 1.0, "step": 321, "reward": 90.45}], "n_steps": 107, "mean_reward": 92.28, "active_ratio": 25.2, "skipped_steps": 80, "smoothed": true}, "reused": false}, "livemathematicianbench": {"l3": {"points": [{"prog": 0.0, "step": 15, "reward": 20.0}, {"prog": 0.1667, "step": 16, "reward": 12.5}, {"prog": 0.3333, "step": 17, "reward": 0.0}, {"prog": 0.5, "step": 18, "reward": 7.5}, {"prog": 0.6667, "step": 19, "reward": 25.0}, {"prog": 0.8333, "step": 20, "reward": 10.0}, {"prog": 1.0, "step": 21, "reward": 27.5}], "n_steps": 7, "mean_reward": 14.64, "active_ratio": 60.0, "skipped_steps": 1, "smoothed": false}, "l1_l3": {"points": [{"prog": 0.0, "step": 15, "reward": 35.0}, {"prog": 0.1667, "step": 16, "reward": 15.0}, {"prog": 0.3333, "step": 17, "reward": 25.0}, {"prog": 0.5, "step": 18, "reward": 30.0}, {"prog": 0.6667, "step": 19, "reward": 35.0}, {"prog": 0.8333, "step": 20, "reward": 20.0}, {"prog": 1.0, "step": 21, "reward": 55.0}], "n_steps": 7, "mean_reward": 30.71, "active_ratio": 62.9, "skipped_steps": 0, "smoothed": false}, "main": {"points": [{"prog": 0.0, "step": 15, "reward": 75.0}, {"prog": 0.1667, "step": 16, "reward": 70.0}, {"prog": 0.3333, "step": 17, "reward": 77.5}, {"prog": 0.5, "step": 18, "reward": 72.5}, {"prog": 0.6667, "step": 19, "reward": 55.0}, {"prog": 0.8333, "step": 20, "reward": 55.0}, {"prog": 1.0, "step": 21, "reward": 77.5}], "n_steps": 7, "mean_reward": 68.93, "active_ratio": 34.3, "skipped_steps": 0, "smoothed": false}, "reused": false}, "searchqa": {"l3": {"points": [{"prog": 0.0, "step": 41, "reward": 88.13}, {"prog": 0.0526, "step": 42, "reward": 73.12}, {"prog": 0.1053, "step": 43, "reward": 96.88}, {"prog": 0.1579, "step": 44, "reward": 86.25}, {"prog": 0.2105, "step": 45, "reward": 83.13}, {"prog": 0.2632, "step": 46, "reward": 77.5}, {"prog": 0.3158, "step": 47, "reward": 65.0}, {"prog": 0.3684, "step": 48, "reward": 78.75}, {"prog": 0.4211, "step": 49, "reward": 70.0}, {"prog": 0.4737, "step": 50, "reward": 61.25}, {"prog": 0.5263, "step": 51, "reward": 88.13}, {"prog": 0.5789, "step": 52, "reward": 80.0}, {"prog": 0.6316, "step": 53, "reward": 79.37}, {"prog": 0.6842, "step": 54, "reward": 81.88}, {"prog": 0.7368, "step": 55, "reward": 72.5}, {"prog": 0.7895, "step": 56, "reward": 81.25}, {"prog": 0.8421, "step": 57, "reward": 56.25}, {"prog": 0.8947, "step": 58, "reward": 85.0}, {"prog": 0.9474, "step": 59, "reward": 83.13}, {"prog": 1.0, "step": 60, "reward": 80.62}], "n_steps": 20, "mean_reward": 78.41, "active_ratio": 17.5, "skipped_steps": 0, "smoothed": false}, "l1_l3": {"points": [{"prog": 0.0, "step": 41, "reward": 91.25}, {"prog": 0.0526, "step": 42, "reward": 73.12}, {"prog": 0.1053, "step": 43, "reward": 95.63}, {"prog": 0.1579, "step": 44, "reward": 78.75}, {"prog": 0.2105, "step": 45, "reward": 79.37}, {"prog": 0.2632, "step": 46, "reward": 70.63}, {"prog": 0.3158, "step": 47, "reward": 68.75}, {"prog": 0.3684, "step": 48, "reward": 73.12}, {"prog": 0.4211, "step": 49, "reward": 60.62}, {"prog": 0.4737, "step": 50, "reward": 64.38}, {"prog": 0.5263, "step": 51, "reward": 76.88}, {"prog": 0.5789, "step": 52, "reward": 75.0}, {"prog": 0.6316, "step": 53, "reward": 73.75}, {"prog": 0.6842, "step": 54, "reward": 85.62}, {"prog": 0.7368, "step": 55, "reward": 66.87}, {"prog": 0.7895, "step": 56, "reward": 69.38}, {"prog": 0.8421, "step": 57, "reward": 53.12}, {"prog": 0.8947, "step": 58, "reward": 78.75}, {"prog": 0.9474, "step": 59, "reward": 83.13}, {"prog": 1.0, "step": 60, "reward": 78.12}], "n_steps": 20, "mean_reward": 74.81, "active_ratio": 29.0, "skipped_steps": 0, "smoothed": false}, "main": {"points": [{"prog": 0.0, "step": 41, "reward": 91.25}, {"prog": 0.0526, "step": 42, "reward": 73.12}, {"prog": 0.1053, "step": 43, "reward": 95.63}, {"prog": 0.1579, "step": 44, "reward": 78.75}, {"prog": 0.2105, "step": 45, "reward": 79.37}, {"prog": 0.2632, "step": 46, "reward": 70.63}, {"prog": 0.3158, "step": 47, "reward": 68.75}, {"prog": 0.3684, "step": 48, "reward": 73.12}, {"prog": 0.4211, "step": 49, "reward": 60.62}, {"prog": 0.4737, "step": 50, "reward": 64.38}, {"prog": 0.5263, "step": 51, "reward": 76.88}, {"prog": 0.5789, "step": 52, "reward": 75.0}, {"prog": 0.6316, "step": 53, "reward": 73.75}, {"prog": 0.6842, "step": 54, "reward": 85.62}, {"prog": 0.7368, "step": 55, "reward": 66.87}, {"prog": 0.7895, "step": 56, "reward": 69.38}, {"prog": 0.8421, "step": 57, "reward": 53.12}, {"prog": 0.8947, "step": 58, "reward": 78.75}, {"prog": 0.9474, "step": 59, "reward": 83.13}, {"prog": 1.0, "step": 60, "reward": 78.12}], "n_steps": 20, "mean_reward": 74.81, "active_ratio": 29.0, "skipped_steps": 0, "smoothed": false}, "reused": true}}}</script>
+<script>
+const STORAGE_KEY = "layerevo_v7_report_doc_" + (document.documentElement.dataset.docId || "v7_paper_v9");
+const DATA = JSON.parse(document.getElementById("v7-data").textContent);
+const BMK_LABELS = DATA.benchmarks.map(b => b.label);
+
+let activeMainSeries = { raw: true, wikiskill: true, l1_l2: true, l1_l2_l3: true };
+const MAIN_SERIES_META = [
+  { id: "raw", label: "No skill", color: "#94a3b8" },
+  { id: "wikiskill", label: "WikiSkill", color: "#d97706" },
+  { id: "l1_l2", label: "L1+L2 (不训练)", color: "#2563eb" },
+  { id: "l1_l2_l3", label: "L1+L2+L3", color: "#0f8a5f" }
+];
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function parseNum(txt) {
+  if (!txt) return NaN;
+  const v = parseFloat(txt.replace(/[%,\s]/g, ""));
+  return Number.isFinite(v) ? v : NaN;
+}
+function fmt2(v) { return Number.isFinite(v) ? v.toFixed(2) : "—"; }
+function fmtDelta(v) { return Number.isFinite(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) : "—"; }
+
+function initEditable() {
+  document.querySelectorAll("[data-editable], #docRoot span.main-val").forEach(el => {
+    el.setAttribute("contenteditable", "true");
+    el.setAttribute("spellcheck", "false");
+  });
+  document.querySelectorAll("#docRoot td").forEach(td => {
+    if (!td.closest("tr.group-sep") && !td.querySelector(".main-val") && !td.querySelector(".avg-val")) {
+      td.setAttribute("contenteditable", "true");
+      td.setAttribute("spellcheck", "false");
+    }
+  });
+}
+
+function setMode(mode) {
+  const isEdit = mode === "edit";
+  document.body.classList.toggle("edit-mode", isEdit);
+  document.body.classList.toggle("preview-mode", !isEdit);
+  document.getElementById("btnModeEdit").classList.toggle("active", isEdit);
+  document.getElementById("btnModePreview").classList.toggle("active", !isEdit);
+  document.querySelectorAll("[data-editable], #docRoot td, #docRoot span.main-val").forEach(el => {
+    if (el.tagName === "TD" && (el.closest("tr.group-sep") || el.querySelector(".main-val") || el.querySelector(".avg-val"))) return;
+    el.setAttribute("contenteditable", isEdit ? "true" : "false");
+  });
+  showToast(isEdit ? "已切换到可视化编辑模式" : "已切换到纯净预览模式");
+}
+
+function fmt(cmd) { document.execCommand(cmd, false, null); markDirty(); }
+function fmtHighlight() { document.execCommand("hiliteColor", false, "#fef08a"); markDirty(); }
+
+function addNoteBlock() {
+  const container = document.getElementById("customNotesContainer");
+  const div = document.createElement("div");
+  div.className = "user-note-block";
+  div.innerHTML = '<button class="note-del-btn edit-only" onclick="this.parentElement.remove(); saveLocal();" title="删除批注">×</button>' +
+    '<div data-editable contenteditable="true"><strong>自定义批注：</strong>点击此处输入你的论文修改备注或讨论记录…</div>';
+  container.appendChild(div);
+  div.querySelector("[data-editable]").focus();
+  saveLocal();
+  showToast("已添加可编辑批注块");
+}
+
+function addRowToTable(tableId) {
+  const tbody = document.querySelector("#" + tableId + " tbody");
+  const tr = document.createElement("tr");
+  tr.dataset.rowId = "custom_" + Date.now();
+  tr.dataset.kind = "custom";
+  tr.dataset.ref = "raw";
+  for (let i = 0; i < 8; i++) {
+    const td = document.createElement("td");
+    if (i === 0) { td.className = "col-method"; td.setAttribute("contenteditable", "true"); td.textContent = "新对比方法"; }
+    else if (i === 7) { td.className = "num avg-col"; td.dataset.col = "avg"; td.innerHTML = '<span class="avg-val">—</span><span class="inline-delta d-neu"></span>'; }
+    else { td.className = "num"; td.dataset.col = String(i - 1); td.innerHTML = '<span class="main-val" contenteditable="true">0.00</span><span class="inline-delta d-neu"></span>'; }
+    tr.appendChild(td);
+  }
+  tbody.appendChild(tr);
+  saveLocal();
+  recalcAndRender(true);
+  showToast("已新增一行，可直接编辑数值");
+}
+
+function readMainTable() {
+  const rows = [];
+  document.querySelectorAll("#mainResultsTable tbody tr[data-row-id]").forEach(tr => {
+    const name = tr.querySelector(".col-method")?.innerText.trim() || tr.dataset.rowId;
+    const vals = [];
+    for (let i = 0; i < 6; i++) {
+      const td = tr.querySelector(`td[data-col="${i}"]`);
+      const mv = td?.querySelector(".main-val");
+      vals.push(parseNum(mv ? mv.textContent : td?.textContent));
+    }
+    const valid = vals.filter(Number.isFinite);
+    const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : NaN;
+    rows.push({ tr, id: tr.dataset.rowId, kind: tr.dataset.kind, ref: tr.dataset.ref || "", name, vals, avg });
+  });
+  return rows;
+}
+
+function recalcAndRender(silent) {
+  const rows = readMainTable();
+  if (!rows.length) return;
+  const byId = Object.fromEntries(rows.map(r => [r.id, r]));
+  const colMax = Array(6).fill(-Infinity);
+  let avgMax = -Infinity;
+  rows.forEach(r => {
+    r.vals.forEach((v, i) => { if (Number.isFinite(v) && v > colMax[i]) colMax[i] = v; });
+    if (Number.isFinite(r.avg) && r.avg > avgMax) avgMax = r.avg;
+  });
+
+  rows.forEach(r => {
+    const refRow = r.ref ? byId[r.ref] : null;
+    r.vals.forEach((v, i) => {
+      const td = r.tr.querySelector(`td[data-col="${i}"]`);
+      if (!td) return;
+      td.classList.toggle("best-cell", Number.isFinite(v) && Math.abs(v - colMax[i]) < 0.005);
+      const dSpan = td.querySelector(".inline-delta");
+      if (dSpan && refRow && Number.isFinite(v) && Number.isFinite(refRow.vals[i])) {
+        const d = v - refRow.vals[i];
+        dSpan.textContent = fmtDelta(d);
+        dSpan.className = "inline-delta " + (d > 0.005 ? "d-pos" : (d < -0.005 ? "d-neg" : "d-neu"));
+      }
+    });
+    const avgTd = r.tr.querySelector('td[data-col="avg"]');
+    if (avgTd) {
+      const av = avgTd.querySelector(".avg-val");
+      if (av) av.textContent = fmt2(r.avg); else avgTd.textContent = fmt2(r.avg);
+      avgTd.classList.toggle("best-cell", Number.isFinite(r.avg) && Math.abs(r.avg - avgMax) < 0.005);
+      const dSpan = avgTd.querySelector(".inline-delta");
+      if (dSpan && refRow && Number.isFinite(r.avg) && Number.isFinite(refRow.avg)) {
+        const dm = r.avg - refRow.avg;
+        dSpan.textContent = fmtDelta(dm);
+        dSpan.className = "inline-delta " + (dm > 0.005 ? "d-pos" : (dm < -0.005 ? "d-neg" : "d-neu"));
+      }
+    }
+  });
+
+  const rBase = byId["raw"], rT2s = byId["t2s"], rSopt = byId["skillopt"], rL12 = byId["l1_l2"], rL123 = byId["l1_l2_l3"], rWiki = byId["wikiskill"];
+  if (rL123 && rBase && rWiki) {
+    document.getElementById("kpiL123").textContent = fmt2(rL123.avg) + "%";
+    document.getElementById("kpiL123Meta").textContent = `vs. No skill ${fmtDelta(rL123.avg - rBase.avg)} pp · vs. WikiSkill ${fmtDelta(rL123.avg - rWiki.avg)} pp`;
+  }
+  if (rL12 && rBase) {
+    document.getElementById("kpiL12").textContent = fmt2(rL12.avg) + "%";
+    document.getElementById("kpiL12Meta").textContent = `vs. No skill ${fmtDelta(rL12.avg - rBase.avg)} pp · 超越 Trace2Skill / SkillOpt`;
+  }
+  if (rWiki && rBase && rL123) {
+    document.getElementById("kpiWiki").textContent = fmt2(rWiki.avg) + "%";
+    document.getElementById("kpiWikiMeta").textContent = `vs. No skill ${fmtDelta(rWiki.avg - rBase.avg)} pp · L1+L2+L3 领先 ${fmtDelta(rL123.avg - rWiki.avg)} pp`;
+  }
+  if (rBase) {
+    const kb = document.getElementById("kpiBase"), kbm = document.getElementById("kpiBaseMeta");
+    if (kb) kb.textContent = fmt2(rBase.avg) + "%";
+    if (kbm && rT2s && rSopt) kbm.textContent = `Trace2Skill ${fmt2(rT2s.avg)}% · SkillOpt ${fmt2(rSopt.avg)}%`;
+  }
+
+  renderMacroRankChart(rows);
+  renderMainBarChart(byId);
+  if (!silent) showToast("已根据当前主表重算均值、行内增减与图表");
+}
+
+function renderMacroRankChart(rows) {
+  const W = 430, rowH = 31, pL = 136, pR = 52, pT = 10, pB = 22;
+  const H = pT + rows.length * rowH + pB, pW = W - pL - pR;
+  const maxV = Math.max(60, ...rows.map(r => r.avg || 0)) * 1.06;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="宏平均横向对比">`;
+  [0, 20, 40, 60].forEach(tk => {
+    if (tk > maxV) return;
+    const x = pL + (tk / maxV) * pW;
+    svg += `<line x1="${x.toFixed(1)}" y1="${pT}" x2="${x.toFixed(1)}" y2="${H - pB}" stroke="#e2e8f0" stroke-width="1" />`;
+    svg += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#64748b">${tk}%</text>`;
+  });
+  rows.forEach((r, idx) => {
+    const y = pT + idx * rowH + 6, bh = 18;
+    const val = Number.isFinite(r.avg) ? r.avg : 0;
+    const bw = Math.max(0, (val / maxV) * pW);
+    let fill = "#94a3b8";
+    if (r.id === "l1_l2_l3") fill = "#0f8a5f";
+    else if (r.id === "l1_l2") fill = "#2563eb";
+    else if (r.id === "wikiskill") fill = "#d97706";
+    const fw = (r.id === "l1_l2_l3" || r.id === "l1_l2") ? "700" : "500";
+    svg += `<text x="${pL - 8}" y="${y + 13}" text-anchor="end" font-size="11" font-weight="${fw}" fill="#1e293b">${r.name}</text>`;
+    svg += `<rect x="${pL}" y="${y}" width="${bw.toFixed(1)}" height="${bh}" rx="3" fill="${fill}" />`;
+    svg += `<text x="${(pL + bw + 6).toFixed(1)}" y="${y + 13}" font-size="11" font-weight="${fw}" fill="${fill === '#94a3b8' ? '#334155' : fill}">${val.toFixed(2)}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("macroRankChart").innerHTML = svg;
+}
+
+function renderMainBarLegend() {
+  const leg = document.getElementById("mainBarLegend");
+  leg.innerHTML = "";
+  MAIN_SERIES_META.forEach(s => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "legend-toggle" + (activeMainSeries[s.id] ? "" : " off");
+    btn.innerHTML = `<span class="swatch" style="background:${s.color};"></span>${s.label}`;
+    btn.onclick = () => {
+      if (activeMainSeries[s.id] && Object.values(activeMainSeries).filter(Boolean).length === 1) return;
+      activeMainSeries[s.id] = !activeMainSeries[s.id];
+      renderMainBarLegend();
+      recalcAndRender(true);
+    };
+    leg.appendChild(btn);
+  });
+}
+
+function renderMainBarChart(byId) {
+  const visible = MAIN_SERIES_META.filter(s => activeMainSeries[s.id] && byId[s.id]);
+  const labels = [...BMK_LABELS, "Macro Avg"];
+  const W = 620, H = 265, pL = 36, pR = 10, pT = 22, pB = 38;
+  const pW = W - pL - pR, pH = H - pT - pB, gW = pW / labels.length;
+  const gap = 3, inner = 8;
+  const barW = Math.min(18, (gW - inner * 2 - gap * (visible.length - 1)) / Math.max(1, visible.length));
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="主实验分基准柱状图">`;
+  for (let tk = 0; tk <= 100; tk += 20) {
+    const y = pT + pH * (1 - tk / 100);
+    svg += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+    svg += `<text x="${pL - 6}" y="${y + 3.5}" text-anchor="end" font-size="10" fill="#64748b">${tk}</text>`;
+  }
+  labels.forEach((lbl, gi) => {
+    const gx = pL + gi * gW, isM = gi === 6;
+    if (isM) svg += `<rect x="${gx + 2}" y="${pT - 6}" width="${gW - 4}" height="${pH + 8}" rx="4" fill="#f1f5f9" />`;
+    const totW = visible.length * barW + (visible.length - 1) * gap;
+    const sx = gx + (gW - totW) / 2;
+    visible.forEach((s, si) => {
+      const val = isM ? byId[s.id].avg : byId[s.id].vals[gi];
+      const clamped = Number.isFinite(val) ? Math.max(0, Math.min(100, val)) : 0;
+      const bh = (clamped / 100) * pH, bx = sx + si * (barW + gap), by = pT + pH - bh;
+      svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2.5" fill="${s.color}" />`;
+      if (s.id === "l1_l2_l3" || visible.length <= 2) {
+        svg += `<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="${s.color}">${clamped.toFixed(1)}</text>`;
+      }
+    });
+    svg += `<text x="${(gx + gW / 2).toFixed(1)}" y="${H - 14}" text-anchor="middle" font-size="10.5" font-weight="${isM ? '700' : '600'}" fill="#1e293b">${lbl}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("mainBarChart").innerHTML = svg;
+}
+
+function renderValRewardGrid() {
+  const grid = document.getElementById("valRewardGrid");
+  grid.innerHTML = "";
+  const steps = ["基座", "上下文", "RL1", "RL2", "RL3"];
+  DATA.benchmarks.forEach(b => {
+    const mainPts = [b.pre_rl_val.raw, b.pre_rl_val[b.pre_arm], b.rl_val.rl1, b.rl_val.rl2, b.rl_val.rl3];
+    const l13Pts  = [b.pre_rl_val.raw, b.l1_l3_val.l1_only, b.l1_l3_val.rl1, b.l1_l3_val.rl2, b.l1_l3_val.rl3];
+    const l3Pts   = [b.pre_rl_val.raw, b.pre_rl_val.raw, b.l3_val.rl1, b.l3_val.rl2, b.l3_val.rl3];
+    const allVals = mainPts.concat(l13Pts, l3Pts);
+    let minV = Math.max(0, Math.min(...allVals) - 0.06);
+    let maxV = Math.min(1, Math.max(...allVals) + 0.06);
+    if (maxV - minV < 0.12) maxV = Math.min(1, minV + 0.12);
+
+    const W = 320, H = 140, pL = 34, pR = 14, pT = 16, pB = 24;
+    const pW = W - pL - pR, pH = H - pT - pB;
+    const xy = (i, v) => [pL + (i / (steps.length - 1)) * pW, pT + pH * (1 - (v - minV) / (maxV - minV))];
+    const pathOf = pts => pts.map((v, i) => { const [x, y] = xy(i, v); return (i === 0 ? "M" : "L") + x.toFixed(1) + "," + y.toFixed(1); }).join(" ");
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    [minV, (minV + maxV) / 2, maxV].forEach(tk => {
+      const [, y] = xy(0, tk);
+      svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" />`;
+      svg += `<text x="${pL - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">${(tk * 100).toFixed(0)}%</text>`;
+    });
+    svg += `<path d="${pathOf(l3Pts)}" fill="none" stroke="#be123c" stroke-width="1.8" stroke-dasharray="2 2.5" />`;
+    svg += `<path d="${pathOf(l13Pts)}" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" />`;
+    svg += `<path d="${pathOf(mainPts)}" fill="none" stroke="#0f8a5f" stroke-width="2.2" />`;
+    l3Pts.forEach((v, i) => {
+      const [x, y] = xy(i, v);
+      svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#be123c" />`;
+    });
+    mainPts.forEach((v, i) => {
+      const [x, y] = xy(i, v);
+      svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.3" fill="#0f8a5f" stroke="#ffffff" stroke-width="1.2" />`;
+      svg += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="#64748b">${steps[i]}</text>`;
+    });
+    svg += `</svg>`;
+
+    const box = document.createElement("div");
+    box.className = "mini-chart";
+    box.innerHTML = `<div class="mini-chart-title"><span>${b.label}</span><span style="font-weight:500;font-size:10.5px;color:#64748b;">RL3: ${(b.rl_val.rl3*100).toFixed(1)}% vs L3 ${(b.l3_val.rl3*100).toFixed(1)}%</span></div>${svg}`;
+    grid.appendChild(box);
+  });
+}
+
+function renderOnlineRewardGrid() {
+  const grid = document.getElementById("onlineRewardGrid");
+  grid.innerHTML = "";
+  DATA.benchmarks.forEach(b => {
+    const entry = DATA.reward_logs[b.key];
+    if (!entry) return;
+    const mPts  = entry.main?.points || [];
+    const l13Pts = entry.l1_l3?.points || [];
+    const l3Pts = entry.l3?.points || [];
+    const allR = mPts.map(x => x.reward).concat(l13Pts.map(x => x.reward), l3Pts.map(x => x.reward));
+    let minR = Math.max(0, Math.min(...allR) - 8);
+    let maxR = Math.min(100, Math.max(...allR) + 8);
+    if (maxR - minR < 18) maxR = Math.min(100, minR + 18);
+
+    const W = 320, H = 138, pL = 34, pR = 14, pT = 14, pB = 22;
+    const pW = W - pL - pR, pH = H - pT - pB;
+    const xy = (prog, rw) => [pL + prog * pW, pT + pH * (1 - (rw - minR) / (maxR - minR))];
+    const pathOf = pts => pts.map((pt, i) => { const [x, y] = xy(pt.prog, pt.reward); return (i === 0 ? "M" : "L") + x.toFixed(1) + "," + y.toFixed(1); }).join(" ");
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    [minR, (minR + maxR) / 2, maxR].forEach(tk => {
+      const [, y] = xy(0, tk);
+      svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" />`;
+      svg += `<text x="${pL - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">${tk.toFixed(0)}%</text>`;
+    });
+    if (l3Pts.length) {
+      svg += `<path d="${pathOf(l3Pts)}" fill="none" stroke="#be123c" stroke-width="1.8" stroke-dasharray="2 2.5" />`;
+      l3Pts.forEach(pt => { const [x, y] = xy(pt.prog, pt.reward); svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3" fill="#be123c" />`; });
+    }
+    if (l13Pts.length && !entry.reused) {
+      svg += `<path d="${pathOf(l13Pts)}" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" />`;
+      l13Pts.forEach(pt => { const [x, y] = xy(pt.prog, pt.reward); svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3" fill="#d97706" />`; });
+    }
+    if (mPts.length) {
+      svg += `<path d="${pathOf(mPts)}" fill="none" stroke="#0f8a5f" stroke-width="2.1" />`;
+      mPts.forEach(pt => { const [x, y] = xy(pt.prog, pt.reward); svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.7" fill="#0f8a5f" stroke="#fff" stroke-width="1" />`; });
+    }
+    svg += `<text x="${pL}" y="${H - 5}" font-size="9.5" fill="#64748b">Ep3 0%</text>`;
+    svg += `<text x="${(pL + pW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="#64748b">${entry.main.smoothed ? "10-step 平滑" : entry.main.n_steps + " steps"}</text>`;
+    svg += `<text x="${W - pR}" y="${H - 5}" text-anchor="end" font-size="9.5" fill="#64748b">100%</text>`;
+    svg += `</svg>`;
+
+    const sub = `主线 ${entry.main.mean_reward.toFixed(1)}% · L1+L3 ${entry.l1_l3.mean_reward.toFixed(1)}% · L3 ${entry.l3.mean_reward.toFixed(1)}%`;
+    const box = document.createElement("div");
+    box.className = "mini-chart";
+    box.innerHTML = `<div class="mini-chart-title"><span>${b.label}</span></div><div style="font-size:10.8px;color:#64748b;margin-bottom:4px;">${sub}</div>${svg}`;
+    grid.appendChild(box);
+  });
+}
+
+function renderL2BarChart() {
+  const items = DATA.benchmarks.map(b => ({ label: b.label, l1: b.l1, s040: b.stat040, stop2: b.stattop2 }));
+  const avg = fn => items.reduce((a, b) => a + fn(b), 0) / items.length;
+  items.push({ label: "Macro Avg", l1: avg(x => x.l1), s040: avg(x => x.s040), stop2: avg(x => x.stop2), isMacro: true });
+
+  const series = [{ k: "l1", color: "#94a3b8" }, { k: "s040", color: "#2563eb" }, { k: "stop2", color: "#0f8a5f" }];
+  const W = 1020, H = 250, pL = 42, pR = 14, pT = 22, pB = 38;
+  const pW = W - pL - pR, pH = H - pT - pB, gW = pW / items.length, barW = 24, gap = 5;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="L2 检索阈值对比图">`;
+  for (let tk = 0; tk <= 100; tk += 20) {
+    const y = pT + pH * (1 - tk / 100);
+    svg += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+    svg += `<text x="${pL - 6}" y="${y + 3.5}" text-anchor="end" font-size="10.5" fill="#64748b">${tk}%</text>`;
+  }
+  items.forEach((it, gi) => {
+    const gx = pL + gi * gW;
+    if (it.isMacro) svg += `<rect x="${gx + 4}" y="${pT - 6}" width="${gW - 8}" height="${pH + 8}" rx="4" fill="#f1f5f9" />`;
+    const totW = 3 * barW + 2 * gap, sx = gx + (gW - totW) / 2;
+    series.forEach((s, si) => {
+      const val = it[s.k] || 0, bh = (val / 100) * pH, bx = sx + si * (barW + gap), by = pT + pH - bh;
+      svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="3" fill="${s.color}" />`;
+      svg += `<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">${val.toFixed(1)}</text>`;
+    });
+    svg += `<text x="${(gx + gW / 2).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11.5" font-weight="${it.isMacro ? '700' : '600'}" fill="#1e293b">${it.label}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("l2BarChart").innerHTML = svg;
+}
+
+function renderInternChart() {
+  const items = DATA.benchmarks.map(b => ({ label: b.label, raw: b.raw, no_ctx: b.no_ctx, with_ctx: b.best_ctx }));
+  const avg = fn => items.reduce((a, b) => a + fn(b), 0) / items.length;
+  items.push({ label: "Macro Avg", raw: avg(x => x.raw), no_ctx: avg(x => x.no_ctx), with_ctx: avg(x => x.with_ctx), isMacro: true });
+
+  const W = 1020, rowH = 36, pL = 120, pR = 124, pT = 12, pB = 26;
+  const H = pT + items.length * rowH + pB, pW = W - pL - pR;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="知识内化哑铃图">`;
+  for (let tk = 0; tk <= 100; tk += 20) {
+    const x = pL + (tk / 100) * pW;
+    svg += `<line x1="${x}" y1="${pT}" x2="${x}" y2="${H - pB}" stroke="#e2e8f0" stroke-width="1" />`;
+    svg += `<text x="${x}" y="${H - 7}" text-anchor="middle" font-size="10.5" fill="#64748b">${tk}%</text>`;
+  }
+  items.forEach((it, idx) => {
+    const cy = pT + idx * rowH + rowH / 2;
+    if (it.isMacro) svg += `<rect x="4" y="${pT + idx * rowH + 2}" width="${W - 8}" height="${rowH - 4}" rx="4" fill="#f1f5f9" />`;
+    const xR = pL + (it.raw / 100) * pW, xN = pL + (it.no_ctx / 100) * pW, xC = pL + (it.with_ctx / 100) * pW;
+    svg += `<text x="${pL - 10}" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="${it.isMacro ? '700' : '600'}" fill="#1e293b">${it.label}</text>`;
+    svg += `<line x1="${Math.min(xR, xN, xC).toFixed(1)}" y1="${cy}" x2="${Math.max(xR, xN, xC).toFixed(1)}" y2="${cy}" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />`;
+    svg += `<circle cx="${xR.toFixed(1)}" cy="${cy}" r="5.5" fill="#94a3b8" stroke="#ffffff" stroke-width="1.5" />`;
+    svg += `<circle cx="${xN.toFixed(1)}" cy="${cy}" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="1.5" />`;
+    svg += `<circle cx="${xC.toFixed(1)}" cy="${cy}" r="6.5" fill="#0f8a5f" stroke="#ffffff" stroke-width="1.5" />`;
+    const dInt = it.no_ctx - it.raw;
+    svg += `<text x="${W - pR + 12}" y="${cy + 4}" font-size="11.5" font-weight="600" fill="${dInt >= 0 ? '#0f8a5f' : '#be123c'}">内化 ${fmtDelta(dInt)} pp</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("internChart").innerHTML = svg;
+}
+
+function markDirty() {
+  document.getElementById("statusDot").classList.add("dirty");
+  document.getElementById("statusText").textContent = "编辑中…";
+  clearTimeout(window.__saveTimer);
+  window.__saveTimer = setTimeout(saveLocal, 500);
+}
+function saveLocal() {
+  try {
+    localStorage.setItem(STORAGE_KEY, document.getElementById("docRoot").innerHTML);
+    document.getElementById("statusDot").classList.remove("dirty");
+    const now = new Date();
+    document.getElementById("statusText").textContent = `已本地自动保存 ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  } catch (e) {
+    document.getElementById("statusText").textContent = "本地保存不可用（可点击保存 HTML）";
+  }
+}
+function loadLocalIfAny() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) { document.getElementById("docRoot").innerHTML = saved; document.getElementById("statusText").textContent = "已恢复上次本地编辑"; }
+  } catch (e) {}
+}
+function resetOriginal() {
+  if (!confirm("确定清除本地可视化修改，恢复到原始验证数据吗？")) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  location.reload();
+}
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+}
+function exportHTML() {
+  saveLocal();
+  const clone = document.documentElement.cloneNode(true);
+  clone.dataset.docId = "saved_" + Date.now();
+  const toast = clone.querySelector("#toast"); if (toast) toast.classList.remove("show");
+  const statusEl = clone.querySelector("#statusText"); if (statusEl) statusEl.textContent = "已加载保存版本";
+  downloadFile("LayerEvo_v7_results_edited.html", "<!DOCTYPE html>\n" + clone.outerHTML, "text/html;charset=utf-8");
+  showToast("已保存包含当前修改的独立 HTML 文件");
+}
+function exportWord() {
+  const docHtml = document.getElementById("docRoot").cloneNode(true);
+  docHtml.querySelectorAll(".edit-only, button").forEach(el => el.remove());
+  docHtml.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+  const wordContent = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="zh-CN"><head><meta charset="UTF-8"><style>
+body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 10.5pt; color: #17202e; }
+h1 { font-size: 17pt; } h2 { font-size: 13pt; margin-top: 16pt; border-bottom: 1.5pt solid #17202e; padding-bottom: 3pt; }
+h3 { font-size: 11.5pt; margin-top: 12pt; } table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 8pt 0; }
+th, td { border: 1px solid #cbd5e1; padding: 4pt 6pt; text-align: left; } th { background: #f1f5f9; font-weight: bold; } .num { text-align: right; }
+</style></head><body>${docHtml.innerHTML}</body></html>`;
+  downloadFile("LayerEvo_v7_results.doc", "\ufeff" + wordContent, "application/msword;charset=utf-8");
+  showToast("已导出 Word 文档 (.doc)");
+}
+function tableToMarkdown(table) {
+  const rows = Array.from(table.querySelectorAll("tr")).filter(tr => !tr.classList.contains("group-sep") && !tr.classList.contains("sub-head"));
+  if (!rows.length) return "";
+  const lines = rows.map(tr => "| " + Array.from(tr.children).map(cell => cell.innerText.replace(/\s+/g, " ").trim().replace(/\|/g, "\\|")).join(" | ") + " |");
+  return [lines[0], "| " + Array.from(rows[0].children).map(() => "---").join(" | ") + " |", ...lines.slice(1)].join("\n");
+}
+function exportMarkdown() {
+  const root = document.getElementById("docRoot");
+  const out = [];
+  const title = root.querySelector("h1.doc-title"); if (title) out.push("# " + title.innerText.trim(), "");
+  const sub = root.querySelector("p.doc-subtitle"); if (sub) out.push(sub.innerText.trim(), "");
+  root.querySelectorAll(".part-banner h2, section.sub-sec").forEach(node => {
+    if (node.tagName === "H2") { out.push("## " + node.innerText.trim(), ""); return; }
+    const h3 = node.querySelector("h3.sub-title"); if (h3) out.push("### " + h3.innerText.trim(), "");
+    node.querySelectorAll(".sec-desc, .table-caption").forEach(el => out.push("> " + el.innerText.replace(/\n+/g, " ").trim(), ""));
+    node.querySelectorAll("table").forEach(tbl => out.push(tableToMarkdown(tbl), ""));
+    node.querySelectorAll(".prose-box").forEach(pb => {
+      const h4 = pb.querySelector("h4"), p = pb.querySelector("p");
+      if (h4 && p) out.push("- **" + h4.innerText.trim() + "**：" + p.innerText.trim());
+    });
+    if (node.querySelector(".prose-box")) out.push("");
+  });
+  downloadFile("LayerEvo_v7_results.md", out.join("\n"), "text/markdown;charset=utf-8");
+  showToast("已导出 Markdown 文件 (.md)");
+}
+
+loadLocalIfAny();
+initEditable();
+renderMainBarLegend();
+recalcAndRender(true);
+renderValRewardGrid();
+renderOnlineRewardGrid();
+renderL2BarChart();
+renderInternChart();
+
+document.getElementById("docRoot").addEventListener("input", e => {
+  markDirty();
+  if (e.target && e.target.closest && e.target.closest("#mainResultsTable tbody")) {
+    clearTimeout(window.__recalcTimer);
+    window.__recalcTimer = setTimeout(() => recalcAndRender(true), 250);
+  }
+});
+</script>
+</body>
+</html>

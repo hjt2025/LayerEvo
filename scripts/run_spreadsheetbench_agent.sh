@@ -15,6 +15,7 @@
 # execution error, so the run silently loses output workbooks and its score
 # measures the outage rather than the agent.
 set -euo pipefail
+export PATH="$PATH:/home/tsinghua/anaconda3/bin:/usr/local/bin:/usr/bin:/bin"
 
 RUN_TAG=${1:?usage: run_spreadsheetbench_agent.sh <run-tag> [extra inference args...]}
 shift
@@ -27,8 +28,7 @@ while [ $# -gt 0 ]; do
   PASSTHRU+=("$1"); shift
 done
 set -- "${PASSTHRU[@]+"${PASSTHRU[@]}"}"
-REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-SPLITS=${SPLITS:-$REPO/runs/spreadsheetbench_deepseek_v3_verified/splits.json}
+SPLITS=${SPLITS:-/home/tsinghua/LayerEvo/runs/spreadsheetbench_deepseek_v3_verified/splits.json}
 # Dataset layout differs between releases; these default to
 # SpreadsheetBench-Verified (one init/golden case per problem).
 DATASET=${DATASET:-spreadsheetbench_verified_400}
@@ -43,9 +43,9 @@ BASE_URL=${BASE_URL:-http://127.0.0.1:8000/v1}
 MAX_TOKENS=${MAX_TOKENS:-4096}
 CONCURRENCY=${CONCURRENCY:-12}
 DISABLE_THINKING=${DISABLE_THINKING:-1}
-BASE=$REPO/.external/SpreadsheetBench
-PY=$REPO/.venv/bin/python
-LOG=$REPO/runs/sb_${RUN_TAG}.log
+BASE=/home/tsinghua/LayerEvo/.external/SpreadsheetBench
+PY=/home/tsinghua/LayerEvo/.venv/bin/python
+LOG=/home/tsinghua/LayerEvo/runs/sb_${RUN_TAG}.log
 CONV_LOG=$BASE/inference/outputs/conv_multi_react_exec_${RUN_TAG}.jsonl
 EXEC_URL=${EXEC_URL:-http://127.0.0.1:8081/execute}
 EXEC_API_CONTAINER=${EXEC_API_CONTAINER:-layerevo-spreadsheetbench-api}
@@ -69,12 +69,9 @@ if ! flock -w "${RUNNER_WAIT_SECONDS:-0}" 9; then
 fi
 
 if [ "$PROVIDER" = "openai" ]; then
-  if [ -f "$HOME/.layerevo/paratera.env" ]; then
-    set -a
-    . "$HOME/.layerevo/paratera.env"
-    set +a
-  fi
-  export OPENAI_API_KEY=${OPENAI_API_KEY:-dummy}
+  set -a
+  . /home/tsinghua/.layerevo/paratera.env
+  set +a
 fi
 
 # A few problems ship no input workbook at all (task 408-39 in the Verified
@@ -268,7 +265,7 @@ PYEOF
   exec_healthy || { echo "ABORT: kernel service unhealthy after restart" | tee -a "$LOG"; exit 3; }
 done
 
-"$REPO/scripts/score_spreadsheetbench_run.sh" "$RUN_TAG" "$SPLITS" | tail -2
+/home/tsinghua/LayerEvo/scripts/score_spreadsheetbench_run.sh "$RUN_TAG" "$SPLITS" | tail -2
 
 # Stop the per-conversation kernels this run created.  The harness cleans its
 # held-out evaluation kernels, but generation kernels stay alive, so a

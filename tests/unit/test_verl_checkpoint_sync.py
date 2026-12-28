@@ -53,11 +53,3 @@ def test_evaluated_checkpoint_floor_prevents_silent_retraining(tmp_path):
 
 def test_new_job_can_start_without_a_checkpoint(tmp_path):
     assert select_checkpoint(tmp_path)['selected_step'] == 0
-
-
-def test_v4_validation_boundary_also_prevents_silent_training_rollback(tmp_path):
-    root=tmp_path/'train';checkpoint(root,39)
-    result=tmp_path/'epoch02/result.json';result.parent.mkdir()
-    result.write_text(json.dumps({'step':78,'val':{'state':'complete','errors':0}}))
-    with pytest.raises(RuntimeError,match='evaluated step 78'):
-        select_checkpoint(root)

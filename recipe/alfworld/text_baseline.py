@@ -87,7 +87,7 @@ def extract_action(raw, xml_only=False):
     return ''
 
 
-async def run_one(task, provider, folder, skills=''):
+async def run_one(task, provider, folder, skills='', case_memory_suffix='', dynamic_case_state=None):
     saved = folder / 'result.json'
     if saved.exists():
         return read(saved)
@@ -108,7 +108,10 @@ async def run_one(task, provider, folder, skills=''):
         write(folder / 'attempt.json', attempt)
         observation = await asyncio.to_thread(session.reset)
         prompt = system_prompt(include_initial_skill=not getattr(provider, 'omit_initial_skill', False)) + (f'\nEvolved reusable rules:\n{skills}\n' if skills else '')
-        messages = [Message('system', prompt), Message('user', public_observation(session, observation))]
+        user_obs = public_observation(session, observation)
+        if case_memory_suffix:
+            user_obs += case_memory_suffix
+        messages = [Message('system', prompt), Message('user', user_obs)]
         write(folder / 'initial_observation.json', {'observation': public_observation(session, observation),
                                                      'native_observation': observation})
         organization = getattr(provider, 'organization', None)
@@ -118,6 +121,21 @@ async def run_one(task, provider, folder, skills=''):
             manager = OrganizationRuntime(organization, provider, folder)
         for index in range(MAX_ENV_STEPS):
             context = await manager.prepare(messages, index) if manager else messages
+            if dynamic_case_state and dynamic_case_state.get('_case_memory_dynamic'):
+                from recipe.agent_benchmarks.case_retrieval import retrieve_turn
+                from layerevo.evolution.case_memory import inject_current_cases
+                audit_root = Path(dynamic_case_state['_case_memory_file']).parent / 'dynamic_retrieval'
+                msg_dicts = [{'role': m.role, 'content': m.content} for m in context]
+                retrieval = await asyncio.to_thread(
+                    retrieve_turn,
+                    dynamic_case_state['_case_memory_index'],
+                    task.task_id,
+                    msg_dicts,
+                    audit_root,
+                    dynamic_case_state['_case_memory_index_sha256'],
+                )
+                injected = inject_current_cases(msg_dicts, retrieval['context'])
+                context = [Message(m['role'], m['content']) for m in injected]
             response = await provider.complete(context, [])
             action = '' if response.finish_reason == 'length' else extract_action(response.content, xml_only=True)
             step = {'step': index + 1, 'raw_model_output': response.content, 'action': action,
@@ -212,8 +230,16 @@ async def evaluate(root, concurrency=CONCURRENCY, train_check=False, shared=Fals
         if samples_per_task > 1:
             folder /= f'sample{sample + 1:02d}'
         async with semaphore:
-            if state['skills']:
-                result = await run_one(task, providers[sample], folder, skills=state['skills'])
+            case_suffix = ''
+            is_dyn = bool(state.get('_case_memory_dynamic'))
+            if state.get('_case_memory_file') and not is_dyn:
+                from recipe.agent_benchmarks.case_retrieval import for_task
+                case_suffix = for_task(state, task.task_id)
+            if state.get('skills') or case_suffix or is_dyn:
+                result = await run_one(task, providers[sample], folder,
+                                       skills=state.get('skills', ''),
+                                       case_memory_suffix=case_suffix,
+                                       dynamic_case_state=state if is_dyn else None)
             else:
                 result = await run_one(task, providers[sample], folder)
             result = {**result, 'sample_index': sample + 1, 'sampling_seed': seed + sample}

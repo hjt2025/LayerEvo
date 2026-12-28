@@ -172,6 +172,38 @@ def install():
         from recipe.verl.response_head import install as install_response_head
         install_response_head()
 
+    def _resolve_dense_budget(env_key, h20_default, a100_default):
+        raw = os.environ.get(env_key, 'auto').strip().lower()
+        if raw in ('0', 'off', 'false', 'no'):
+            return 0
+        if raw and raw != 'auto':
+            return int(raw)
+        # Never touch torch.cuda.* inside Ray worker_process_setup_hook (runs before CUDA_VISIBLE_DEVICES assignment).
+        try:
+            import subprocess
+            out = subprocess.check_output(
+                ['nvidia-smi', '--query-gpu=memory.total', '--format=csv,noheader,nounits'],
+                text=True, timeout=5,
+            )
+            first_mb = int(out.strip().splitlines()[0].strip())
+            if first_mb >= 90000:
+                return h20_default
+        except Exception:
+            pass
+        return a100_default
+
+    dense_train = _resolve_dense_budget('LAYEREVO_DENSE_PACK_TRAIN_TOKENS', 65536, 52428)
+    dense_infer = _resolve_dense_budget('LAYEREVO_DENSE_PACK_INFER_TOKENS', 98304, 81920)
+    if dense_train > 0 or dense_infer > 0:
+        from recipe.verl.microbatch_pairs import install_dense_packing
+        audit_dir = str(Path(os.environ['VERL_FILE_LOGGER_PATH']).parent.parent / 'performance') if os.environ.get('VERL_FILE_LOGGER_PATH') else None
+        install_dense_packing(
+            train_token_budget=dense_train,
+            infer_token_budget=dense_infer,
+            max_pad_ratio=float(os.environ.get('LAYEREVO_DENSE_PACK_MAX_PAD_RATIO', '1.25')),
+            audit_root=audit_dir,
+        )
+
     pair_budget = int(os.environ.get('LAYEREVO_PAIRED_MICROBATCH_TOKENS', '0'))
     if pair_budget and os.environ.get('VERL_FILE_LOGGER_PATH'):
         import inspect
@@ -323,6 +355,11 @@ def install():
         for mask, fields, padding in zip(data['response_mask'], extra, padding_flags, strict=True):
             if not padding and int(mask.sum()) != fields.get('episode_generated_tokens'):
                 raise ValueError('v5 training mask differs from the sampled action tokens')
+        mini_episodes = (self.config.actor_rollout_ref.actor.ppo_mini_batch_size
+                         * self.config.actor_rollout_ref.rollout.n)
+        num_minibatches = max(1, len(batch) // mini_episodes) if mini_episodes > 0 and len(batch) % mini_episodes == 0 else 1
+        if num_minibatches > 1:
+            ep_weights = [w * num_minibatches for w in ep_weights]
         out = TensorDict(
             {
                 'episode_token_weights': response_to_nested(
@@ -370,9 +407,11 @@ def install():
             )
             return batch
 
-        if len(batch) != (self.config.actor_rollout_ref.actor.ppo_mini_batch_size
-                          * self.config.actor_rollout_ref.rollout.n):
-            raise ValueError('v5 requires one actor minibatch for the complete GRPO rollout')
+        mini_episodes = (self.config.actor_rollout_ref.actor.ppo_mini_batch_size
+                         * self.config.actor_rollout_ref.rollout.n)
+        if mini_episodes <= 0 or len(batch) % mini_episodes != 0:
+            raise ValueError('v5 requires rollout batch size to be a positive multiple of actor minibatch size')
+        num_minibatches = len(batch) // mini_episodes
         result = orig_update_actor(self, batch, metrics)
 
         metrics['v5/skipped_zero_advantage_step'] = 0.0
@@ -382,7 +421,7 @@ def install():
             'loss_aggregation': 'episode_equal',
             'zero_advantage_groups_filtered': True,
             'skipped_zero_advantage_step': False,
-            'optimizer_updates': 1,
+            'optimizer_updates': num_minibatches,
             **(stats or {}),
         }
         (directory / f'step{self.global_steps:04d}.json').write_text(

@@ -13,6 +13,7 @@ from layerevo.evolution.case_memory import (
     render_cases,
     render_compact_cases,
     turn_query,
+    weighted_hybrid_search,
 )
 from recipe.agent_benchmarks.run_suite import read, write
 
@@ -177,12 +178,16 @@ def embed(texts, *, timeout=300):
 
 
 async def prepare_lookup(root, ids, state, seed_memory, train_ids, query_builder, cache,
-                         dynamic=False, compact_contrastive=False, min_semantic=0.48):
+                         dynamic=False, compact_contrastive=False, min_semantic=0.48,
+                         weighted_fusion=False, alpha=0.6, min_fused=0.40, max_failed=1):
+    if weighted_fusion and compact_contrastive:
+        raise ValueError('Specify either weighted_fusion or compact_contrastive, not both')
     records = read(seed_memory)
     bank = state.get('case_memory_bank_path') if 'case_memory_bank_path' in state else state.get('skill_memory_path')
     if bank:
         records += read(Path(bank))
-    builder = build_compact_cases if compact_contrastive else build_cases
+    compact = bool(compact_contrastive or weighted_fusion)
+    builder = build_compact_cases if compact else build_cases
     cases = await asyncio.to_thread(builder, records, train_ids)
     if len({case['task_id'] for case in cases}) < 3:
         raise ValueError('Case retrieval requires at least three distinct training tasks')
@@ -190,9 +195,20 @@ async def prepare_lookup(root, ids, state, seed_memory, train_ids, query_builder
     root.mkdir(parents=True, exist_ok=True)
     output = root/'case_memory_context.json'
     fingerprint_path = root/'case_memory_fingerprint.json'
+    if weighted_fusion:
+        mode_meta = {
+            'mode': 'weighted-fused-compact-v1',
+            'alpha': float(alpha),
+            'min_fused': float(min_fused),
+            'max_failed': int(max_failed),
+        }
+    elif compact_contrastive:
+        mode_meta = {'mode': 'contrastive-compact-v28', 'min_semantic': min_semantic}
+    else:
+        mode_meta = {}
     fingerprint = {'sha256': hashlib.sha256(json.dumps({'cases': cases,
         'queries': list(zip(ids, queries)), 'model': 'Qwen3-Embedding-0.6B',
-        **({'mode': 'contrastive-compact-v28', 'min_semantic': min_semantic} if compact_contrastive else {})},
+        **mode_meta},
         ensure_ascii=False, sort_keys=True).encode()).hexdigest()}
     def finish():
         augmented = {**state, '_case_memory_file': str(output.resolve()),
@@ -205,11 +221,20 @@ async def prepare_lookup(root, ids, state, seed_memory, train_ids, query_builder
             else:
                 embeddings = [read(cache/(hashlib.sha256(case['search_text'].encode()).hexdigest()+'.json'))
                               for case in cases]
+                index_meta = (
+                    {'selection_mode': 'weighted-fused-compact-v1', 'alpha': float(alpha),
+                     'min_fused': float(min_fused), 'max_failed': int(max_failed)}
+                    if weighted_fusion else
+                    {'selection_mode': 'contrastive-compact-v28', 'min_semantic': min_semantic,
+                     'max_failed': 1}
+                    if compact_contrastive else {}
+                )
                 write(index_path, {'version': 'dynamic-case-memory-v1', 'cases': cases,
                     'embeddings': embeddings, 'queries': dict(zip(ids, queries)),
                     'fingerprint': fingerprint['sha256'], 'initial_lookup': str(output.resolve()),
-                    **({'selection_mode': 'contrastive-compact-v28', 'min_semantic': min_semantic,
-                        'max_failed': 1} if compact_contrastive else {})})
+                    **index_meta})
+            if weighted_fusion and read(index_path).get('selection_mode') != 'weighted-fused-compact-v1':
+                raise ValueError('Dynamic weighted retrieval requires a weighted-fused-compact-v1 index')
             if compact_contrastive and read(index_path).get('selection_mode') != 'contrastive-compact-v28':
                 raise ValueError('Dynamic contrastive retrieval requires a contrastive index')
             augmented.update(_case_memory_dynamic=True, _case_memory_index=str(index_path.resolve()),
@@ -256,24 +281,50 @@ async def prepare_lookup(root, ids, state, seed_memory, train_ids, query_builder
             [f'Instruct: {QUERY_INSTRUCTION}\nQuery: {query}' for query in queries[start:start+16]]))
     lookup, audit = {}, {}
     for task, query, vector in zip(ids, queries, query_vectors):
-        if compact_contrastive:
+        if weighted_fusion:
+            found = weighted_hybrid_search(
+                query, vector, cases, vectors, exclude_task=task, top_k=2,
+                alpha=float(alpha), min_fused=float(min_fused), max_failed=int(max_failed),
+            )
+            lookup[task] = render_compact_cases(found)
+            audit_keys = ['case_id', 'task_id', 'passed', 'source_phase', 'sample',
+                          'fused_score', 'rrf_score', 'semantic_score', 'bm25_score', 'bm25_norm', 'excerpted']
+        elif compact_contrastive:
             found = contrastive_search(query, vector, cases, vectors, exclude_task=task,
                                        min_semantic=min_semantic, max_failed=1)
             lookup[task] = render_compact_cases(found)
+            audit_keys = ['case_id', 'task_id', 'passed', 'source_phase', 'sample',
+                          'rrf_score', 'semantic_score', 'bm25_score', 'excerpted']
         else:
             found = hybrid_search(query, vector, cases, vectors, exclude_task=task)
             if len(found) != 2:
                 raise ValueError('Each task must retrieve two distinct other-task cases')
             lookup[task] = render_cases(found)
-        audit[task] = [{k: row[k] for k in ['case_id', 'task_id', 'passed', 'source_phase',
-                      'sample', 'rrf_score', 'semantic_score', 'bm25_score', 'excerpted']} for row in found]
+            audit_keys = ['case_id', 'task_id', 'passed', 'source_phase', 'sample',
+                          'rrf_score', 'semantic_score', 'bm25_score', 'excerpted']
+        audit[task] = [{k: row[k] for k in audit_keys} for row in found]
+    if weighted_fusion:
+        fusion_desc = (
+            f'Weighted dual-channel fusion {float(alpha):.2f}*cos + {1.0 - float(alpha):.2f}*bm25_norm, '
+            f'top-2 ranked, min_fused={float(min_fused):.2f}, max_failed={int(max_failed)}'
+        )
+        payload_meta = {
+            'selection_mode': 'weighted-fused-compact-v1',
+            'alpha': float(alpha),
+            'min_fused': float(min_fused),
+            'max_failed': int(max_failed),
+        }
+    elif compact_contrastive:
+        fusion_desc = 'BM25 + cosine RRF k=60, contrastive 1-success + 1-pitfall, min_semantic=' + str(min_semantic)
+        payload_meta = {'selection_mode': 'contrastive-compact-v28', 'min_semantic': min_semantic, 'max_failed': 1}
+    else:
+        fusion_desc = 'BM25 + cosine, reciprocal rank fusion k=60'
+        payload_meta = {}
     payload = {'lookup': lookup, 'audit': audit, 'top_k': 2,
-               'fusion': ('BM25 + cosine RRF k=60, contrastive 1-success + 1-pitfall, min_semantic=' + str(min_semantic)
-                          if compact_contrastive else 'BM25 + cosine, reciprocal rank fusion k=60'),
+               'fusion': fusion_desc,
                'seed_memory': str(seed_memory), 'case_count': len(cases),
                'training_identities_only': True, 'same_task_excluded': True,
-               **({'selection_mode': 'contrastive-compact-v28', 'min_semantic': min_semantic, 'max_failed': 1}
-                  if compact_contrastive else {})}
+               **payload_meta}
     if output.exists() and read(output) != payload:
         raise ValueError('Cannot change retrieved case contexts during phase resume')
     write(output, payload)
@@ -344,7 +395,11 @@ def retrieve_turn(index_path, task, messages, audit_root, expected_sha=None):
     task_key = hashlib.sha256(task.encode()).hexdigest()[:16]
     trace = Path(audit_root)/task_key/f'turn{turn:02d}-{query_sha[:16]}.json'
     by_id = {row['case_id']: row for row in index['cases']}
-    contrastive = index.get('selection_mode') == 'contrastive-compact-v28'
+    selection_mode = index.get('selection_mode')
+    weighted = selection_mode == 'weighted-fused-compact-v1'
+    contrastive = selection_mode in {'contrastive-compact-v28', 'hybrid-gated-compact'}
+    compact = contrastive or weighted
+    prefer_contrastive_pair = selection_mode == 'contrastive-compact-v28'
     if trace.exists():
         receipt = read(trace)
         if receipt['query_sha256'] != query_sha or receipt['index_sha256'] != digest:
@@ -356,25 +411,51 @@ def retrieve_turn(index_path, task, messages, audit_root, expected_sha=None):
             found = [{**by_id[row['case_id']], **row} for row in selected]
         else:
             vector = embed([f'Instruct: {QUERY_INSTRUCTION}\nQuery: {query}'])[0]
-            if contrastive:
+            if weighted:
+                found = weighted_hybrid_search(
+                    query, vector, index['cases'], index['embeddings'],
+                    exclude_task=task, top_k=2,
+                    alpha=index.get('alpha', 0.6),
+                    min_fused=index.get('min_fused', 0.0),
+                    max_failed=index.get('max_failed', 1),
+                )
+            elif contrastive:
                 found = contrastive_search(query, vector, index['cases'], index['embeddings'],
-                    exclude_task=task, min_semantic=index['min_semantic'], max_failed=index['max_failed'])
+                    exclude_task=task, min_semantic=index['min_semantic'], max_failed=index['max_failed'],
+                    prefer_contrastive_pair=prefer_contrastive_pair,
+                    bm25_or_min_ratio=index.get('bm25_or_min_ratio'))
             else:
                 found = hybrid_search(query, vector, index['cases'], index['embeddings'], exclude_task=task)
         if any(row['task_id'] == task for row in found):
             raise ValueError('Dynamic retrieval cannot include same-task cases')
-        if contrastive:
+        bm25_or_thr = index.get('bm25_or_min_ratio')
+        if weighted:
+            min_f = index.get('min_fused', 0.0)
+            if (len(found) > 2 or sum(not row.get('passed') for row in found) > index.get('max_failed', 1)
+                    or any(row['fused_score'] < min_f for row in found)):
+                raise ValueError('Dynamic weighted retrieval violates relevance or pitfall limits')
+        elif contrastive:
             if (len(found) > 2 or sum(not row.get('passed') for row in found) > index['max_failed']
-                    or any(row['semantic_score'] < index['min_semantic'] for row in found)):
+                    or any(row['semantic_score'] < index['min_semantic']
+                           and not (bm25_or_thr is not None and row.get('bm25_ratio', 0.0) >= bm25_or_thr)
+                           for row in found)):
                 raise ValueError('Dynamic contrastive retrieval violates relevance or pitfall limits')
         elif len(found) != 2:
             raise ValueError('Dynamic retrieval must return two other-task cases')
+        rank_keys = ['case_id', 'semantic_score', 'bm25_score', 'rrf_score']
+        extra_keys = ('bm25_ratio', 'bm25_norm', 'fused_score')
         receipt = {'task_id': task, 'turn': turn, 'query': query, 'query_sha256': query_sha,
             'index_sha256': digest, 'case_ids': [row['case_id'] for row in found],
-            'ranking': [{key: row[key] for key in ['case_id', 'semantic_score', 'bm25_score', 'rrf_score']}
+            'ranking': [{**{key: row[key] for key in rank_keys},
+                         **{ek: row[ek] for ek in extra_keys if ek in row}}
                         for row in found], 'persistent_history_modified': False,
-            **({'selection_mode': index['selection_mode'], 'min_semantic': index['min_semantic'],
-                'max_failed': index['max_failed']} if contrastive else {})}
+            **({'selection_mode': index['selection_mode'], 'alpha': index.get('alpha', 0.6),
+                'min_fused': index.get('min_fused', 0.0), 'max_failed': index.get('max_failed', 1)}
+               if weighted else
+               {'selection_mode': index['selection_mode'], 'min_semantic': index['min_semantic'],
+                'max_failed': index['max_failed'],
+                **({'bm25_or_min_ratio': bm25_or_thr} if bm25_or_thr is not None else {})}
+               if contrastive else {})}
         write(trace, receipt)
-    context = render_compact_cases(found) if contrastive else render_cases(found)
+    context = render_compact_cases(found) if compact else render_cases(found)
     return {'context': context, 'audit_path': str(trace.resolve()), 'case_ids': receipt['case_ids']}

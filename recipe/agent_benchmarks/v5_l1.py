@@ -284,6 +284,8 @@ def _ensure_hooks_installed():
                 original, plan, payload, insights,
                 generic=generic, check_library=check_library, max_characters=bounded,
             )
+            if check_library and original and not entries:
+                raise ValueError('Keep at least one learned skill. Revise the last rule instead of deleting it.')
             contract = guard['contract']
             if isinstance(contract, dict):
                 for edit in payload.get('edits', []):
@@ -292,6 +294,7 @@ def _ensure_hooks_installed():
                         contract,
                         benchmark=guard['benchmark'],
                         max_single_chars=guard['max_single'],
+                        max_steps=guard.get('max_steps', DEFAULT_MAX_SKILL_STEPS),
                     )
             return entries
 
@@ -309,6 +312,7 @@ def _scoped_strict_contract_and_size(model):
         'benchmark': getattr(model, 'benchmark_name', None),
         'max_single': getattr(model, 'max_single_skill_characters', DEFAULT_MAX_SINGLE_SKILL_CHARACTERS),
         'max_lib': getattr(model, 'max_skill_characters', DEFAULT_MAX_SKILL_CHARACTERS),
+        'max_steps': getattr(model, 'max_skill_steps', DEFAULT_MAX_SKILL_STEPS),
     }
     token = _V5_GUARD.set(guard)
     try:

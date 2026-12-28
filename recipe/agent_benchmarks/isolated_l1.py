@@ -53,7 +53,7 @@ Do not write evidence/citation fields.'''
 
 def failed_feedback(text):
     return bool(re.search(r'\b[A-Z]\w*(?:Error|Exception)\b|Traceback|\[no matches\]|'
-                          r'\[empty file\]|\[(?:tool|read|grep|glob) error:|Tool execution error:', text))
+                          r'\[empty file\]|\[tool error:|Tool execution error:', text))
 
 
 def operation_views(rows):

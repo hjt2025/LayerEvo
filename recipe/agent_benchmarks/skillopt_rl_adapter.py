@@ -26,20 +26,8 @@ def load_training_rows(config):
         if set(row) != allowed or row['prompt'] != catalog[row['task_id']]['prompt']:
             raise ValueError('Training rows differ from private training catalog')
         if benchmark == 'docvqa' and 'images' not in row:
-            import io, math
-            from PIL import Image
-            file_path = Path(catalog[row['task_id']]['image_path'])
-            with Image.open(file_path) as img:
-                w, h = img.size
-                if w * h > 1_048_576:
-                    scale = math.sqrt(1_048_576 / (w * h))
-                    resized = img.convert('RGB').resize((max(32, int(w * scale)), max(32, int(h * scale))), Image.Resampling.LANCZOS)
-                    buf = io.BytesIO()
-                    resized.save(buf, format='PNG', optimize=True)
-                    raw_bytes = buf.getvalue()
-                else:
-                    raw_bytes = file_path.read_bytes()
-            row['images'] = [{'bytes': raw_bytes}]
+            from recipe.agent_benchmarks.post_l1_grpo_queue import _docvqa_resized_image_bytes
+            row['images'] = [{'bytes': _docvqa_resized_image_bytes(catalog[row['task_id']]['image_path'])}]
     return rows
 
 

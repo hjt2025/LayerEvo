@@ -22,6 +22,40 @@ class Opener:
         return response
 
 
+def test_primary_cloud_alias_gets_primary_timeout_and_preserves_model_mapping():
+    class NoOptionalHealth:
+        def ready(self, *args):
+            raise AssertionError('Primary requests must not be dropped while another health probe runs')
+        def succeeded(self, *args):
+            raise AssertionError('Primary endpoint is not an optional replica')
+    class TimedOpener(Opener):
+        def open(self, request, timeout):
+            self.timeout = timeout
+            return super().open(request, timeout)
+    opener = TimedOpener([b'{"ok":true}'])
+    endpoint = 'http://cloud'
+    result = forward_to_replicas(opener, [endpoint], '/v1/chat/completions',
+        b'{"model":"qwen35-raw"}', 'POST',
+        model_aliases={endpoint: {'qwen35-raw': 'qwen3.5-4b'}},
+        optional_gpu_timeout=180, primary_endpoints=[endpoint], primary_timeout=900,
+        health=NoOptionalHealth())
+    assert result[1] == 200 and opener.timeout == 900
+    assert json.loads(opener.requests[0].data)['model'] == 'qwen3.5-4b'
+
+
+def test_optional_cloud_alias_retains_shorter_timeout():
+    class TimedOpener(Opener):
+        def open(self, request, timeout):
+            self.timeout = timeout
+            return super().open(request, timeout)
+    opener = TimedOpener([b'{}'])
+    forward_to_replicas(opener, ['http://extra'], '/v1/chat/completions',
+        b'{"model":"qwen35-raw"}', 'POST',
+        model_aliases={'http://extra': {'qwen35-raw': 'qwen3.5-4b'}},
+        primary_endpoints=['http://primary'], primary_timeout=900, optional_gpu_timeout=180)
+    assert opener.timeout == 180
+
+
 def test_dead_replica_fails_over_with_identical_request_and_reports_actual_replica():
     opener = Opener([urllib.error.URLError('Connection refused'), b'{"ok":true}'])
     result = forward_to_replicas(opener, ['http://local', 'http://remote'], '/v1/chat/completions', b'{"seed":6000}', 'POST')
