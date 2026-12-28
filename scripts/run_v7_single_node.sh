@@ -34,6 +34,7 @@ if [[ "${GPU_MEM_MIB:-0}" -ge 90000 ]]; then
 fi
 
 MODEL_PATH=${LAYEREVO_MODEL_PATH:-$REPO/.models/Qwen3.5-4B}
+SEED=${LAYEREVO_V7_SEED:-42}
 RUN_ROOT=${LAYEREVO_V7_RUN_ROOT:-$REPO/runs/v7_runs_48k}
 OUT_DIR="$RUN_ROOT/$BENCHMARK"
 mkdir -p "$OUT_DIR" "$RUN_ROOT/logs"
@@ -88,6 +89,7 @@ export LAYEREVO_DATA_ROOT="$REPO"
 export LAYEREVO_MODEL_PATH="$MODEL_PATH"
 export LAYEREVO_L1_IMPLEMENTATION="${LAYEREVO_L1_IMPLEMENTATION:-v6.1}"
 export LAYEREVO_LORA_EXCLUDE_MODULES="${LAYEREVO_LORA_EXCLUDE_MODULES:-.*visual.*}"
+export LAYEREVO_V7_SEED="$SEED"
 export LAYEREVO_V7_RUN_ROOT="$RUN_ROOT"
 export LAYEREVO_V7_L2_TIMING="$L2_TIMING"
 export LAYEREVO_V5_SINGLE_NODE=1
@@ -146,6 +148,7 @@ cat <<JSON > "$OUT_DIR/hardware_tuning.json"
 {
   "version": "v7",
   "benchmark": "$BENCHMARK",
+  "seed": $LAYEREVO_V7_SEED,
   "base_model": "$LAYEREVO_MODEL_PATH",
   "l1_implementation": "$LAYEREVO_L1_IMPLEMENTATION",
   "l2_policy": "wf3_gating (off / wf_top2 / wf_040)",

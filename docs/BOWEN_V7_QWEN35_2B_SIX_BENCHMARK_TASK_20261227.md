@@ -1,10 +1,11 @@
-# 给 BoWen 的 LayerEvo v7（`Qwen/Qwen3.5-2B`）六基准全流程任务书
+# 给 BoWen 的 LayerEvo v7（`Qwen/Qwen3.5-2B`）六基准 × 三 Seed 全流程任务书
 
 日期：2026-12-27  
 目标模型：**`Qwen/Qwen3.5-2B`**（`Qwen3_5ForConditionalGeneration`，原生图文多模态，24 层，262K 上下文，Apache-2.0，`gated=False`，约 4.5 GB）  
-目标分支：`BoWen`（已同步当前完整 v7 核心代码、单测与单机启动脚本）
+随机种子：**三独立 Seed（`seed = 42 / 43 / 44`，共 3 × 6 = 18 组完整 v7 实验）**  
+目标分支：`BoWen`（已同步当前完整 v7 核心代码、单测、单机启动脚本与参考报告模板）
 
-本任务书定义在 **`Qwen/Qwen3.5-2B`** 上运行 **当前终版 LayerEvo v7** 全六个 benchmark 的完整协议、阶段矩阵、锁死超参、硬件适配建议与验收标准，用于与现有 `Qwen3.5-4B` / `Qwen3.5-9B` 组成完整的同架构跨尺度泛化对照。**严禁复用任何 4B/9B 或旧版 v3–v6 的轨迹、技能库、案例库或 LoRA adapter，全部严格从原始 `Qwen3.5-2B` 冷启动。**
+本任务书定义在 **`Qwen/Qwen3.5-2B`** 上以 **三个独立随机种子（`42 / 43 / 44`）** 运行 **当前终版 LayerEvo v7** 全六个 benchmark（共 `18` 组完整实验）的完整协议、阶段矩阵、锁死超参、硬件适配建议与验收标准，用于与现有 `Qwen3.5-4B` / `Qwen3.5-9B` 组成完整的同架构跨尺度泛化对照。**严禁复用任何 4B/9B 或旧版 v3–v6 的轨迹、技能库、案例库或 LoRA adapter，全部严格从原始 `Qwen3.5-2B` 冷启动。**
 
 ---
 
@@ -43,6 +44,13 @@
    - 完整测试集 **`Test Avg@8`**（`errors == 0`）覆盖全部 Pre-RL 候选（`raw`、`l1_only`、`l2_only`、全部 `l1_l2_*` 检索变体）与 `selected_final`；
    - **Stage 5a 知识内化**：自动评测 `best_rl_with_context` vs `best_rl_no_l1_l2`（保留最佳 RL LoRA、剥离 L1 与 L2），产出 `internalization_delta_vs_raw` 与 `knowledge_retention_ratio`；
    - **Stage 5b `L1+L3` 消融**：冻结选定 L1 技能、完全关闭 L2（`l2_timing='off'`）跑 3 轮 VERL GRPO + `Val@8` 选优 + `Test Avg@8`（若 Stage 2 已选中 `l1_only`，代码会自动零冗余复用 Stage 3 主线 RL 结果）。
+7. **三 Seed 独立复现与防串资产红线（`LAYEREVO_V7_SEED ∈ {42, 43, 44}`）**：
+   - 每个基准必须独立跑完 **`seed = 42`、`seed = 43`、`seed = 44`** 三组完整 Stage 0–5（共 `3 × 6 = 18` 组运行）；
+   - 三个 seed 共享同一份互斥数据划分 `configs/v4/splits/{benchmark}.json`（`v7.specification` 自动保持 split 不变，并驱动演化采样、分支哈希、RL epoch 种子 `seed + ep` 及评测种子 `seed * 100`）；
+   - **严禁跨 seed 复用**任何冷启动轨迹、L1 技能库、L2 案例库/冻结索引、Stage 2 门控结果或 Stage 3/5b LoRA 权重；每个 seed 必须使用完全独立的 `LAYEREVO_V7_RUN_ROOT` 目录：
+     - `seed=42` -> `$REPO/runs/v7_qwen35_2b_seed42_48k`
+     - `seed=43` -> `$REPO/runs/v7_qwen35_2b_seed43_48k`
+     - `seed=44` -> `$REPO/runs/v7_qwen35_2b_seed44_48k`
 
 ---
 
@@ -91,7 +99,7 @@ hf download Qwen/Qwen3-Embedding-0.6B --local-dir .models/Qwen3-Embedding-0.6B
    - **请不要手动把代码中的 `'qwen3.5-4b'` 改成 `'qwen3.5-2b'`**，否则会触发 `resolve_actor_model` / `dual_proxy` 路由不匹配；
    - 验证真实权重加载的唯一标准是：查询 vLLM `/v1/models`，确认 `root` 路径包含 **`Qwen3.5-2B`**（严禁包含 `Qwen3.5-4B`），且所有 LoRA 评测的 `generation_inputs/*/*/turn001.json` 中 `request.model == "qwen3.5-4b"`。
 3. **输出目录严格隔离**：
-   - 必须使用独立路径 `export LAYEREVO_V7_RUN_ROOT="$PWD/runs/v7_qwen35_2b_runs_48k"`；
+   - 必须按 seed 严格隔离独立路径：`export LAYEREVO_V7_RUN_ROOT="$PWD/runs/v7_qwen35_2b_seed${LAYEREVO_V7_SEED}_48k"`（分别对应 `seed42` / `seed43` / `seed44`）；
    - 禁止继承或复用 4B/9B 的 `runs/` 目录，否则会触发 `Cached v7 backend request differs` 或跨模型资产污染。
 
 ---
@@ -134,7 +142,8 @@ export LAYEREVO_MODEL_PATH="$REPO/.models/Qwen3.5-2B"
 unset LAYEREVO_PROTOCOL_VERSION || true
 export LAYEREVO_L1_IMPLEMENTATION="v6.1"
 export LAYEREVO_LORA_EXCLUDE_MODULES=".*visual.*"
-export LAYEREVO_V7_RUN_ROOT="$REPO/runs/v7_qwen35_2b_runs_48k"
+export LAYEREVO_V7_SEED=42                                    # 三个独立 seed 依次取 42 / 43 / 44
+export LAYEREVO_V7_RUN_ROOT="$REPO/runs/v7_qwen35_2b_seed${LAYEREVO_V7_SEED}_48k"
 export LAYEREVO_V5_SINGLE_NODE=1
 export LAYEREVO_V5_WORLD_SIZE=8                               # 按实际可用 GPU 卡数调整
 export LAYEREVO_EMB_DEVICE="cuda"                             # 推荐 GPU BF16；显存受限时可设 cpu
@@ -159,11 +168,16 @@ export OFFICEQA_MAX_TOOL_TURNS=40
 
 ### 5.3 正式运行完整 v7（6 个基准）
 
-**方式 A：单机一键端到端（推荐，自动含 Stage 0–5 与 `L1+L3` 消融）**
+**方式 A：单机一键端到端（推荐，三 Seed × 六基准，自动含 Stage 0–5 与 `L1+L3` 消融）**
 
 ```bash
-for bmk in livemathematicianbench alfworld searchqa docvqa officeqa spreadsheetbench; do
-  bash scripts/run_v7_single_node.sh "$bmk"
+for seed in 42 43 44; do
+  export LAYEREVO_V7_SEED="$seed"
+  export LAYEREVO_V7_RUN_ROOT="$REPO/runs/v7_qwen35_2b_seed${seed}_48k"
+  for bmk in livemathematicianbench alfworld searchqa docvqa officeqa spreadsheetbench; do
+    bash scripts/run_v7_single_node.sh "$bmk"
+  done
+  python -u -m recipe.agent_benchmarks.v7_run --run-root "$LAYEREVO_V7_RUN_ROOT" --aggregate-only
 done
 ```
 
@@ -202,7 +216,7 @@ python -u -m recipe.agent_benchmarks.v7_run \
 
 1. **`specification.json` 与 `hardware_tuning.json`**：
    - `version == "v7"`、`l1.implementation == "v6.1"`、`max_context_tokens == 49152`、`no_test_at_1 == true`、`l2.selection == "weighted-fused-compact-v1"`；
-   - `hardware_tuning.json` 中 `base_model` 明确指向 `Qwen3.5-2B`。
+   - `specification.json`、`hardware_tuning.json`、`val_pre_rl/selection.json`、`rl/verl_train/config.json` 与 `v7_summary.json` 中的 `seed` 全部与当前运行种子（`42` / `43` / `44`）严格一致，且 `base_model` 明确指向 `Qwen3.5-2B`。
 2. **Stage 1（`cold/`、`nodes/`、`selected_l1_l2.json`）**：
    - 冷启动及各演化节点均有 `parallel_update/parallel_summary.json`、`skill.md`、`frozen_case_index.json` 与 `val/summary.json`；技能库未塌缩、无 `test@1` 目录。
 3. **Stage 2（`val_pre_rl/selection.json`）**：
@@ -215,7 +229,7 @@ python -u -m recipe.agent_benchmarks.v7_run \
 5. **Stage 5（`test_avg8/`、`l1_only_rl/summary.json`、`v7_summary.json`、`all_summary.json`）**：
    - `v7_summary.json` 中 `errors` 字典所有键均为 `0`，`test_avg8` 包含 `raw`、`l1_only`、`l2_only`、全部 `l1_l2_*`、`selected_pre_rl`、`final`、`best_rl_with_context`、`best_rl_no_l1_l2`、`l1_only_rl_best`、`l1_only_rl_final`；
    - 若发生基础设施中断，请保留已有 `tasks/`、`generation_inputs/` 与 `rl/verl_train/checkpoints/global_step_*` 断点续跑，禁止把基础设施报错计入得分。
-6. **汇总交付**：提交 `all_summary.json` 以及按第七章要求生成的交互式总结报告 `reports/v7_qwen35_2b_results_summary.html`（及配套 `.md`）。
+6. **汇总交付**：3 个 seed（`42 / 43 / 44`）× 6 基准共 **18 组** `v7_summary.json` 与 3 份 `all_summary.json` 全部齐备且 `errors == 0`，并提交按第七章要求生成的多 Seed 交互式总结报告 `reports/v7_qwen35_2b_results_summary.html`（及配套 `.md`）。
 
 ### 启动前本地必跑单测
 
@@ -233,7 +247,7 @@ python -m pytest -q \
 
 ## 七、最终交互式总结报告与统一基线口径要求（必交）
 
-所有六个基准跑完后，**必须附带一份与本分支参考报告 `reports/v7_results_summary.html` 同结构、同风格的可视化交互式汇总报告**（建议命名为 `reports/v7_qwen35_2b_results_summary.html`，并附配套 `reports/v7_qwen35_2b_results_summary.md`）。
+三个 seed（`42 / 43 / 44`）× 六个基准共 18 组实验全部跑完后，**必须附带一份与本分支参考报告 `reports/v7_results_summary.html` 同结构、同风格的多 Seed 可视化交互式汇总报告**（建议命名为 `reports/v7_qwen35_2b_results_summary.html`，并附配套 `reports/v7_qwen35_2b_results_summary.md`），同时呈现 **三 Seed 共同总表（`Mean ± Std`）** 与 **分 Seed（`42 / 43 / 44`）独立完整视图**。
 
 ### 7.1 统一基线铁律（务必严格遵守）
 
@@ -252,7 +266,10 @@ python -m pytest -q \
 
 ### 7.2 报告必须包含的内容结构（严格对齐 `reports/v7_results_summary.html`）
 
-1. **顶部标题与元信息**：将模型标识更新为 **`Qwen/Qwen3.5-2B · 48K Context`**，并注明「LayerEvo 实验数据为 Qwen3.5-2B v7 实测结果（0 Errors），基线统一沿用参考报告 `reports/v7_results_summary.html`」。
+0. **三 Seed 共同总表（Table 0 · `Mean ± Std` + 图 0a / 图 0b + 分 Seed 切换栏）**：
+   - 顶层汇总 `Seed 42 / 43 / 44` 三组独立运行的 **`L1+L2` 与 `L1+L2+L3` 三 Seed 均值 ± 标准差（`Mean ± Std`）**，支持展开/折叠各 Seed 明细行，并配套宏平均横向排行图（图 0a）与六基准均值 + 各 Seed 散点分布图（图 0b）；
+   - 提供交互式切换标签（`Seed 42` / `Seed 43` / `Seed 44` / `三 Seed 全部展开`），每个 Seed 独立面板均完整包含下方主实验与三大消融。
+1. **顶部标题与元信息**：将模型标识更新为 **`Qwen/Qwen3.5-2B · 48K Context · 3 Seeds (42 / 43 / 44)`**，并注明「LayerEvo 实验数据为 Qwen3.5-2B v7 三 Seed 实测结果（18/18 Runs, 0 Errors），基线统一沿用参考报告 `reports/v7_results_summary.html`」。
 2. **主实验（Table 1 + 图 1a / 图 1b）**：
    - 上半区放沿用的 4 行不训练基线（`No skill`、`Trace2Skill`、`SkillOpt`、`WikiSkill`）+ BoWen 实测的 **`L1+L2 (LayerEvo, Qwen3.5-2B)`**；
    - 下半区放 BoWen 实测的 **`L1+L2+L3 (LayerEvo, Qwen3.5-2B)`**；
