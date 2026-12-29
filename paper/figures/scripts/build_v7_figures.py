@@ -43,7 +43,7 @@ def build_fig1_main():
         "SkillOpt":       [45.30, 14.00, 13.37, 88.27, 48.70, 66.43],
         "WikiSkill":      [53.70, 21.10, 16.28, 89.45, 49.70, 65.79],
         "LayerEvo\n(w/o L3)": [59.89, 16.88, 22.02, 90.59, 42.00, 65.86],
-        "LayerEvo":         [60.63, 18.88, 26.09, 91.43, 63.50, 75.62],
+        "LayerEvo":         [60.63, 18.88, 26.02, 91.43, 63.50, 77.04],
     }
     labels = list(data.keys())
     colors = ["#94A3B8", "#F59E0B", "#8B5CF6", "#14B8A6", "#60A5FA", "#1D4ED8"]
@@ -58,7 +58,7 @@ def build_fig1_main():
     )
     fig.text(
         0.5, 0.903,
-        "6-Benchmark Macro Avg:  No skill 41.1%  ·  Trace2Skill 42.7%  ·  SkillOpt 46.0%  ·  WikiSkill 49.3%  ·  LayerEvo (w/o L3) 49.5%  ·  LayerEvo 56.0% (+14.9 pp)",
+        "6-Benchmark Macro Avg:  No skill 41.1%  ·  Trace2Skill 42.7%  ·  SkillOpt 46.0%  ·  WikiSkill 49.3%  ·  LayerEvo (w/o L3) 49.5%  ·  LayerEvo 56.3% (+15.1 pp)",
         ha="center", va="center", fontsize=9.8, color="#475569",
     )
 
@@ -126,13 +126,13 @@ def build_fig2_val_curves():
         ("Spreadsheet (Val@8)",
          [10.00, 15.31, 11.56, 15.62], [13.12, 16.88, 17.50, 14.37], [None, 8.44, 12.19, 12.19], (5, 21)),
         ("OfficeQA (Val@8)",
-         [19.27, 26.04, 24.48, 27.60], [24.48, 27.08, 31.77, 33.85], [None, 27.08, 33.33, 28.65], (16, 38)),
+         [19.27, 26.04, 24.48, 27.60], [24.48, 30.21, 27.60, 31.77], [None, 27.08, 33.33, 28.65], (16, 38)),
         ("DocVQA (Val@8) · L1+L3 overlap",
          [93.08, 92.99, 93.97, 93.75], [93.08, 92.99, 93.97, 93.75], [None, 91.06, 93.93, 94.01], (88, 96.5)),
         ("LiveMath (Val@8)",
          [47.06, 44.12, 36.76, 45.59], [55.15, 74.26, 75.74, 76.47], [None, 27.94, 22.06, 28.68], (18, 84)),
         ("SearchQA (Val@8)",
-         [60.19, 67.38, 70.12, 70.38], [61.00, 71.19, 72.19, 72.94], [None, 68.25, 71.31, 71.50], (56, 77)),
+         [60.19, 67.38, 70.12, 70.38], [61.00, 70.94, 73.25, 74.19], [None, 68.25, 71.31, 71.50], (56, 78)),
     ]
     xticks = [0, 1, 2, 3]
     xlabels = ["Pre-RL", "RL1", "RL2", "RL3"]
@@ -228,11 +228,11 @@ def build_fig4_internalization():
     rows = [
         ("ALFWorld",    37.03, 60.63, 48.04),
         ("Spreadsheet", 17.50, 18.88, 15.54),
-        ("OfficeQA",    14.17, 26.09, 26.31),
+        ("OfficeQA",    14.17, 26.02, 26.31),
         ("DocVQA",      86.75, 91.43, 89.61),
         ("LiveMath",    25.40, 63.50, 32.50),
-        ("SearchQA",    66.01, 75.62, 75.59),
-        ("Macro Avg",   41.14, 56.03, 47.93),
+        ("SearchQA",    66.01, 77.04, 75.59),
+        ("Macro Avg",   41.14, 56.25, 47.93),
     ]
     fig, ax = plt.subplots(figsize=(11.8, 4.4), dpi=180)
     ys = np.arange(len(rows))[::-1]
@@ -242,7 +242,7 @@ def build_fig4_internalization():
         lo, hi = min(ns, ctx, stp), max(ns, ctx, stp)
         ax.plot([lo, hi], [y, y], color="#CBD5E1", linewidth=4.5, solid_capstyle="round", zorder=1)
         ax.scatter([ns],  [y], s=62, color="#94A3B8", edgecolor="white", linewidth=1.2, zorder=3, label="No skill (41.14%)" if y == ys[0] else None)
-        ax.scatter([ctx], [y], s=76, color="#0F8A5F", edgecolor="white", linewidth=1.2, zorder=4, label="Best RL with Context (56.03%)" if y == ys[0] else None)
+        ax.scatter([ctx], [y], s=76, color="#0F8A5F", edgecolor="white", linewidth=1.2, zorder=4, label="Best RL with Context (56.25%)" if y == ys[0] else None)
         ax.scatter([stp], [y], s=62, marker="D", color="#2563EB", edgecolor="white", linewidth=1.1, zorder=5, label="Best RL Stripped (No L1/L2, 47.93%)" if y == ys[0] else None)
         d_int = stp - ns
         d_ctx = ctx - ns
