@@ -178,7 +178,7 @@ s(c,q_t)=0.6\cdot\cos\!\big(e(q_t),e(c)\big)+0.4\cdot\widetilde{\mathrm{BM25}}(q
 
 \section{实验设置}\label{sec:setup}
 \paragraph{基准与指标}
-我们在六项异构基准上评测（表~\ref{tab:tasks}）：多轮程序交互与代码执行\textbf{ALFWorld}~\citep{shridhar2021alfworld}与\textbf{SpreadsheetBench} Verified~400~\citep{ma2024spreadsheetbench}、多轮金融文档问答\textbf{OfficeQA}~\citep{databricks2025officeqa}，以及单轮\textbf{DocVQA}~\citep{mathew2021docvqa}、\textbf{LiveMathematicianBench}选择题子集~\citep{he2026livemath}与\textbf{SearchQA}~\citep{dunn2017searchqa}。全部原生指标折算至0--100分制并报告六基准等权\textbf{宏平均}。各基准沿用既有技能演化评测的20\%/10\%/70\%训练/验证/测试划分协议~\citep{wikiskill2026}，全部方法在完全一致的互斥划分上评测。
+我们在六项异构基准上评测（表~\ref{tab:tasks}）：多轮程序交互与代码执行\textbf{ALFWorld}~\citep{shridhar2021alfworld}与\textbf{SpreadsheetBench} Verified~400~\citep{ma2024spreadsheetbench}、多轮金融文档问答\textbf{OfficeQA}~\citep{databricks2025officeqa}，以及单轮\textbf{DocVQA}~\citep{mathew2021docvqa}、\textbf{LiveMathematicianBench}选择题子集~\citep{he2026livemath}与\textbf{SearchQA}~\citep{dunn2017searchqa}。全部原生指标折算至0--100分制并报告六基准等权\textbf{宏平均}。六项基准的20\%/10\%/70\%训练/验证/测试划分直接采用官方\texttt{microsoft/SkillOpt}发布版本~\citep{yang2026skillopt}，全部方法在完全一致的互斥划分上评测。
 
 \begin{table}[t]
 \centering\scriptsize
@@ -196,7 +196,7 @@ LiveMath & 35 & 17 & 125 & 单轮 & 准确率 \\
 SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \bottomrule
 \end{tabular}
-\caption{六项基准的互斥20\%/10\%/70\%划分、交互上限与指标（合计711训练、352验证、2,485测试题）。}
+\caption{直接采用官方\texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}的互斥20\%/10\%/70\%划分、交互上限与指标（合计711训练、352验证、2,485测试题）。}
 \label{tab:tasks}
 \end{table}
 
@@ -234,7 +234,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \endgroup
 
 \paragraph{协议与基线}
-执行、反思、技能合成与GRPO全部基于\textbf{Qwen3.5-4B}~\citep{qwen2026qwen35}（无外部教师），统一采用49,152 token（48K）上下文与干净解码（$\text{T}=1.0$、$\text{top\_p}=1.0$、$\text{presence\_penalty}=0.0$、关闭$\text{top\_k}$与思考模式）；Qwen3-Embedding-0.6B仅作冻结检索编码器。全部演化分支、上下文选择与检查点选型仅依据未舍入验证集\textbf{Avg@8}（不接触测试集），全部结果以\textbf{完整测试集Avg@8}报告（每题8次采样，单臂19,880条测试轨迹）。基线含统一\textbf{No skill}（41.14\%）、三种零初始技能4B不训练基线（Trace2Skill、SkillOpt、WikiSkill，同底座同划分评测）及完整同底座消融（L1、L2、L3纯RL、L1+L3、L2+L3、LayerEvo (w/o L3)、LayerEvo、上下文选择矩阵与剥离上下文保留率评测）。完整实验协议与超参见附录~\ref{app:evolution-budget}。
+执行、反思、技能合成与GRPO全部基于\textbf{Qwen3.5-4B}~\citep{qwen2026qwen35}（无外部教师），统一采用49,152 token（48K）上下文与干净解码（$\text{T}=1.0$、$\text{top\_p}=1.0$、$\text{presence\_penalty}=0.0$、关闭$\text{top\_k}$与思考模式）；Qwen3-Embedding-0.6B仅作冻结检索编码器。全部演化分支、上下文选择与检查点选型仅依据未舍入验证集\textbf{Avg@8}（不接触测试集），全部结果以\textbf{完整测试集Avg@8}报告（每题8次采样，单臂19,880条测试轨迹）。基线含统一\textbf{No skill}（41.14\%）、三种零初始技能4B不训练基线（Trace2Skill、SkillOpt、WikiSkill，均由我们在同一统一协议下复现（相同底座、划分与解码））及完整同底座消融（L1、L2、L3纯RL、L1+L3、L2+L3、LayerEvo (w/o L3)、LayerEvo、上下文选择矩阵与剥离上下文保留率评测）。完整实验协议与超参见附录~\ref{app:evolution-budget}。
 
 \section{实验结果与分析}
 除非另有说明，下文增减均以0--100分制百分点差（pp）相对统一No skill基线（41.14\%）报告。
@@ -277,7 +277,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \end{figure*}
 
 \subsection{消融实验一：组件与层级消融}
-为检验多粒度分层设计的必要性，表~\ref{tab:layer-ablation}在同一Qwen3.5-4B底座与完整测试集Avg@8下对比单层配置（L1、L2、L3）、单一上下文RL配置（L1+L3、L2+L3）、不训练的\textbf{LayerEvo (w/o L3)}与完整\textbf{LayerEvo}，图~\ref{fig:val-curves}展示三轮在线GRPO验证集Avg@8演进曲线（详表见附录表~\ref{tab:val-trajectory}）。
+为检验多粒度分层设计的必要性，表~\ref{tab:layer-ablation}在同一Qwen3.5-4B底座与完整测试集Avg@8下对比单层配置（L1、L2、L3）、单一上下文RL配置（L1+L3、L2+L3）、不训练的\textbf{LayerEvo (w/o L3)}与完整\textbf{LayerEvo}，图~\ref{fig:val-curves}展示三轮在线GRPO验证集Avg@8演进曲线。
 
 单层适应存在明显瓶颈：L1为46.46\%（+5.32 pp），L2为45.76\%（+4.62 pp），无上下文纯RL（\textbf{L3}）最低仅\textbf{44.44\%}（+3.30 pp），在稀疏奖励下于LiveMath（27.40\%）停滞、SpreadsheetBench（12.95\%）回落。在同等三轮GRPO预算下引入任一非参数支架均大幅抬升表现：\textbf{L1+L3}达\textbf{50.54\%}（高于纯RL 6.10 pp），\textbf{L2+L3}达\textbf{52.30\%}（高于纯RL 7.86 pp、高于L2 6.54 pp）。更重要的是，L1与L2在RL阶段呈现清晰的任务互补：在规则主导任务上，L1+L3大幅优于L2+L3（ALFWorld 60.91\%对比49.35\%，缺少全局流程规则的L2案例难以稳定长程探索；DocVQA 91.43\%对比90.57\%）；而在先例驱动任务上，L2+L3反超L1+L3（LiveMath 52.30\%对比36.70\%、SearchQA 77.04\%对比71.94\%、OfficeQA 26.02\%、SpreadsheetBench 18.53\%）。结合按任务上下文选择与L3巩固的完整\textbf{LayerEvo}较L2+L3再增3.73 pp、较L1+L3再增5.49 pp、较\textbf{LayerEvo (w/o L3)}再增6.49 pp至\textbf{56.03\%}（高于纯RL 11.59 pp）。
 
@@ -372,31 +372,9 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \onecolumn
 \appendix
 
-\section{实验协议、RL验证轨迹与L1技能统计}
+\section{实验协议与L1技能统计}
 \label{app:evolution-budget}
-LayerEvo全部实验均在Qwen3.5-4B上从$S_0=\emptyset,\mathcal{B}_0=\emptyset$冷启动，统一采用49,152 token上下文预算与干净解码（$\text{T}=1.0$、$\text{top\_p}=1.0$、$\text{presence\_penalty}=0.0$、无$\text{top\_k}$、关闭思考模式）。全部演化分支、L2上下文选择与检查点选型仅使用验证集Avg@8，不接触测试集；全部评测均无运行错误完成。表~\ref{tab:val-trajectory}、\ref{tab:protocol-l1}与\ref{tab:hyperparams}分别汇总验证集RL轨迹、各基准超参与L1统计及共享配置。
-
-\begin{table}[htbp]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.04}
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{@{}lrrrrrrrrrr@{}}
-    \toprule
-    & \multicolumn{3}{c}{\textbf{L3（纯RL）}} & \multicolumn{3}{c}{\textbf{L1+L3}} & \multicolumn{4}{c}{\textbf{LayerEvo}} \\
-    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-11}
-    基准 & RL1 & RL2 & RL3 & RL1 & RL2 & RL3 & 预RL & RL1 & RL2 & RL3 \\
-    \midrule
-    ALFWorld & 43.75 & 41.67 & 41.67 & 63.19 & 64.58 & 64.58 & 69.44 & 69.44 & 65.97 & 65.28 \\
-    Spreadsheet & 8.44 & 12.19 & 12.19 & 15.31 & 11.56 & 15.62 & 13.12 & 16.88 & 17.50 & 14.37 \\
-    OfficeQA & 27.08 & 33.33 & 28.65 & 26.04 & 24.48 & 27.60 & 24.48 & 27.08 & 31.77 & 33.85 \\
-    DocVQA & 91.06 & 93.93 & 94.01 & 92.99 & 93.97 & 93.75 & 93.08 & 92.99 & 93.97 & 93.75 \\
-    LiveMath & 27.94 & 22.06 & 28.68 & 44.12 & 36.76 & 45.59 & 55.15 & 74.26 & 75.74 & 76.47 \\
-    SearchQA & 68.25 & 71.31 & 71.50 & 67.38 & 70.12 & 70.38 & 61.00 & 71.19 & 72.19 & 72.94 \\
-    \bottomrule
-  \end{tabular}
-  \caption{三轮连续在线GRPO（RL1--RL3）验证集Avg@8演进轨迹。DocVQA经验证集选中\texttt{l1\_only}，故L1+L3与LayerEvo轨迹重合。}
-  \label{tab:val-trajectory}
-\end{table}
+LayerEvo全部实验均在Qwen3.5-4B上从$S_0=\emptyset,\mathcal{B}_0=\emptyset$冷启动，统一采用49,152 token上下文预算与干净解码（$\text{T}=1.0$、$\text{top\_p}=1.0$、$\text{presence\_penalty}=0.0$、无$\text{top\_k}$、关闭思考模式）。全部演化分支、L2上下文选择与检查点选型仅使用验证集Avg@8，不接触测试集；全部评测均无运行错误完成。表~\ref{tab:protocol-l1}与\ref{tab:hyperparams}分别汇总各基准超参与L1统计及共享配置。
 
 \begin{table}[htbp]
   \centering\footnotesize
@@ -414,7 +392,7 @@ LayerEvo全部实验均在Qwen3.5-4B上从$S_0=\emptyset,\mathcal{B}_0=\emptyset
     SearchQA & 400/200/1400 & 1.5e-5 & 20/10/2 & 9 & 7,910 & 5.33 & 400 \\
     \bottomrule
   \end{tabular}
-  \caption{数据划分、锁定GRPO超参（LoRA $r=16,\alpha=32,\beta=0.02$，3轮）及自提炼L1技能库统计（8,000字符预算内共52条规则）。}
+  \caption{数据划分（直接采用官方\texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}）、锁定GRPO超参（LoRA $r=16,\alpha=32,\beta=0.02$，3轮）及自提炼L1技能库统计（8,000字符预算内共52条规则）。}
   \label{tab:protocol-l1}
 \end{table}
 

@@ -162,7 +162,7 @@ using native outcome reward $r(x,\tau)$ and low-variance KL regularization towar
 
 \section{Experimental Setup}\label{sec:setup}
 \paragraph{Benchmarks and metrics.}
-We evaluate on six heterogeneous benchmarks (Table~\ref{tab:tasks}): multi-turn procedural control and executable coding via \textbf{ALFWorld}~\citep{shridhar2021alfworld} and \textbf{SpreadsheetBench} Verified~400~\citep{ma2024spreadsheetbench}; multi-turn grounded financial document QA via \textbf{OfficeQA}~\citep{databricks2025officeqa}; and single-turn visual, mathematical, and open-domain QA via \textbf{DocVQA}~\citep{mathew2021docvqa}, a multiple-choice subset of \textbf{LiveMathematicianBench}~\citep{he2026livemath}, and \textbf{SearchQA}~\citep{dunn2017searchqa}. All scores use native metrics scaled to 0--100 alongside the unweighted 6-benchmark \textbf{Macro Avg}. Following the 20\%/10\%/70\% train/val/test split protocol of prior skill-evolution evaluations~\citep{wikiskill2026}, all methods share identical disjoint splits.
+We evaluate on six heterogeneous benchmarks (Table~\ref{tab:tasks}): multi-turn procedural control and executable coding via \textbf{ALFWorld}~\citep{shridhar2021alfworld} and \textbf{SpreadsheetBench} Verified~400~\citep{ma2024spreadsheetbench}; multi-turn grounded financial document QA via \textbf{OfficeQA}~\citep{databricks2025officeqa}; and single-turn visual, mathematical, and open-domain QA via \textbf{DocVQA}~\citep{mathew2021docvqa}, a multiple-choice subset of \textbf{LiveMathematicianBench}~\citep{he2026livemath}, and \textbf{SearchQA}~\citep{dunn2017searchqa}. All scores use native metrics scaled to 0--100 alongside the unweighted 6-benchmark \textbf{Macro Avg}. All six 20\%/10\%/70\% train/val/test splits are adopted directly from the official \texttt{microsoft/SkillOpt} release~\citep{yang2026skillopt}, and all methods are evaluated on identical disjoint splits.
 
 \begin{table}[t]
 \centering\scriptsize
@@ -180,7 +180,7 @@ LiveMath & 35 & 17 & 125 & 1 turn & Accuracy \\
 SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
 \bottomrule
 \end{tabular}
-\caption{Disjoint 20\%/10\%/70\% splits, interaction limits, and metrics (711 train, 352 val, 2,485 test tasks).}
+\caption{Disjoint 20\%/10\%/70\% splits from official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}, interaction limits, and metrics (711 train, 352 val, 2,485 test tasks).}
 \label{tab:tasks}
 \end{table}
 
@@ -218,7 +218,7 @@ SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
 \endgroup
 
 \paragraph{Protocol and baselines.}
-All execution, reflection, skill synthesis, and GRPO training run on \textbf{Qwen3.5-4B}~\citep{qwen2026qwen35} without any teacher, under a unified 49,152-token (48K) context window and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off); Qwen3-Embedding-0.6B serves exclusively as a frozen encoder for L2. All branching, context-selection, and checkpoint decisions are made strictly on unrounded validation \textbf{Avg@8} without accessing test labels, and every reported score is measured by \textbf{full-test Avg@8} (8 rollouts/task). We compare against the unified \textbf{No skill} baseline (41.14\%) and three zero-initial-skill 4B training-free baselines---Trace2Skill, SkillOpt, and WikiSkill---evaluated on the same backbone and splits, plus same-backbone ablations (\textbf{L1}, \textbf{L2}, \textbf{L3 Pure RL}, \textbf{L1+L3}, \textbf{L2+L3}, \textbf{LayerEvo (w/o L3)}, \textbf{LayerEvo}, context-selection sweeps, and stripped-context retention). Full protocol and hyperparameters appear in Appendix~\ref{app:evolution-budget}.
+All execution, reflection, skill synthesis, and GRPO training run on \textbf{Qwen3.5-4B}~\citep{qwen2026qwen35} without any teacher, under a unified 49,152-token (48K) context window and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off); Qwen3-Embedding-0.6B serves exclusively as a frozen encoder for L2. All branching, context-selection, and checkpoint decisions are made strictly on unrounded validation \textbf{Avg@8} without accessing test labels, and every reported score is measured by \textbf{full-test Avg@8} (8 rollouts/task). We compare against the unified \textbf{No skill} baseline (41.14\%) and three zero-initial-skill 4B training-free baselines---Trace2Skill, SkillOpt, and WikiSkill---reproduced by us under the same unified protocol (backbone, splits, and decoding), plus same-backbone ablations (\textbf{L1}, \textbf{L2}, \textbf{L3 Pure RL}, \textbf{L1+L3}, \textbf{L2+L3}, \textbf{LayerEvo (w/o L3)}, \textbf{LayerEvo}, context-selection sweeps, and stripped-context retention). Full protocol and hyperparameters appear in Appendix~\ref{app:evolution-budget}.
 
 \section{Experimental Results and Analysis}
 Differences below are in percentage points (pp) relative to unified No skill (41.14\%) unless noted.
@@ -261,7 +261,7 @@ Adding three epochs of fixed-context GRPO (\textbf{LayerEvo}) adds +6.49 pp to r
 \end{figure*}
 
 \subsection{Ablation I: Component and Layer Ablation}
-To test whether multi-granularity adaptation is necessary, Table~\ref{tab:layer-ablation} compares single-layer arms (L1, L2, L3), fixed single-context RL arms (L1+L3, L2+L3), training-free \textbf{LayerEvo (w/o L3)}, and full \textbf{LayerEvo} on Qwen3.5-4B (full-test Avg@8), while Figure~\ref{fig:val-curves} tracks validation Avg@8 across the three GRPO epochs (Appendix Table~\ref{tab:val-trajectory}).
+To test whether multi-granularity adaptation is necessary, Table~\ref{tab:layer-ablation} compares single-layer arms (L1, L2, L3), fixed single-context RL arms (L1+L3, L2+L3), training-free \textbf{LayerEvo (w/o L3)}, and full \textbf{LayerEvo} on Qwen3.5-4B (full-test Avg@8), while Figure~\ref{fig:val-curves} tracks validation Avg@8 across the three GRPO epochs.
 
 Isolated layers yield modest gains---L1 reaches 46.46\% (+5.32 pp), L2 reaches 45.76\% (+4.62 pp), and context-free \textbf{L3 (Pure RL)} ranks lowest at \textbf{44.44\%} (+3.30 pp), stalling on LiveMath (27.40\%) and regressing on SpreadsheetBench (12.95\%) under sparse rewards. Conditioning the same GRPO budget on either non-parametric scaffold lifts RL sharply: \textbf{L1+L3} reaches \textbf{50.54\%} (+6.10 pp over Pure RL) and \textbf{L2+L3} reaches \textbf{52.30\%} (+7.86 pp over Pure RL, +6.54 pp over L2). Crucially, L1 and L2 complement each other during RL: L1+L3 leads on rule-driven tasks (ALFWorld 60.91\% vs.\ 49.35\%, where L2-only cases fail to stabilize multi-turn RL; DocVQA 91.43\% vs.\ 90.57\%), whereas L2+L3 beats L1+L3 on precedent-guided tasks (LiveMath 52.30\% vs.\ 36.70\%, SearchQA 77.04\% vs.\ 71.94\%, OfficeQA 26.02\%, SpreadsheetBench 18.53\%). Full \textbf{LayerEvo} adds +3.73 pp over L2+L3, +5.49 pp over L1+L3, and +6.49 pp over \textbf{LayerEvo (w/o L3)} to reach \textbf{56.03\%} (+11.59 pp over Pure RL).
 
@@ -352,31 +352,9 @@ An episodic experience bank stores task descriptions, intermediate actions, and 
 \onecolumn
 \appendix
 
-\section{Protocol Details, RL Trajectories, and L1 Statistics}
+\section{Protocol Details and L1 Statistics}
 \label{app:evolution-budget}
-All LayerEvo runs start from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qwen3.5-4B with a unified 49,152-token context budget and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off). Validation Avg@8 governs all branching, L2 context/timing selection, and final checkpoint selection without accessing test splits; all evaluation runs completed without execution errors. Tables~\ref{tab:val-trajectory}, \ref{tab:protocol-l1}, and~\ref{tab:hyperparams} detail validation RL trajectories, per-benchmark splits/hyperparameters/L1 statistics, and shared system settings.
-
-\begin{table}[htbp]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.04}
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{@{}lrrrrrrrrrr@{}}
-    \toprule
-    & \multicolumn{3}{c}{\textbf{L3 (Pure RL)}} & \multicolumn{3}{c}{\textbf{L1+L3}} & \multicolumn{4}{c}{\textbf{LayerEvo}} \\
-    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-11}
-    Benchmark & RL1 & RL2 & RL3 & RL1 & RL2 & RL3 & Pre-RL & RL1 & RL2 & RL3 \\
-    \midrule
-    ALFWorld & 43.75 & 41.67 & 41.67 & 63.19 & 64.58 & 64.58 & 69.44 & 69.44 & 65.97 & 65.28 \\
-    Spreadsheet & 8.44 & 12.19 & 12.19 & 15.31 & 11.56 & 15.62 & 13.12 & 16.88 & 17.50 & 14.37 \\
-    OfficeQA & 27.08 & 33.33 & 28.65 & 26.04 & 24.48 & 27.60 & 24.48 & 27.08 & 31.77 & 33.85 \\
-    DocVQA & 91.06 & 93.93 & 94.01 & 92.99 & 93.97 & 93.75 & 93.08 & 92.99 & 93.97 & 93.75 \\
-    LiveMath & 27.94 & 22.06 & 28.68 & 44.12 & 36.76 & 45.59 & 55.15 & 74.26 & 75.74 & 76.47 \\
-    SearchQA & 68.25 & 71.31 & 71.50 & 67.38 & 70.12 & 70.38 & 61.00 & 71.19 & 72.19 & 72.94 \\
-    \bottomrule
-  \end{tabular}
-  \caption{Validation Avg@8 trajectory across three continuous on-policy GRPO epochs (RL1--RL3). On DocVQA, context selection chooses \texttt{l1\_only}, so L1+L3 and LayerEvo share identical RL trajectories.}
-  \label{tab:val-trajectory}
-\end{table}
+All LayerEvo runs start from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qwen3.5-4B with a unified 49,152-token context budget and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off). Validation Avg@8 governs all branching, L2 context/timing selection, and final checkpoint selection without accessing test splits; all evaluation runs completed without execution errors. Tables~\ref{tab:protocol-l1} and~\ref{tab:hyperparams} detail per-benchmark splits/hyperparameters/L1 statistics and shared system settings.
 
 \begin{table}[htbp]
   \centering\footnotesize
@@ -394,7 +372,7 @@ All LayerEvo runs start from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qw
     SearchQA & 400/200/1400 & 1.5e-5 & 20/10/2 & 9 & 7,910 & 5.33 & 400 \\
     \bottomrule
   \end{tabular}
-  \caption{Dataset splits, locked GRPO hyperparameters (LoRA $r=16, \alpha=32, \beta=0.02$, 3 epochs), and distilled L1 skill library statistics (52 rules total under the 8,000-character budget).}
+  \caption{Dataset splits (from official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}), locked GRPO hyperparameters (LoRA $r=16, \alpha=32, \beta=0.02$, 3 epochs), and distilled L1 skill library statistics (52 rules total under the 8,000-character budget).}
   \label{tab:protocol-l1}
 \end{table}
 
