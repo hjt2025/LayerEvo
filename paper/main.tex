@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-Self-evolving language agents typically adapt through a single channel---text skills, episodic memory, or model weights---while joint methods often rely on stronger teachers or apply a fixed stack to every task. We introduce \textbf{\mbox{LayerEvo}}, a teacher-free staged hierarchical adaptation framework built around one evidence-separated shared experience bank on a single Qwen3.5-4B model. The shared bank supports experience reuse at multiple granularities---capability-family text skills (L1) distilled from successful trajectories, weighted dual-channel contrastive precedents (L2), and fixed-context multi-turn GRPO weights (L3)---while validation-based context selection matches each task to its needed combination, including selectively omitting components that interfere, before freezing the chosen context for RL. Across six heterogeneous benchmarks starting from an empty skill ($S_0 = \emptyset$), selected strictly by validation Avg@8 and evaluated by full-test Avg@8, training-free LayerEvo (w/o L3) reaches 49.54\% macro average (+8.40 percentage points over the 41.14\% no-skill baseline), outperforming Trace2Skill (42.69\%), SkillOpt (46.01\%), and WikiSkill (49.34\%). Full LayerEvo (with L3) reaches 56.03\% (+14.89 points over no-skill, +6.69 over WikiSkill), winning five of six benchmarks and improving on all six. Ablations confirm that different tasks require different combinations (three combine L1+L2 while three omit L1 or L2), context-free pure RL reaches only 44.44\% (-11.59 points below LayerEvo), and stripping L1/L2 at test time retains 47.93\% (45.6\% macro gain retention, +3.49 above pure RL).
+Self-evolving language agents typically adapt through a single channel---text skills, episodic memory, or model weights---while joint methods often require stronger teachers or apply a fixed stack to every task. We introduce \textbf{\mbox{LayerEvo}}, a teacher-free staged hierarchical adaptation framework built around one evidence-separated shared experience bank on Qwen3.5-4B. The bank supports multi-granularity reuse---capability-family text skills (L1) distilled from successful trajectories, weighted dual-channel contrastive precedents (L2), and fixed-context multi-turn GRPO weights (L3). Before RL, validation-based selection matches each task to its needed combination, selectively omitting interfering components. Starting from an empty skill ($S_0 = \emptyset$) across six benchmarks (validation Avg@8 selection, full-test Avg@8 evaluation), training-free LayerEvo (w/o L3) reaches 49.54\% macro average (+8.40 points over the 41.14\% no-skill baseline), outperforming Trace2Skill (42.69\%), SkillOpt (46.01\%), and WikiSkill (49.34\%). Full LayerEvo reaches 56.03\% (+14.89 points over no-skill, +6.69 over WikiSkill), winning five benchmarks and improving on all six. Ablations show three tasks combine L1+L2 while three omit L1 or L2, pure RL stalls at 44.44\% (-11.59 points), and stripping L1/L2 at test time retains 47.93\% (45.6\% gain retention, +3.49 over pure RL).
 \end{abstract}
 
 \section{Introduction}
@@ -349,16 +349,15 @@ An episodic experience bank stores task descriptions, intermediate actions, and 
 
 \bibliography{references}
 \clearpage
-\onecolumn
 \appendix
 
 \section{Protocol Details and L1 Statistics}
 \label{app:evolution-budget}
 All LayerEvo runs start from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qwen3.5-4B with a unified 49,152-token context budget and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off). Validation Avg@8 governs all branching, L2 context/timing selection, and final checkpoint selection without accessing test splits; all evaluation runs completed without execution errors. Tables~\ref{tab:protocol-l1} and~\ref{tab:hyperparams} detail per-benchmark splits/hyperparameters/L1 statistics and shared system settings.
 
-\begin{table}[htbp]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.04}
+\begin{table*}[t]
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.00}
   \setlength{\tabcolsep}{6.5pt}
   \begin{tabular}{@{}lrrrrrrr@{}}
     \toprule
@@ -374,11 +373,11 @@ All LayerEvo runs start from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qw
   \end{tabular}
   \caption{Dataset splits (from official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}), locked GRPO hyperparameters (LoRA $r=16, \alpha=32, \beta=0.02$, 3 epochs), and distilled L1 skill library statistics (52 rules total under the 8,000-character budget).}
   \label{tab:protocol-l1}
-\end{table}
+\end{table*}
 
-\begin{table}[htbp]
-\centering\footnotesize
-\renewcommand{\arraystretch}{1.04}
+\begin{table*}[t]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.00}
 \setlength{\tabcolsep}{6pt}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -399,41 +398,41 @@ Context / evaluation & 49,152 tokens (48K); Val@8 selection, full-test Avg@8 (no
 \end{tabularx}
 \caption{Shared LayerEvo adaptation, retrieval, and GRPO settings.}
 \label{tab:hyperparams}
-\end{table}
+\end{table*}
 
-\clearpage
 \section{Supplementary Experimental Figures}
 \label{app:supp-figs}
 Figures~\ref{fig:main-comp}, \ref{fig:l2-gating}, and~\ref{fig:internalization} visualize the full-test Avg@8 comparisons tabulated in Tables~\ref{tab:main}, \ref{tab:l2-ablation}, and~\ref{tab:internalization}.
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
   \centering
   \includegraphics[width=0.84\textwidth]{figures/out/fig1_main_comparison.pdf}
   \caption{Six-benchmark main comparison on Qwen3.5-4B (full-test Avg@8). Training-free LayerEvo (w/o L3) ranks first among frozen-weight methods (49.54\%), and full LayerEvo reaches 56.03\% (+14.89 pp over No skill), winning 5 of 6 benchmarks.}
   \label{fig:main-comp}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
   \centering
   \includegraphics[width=0.84\textwidth]{figures/out/fig3_l2_gating_ablation.pdf}
   \caption{Ablation II: Fixed retrieval policies vs.\ validation-based context selection (Test Avg@8). Always-on \texttt{wf\_top2} boosts LiveMath and SpreadsheetBench but causes an 11.46 pp collapse on SearchQA; validation-based context selection reaches 49.54\% (+1.92 pp over the best fixed threshold).}
   \label{fig:l2-gating}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
   \centering
   \includegraphics[width=0.72\textwidth]{figures/out/fig4_internalization.pdf}
   \caption{Ablation III: Knowledge internalization dumbbell plot comparing No skill (41.14\%), stripped Best RL without L1/L2 (47.93\%), and full context-conditioned Best RL (56.03\%).}
   \label{fig:internalization}
-\end{figure}
+\end{figure*}
 
+\newpage
 \section{Qualitative Examples of Distilled L1 Skills}
 \label{app:l1-cases}
 Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesized solely by Qwen3.5-4B across all six benchmarks.
 
-\begin{table}[htbp]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.04}
+\begin{table*}[tbp]
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.00}
   \setlength{\tabcolsep}{5pt}
   \begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
     \toprule
@@ -449,14 +448,14 @@ Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesiz
   \end{tabularx}
   \caption{Representative distilled L1 skills across all six benchmarks (from the 52-rule library).}
   \label{tab:l1-examples}
-\end{table}
+\end{table*}
 
 \section{External ALFWorld RL References}
 \label{app:rl-comparisons}
 Table~\ref{tab:rl_external} lists published ALFWorld RL results from Table~1 of \citet{xia2026skillrl}, which use Qwen2.5-7B-Instruct and OpenAI~\texttt{o3} for skill distillation and cold-start SFT. Other related RL methods (SAGE on AppWorld with Qwen2.5-32B-Instruct~\citep{wang-etal-2026-reinforcement}; SEARL on distinct splits with Qwen3-4B~\citep{feng-etal-2026-searl}) do not report Qwen3.5-4B results on our six splits.
 
-\begin{table}[htbp]
-\centering\footnotesize
+\begin{table*}[tbp]
+\centering\scriptsize
 \setlength{\tabcolsep}{10pt}
 \begin{tabular}{@{}llr@{}}
 \toprule
@@ -471,6 +470,6 @@ SkillRL & Qwen2.5-7B-Instruct & 89.90 \\
 \end{tabular}
 \caption{Published RL results on ALFWorld using Qwen2.5-7B-Instruct with frontier teacher support.}
 \label{tab:rl_external}
-\end{table}
+\end{table*}
 
 \end{document}

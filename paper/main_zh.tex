@@ -55,7 +55,7 @@
 \maketitle
 
 \begin{abstract}
-现有智能体自演化方法大多只更新单一通道（文本技能、情景记忆或模型权重），而联合适应方法往往依赖更强教师模型，或对所有任务强制叠加固定组件。本文提出\textbf{LayerEvo}，一种围绕单一证据分离共享经验库构建的无教师分阶段分层适应框架，由单一Qwen3.5-4B模型完成全流程。同一共享经验库支持多粒度的经验利用——从成功轨迹提炼的能力族文本技能（L1）、加权双通道对比案例检索（L2）以及固定上下文多轮GRPO权重更新（L3）——并经由基于验证集的上下文选择为不同任务匹配所需组件组合（包括主动拒绝引发干扰的组件），随后冻结选定上下文执行RL巩固。在六项异构基准上严格从空技能（$S_0=\emptyset$）起步、仅凭验证集Avg@8选型并以完整测试集Avg@8评测：不训练的LayerEvo（w/o L3）六基准宏平均达49.54\%（较41.14\%统一无技能基线提高8.40个百分点），位列不训练方法第一，高于Trace2Skill（42.69\%）、SkillOpt（46.01\%）与WikiSkill（49.34\%）；完整LayerEvo（叠加L3）宏平均达56.03\%（较无技能基线提高14.89个百分点，较WikiSkill高6.69个百分点），在五项基准上夺冠且全部六项均为正增益。消融表明，不同任务需要不同经验组合（三项同时使用L1+L2，三项主动省去L1或L2），无上下文纯RL仅达44.44\%（低于LayerEvo 11.59个百分点），测试时剥离全部L1/L2上下文仍保留47.93\%（45.6\%增益保留率，高于纯RL 3.49个百分点）。
+现有智能体自演化方法多只更新单一通道（文本技能、情景记忆或模型权重），而联合方法常依赖更强教师或对所有任务强制叠加固定组件。本文提出\textbf{LayerEvo}，一种围绕单一证据分离共享经验库构建的无教师分阶段分层适应框架，全流程由Qwen3.5-4B完成。该库支持多粒度经验利用：从成功轨迹提炼的能力族文本技能（L1）、加权双通道对比案例检索（L2）及固定上下文多轮GRPO（L3）；RL前通过验证集选择匹配每项任务所需组件并主动省去干扰项。在六项基准上从$S_0=\emptyset$出发、凭验证集Avg@8选型并以完整测试集Avg@8评测，不训练的LayerEvo（w/o L3）宏平均达49.54\%（+8.40 pp，优于Trace2Skill 42.69\%、SkillOpt 46.01\%与WikiSkill 49.34\%）；完整LayerEvo达56.03\%（+14.89 pp，较WikiSkill高6.69 pp），五项夺冠且六项全正增益。消融表明三项任务组合L1+L2、三项省去L1或L2，纯RL仅44.44\%（-11.59 pp），测试时剥离L1/L2仍保留47.93\%（45.6\%保留率，高出纯RL 3.49 pp）。
 \end{abstract}
 
 \section{引言}
@@ -369,14 +369,13 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 
 \bibliography{references}
 \clearpage
-\onecolumn
 \appendix
 
 \section{实验协议与L1技能统计}
 \label{app:evolution-budget}
 LayerEvo全部实验均在Qwen3.5-4B上从$S_0=\emptyset,\mathcal{B}_0=\emptyset$冷启动，统一采用49,152 token上下文预算与干净解码（$\text{T}=1.0$、$\text{top\_p}=1.0$、$\text{presence\_penalty}=0.0$、无$\text{top\_k}$、关闭思考模式）。全部演化分支、L2上下文选择与检查点选型仅使用验证集Avg@8，不接触测试集；全部评测均无运行错误完成。表~\ref{tab:protocol-l1}与\ref{tab:hyperparams}分别汇总各基准超参与L1统计及共享配置。
 
-\begin{table}[htbp]
+\begin{table*}[t]
   \centering\footnotesize
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{6.5pt}
@@ -394,9 +393,9 @@ LayerEvo全部实验均在Qwen3.5-4B上从$S_0=\emptyset,\mathcal{B}_0=\emptyset
   \end{tabular}
   \caption{数据划分（直接采用官方\texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}）、锁定GRPO超参（LoRA $r=16,\alpha=32,\beta=0.02$，3轮）及自提炼L1技能库统计（8,000字符预算内共52条规则）。}
   \label{tab:protocol-l1}
-\end{table}
+\end{table*}
 
-\begin{table}[htbp]
+\begin{table*}[t]
 \centering\footnotesize
 \renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{6pt}
@@ -419,35 +418,34 @@ KL与解码 & \texttt{low\_var\_kl}（$\beta=0.02$）；$\text{T}=1.0$、$\text{
 \end{tabularx}
 \caption{LayerEvo共享演化、检索与GRPO训练配置。}
 \label{tab:hyperparams}
-\end{table}
+\end{table*}
 
-\clearpage
 \section{补充实验可视化图表}
 \label{app:supp-figs}
 图~\ref{fig:main-comp}与图~\ref{fig:l2-gating}直观展示正文表~\ref{tab:main}与表~\ref{tab:l2-ablation}的完整测试集Avg@8对比结果。
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
   \centering
-  \includegraphics[width=0.88\textwidth]{figures/out/fig1_main_comparison.pdf}
+  \includegraphics[width=0.78\textwidth]{figures/out/fig1_main_comparison.pdf}
   \caption{Qwen3.5-4B六基准主对比柱状图（完整测试集Avg@8）。不训练的LayerEvo（w/o L3）（49.54\%）居冻结权重组第一，完整LayerEvo达56.03\%（较No skill提高14.89个百分点），在5/6基准上排名第一。}
   \label{fig:main-comp}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
   \centering
-  \includegraphics[width=0.88\textwidth]{figures/out/fig3_l2_gating_ablation.pdf}
+  \includegraphics[width=0.78\textwidth]{figures/out/fig3_l2_gating_ablation.pdf}
   \caption{消融实验二：固定L2阈值与基于验证集的上下文选择对比（测试集Avg@8）。强制\texttt{wf\_top2}虽助力LiveMath与SpreadsheetBench，但导致SearchQA大跌11.46个百分点；基于验证集的上下文选择达到49.54\%（高于最优固定阈值1.92个百分点）。}
   \label{fig:l2-gating}
-\end{figure}
+\end{figure*}
 
-\clearpage
+\newpage
 \section{L1自提炼技能规则示例}
 \label{app:l1-cases}
 表~\ref{tab:l1-examples}摘录了由Qwen3.5-4B独立合成的代表性L1技能条目。
 
-\begin{table}[htbp]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.04}
+\begin{table*}[tbp]
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.00}
   \setlength{\tabcolsep}{5pt}
   \begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
     \toprule
@@ -463,14 +461,14 @@ KL与解码 & \texttt{low\_var\_kl}（$\beta=0.02$）；$\text{T}=1.0$、$\text{
   \end{tabularx}
   \caption{六项基准的代表性L1自提炼技能条目（选自52条规则库）。}
   \label{tab:l1-examples}
-\end{table}
+\end{table*}
 
 \section{ALFWorld的外部RL文献参考}
 \label{app:rl-comparisons}
 表~\ref{tab:rl_external}列出\citet{xia2026skillrl}表~1已发表的ALFWorld强化学习结果（采用Qwen2.5-7B-Instruct与OpenAI~\texttt{o3}教师）。其他相关RL方法（SAGE~\citep{wang-etal-2026-reinforcement}、SEARL~\citep{feng-etal-2026-searl}）未在本文六项划分上报告Qwen3.5-4B成绩，故不混入表~\ref{tab:main}对比。
 
-\begin{table}[htbp]
-\centering\footnotesize
+\begin{table*}[tbp]
+\centering\scriptsize
 \setlength{\tabcolsep}{10pt}
 \begin{tabular}{@{}llr@{}}
 \toprule
@@ -485,6 +483,6 @@ SkillRL & Qwen2.5-7B-Instruct & 89.90 \\
 \end{tabular}
 \caption{使用Qwen2.5-7B-Instruct及前沿教师支持的已发表ALFWorld强化学习结果。}
 \label{tab:rl_external}
-\end{table}
+\end{table*}
 
 \end{document}

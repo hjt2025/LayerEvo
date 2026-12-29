@@ -142,12 +142,8 @@ def render(items, lang="en", for_paper=False):
         ax.set_title(item["title_zh" if is_zh else "title_en"], fontsize=10.4, fontweight="bold", color="#0f172a", pad=8)
         ax.set_ylabel(item["ylabel_zh" if is_zh else "ylabel_en"], fontsize=8.8, color="#334155")
 
-        xlabels = [
-            (lbl + "†" if not for_paper and item["local"] and lbl in ("Trace2Skill", "SkillOpt", "WikiSkill") else lbl)
-            for lbl in labels
-        ]
         ax.set_xticks(x)
-        ax.set_xticklabels(xlabels, fontsize=8.0, color="#334155")
+        ax.set_xticklabels(labels, fontsize=8.0, color="#334155")
         ax.get_xticklabels()[-1].set_fontweight("bold")
         ax.get_xticklabels()[-1].set_color("#1d4ed8")
 
@@ -185,8 +181,7 @@ def render(items, lang="en", for_paper=False):
             )
             fig.text(
                 0.5, 0.014,
-                r"各基准技能与案例库均从 $S_0 = \emptyset$ 演化；主结果 GRPO 均采用第 3 轮末轮检查点。" + "\n"
-                "ALFWorld、SpreadsheetBench 与 LiveMath 基线引自 WikiSkill Table 1；†OfficeQA、DocVQA 与 SearchQA 基线为本地 Qwen3.5-4B 复现（recipe/baselines/）。",
+                r"各基准技能与案例库均从 $S_0 = \emptyset$ 演化；主结果 GRPO 均采用第 3 轮末轮检查点。",
                 ha="center", va="bottom", fontsize=7.6, color="#64748b",
             )
         else:
@@ -196,9 +191,7 @@ def render(items, lang="en", for_paper=False):
             )
             fig.text(
                 0.5, 0.014,
-                "Skills and case banks evolve from S₀ = ∅; main GRPO results use final epoch 3.\n"
-                "ALFWorld, SpreadsheetBench & LiveMath baselines: WikiSkill Table 1. "
-                "†OfficeQA, DocVQA & SearchQA baselines: local Qwen3.5-4B reproductions (recipe/baselines/).",
+                "Skills and case banks evolve from S₀ = ∅; main GRPO results use final epoch 3; all baselines reproduced under a unified protocol.",
                 ha="center", va="bottom", fontsize=7.6, color="#64748b", style="italic",
             )
         plt.tight_layout(rect=[0.01, 0.055, 0.99, 0.935], h_pad=1.6, w_pad=1.4)

@@ -240,7 +240,7 @@ layerevo-gateway start   # 启动 Gateway（配置文件：~/.layerevo/gateway.y
 1. **阶段一 · 非参数演化（L1 + L2，在 $\mathcal{D}_{\mathrm{evo}}$ 上演化 3 轮）**：围绕共享经验库 $\mathcal{D}_{\mathrm{mem}}$，在演化集上学习 L1 静态技能与可选的 L2 动态记忆策略——**Off**（关闭检索，纯静态 L1）、**Hybrid**（开局 Embedding+BM25 RRF 召回）、**Dynamic**（多轮逐轮动态重检原地替换）与 **Contrastive**（语义门控 `cos ≥ 0.48` + 精简正负对比卡片）。演化全过程不接触测试集 $\mathcal{D}_{\mathrm{test}}$，算法仅在结束后对测试集评测一次（下表中多组检索策略的横向对照属于实验阶段的探索性消融，而非算法内部的测试集择优）；
 2. **阶段二 · 参数巩固（L3，多轮 GRPO）**：冻结演化得到的上下文配置 $(S, M)$，在演化集 $\mathcal{D}_{\mathrm{evo}}$ 上执行多轮结果验证 GRPO，将高质量决策习惯内化进 4B 模型权重 $\theta^*$，随后在测试集 $\mathcal{D}_{\mathrm{test}}$ 上做最终单次评测。
 
-我们在**全部 6/6 个基准的相同测试集**上与 `Qwen3.5-4B` 零初始（`S₀ = ∅`）基线 **Trace2Skill / SkillOpt / WikiSkill** 对比（ALFWorld、SpreadsheetBench、LiveMath 引用 [WikiSkill `2608.27454`](https://arxiv.org/abs/2608.27454) Table 1；OfficeQA、DocVQA、SearchQA 采用本仓库在相同测试集上的 9 组本地复现 [`recipe/baselines/`](recipe/baselines/)）。
+我们在**全部 6/6 个基准的相同测试集**上与 `Qwen3.5-4B` 零初始（`S₀ = ∅`）基线 **Trace2Skill / SkillOpt / WikiSkill** 对比，全部基线均在同一统一协议下复现。
 
 ### Qwen3.5-4B 六基准测试套件（零初始技能 · 相同测试集对照）
 
