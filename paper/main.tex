@@ -228,18 +228,18 @@ SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
     Configuration & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{Macro Avg} & $\Delta$ vs.\ No skill \\
     \midrule
     No skill & 37.03 & 17.50 & 14.17 & 86.75 & 25.40 & 66.01 & 41.14 & --- \\
-    L1 (skills only) & 57.00 & 13.88 & 17.01 & 90.59 & 36.70 & 63.61 & 46.46 & +5.32 \\
-    L2 (retrieval only) & 49.35 & 14.33 & 22.02 & 88.61 & 34.40 & 65.86 & 45.76 & +4.62 \\
-    L3 (Pure RL) & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & +3.30 \\
+    L1 only & 57.00 & 13.88 & 17.01 & 90.59 & 36.70 & 63.61 & 46.46 & +5.32 \\
+    L2 only & 49.35 & 14.33 & 22.02 & 88.61 & 34.40 & 65.86 & 45.76 & +4.62 \\
+    L3 only (Pure RL) & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & +3.30 \\
     \midrule
-    L1+L3 & \textbf{60.91} & 17.81 & 24.42 & \textbf{91.43} & 36.70 & 71.94 & 50.54 & +9.40 \\
-    L2+L3 & 49.35 & 18.53 & \textbf{26.02} & 90.57 & 52.30 & \textbf{77.04} & 52.30 & +11.16 \\
+    L1 + L3 & \textbf{60.91} & 17.81 & 24.42 & \textbf{91.43} & 36.70 & 71.94 & 50.54 & +9.40 \\
+    L2 + L3 & 49.35 & 18.53 & \textbf{26.02} & 90.57 & 52.30 & \textbf{77.04} & 52.30 & +11.16 \\
     LayerEvo (w/o L3) & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & +8.40 \\
     \rowcolor{rowours}
     \textbf{LayerEvo} & 60.63 & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & \textbf{+15.11} \\
     \bottomrule
   \end{tabular}}
-  \caption{Ablation I: Component and layer ablation (full-test Avg@8). LayerEvo (w/o L3) uses validation-selected context per task; full LayerEvo adds L3 GRPO on that frozen context (matching L1+L3 on DocVQA and L2+L3 on OfficeQA/SearchQA).}
+  \caption{Ablation I: Component and layer ablation (full-test Avg@8). \textbf{LayerEvo (w/o L3)} uses each task's validation-selected Stage-1 context (Table~\ref{tab:l2-ablation}); \textbf{LayerEvo} trains L3 GRPO on that frozen context (coinciding with L1+L3 on DocVQA and L2+L3 on OfficeQA/SearchQA).}
   \label{tab:layer-ablation}
 \end{table*}
 
@@ -257,20 +257,20 @@ Adding three epochs of fixed-context GRPO (\textbf{LayerEvo}) adds +6.71 pp to r
 \begin{table*}[t]
   \centering\small
   \renewcommand{\arraystretch}{0.96}
-  \setlength{\tabcolsep}{4.8pt}
+  \setlength{\tabcolsep}{4.5pt}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}lrrrrrrrr@{}}
     \toprule
-    Configuration & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{Macro Avg} & $\Delta$ vs.\ LayerEvo \\
+    Coupling Order / Configuration & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{Macro Avg} & $\Delta$ vs.\ LayerEvo \\
     \midrule
-    LayerEvo (w/o L3) & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & -6.71 \\
-    L3 (Pure RL) & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & -11.81 \\
-    L3 $\rightarrow$ +(L1+L2) (Post-hoc) & \textbf{60.63} & 16.96 & 17.73 & 90.82 & 42.70 & 69.52 & 49.73 & -6.52 \\
+    Only Context: L1+L2 & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & -6.71 \\
+    Only RL: L3 & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & -11.81 \\
+    RL first: L3 $\rightarrow$ L1+L2 & \textbf{60.63} & 16.96 & 17.73 & 90.82 & 42.70 & 69.52 & 49.73 & -6.52 \\
     \rowcolor{rowours}
-    \textbf{LayerEvo} & \textbf{60.63} & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & --- \\
+    \textbf{Context first: L1+L2 $\rightarrow$ L3} & \textbf{60.63} & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & --- \\
     \bottomrule
   \end{tabular}}
-  \caption{Coupling-order ablation (full-test Avg@8): attaching frozen Stage-1 L1+L2 context post-hoc to a trained Pure RL policy (\texttt{L3 $\rightarrow$ +(L1+L2)}) vs.\ training L3 conditioned on the validation-selected context (\textbf{LayerEvo}).}
+  \caption{Coupling-order ablation (Test Avg@8): \texttt{Only Context} (\textbf{LayerEvo w/o L3}), \texttt{Only RL}, post-hoc \texttt{L3 $\rightarrow$ L1+L2}, and full \textbf{LayerEvo} (\texttt{L1+L2 $\rightarrow$ L3} on validation-selected context; Table~\ref{tab:l2-ablation}).}
   \label{tab:posthoc-stacking}
 \end{table*}
 
@@ -284,7 +284,7 @@ Adding three epochs of fixed-context GRPO (\textbf{LayerEvo}) adds +6.71 pp to r
 \subsection{Ablation I: Layer and Coupling-Order Ablations}
 Table~\ref{tab:layer-ablation} compares single-layer arms (L1, L2, L3), fixed single-context RL (L1+L3, L2+L3), training-free \textbf{LayerEvo (w/o L3)}, and full \textbf{LayerEvo} (Figure~\ref{fig:val-curves} tracks validation Avg@8 across GRPO epochs). Isolated layers yield modest gains---L1 46.46\% (+5.32 pp), L2 45.76\% (+4.62 pp), and context-free \textbf{L3 (Pure RL)} lowest at \textbf{44.44\%} (+3.30 pp), stalling on LiveMath (27.40\%) and regressing on SpreadsheetBench (12.95\%). Conditioning GRPO on either scaffold lifts RL sharply: \textbf{L1+L3} reaches \textbf{50.54\%} (+6.10 pp over Pure RL) and \textbf{L2+L3} reaches \textbf{52.30\%} (+7.86 pp). L1 and L2 complement each other during RL: L1+L3 leads on rule-driven tasks (ALFWorld 60.91\% vs.\ 49.35\%, DocVQA 91.43\% vs.\ 90.57\%), whereas L2+L3 beats L1+L3 on precedent-guided tasks (LiveMath 52.30\% vs.\ 36.70\%, SearchQA 77.04\% vs.\ 71.94\%, OfficeQA 26.02\%, SpreadsheetBench 18.53\%). Full \textbf{LayerEvo} reaches \textbf{56.25\%} (+3.95 pp over L2+L3, +5.71 pp over L1+L3, +6.71 pp over w/o L3, +11.81 pp over Pure RL), matching L1+L3 on DocVQA and L2+L3 on OfficeQA/SearchQA where validation omits the redundant layer.
 
-Figure~\ref{fig:val-curves} illustrates this mechanism on \textbf{LiveMath}: Pure RL stalls at 27.94\% $\to$ 22.06\% $\to$ 28.68\% Val@8 (27.40\% test), whereas L1+L2 (\texttt{wf\_top2}) raises pre-RL Val@8 to 55.15\%, driving validation reward to 76.47\% and test Avg@8 to \textbf{63.50\%} (+36.10 pp over Pure RL, +11.20 pp over L2+L3). Crucially, Table~\ref{tab:posthoc-stacking} tests whether coupling order matters by attaching the exact same frozen L1+L2 context only at inference to a trained Pure RL policy (\texttt{L3 $\rightarrow$ +(L1+L2)}). Post-hoc stacking reaches only \textbf{49.73\%}---barely above training-free LayerEvo (w/o L3) (49.54\%, +0.19 pp) and \textbf{-6.52 pp} below LayerEvo: on LiveMath it recovers only 42.70\% (-20.80 pp below 63.50\%) because context-free RL suffers an irreversible exploration bottleneck, while on OfficeQA (17.73\%, -6.40 pp below Pure RL) and SearchQA (69.52\%, -7.52 pp below LayerEvo) post-hoc prompt injection induces out-of-distribution shift.
+Figure~\ref{fig:val-curves} illustrates this mechanism on \textbf{LiveMath}: Pure RL stalls at 27.94\% $\to$ 22.06\% $\to$ 28.68\% Val@8 (27.40\% test), whereas L1+L2 (\texttt{wf\_top2}) raises pre-RL Val@8 to 55.15\%, driving validation reward to 76.47\% and test Avg@8 to \textbf{63.50\%} (+36.10 pp over Pure RL, +11.20 pp over L2+L3). Table~\ref{tab:posthoc-stacking} further compares coupling order: \textbf{Context first} (\texttt{L1+L2 $\rightarrow$ L3}, full LayerEvo on validation-selected context) vs.\ \textbf{RL first} (\texttt{L3 $\rightarrow$ L1+L2}, training context-free Pure RL first and attaching frozen L1+L2 only at inference). Reversing the order reaches only \textbf{49.73\%} (-6.52 pp below LayerEvo, barely +0.19 pp over Only Context 49.54\%): on LiveMath (where both arms use L1+L2) it recovers only 42.70\% (-20.80 pp) due to an irreversible sparse-reward exploration bottleneck, while on OfficeQA (17.73\%, -6.40 pp below Pure RL) and SearchQA (69.52\%, -7.52 pp below LayerEvo) post-hoc injection of unscreened rules and cases causes out-of-distribution prompt shift.
 
 \begin{table*}[t]
   \centering\small
@@ -293,7 +293,7 @@ Figure~\ref{fig:val-curves} illustrates this mechanism on \textbf{LiveMath}: Pur
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}lrrrrrrl@{}}
     \toprule
-    Benchmark & L1 (off) & L2 only & Stat.\ (\texttt{wf\_040}) & Stat.\ (\texttt{wf\_top2}) & Dyn.\ (\texttt{wf\_040}) & Dyn.\ (\texttt{wf\_top2}) & Selected Context (Val@8) \\
+    Benchmark & L1 only & L2 only & L1+L2 Stat.\ (\texttt{040}) & L1+L2 Stat.\ (\texttt{top2}) & L1+L2 Dyn.\ (\texttt{040}) & L1+L2 Dyn.\ (\texttt{top2}) & Selected Stage-1 Context \\
     \midrule
     ALFWorld & 57.00 {\scriptsize(64.58)} & 49.35 {\scriptsize(59.03)} & 60.07 {\scriptsize(61.11)} & 60.63 {\scriptsize(63.89)} & \textbf{59.89} {\scriptsize(69.44)} & 59.61 {\scriptsize(63.89)} & \texttt{l1\_l2\_dynamic} ({\scriptsize\texttt{wf\_040}}) \\
     Spreadsheet & 13.88 {\scriptsize(10.00)} & 14.33 {\scriptsize(9.69)} & 15.62 {\scriptsize(9.69)} & \textbf{16.88} {\scriptsize(13.12)} & 14.46 {\scriptsize(10.00)} & 16.34 {\scriptsize(10.62)} & \texttt{l1\_l2\_static\_top2} ({\scriptsize\texttt{wf\_top2}}) \\
@@ -320,7 +320,7 @@ The sharpest trade-off separates structural reasoning from passage-grounded QA. 
   \setlength{\tabcolsep}{7pt}
   \begin{tabular}{@{}lrrrrrr@{}}
     \toprule
-    Benchmark & No skill & Best RL (w/ Ctx) & $\Delta_{\mathrm{ctx}}$ & Best RL (No L1/L2) & $\Delta_{\mathrm{int}}$ & Retention \\
+    Benchmark & No skill & LayerEvo & $\Delta_{\mathrm{ctx}}$ & LayerEvo (No Ctx) & $\Delta_{\mathrm{int}}$ & Retention \\
     \midrule
     ALFWorld & 37.03 & 60.63 & +23.60 & 48.04 & +11.01 & 46.7\% \\
     Spreadsheet & 17.50 & 18.88 & +1.38 & 15.54 & -1.96 & -142.0\% \\
@@ -355,7 +355,7 @@ Across Tables~\ref{tab:layer-ablation}--\ref{tab:internalization}, context-condi
 Merged LoRA adapters add zero prompt tokens, letting OfficeQA and SearchQA deploy pure L3 weights at 86.9\%--102.4\% retention. ALFWorld and DocVQA retain 46.7\%--61.1\% stripped or recover full accuracy with a 6--8K-char prefix, whereas LiveMath and SpreadsheetBench require keeping L1+L2 alongside L3.
 
 \section{Conclusion}
-We presented \textbf{LayerEvo}, a teacher-free staged hierarchical adaptation framework where one shared experience bank supports L1 skills, L2 precedents, and L3 GRPO weights on Qwen3.5-4B, with validation-based selection choosing each task's needed combination (including component omission) before RL. Across six benchmarks from $S_0=\emptyset$ (Val@8 selection, test Avg@8), LayerEvo (w/o L3) reaches 49.54\% (best training-free) and full LayerEvo reaches 56.25\% (+15.11 pp over No skill, +6.91 over WikiSkill), winning 5/6 benchmarks and improving on all 6. Context-conditioned RL beats pure RL (+11.81 pp) and post-hoc stacking (+6.52 pp), context selection beats fixed thresholds (+1.92 pp), and stripped weights retain 44.9\% of gains (+3.49 over pure RL).
+We presented \textbf{LayerEvo}, a teacher-free staged hierarchical adaptation framework where one shared experience bank supports L1 skills, L2 precedents, and L3 GRPO on Qwen3.5-4B, with validation selection choosing each task's combination (including omission) before RL. Across six benchmarks from $S_0=\emptyset$ (Val@8 selection, test Avg@8), LayerEvo (w/o L3) reaches 49.54\% (best training-free) and LayerEvo reaches 56.25\% (+15.11 pp over No skill, +6.91 over WikiSkill), winning 5/6 and improving on all 6. Context-conditioned RL beats pure RL (+11.81 pp) and post-hoc stacking (+6.52 pp), selection beats fixed thresholds (+1.92 pp), and stripped weights retain 44.9\% (+3.49 over pure RL).
 
 \newpage
 \section*{Limitations}

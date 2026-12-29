@@ -255,38 +255,38 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
     配置 & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{宏平均} & $\Delta$ vs.\ No skill \\
     \midrule
     No skill & 37.03 & 17.50 & 14.17 & 86.75 & 25.40 & 66.01 & 41.14 & --- \\
-    L1（仅技能） & 57.00 & 13.88 & 17.01 & 90.59 & 36.70 & 63.61 & 46.46 & +5.32 \\
-    L2（仅检索） & 49.35 & 14.33 & 22.02 & 88.61 & 34.40 & 65.86 & 45.76 & +4.62 \\
-    L3（Pure RL） & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & +3.30 \\
+    L1 only & 57.00 & 13.88 & 17.01 & 90.59 & 36.70 & 63.61 & 46.46 & +5.32 \\
+    L2 only & 49.35 & 14.33 & 22.02 & 88.61 & 34.40 & 65.86 & 45.76 & +4.62 \\
+    L3 only (Pure RL) & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & +3.30 \\
     \midrule
-    L1+L3 & \textbf{60.91} & 17.81 & 24.42 & \textbf{91.43} & 36.70 & 71.94 & 50.54 & +9.40 \\
-    L2+L3 & 49.35 & 18.53 & \textbf{26.02} & 90.57 & 52.30 & \textbf{77.04} & 52.30 & +11.16 \\
+    L1 + L3 & \textbf{60.91} & 17.81 & 24.42 & \textbf{91.43} & 36.70 & 71.94 & 50.54 & +9.40 \\
+    L2 + L3 & 49.35 & 18.53 & \textbf{26.02} & 90.57 & 52.30 & \textbf{77.04} & 52.30 & +11.16 \\
     LayerEvo (w/o L3) & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & +8.40 \\
     \rowcolor{rowours}
     \textbf{LayerEvo} & 60.63 & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & \textbf{+15.11} \\
     \bottomrule
   \end{tabular}}
-  \caption{消融实验一：组件与层级消融对比（完整测试集Avg@8）。LayerEvo (w/o L3)为按验证集选定上下文的不训练配置，完整LayerEvo在其冻结上下文上叠加L3 GRPO（DocVQA与L1+L3一致，OfficeQA与SearchQA与L2+L3一致）。}
+  \caption{消融实验一：组件与层级消融对比（完整测试集Avg@8）。\textbf{LayerEvo (w/o L3)}采用各任务验证集选定的阶段一上下文（表~\ref{tab:l2-ablation}）；\textbf{LayerEvo}在该冻结上下文上执行L3 GRPO（DocVQA与L1+L3一致，OfficeQA与SearchQA与L2+L3一致）。}
   \label{tab:layer-ablation}
 \end{table*}
 
 \begin{table*}[t]
   \centering\small
   \renewcommand{\arraystretch}{1.00}
-  \setlength{\tabcolsep}{4.8pt}
+  \setlength{\tabcolsep}{4.5pt}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}lrrrrrrrr@{}}
     \toprule
-    配置 & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{宏平均} & $\Delta$ vs.\ LayerEvo \\
+    耦合顺序 / 配置 & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{宏平均} & $\Delta$ vs.\ LayerEvo \\
     \midrule
-    LayerEvo (w/o L3) & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & -6.71 \\
-    L3（Pure RL） & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & -11.81 \\
-    L3 $\rightarrow$ +(L1+L2)（事后叠加） & \textbf{60.63} & 16.96 & 17.73 & 90.82 & 42.70 & 69.52 & 49.73 & -6.52 \\
+    仅上下文：L1+L2 & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & -6.71 \\
+    仅RL：L3 & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & -11.81 \\
+    先RL后上下文：L3 $\rightarrow$ L1+L2 & \textbf{60.63} & 16.96 & 17.73 & 90.82 & 42.70 & 69.52 & 49.73 & -6.52 \\
     \rowcolor{rowours}
-    \textbf{LayerEvo} & \textbf{60.63} & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & --- \\
+    \textbf{先上下文后RL：L1+L2 $\rightarrow$ L3} & \textbf{60.63} & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & --- \\
     \bottomrule
   \end{tabular}}
-  \caption{耦合顺序消融（完整测试集Avg@8）：对比先训无上下文纯RL再在测试时挂载冻结L1+L2（\texttt{L3 $\rightarrow$ +(L1+L2)}）与在验证集选定上下文上训练L3（\textbf{LayerEvo}）。}
+  \caption{耦合顺序消融（完整测试集Avg@8）：对比\texttt{仅上下文}（LayerEvo w/o L3）、\texttt{仅RL}、事后挂载（\texttt{L3 $\rightarrow$ L1+L2}）与完整\textbf{LayerEvo}（基于表~\ref{tab:l2-ablation}验证集选定上下文执行\texttt{L1+L2 $\rightarrow$ L3}）。}
   \label{tab:posthoc-stacking}
 \end{table*}
 
@@ -302,7 +302,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 
 单层适应存在明显瓶颈：L1为46.46\%（+5.32 pp），L2为45.76\%（+4.62 pp），无上下文纯RL（\textbf{L3}）最低仅\textbf{44.44\%}（+3.30 pp），在稀疏奖励下于LiveMath（27.40\%）停滞、SpreadsheetBench（12.95\%）回落。引入任一非参数支架均大幅抬升RL：\textbf{L1+L3}达\textbf{50.54\%}（高于纯RL 6.10 pp），\textbf{L2+L3}达\textbf{52.30\%}（高于纯RL 7.86 pp、高于L2 6.54 pp）。L1与L2在RL阶段呈现清晰互补：规则主导任务上L1+L3领先（ALFWorld 60.91\%对比49.35\%、DocVQA 91.43\%对比90.57\%）；先例驱动任务上L2+L3领先（LiveMath 52.30\%对比36.70\%、SearchQA 77.04\%对比71.94\%、OfficeQA 26.02\%、SpreadsheetBench 18.53\%）。完整\textbf{LayerEvo}达\textbf{56.25\%}（高于L2+L3 3.95 pp、高于L1+L3 5.71 pp、高于w/o L3 6.71 pp、高于纯RL 11.81 pp），并在省去冗余层的DocVQA与OfficeQA/SearchQA上分别与L1+L3及L2+L3严格一致。
 
-图~\ref{fig:val-curves}在\textbf{LiveMath}上呈现了最鲜明的探索倍增效应：纯RL三轮验证困在27.94\%$\to$22.06\%$\to$28.68\%（终测27.40\%），而L1+L2（\texttt{wf\_top2}）将预RL验证起点抬至55.15\%，驱动验证奖励升至76.47\%、终测达\textbf{63.50\%}（领先纯RL 36.10 pp、领先L2+L3 11.20 pp）。进一步地，表~\ref{tab:posthoc-stacking}检验了相反的耦合顺序——先训纯RL再在推理时挂载完全相同的冻结L1+L2上下文（\texttt{L3 $\rightarrow$ +(L1+L2)}）。事后叠加宏平均仅达\textbf{49.73\%}，几乎未超过不训练的LayerEvo（w/o L3）（49.54\%，+0.19 pp），仍落后完整LayerEvo \textbf{6.52 pp}：在LiveMath上因无上下文RL阶段已错失探索窗口，推理期外挂L1+L2仅恢复至42.70\%（落后63.50\%达20.80 pp）；在OfficeQA（17.73\%，低于纯RL 6.40 pp）与SearchQA（69.52\%，低于LayerEvo 7.52 pp）上，事后注入长上下文更对无上下文训练出的策略造成分布偏移。
+图~\ref{fig:val-curves}在\textbf{LiveMath}上呈现了最鲜明的探索倍增效应：纯RL三轮验证困在27.94\%$\to$22.06\%$\to$28.68\%（终测27.40\%），而L1+L2（\texttt{wf\_top2}）将预RL验证起点抬至55.15\%，驱动验证奖励升至76.47\%、终测达\textbf{63.50\%}（领先纯RL 36.10 pp、领先L2+L3 11.20 pp）。表~\ref{tab:posthoc-stacking}进一步对比耦合顺序：\textbf{先上下文后RL}（\texttt{L1+L2 $\rightarrow$ L3}，完整LayerEvo先冻结选定上下文再执行L3）对比\textbf{先RL后上下文}（\texttt{L3 $\rightarrow$ L1+L2}，先训无上下文纯RL再在推理期挂载冻结L1+L2）。颠倒顺序后宏平均仅达\textbf{49.73\%}（落后LayerEvo \textbf{6.52 pp}，仅比仅上下文高0.19 pp）：在同样使用L1+L2的LiveMath上，因无上下文RL阶段已错失探索窗口，推理期外挂仅恢复至42.70\%（落后63.50\%达20.80 pp）；而在原本需省去L1的OfficeQA（17.73\%，低于纯RL 6.40 pp）与SearchQA（69.52\%，低于LayerEvo 7.52 pp）上，未经筛选的事后规则与案例注入还会造成分布偏移。
 
 \begin{table*}[t]
   \centering\small
@@ -311,7 +311,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}lrrrrrrl@{}}
     \toprule
-    基准 & L1（off） & 仅L2 & 静态（\texttt{wf\_040}） & 静态（\texttt{wf\_top2}） & 动态（\texttt{wf\_040}） & 动态（\texttt{wf\_top2}） & 验证集选中配置（Val@8） \\
+    基准 & L1 only & L2 only & L1+L2静态（\texttt{040}） & L1+L2静态（\texttt{top2}） & L1+L2动态（\texttt{040}） & L1+L2动态（\texttt{top2}） & 选中阶段一上下文 \\
     \midrule
     ALFWorld & 57.00 {\scriptsize(64.58)} & 49.35 {\scriptsize(59.03)} & 60.07 {\scriptsize(61.11)} & 60.63 {\scriptsize(63.89)} & \textbf{59.89} {\scriptsize(69.44)} & 59.61 {\scriptsize(63.89)} & \texttt{l1\_l2\_dynamic}（{\scriptsize\texttt{wf\_040}}） \\
     Spreadsheet & 13.88 {\scriptsize(10.00)} & 14.33 {\scriptsize(9.69)} & 15.62 {\scriptsize(9.69)} & \textbf{16.88} {\scriptsize(13.12)} & 14.46 {\scriptsize(10.00)} & 16.34 {\scriptsize(10.62)} & \texttt{l1\_l2\_static\_top2}（{\scriptsize\texttt{wf\_top2}}） \\
@@ -336,7 +336,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
   \setlength{\tabcolsep}{7pt}
   \begin{tabular}{@{}lrrrrrr@{}}
     \toprule
-    基准 & No skill & Best RL（带上下文） & $\Delta_{\mathrm{ctx}}$ & Best RL（剥离L1/L2） & $\Delta_{\mathrm{int}}$ & 知识保留率 \\
+    基准 & No skill & LayerEvo & $\Delta_{\mathrm{ctx}}$ & LayerEvo（剥离上下文） & $\Delta_{\mathrm{int}}$ & 知识保留率 \\
     \midrule
     ALFWorld & 37.03 & 60.63 & +23.60 & 48.04 & +11.01 & 46.7\% \\
     Spreadsheet & 17.50 & 18.88 & +1.38 & 15.54 & -1.96 & -142.0\% \\
