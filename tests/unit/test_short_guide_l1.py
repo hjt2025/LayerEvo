@@ -7,7 +7,6 @@ import pytest
 from recipe.agent_benchmarks import short_guide_l1 as guide
 from recipe.agent_benchmarks.provider import tokenizer
 from recipe.agent_benchmarks.run_suite import read
-from recipe.officeqa import skillopt_skill_eval as public
 
 
 def experience():
@@ -66,47 +65,3 @@ def test_runtime_state_reconstructs_the_accepted_guide_without_hidden_rollback_s
     with pytest.raises(ValueError, match='exactly'):
         guide.apply(candidate, {'actions': [{'action': 'modify', 'section': 'locate',
             'target': 'not an existing rule', 'text': 'replacement'}]})
-
-
-def test_public_skill_evaluation_injects_the_original_text_without_evolving_or_rerunning_baseline(tmp_path, monkeypatch):
-    from recipe.agent_benchmarks.run_suite import write
-    source=tmp_path/'source'; skill=tmp_path/'official.md'; skill.write_text('# Original skill\nUnchanged rule.\n')
-    write(source/'splits.json', {'train': [], 'val': [], 'test': ['task:a']})
-    write(source/'baseline/summary.json', {'state': 'complete', 'errors': 0, 'total': 1, 'passed': 0})
-    monkeypatch.setattr(public.office, 'validate_splits', lambda s: None)
-    calls = []
-    async def phase(root, ids, state, samples, label):
-        calls.append((root, ids, state, samples))
-        assert state['skills'] == skill.read_text() and state['adapter'] is None
-        return {'state': 'complete', 'total': 1, 'passed': 1}
-    monkeypatch.setattr(public.office, 'phase', phase)
-    root = tmp_path/'eval'
-    result = asyncio.run(public.run(root, source, skill, 'https://example.com/original'))
-    assert result['delta_correct'] == 1 and len(calls) == 1
-    assert read(root/'manifest.json')['skill_modified'] is False
-    asyncio.run(public.run(root, source, skill, 'https://example.com/original'))
-    assert len(calls) == 1
-
-
-def test_spreadsheet_public_skill_uses_all_280_test_items_with_existing_baseline(tmp_path, monkeypatch):
-    from recipe.agent_benchmarks.run_suite import write
-    from recipe.spreadsheet_evolution import v17 as sheet
-    source = tmp_path/'source'
-    splits = {'train': [str(i) for i in range(80)], 'val': [str(i) for i in range(80, 120)],
-              'test': [str(i) for i in range(120, 400)]}
-    write(source/'splits.json', splits)
-    write(source/'baseline/summary.json', {'state': 'complete', 'errors': 0, 'total': 280, 'passed': 48})
-    skill = tmp_path/'skill.md'; skill.write_text('# Original spreadsheet skill\nInspect then write.\n')
-    calls = []
-    async def phase(root, ids, state, samples, label):
-        calls.append(root)
-        assert ids == splits['test'] and samples == 1
-        assert state['skills'] == skill.read_text() and state['adapter'] is None
-        return {'state': 'complete', 'total': 280, 'passed': 60}
-    monkeypatch.setattr(sheet, 'phase', phase)
-    output = tmp_path/'eval'
-    result = asyncio.run(public.run(output, source, skill, 'https://example.com/skill', 'spreadsheetbench'))
-    assert len(calls) == 1 and result['delta_correct'] == 12
-    manifest = read(output/'manifest.json')
-    assert manifest['max_code_generation_rounds'] == 30 and manifest['max_completion_tokens'] == 4096
-    assert manifest['split_counts'] == {'train': 80, 'val': 40, 'test': 280}

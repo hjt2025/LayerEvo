@@ -39,11 +39,11 @@ def test_no_replay_for_model_failure_or_incomplete_phase(tmp_path):
 
 
 def test_monitor_does_not_restart_healthy_active_inference_or_experiment(tmp_path, monkeypatch):
-    root = tmp_path / 'v2'
+    root = tmp_path / 'v1.1'
     save(root / 'status.json', {'state': 'running', 'stage': 'test', 'epoch': 1})
     save(root / 'L1/epoch01/test/tasks/a/attempt.json', {'actions': []})
     queue = tmp_path / 'queue.json'
-    save(queue, {'order': ['v2'], 'experiments': {'v2': str(root)}})
+    save(queue, {'order': ['v1.1'], 'experiments': {'v1.1': str(root)}})
     calls = []
     def command(args):
         calls.append(args)
@@ -54,23 +54,23 @@ def test_monitor_does_not_restart_healthy_active_inference_or_experiment(tmp_pat
     result = monitor.run(queue)
     assert result['state'] == 'healthy'
     assert not any('start' in call or 'stop' in call for call in calls)
-    assert monitor.read(tmp_path / 'alfworld_queue_monitor.json')['current_version'] == 'v2'
+    assert monitor.read(tmp_path / 'alfworld_queue_monitor.json')['current_version'] == 'v1.1'
 
 
 def test_monitor_finishes_without_restarting_complete_queue(tmp_path, monkeypatch):
-    save(tmp_path / 'v2/summary.json', {'state': 'complete'})
+    save(tmp_path / 'v1.1/summary.json', {'state': 'complete'})
     queue = tmp_path / 'queue.json'
-    save(queue, {'order': ['v2'], 'experiments': {'v2': str(tmp_path / 'v2')}})
+    save(queue, {'order': ['v1.1'], 'experiments': {'v1.1': str(tmp_path / 'v1.1')}})
     monkeypatch.setattr(monitor, 'command', lambda args: pytest.fail('Completed queue must not be restarted'))
     assert monitor.run(queue)['state'] == 'queue_complete'
 
 
 def test_parallel_lane_monitor_does_not_manage_other_lanes(tmp_path, monkeypatch):
     save(tmp_path / 'v1/summary.json', {'state': 'complete'})
-    save(tmp_path / 'v3/status.json', {'state': 'running'})
+    save(tmp_path / 'v1.1/status.json', {'state': 'running'})
     queue = tmp_path / 'queue.json'
-    save(queue, {'order': ['v1', 'v3'], 'monitor_order': ['v1'],
-                 'experiments': {'v1': str(tmp_path / 'v1'), 'v3': str(tmp_path / 'v3')}})
+    save(queue, {'order': ['v1', 'v1.1'], 'monitor_order': ['v1'],
+                 'experiments': {'v1': str(tmp_path / 'v1'), 'v1.1': str(tmp_path / 'v1.1')}})
     monkeypatch.setattr(monitor, 'command', lambda args: pytest.fail('Other lanes have their own monitor'))
     assert monitor.run(queue)['state'] == 'queue_complete'
 
