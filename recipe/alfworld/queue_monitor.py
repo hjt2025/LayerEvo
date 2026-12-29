@@ -10,8 +10,7 @@ import urllib.request
 
 from recipe.alfworld.l1_versions import canonical
 
-UNITS = {'v2': 'layerevo-alfworld-skillopt-v2.service',
-    'v1': 'layerevo-alfworld-l1-online-v1.service', 'v3': 'layerevo-alfworld-l1-v3.service',
+UNITS = {'v1': 'layerevo-alfworld-l1-online-v1.service',
     'v1.1': 'layerevo-alfworld-l1-v11.service',
     'v1.4': 'layerevo-alfworld-l1-v14.service',
     'v1.5': 'layerevo-alfworld-l1-v15.service',
