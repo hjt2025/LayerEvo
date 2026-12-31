@@ -60,7 +60,7 @@
 \maketitle
 
 \begin{abstract}
-现有智能体自演化方法多仅更新单一通道（文本技能、情景记忆或模型权重），而联合方法常依赖更强教师或对所有任务强制叠加固定组件。本文提出\textbf{LayerEvo}，一种围绕单一证据分离共享经验库构建的无教师分阶段分层适应框架，全流程基于Qwen3.5-4B完成。共享经验库支持多粒度经验复用：从成功轨迹提炼的能力族文本技能（L1）、加权双通道对比案例检索（L2）以及固定上下文多轮GRPO参数优化（L3）；基于验证集的上下文选择按任务匹配所需层级并主动省去干扰组件。在六项异构基准上从$S_0=\emptyset$出发、凭验证集Avg@8选型并以完整测试集Avg@8评测，不训练权重的LayerEvo（w/o L3）宏平均达49.72\%（较统一No skill基线42.86\%提升6.86个百分点），优于全部外部不训练基线且未出现单任务退化；完整LayerEvo达53.01\%（+10.15个百分点），在六项基准上均取得最高分。受控消融验证了按需省去干扰层级优于固定检索策略、先固定上下文再执行GRPO优于纯RL与事后挂载，且测试时剥离全部外部上下文仍可在LoRA权重中保留63.5\%的总增益。
+现有智能体自演化方法多仅更新单一通道（文本技能、情景记忆或模型权重），而联合方法常依赖更强教师或对所有任务强制叠加固定组件。本文提出\textbf{LayerEvo}，一种围绕单一证据分离共享经验库构建的无教师分阶段分层适应框架，全流程基于Qwen3.5-4B完成。共享经验库支持多粒度经验复用：作为持久框架组件长期注入系统提示的能力族文本技能（L1）、按需动态注入当前上下文的情景案例记忆（L2）以及固定上下文多轮GRPO参数优化（L3）；基于验证集的上下文选择按任务匹配所需层级并主动省去干扰组件。在六项异构基准上从$S_0=\emptyset$出发、凭验证集Avg@8选型并以完整测试集Avg@8评测，不训练权重的LayerEvo（w/o L3）宏平均达49.72\%（较统一No skill基线42.86\%提升6.86个百分点），优于全部外部不训练基线且未出现单任务退化；完整LayerEvo达53.01\%（+10.15个百分点），在六项基准上均取得最高分。受控消融验证了按需省去干扰层级优于固定检索策略、先固定上下文再执行GRPO优于纯RL与事后挂载，且测试时剥离全部外部上下文仍可在LoRA权重中保留63.5\%的总增益。
 \end{abstract}
 
 \section{引言}
@@ -70,8 +70,8 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/out/fig2_architecture_zh.pdf}
-\caption{LayerEvo整体框架。训练集在线轨迹经成功反思与失败反思分离写入共享经验库$\mathcal{B}$。L1仅依据成功轨迹提炼的已验证流程合成能力族技能$S^*$；L2在验证集选定的检索与门控策略$\rho^*$下召回对比案例（可按需关停干扰层）；L3冻结$(S^*,\mathcal{B}^*,\rho^*)$后通过固定上下文多轮GRPO优化LoRA参数$\theta^*$。}
+\includegraphics[width=0.97\textwidth]{figures/out/fig2_architecture_zh.pdf}
+\caption{LayerEvo整体框架。训练集在线轨迹经成功反思与失败反思分离写入共享经验库$\mathcal{B}$。L1仅依据已验证成功流程合成长期注入系统提示框架的持久技能$S^*$；L2作为按需情景案例记忆，在验证集选定策略$\rho^*$下动态将对比卡片注入当前上下文（或关停干扰层）；L3冻结$(S^*,\mathcal{B}^*,\rho^*)$后通过固定上下文多轮GRPO优化LoRA参数$\theta^*$。}
 \label{fig:arch}
 \end{figure*}
 
@@ -124,7 +124,7 @@ ACE~\citep{zhang2026ace} & \xmark & \cmark & \xmark & \xmark & \textbf{LayerEvo}
 a_t\sim p_\theta\!\left(\cdot\mid x,h_t,S,R_\rho(q_t,\mathcal{B})\right),
 \label{eq:actor}
 \end{equation}
-其中$R_\rho(q_t,\mathcal{B})$从$\mathcal{B}$格式化召回案例（门控关闭时返回$\emptyset$），$S$在回合全程固定于系统提示中。式~\eqref{eq:actor}将适应过程解耦为三层：\textbf{L1}演化跨任务语义规则$S$，\textbf{L2}通过$R_\rho(\cdot,\mathcal{B})$及其时机/阈值模式提供实例级条件上下文，\textbf{L3}更新参数权重$\theta$。先完成非参数配置选择$(S^*,\mathcal{B}^*,\rho^*)$再执行参数化RL（$\theta$）具有三方面作用：（1）围绕同一经验库实现多粒度复用与干净的逐层消融；（2）支持按任务选择层级组合，在组件产生干扰时主动省去L1、L2或二者；（3）在L3全程冻结$(S^*,\mathcal{B}^*,\rho^*)$，保证RL训练与推理期上下文分布一致。全部反思、建库与GRPO轨迹严格来自$\mathcal{D}_{\mathrm{evo}}=\mathcal{D}_{\mathrm{train}}$。
+其中$S$作为持久框架（harness）组件长期注入系统提示并在回合全程保持不变，而$R_\rho(q_t,\mathcal{B})$作为按需情景案例记忆（case memory），仅在相关性通过门控时将$\mathcal{B}$中召回卡片临时注入当前轮上下文（不改写持久对话历史$h_t$，门控关闭时返回$\emptyset$）。式~\eqref{eq:actor}将适应过程解耦为三层：\textbf{L1}演化持久跨任务框架规则$S$，\textbf{L2}通过$R_\rho(\cdot,\mathcal{B})$及其时机/阈值策略控制按需案例注入，\textbf{L3}更新参数权重$\theta$。先完成非参数配置选择$(S^*,\mathcal{B}^*,\rho^*)$再执行参数化RL（$\theta$）具有三方面作用：（1）围绕同一经验库实现多粒度复用与干净的逐层消融；（2）支持按任务选择层级组合，在组件产生干扰时主动省去L1、L2或二者；（3）在L3全程冻结$(S^*,\mathcal{B}^*,\rho^*)$，保证RL训练与推理期上下文分布一致。全部反思、建库与GRPO轨迹严格来自$\mathcal{D}_{\mathrm{evo}}=\mathcal{D}_{\mathrm{train}}$。
 
 \section{LayerEvo框架}
 \subsection{证据分离共享经验库}
@@ -135,8 +135,8 @@ c_i=(u_i,\alpha_i,p_i,f_i,\nu_i),
 \end{equation}
 其中$u_i$为训练任务ID，$\alpha_i$描述适用条件，$p_i$归纳成功轨迹验证过的执行流程（8次全败则为空），$f_i$记录观察到的失败陷阱与明确加注“未验证”标记的修补猜想，$\nu_i$由程序写入源轨迹与得分溯源。反思前在步级切分轨迹——从成功回合中剔除自由评注与报错动作——并对超长步做保留错误锚点的事实压缩；全部反思输出均经环境契约校验以拦截虚构工具或泄漏的任务标识（完整提示词见附录~\ref{app:prompts}）。将式~\eqref{eq:card}中的$f_i$严格限制在L2对4B模型尤为关键：即便环境奖励精确，事后失败归因仍常偏离真实根因，隔离$f_i$可防止未验证猜想污染全局L1规则。
 
-\subsection{L1：能力族并行技能提炼}
-为避免4B编写器将多类策略压缩成空泛建议或覆盖已验证规则，L1仅利用已验证流程$\{p_i\}$按两阶段更新技能库$S$：首先将累积成功反思整理为不超过12个能力族的全局大纲；随后并行合成各活跃能力族经契约校验的JSON规则（包含适用条件、不超过8步的有序步骤、完成判据与已观察恢复检查，同时抽象掉具体实体名、文件路径与字面常数以提升泛化性）。
+\subsection{L1：持久框架技能提炼}
+为避免4B编写器将多类策略压缩成空泛建议或覆盖已验证规则，L1仅利用已验证流程$\{p_i\}$按两阶段提炼长期注入系统提示框架的受限技能库$S$：首先将累积成功反思整理为不超过12个能力族的全局大纲；随后并行合成各活跃能力族经契约校验的JSON规则（包含适用条件、不超过8步的有序步骤、完成判据与已观察恢复检查，同时抽象掉具体实体名、文件路径与字面常数以提升泛化性）。
 
 新规则以非破坏方式并入现有库：规范化标题相同的规则原地精修既有编号，新能力族分配新编号，防删保护阻止未指定替代条目的任意删除。确定性预算限制单条规则不超过1,200字符、总库不超过8,000字符，超限时优先淘汰支撑证据最少的新增条目。在至多$T=3$轮非参数演化中（算法~\ref{alg:layerevo}），每轮均在$\mathcal{D}_{\mathrm{val}}$上评测Avg@8：若子代候选相对父代发生验证分回退，LayerEvo同时保留继续演化的子代分支与从较优父代更换随机种子重试的分支，并将冷启动与各轮中间节点一并纳入验证集选优池。
 
@@ -162,13 +162,13 @@ c_i=(u_i,\alpha_i,p_i,f_i,\nu_i),
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{L2：加权双通道检索与上下文选择}
-抽象规则指明策略何时适用，但4B模型缺少具体先例时仍易写错命令语法、表格API或边界条件。L2从$\mathcal{B}$召回至多2张来自不同训练任务的浓缩参考卡（严格排除当前任务ID，禁用静态回退）。每张卡片索引任务题干及结构化摘要（$\alpha_i$加$p_i$，或来自$f_i$的失败观察点）。给定查询$q_t$与候选卡$c$，L2线性融合冻结Qwen3-Embedding-0.6B~\citep{zhang2025qwenembedding}余弦相似度与按查询理论IDF上界归一化的词法BM25（$\widetilde{\mathrm{BM25}}(q_t,c)\in[0,1]$）：
+\subsection{L2：按需情景案例记忆与上下文选择}
+持久框架规则指明策略何时适用，但4B模型缺少具体先例时仍易写错命令语法、表格API或边界条件。L2以按需情景案例记忆补充$S$，从$\mathcal{B}$召回至多2张来自不同训练任务的浓缩参考卡（严格排除当前任务ID，禁用静态回退）。每张卡片索引任务题干及结构化摘要（$\alpha_i$加$p_i$，或来自$f_i$的失败观察点）。给定查询$q_t$与候选卡$c$，L2线性融合冻结Qwen3-Embedding-0.6B~\citep{zhang2025qwenembedding}余弦相似度与按查询理论IDF上界归一化的词法BM25（$\widetilde{\mathrm{BM25}}(q_t,c)\in[0,1]$）：
 \begin{equation}
 s(c,q_t)=0.6\cdot\cos\!\big(e(q_t),e(c)\big)+0.4\cdot\widetilde{\mathrm{BM25}}(q_t,c).
 \label{eq:l2score}
 \end{equation}
-对满足式~\eqref{eq:l2score}中$s(c,q_t)\ge\tau$的不同源任务候选，按融合得分排序选取至多2张卡片并限制失败卡不超过1张：将成功先例卡（流程摘要与关键步动作反馈摘录）搭配至多1张避坑失败卡（仅保留标明“勿模仿”的失败观察点，剔除原始错误动作序列）。单轮任务在开局执行\textbf{静态检索}（$q_0$），多轮任务同时评测静态检索与每步根据题干、最新动作及最新环境观察刷新查询的\textbf{动态检索}。
+对满足式~\eqref{eq:l2score}中$s(c,q_t)\ge\tau$的不同源任务候选，按融合得分排序选取至多2张卡片并限制失败卡不超过1张：将成功先例卡（流程摘要与关键步动作反馈摘录）搭配至多1张避坑失败卡（仅保留标明“勿模仿”的失败观察点，剔除原始错误动作序列）。单轮任务在开局执行\textbf{静态检索}（$q_0$），多轮任务同时评测静态检索与每步根据题干、最新动作及最新环境观察刷新查询的\textbf{动态检索}。匹配卡片仅按需临时注入当前用户或工具消息而不改写持久对话历史$h_t$，避免陈旧先例在多轮交互中累积。
 
 由于单一固定阈值要么在低表面重合的编程任务上过滤掉有效先例，要么在证据密集型问答上引入跨篇实体干扰，LayerEvo在紧凑离散候选池$\mathcal{P}$（单轮任务5种静态配置，多轮任务7种静态/动态配置）上执行\textbf{基于验证集的上下文选择}，联合确定层级组合（\texttt{l1+l2}、\texttt{l1\_only}、\texttt{l2\_only}、\texttt{no\_skill}）与L2门控：\texttt{wf\_040}（$\tau=0.40$）、\texttt{wf\_top2}（$\tau=0.0$）或\texttt{off}。选优依据未舍入$\mathcal{D}_{\mathrm{val}}$ Avg@8（精确平局按确定性优先级依次偏好\texttt{l1+l2} $>$ \texttt{l1\_only} $>$ \texttt{l2\_only} $>$ \texttt{no\_skill}、较早演化轮次以及动态/\texttt{wf\_040}优先），并将最优配置冻结为$(S^*,\mathcal{B}^*,\rho^*)$送入L3。
 
@@ -210,36 +210,32 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \begin{table*}[t]
   \centering\small
   \renewcommand{\arraystretch}{1.06}
-  \setlength{\tabcolsep}{4.5pt}
-  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+  \setlength{\tabcolsep}{5.2pt}
+  \begin{tabularx}{\textwidth}{Xrrrrrrr}
     \toprule
     & \multicolumn{3}{c}{\textbf{多轮任务}} & \multicolumn{3}{c}{\textbf{单轮任务}} & \\
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}
     方法 & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{宏平均} \\
     {\scriptsize 测试题数} & {\scriptsize 134} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 65} & {\scriptsize 1,400} & {\scriptsize 6基准} \\
     \midrule
-    \rowcolor{black!6}
-    \multicolumn{8}{@{}l}{\textbf{不训练 / 冻结权重方法（Qwen3.5-4B）}} \\
     No skill & 36.66 & 14.73 & 13.37 & 86.75 & 39.81 & 65.85 & 42.86 \\
     SkillOpt & \scdelta{47.01}{scoregain}{+10.35} & \scdelta{11.96}{scoreloss}{-2.77} & \scdelta{21.08}{scoregain}{+7.71} & \scdelta{90.44}{scoregain}{+3.69} & \scdelta{36.35}{scoreloss}{-3.46} & \scdelta{65.49}{scoreloss}{-0.36} & \scdelta{45.39}{scoregain}{+2.53} \\
     WikiSkill & \scdelta{45.34}{scoregain}{+8.68} & \scdelta{12.81}{scoreloss}{-1.92} & \scdelta{23.18}{scoregain}{+9.81} & \scdelta{89.27}{scoregain}{+2.52} & \scdelta{40.38}{scoregain}{+0.57} & \scdelta{64.80}{scoreloss}{-1.05} & \scdelta{45.96}{scoregain}{+3.10} \\
     Trace2Skill & \scdelta{45.80}{scoregain}{+9.14} & \scdelta{12.10}{scoreloss}{-2.63} & \scdelta{22.97}{scoregain}{+9.60} & \scdelta{90.00}{scoregain}{+3.25} & \scdelta{41.73}{scoregain}{+1.92} & \scdelta{65.50}{scoreloss}{-0.35} & \scdelta{46.35}{scoregain}{+3.49} \\
+    \midrule
     \rowcolor{scorehighlight}
     \textbf{LayerEvo (w/o L3)} & \scdelta{59.89}{scoregain}{+23.23} & \scdelta{16.88}{scoregain}{+2.15} & \scdelta{22.02}{scoregain}{+8.65} & \scdelta{90.59}{scoregain}{+3.84} & \scdelta{43.08}{scoregain}{+3.27} & \scdelta{65.86}{scoregain}{+0.01} & \scdelta{49.72}{scoregain}{+6.86} \\
-    \midrule
-    \rowcolor{black!6}
-    \multicolumn{8}{@{}l}{\textbf{参数更新 / GRPO适应方法（Qwen3.5-4B）}} \\
     \rowcolor{rowours}
     \textbf{LayerEvo} & \scdelta{\textbf{60.63}}{scoregain}{+23.97} & \scdelta{\textbf{18.88}}{scoregain}{+4.15} & \scdelta{\textbf{26.02}}{scoregain}{+12.65} & \scdelta{\textbf{91.43}}{scoregain}{+4.68} & \scdelta{\textbf{44.04}}{scoregain}{+4.23} & \scdelta{\textbf{77.04}}{scoregain}{+11.19} & \scdelta{\textbf{53.01}}{scoregain}{+10.15} \\
     \bottomrule
-  \end{tabular*}
-  \caption{Qwen3.5-4B六基准主实验对比（完整测试集Avg@8，0--100分制，$S_0=\emptyset$）。下标为相对统一No skill（42.86）的百分点变化，粗体标出每列最高分。}
+  \end{tabularx}
+  \caption{Qwen3.5-4B六基准主实验对比（完整测试集Avg@8，0--100分制，$S_0=\emptyset$）。各基线与LayerEvo（w/o L3）保持权重冻结，完整LayerEvo进一步引入固定上下文GRPO；下标为相对No skill的变化。}
   \label{tab:main}
 \end{table*}
 \endgroup
 
 \paragraph{协议与基线}
-执行、反思、技能合成与GRPO均运行于\textbf{Qwen3.5-4B}~\citep{qwen2026qwen35}（无外部教师），统一采用49,152 token（48K）上下文与干净解码（$\text{T}=1.0$、$\text{top\_p}=1.0$、$\text{presence\_penalty}=0.0$、无$\text{top\_k}$、关闭思考模式）；Qwen3-Embedding-0.6B仅作L2冻结检索编码器。所有分支、上下文选择与检查点选型均依据未舍入验证集\textbf{Avg@8}且不接触测试集标签，所有最终得分均以\textbf{完整测试集Avg@8}报告（每题8次采样，单臂共19,400条测试轨迹）。对比对象包括统一\textbf{No skill}基线、三种零初始技能不训练方法（\textbf{SkillOpt}、\textbf{WikiSkill}与\textbf{Trace2Skill}，按各自公开代码或提示词在完全一致的底座、划分与Avg@8协议下复现）、同底座\textbf{Pure RL（L3 only）}，以及层级组合、耦合顺序、检索门控与剥离上下文消融。既有联合RL系统或依赖前沿教师与SFT冷启动~\citep{xia2026skillrl,chen2026coharness}，或绑定特定环境工具图结构而无法兼容视觉与阅读理解基准~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}；我们在附录~\ref{app:rl-comparisons}单独列出ALFWorld已发表RL参考结果，完整超参与采样预算见附录~\ref{app:evolution-budget}。
+执行、反思、技能合成与GRPO均运行于\textbf{Qwen3.5-4B}~\citep{qwen2026qwen35}（无外部教师），统一采用49,152 token（48K）上下文与干净解码（$\text{T}=1.0$、$\text{top\_p}=1.0$、$\text{presence\_penalty}=0.0$、无$\text{top\_k}$、关闭思考模式）；Qwen3-Embedding-0.6B仅作L2冻结检索编码器。所有分支、上下文选择与检查点选型均依据未舍入验证集\textbf{Avg@8}且不接触测试集标签，所有最终得分均以\textbf{完整测试集Avg@8}报告（每题8次采样，单组配置共19,400条测试轨迹）。对比对象包括统一\textbf{No skill}基线、三种零初始技能不训练方法（\textbf{SkillOpt}、\textbf{WikiSkill}与\textbf{Trace2Skill}，按各自公开代码或提示词在完全一致的底座、划分与Avg@8协议下复现）、同底座\textbf{Pure RL（L3 only）}，以及层级组合、耦合顺序、检索门控与剥离上下文消融。既有联合RL系统或依赖前沿教师与SFT冷启动~\citep{xia2026skillrl,chen2026coharness}，或绑定特定环境工具图结构而无法兼容视觉与阅读理解基准~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}。完整超参与采样预算见附录~\ref{app:evolution-budget}。
 
 \section{实验结果与分析}
 除另有说明外，下文差值均以相对统一No skill（42.86\%）的百分点（pp）表示；主表与消融的可视化图表见附录~\ref{app:supp-figs}。
@@ -250,10 +246,10 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 进一步引入固定上下文GRPO后，完整\textbf{LayerEvo}宏平均再提升3.29 pp至\textbf{53.01\%}（较No skill高10.15 pp，较Trace2Skill高6.66 pp，较Pure RL高6.63 pp），在六项基准上均取得最高分。脱离非参数支架的Pure RL在SpreadsheetBench、LiveMath与SearchQA上均因稀疏奖励出现轻微回退；而在冻结的阶段一上下文之上运行GRPO则有效激活了证据密集型问答的学习信号——使SearchQA与OfficeQA分别在LayerEvo (w/o L3)基础上再提升11.18 pp与4.00 pp，同时在其余任务上继续巩固了阶段一优势。
 
 \begin{table*}[t]
-  \centering\small
-  \renewcommand{\arraystretch}{1.05}
-  \setlength{\tabcolsep}{0pt}
-  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.06}
+  \setlength{\tabcolsep}{2.7pt}
+  \begin{tabularx}{\textwidth}{Xrrrrrrrr}
     \toprule
     配置 & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{宏平均} & $\Delta$ vs.\ No skill \\
     \midrule
@@ -266,18 +262,19 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
     L2 + L3 & 49.35 & 18.53 & \textbf{26.02} & 90.57 & 38.65 & \textbf{77.04} & 50.03 & +7.17 \\
     RL first (L3 $\rightarrow$ L1+L2) & 60.63 & 16.96 & 17.73 & 90.82 & 42.88 & 69.52 & 49.76 & +6.90 \\
     \midrule
-    LayerEvo (w/o L3: L1+L2) & 59.89 & 16.88 & 22.02 & 90.59 & 43.08 & 65.86 & 49.72 & +6.86 \\
+    \rowcolor{scorehighlight}
+    \textbf{LayerEvo (w/o L3)} & 59.89 & 16.88 & 22.02 & 90.59 & 43.08 & 65.86 & 49.72 & +6.86 \\
     \rowcolor{rowours}
-    \textbf{LayerEvo (L1+L2 $\rightarrow$ L3)} & 60.63 & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{44.04} & \textbf{77.04} & \textbf{53.01} & \textbf{+10.15} \\
+    \textbf{LayerEvo} & 60.63 & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{44.04} & \textbf{77.04} & \textbf{53.01} & \textbf{+10.15} \\
     \bottomrule
-  \end{tabular*}
+  \end{tabularx}
   \caption{消融实验一：组件、层级与耦合顺序消融（完整测试集Avg@8）。\textbf{RL first}先训练Pure RL权重，再在推理期事后挂载表~\ref{tab:l2-ablation}选定的阶段一上下文；\textbf{LayerEvo}先冻结验证集选定上下文再执行L3 GRPO（DocVQA对应L1+L3，OfficeQA/SearchQA对应L2+L3，ALFWorld、Spreadsheet与LiveMath组合三层）。}
   \label{tab:layer-ablation}
 \end{table*}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.68\textwidth]{figures/out/fig2_val_reward_curves.pdf}
+  \includegraphics[width=0.97\textwidth]{figures/out/fig2_val_reward_curves.pdf}
   \caption{三轮在线GRPO验证集Avg@8轨迹对比（L3纯RL、L1+L3与LayerEvo）。星号标出各基准严格按Val@8选定的LayerEvo最终检查点（平局优先保留RL检查点及较早轮次）。}
   \label{fig:val-curves}
 \end{figure*}
@@ -452,29 +449,6 @@ KL与解码 & \texttt{low\_var\_kl}（$\beta=0.02$）；$\text{T}=1.0$、$\text{
   \label{tab:l1-examples}
 \end{table*}
 
-\section{ALFWorld的外部RL文献参考}
-\label{app:rl-comparisons}
-表~\ref{tab:rl_external}列出\citet{xia2026skillrl}表~1已发表的ALFWorld强化学习结果（采用Qwen2.5-7B-Instruct及OpenAI~\texttt{o3}教师提炼技能与SFT冷启动）。其他相关RL框架（SAGE~\citep{wang-etal-2026-reinforcement}、SEARL~\citep{feng-etal-2026-searl}）未在本文六项划分上报告无教师Qwen3.5-4B成绩。
-
-\begin{table*}[!htbp]
-\centering\scriptsize
-\renewcommand{\arraystretch}{1.05}
-\setlength{\tabcolsep}{10pt}
-\begin{tabular}{@{}llr@{}}
-\toprule
-方法 & 骨干 & ALFWorld（\%） \\
-\midrule
-\multicolumn{3}{@{}l}{\textit{文献参考：\citet{xia2026skillrl}表~1}} \\
-GRPO & Qwen2.5-7B-Instruct & 77.60 \\
-Mem0+GRPO & Qwen2.5-7B-Instruct & 54.70 \\
-SimpleMem+GRPO & Qwen2.5-7B-Instruct & 62.50 \\
-SkillRL & Qwen2.5-7B-Instruct & 89.90 \\
-\bottomrule
-\end{tabular}
-\caption{使用Qwen2.5-7B-Instruct及前沿教师支持的已发表ALFWorld强化学习结果。}
-\label{tab:rl_external}
-\end{table*}
-
 \section{核心提示词与运行时上下文模板}
 \label{app:prompts}
 表~\ref{tab:prompts-l1}与表~\ref{tab:prompts-l2}给出了Qwen3.5-4B在全部六项基准上共用的领域无关核心提示词，涵盖证据分离轨迹反思、L1能力族技能提炼以及推理/RL阶段的L1与L2上下文注入格式。所有JSON反思与技能物化调用均配合严格JSON Schema解码与程序化环境契约校验（\texttt{validate\_contract\_strict}），自动拦截虚构工具函数、泄漏的任务ID/路径以及将“数据不存在”误作完成判据的规则。
@@ -521,23 +495,24 @@ SkillRL & Qwen2.5-7B-Instruct & 89.90 \\
 组件 & 运行时上下文注入与检索提示模板 \\
 \midrule
 \rowcolor{black!4}
-\textbf{L1系统提示注入}\newline {\tiny\texttt{l1/memory.py}} &
+\textbf{L1持久框架注入}\newline {\tiny\texttt{l1/memory.py}} &
 \texttt{Evolved reusable rules:} \newline
 \texttt{\{"id": "r001", "category": "...", "title": "...", "applicability": "...", "steps": ["..."], "completion": "...", "recovery": "..."\}} \newline
-{\itshape （L1启用时追加至各基准公开系统提示末尾；验证集选中\texttt{l2\_only}或\texttt{no\_skill}时整块省略。）} \\
+{\itshape （L1启用时作为持久框架组件注入各基准公开系统提示；验证集选中\texttt{l2\_only}或\texttt{no\_skill}时整块省略。）} \\
 \addlinespace[2pt]
 \textbf{L2稠密检索查询}\newline {\tiny\texttt{l2/retrieval.py}} &
 \texttt{Instruct: Given an agent task, retrieve relevant successful cases and observed failure lessons to help solve it.} \newline
 \texttt{Query: <task statement>} \quad {\itshape （逐轮动态检索追加：}\texttt{Latest action: <last 600 chars> | Latest observation: <last 2400 chars>}{\itshape 。）} \\
 \addlinespace[2pt]
 \rowcolor{black!4}
-\textbf{L2对比参考卡注入}\newline {\tiny\texttt{l2/case\_memory.py}\newline\texttt{l2/retrieval.py}} &
+\textbf{L2按需案例记忆}\newline {\tiny\texttt{l2/case\_memory.py}\newline\texttt{l2/retrieval.py}} &
 \texttt{\#\# Retrieved training cases (distilled reference; adapt to the current task)} \newline
 \texttt{Use verified workflows as adaptable guidance and avoid documented pitfalls; never copy task-specific entities, paths, or literal answers.} \newline
 \texttt{[Verified Success Card | <train\_task\_id>]} \newline
 \texttt{Task: <clipped task, <=420 chars> | Workflow: <up to 6 verified steps, <=550 chars> | Completion: <check> | Key step (last of N): <action, <=320 chars> | Feedback: <obs, <=180 chars>} \newline
 \texttt{[Failure Pitfall Card | <distinct\_train\_task\_id> | do not imitate]} \newline
-\texttt{Task: <clipped task, <=320 chars> | Observed pitfalls to avoid: <up to 4 observed problems, <=480 chars>} \\
+\texttt{Task: <clipped task, <=320 chars> | Observed pitfalls to avoid: <up to 4 observed problems, <=480 chars>} \newline
+{\itshape （仅在$s(c,q_t)\ge\tau$时按需临时挂载至当前用户/工具消息，不改写持久多轮对话历史。）} \\
 \bottomrule
 \end{tabularx}
 \caption{运行时L1技能注入、L2检索编码指令与对比案例卡片模板（至多召回2道不同源训练题、至多1张避坑失败卡，且严格剔除原始错误动作序列）。}

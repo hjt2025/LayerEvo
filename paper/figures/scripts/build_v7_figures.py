@@ -118,65 +118,90 @@ def build_fig1_main():
 
 
 def build_fig2_val_curves():
-    # Clean Val@8 RL trajectories (RL1 -> RL2 -> RL3), plus Pre-RL for valid non-raw context arms.
+    # Clean Val@8 RL trajectories (RL1 -> RL2 -> RL3), plus Pre-RL for valid non-raw context configurations.
     # Selected checkpoint index follows unrounded Val@8 selection (ties prefer RL > Pre-RL, earlier RL epoch).
     specs = [
-        ("ALFWorld (Val@8)",
-         [64.58, 63.19, 64.58, 64.58], [69.44, 69.44, 65.97, 65.28], [None, 43.75, 41.67, 41.67], 1, (36, 76)),
-        ("Spreadsheet (Val@8)",
-         [10.00, 15.31, 11.56, 15.62], [13.12, 16.88, 17.50, 14.37], [None, 8.44, 12.19, 12.19], 2, (5, 21.5)),
-        ("OfficeQA (Val@8) · L2+L3",
-         [19.27, 26.04, 24.48, 27.60], [24.48, 30.21, 27.60, 31.77], [None, 27.08, 33.33, 28.65], 3, (16, 38)),
-        ("DocVQA (Val@8) · L1+L3 overlap",
-         [93.08, 92.99, 93.97, 93.75], [93.08, 92.99, 93.97, 93.75], [None, 91.06, 93.93, 94.01], 2, (88, 96.5)),
-        ("LiveMath (Val@8)",
-         [51.39, 48.61, 48.61, 48.61], [51.39, 48.61, 51.39, 48.61], [None, 26.39, 36.11, 40.28], 2, (22, 57)),
-        ("SearchQA (Val@8) · L2+L3",
-         [60.19, 67.38, 70.12, 70.38], [61.00, 70.94, 73.25, 74.19], [None, 68.25, 71.31, 71.50], 3, (56, 78.5)),
+        ("ALFWorld", "L1 + L2 + L3",
+         [64.58, 63.19, 64.58, 64.58], [69.44, 69.44, 65.97, 65.28], [None, 43.75, 41.67, 41.67], 1, (37, 75.5)),
+        ("SpreadsheetBench", "L1 + L2 + L3",
+         [10.00, 15.31, 11.56, 15.62], [13.12, 16.88, 17.50, 14.37], [None, 8.44, 12.19, 12.19], 2, (6.0, 20.8)),
+        ("OfficeQA", "L2 + L3 selected",
+         [19.27, 26.04, 24.48, 27.60], [24.48, 30.21, 27.60, 31.77], [None, 27.08, 33.33, 28.65], 3, (17, 36.8)),
+        ("DocVQA", "L1 + L3 selected (overlap)",
+         [93.08, 92.99, 93.97, 93.75], [93.08, 92.99, 93.97, 93.75], [None, 91.06, 93.93, 94.01], 2, (89.5, 95.6)),
+        ("LiveMath", "L1 + L2 + L3",
+         [51.39, 48.61, 48.61, 48.61], [51.39, 48.61, 51.39, 48.61], [None, 26.39, 36.11, 40.28], 2, (23, 56.5)),
+        ("SearchQA", "L2 + L3 selected",
+         [60.19, 67.38, 70.12, 70.38], [61.00, 70.94, 73.25, 74.19], [None, 68.25, 71.31, 71.50], 3, (57.5, 77.5)),
     ]
     xticks = [0, 1, 2, 3]
     xlabels = ["Pre-RL", "RL1", "RL2", "RL3"]
 
-    fig, axes = plt.subplots(2, 3, figsize=(9.6, 4.35), dpi=220)
-    fig.subplots_adjust(hspace=0.46, wspace=0.23, top=0.84, bottom=0.09, left=0.055, right=0.985)
+    fig, axes = plt.subplots(2, 3, figsize=(13.5, 3.50), dpi=240)
+    fig.subplots_adjust(hspace=0.45, wspace=0.18, top=0.80, bottom=0.10, left=0.048, right=0.992)
 
-    for ax, (title, l13, l123, l3, sel_idx, (ymin, ymax)) in zip(axes.flat, specs):
+    for idx, (ax, (bmk, tag, l13, l123, l3, sel_idx, (ymin, ymax))) in enumerate(zip(axes.flat, specs)):
+        # Subtle Stage-2 GRPO shaded region & stage boundary
+        ax.axvspan(0.50, 3.38, color="#F8FAFC", zorder=0)
+        ax.axvline(0.50, color="#CBD5E1", linestyle="--", linewidth=0.85, zorder=1)
+
         def plot_series(ys, **kw):
             xs_v = [i for i, v in enumerate(ys) if v is not None]
             ys_v = [v for v in ys if v is not None]
-            return ax.plot(xs_v, ys_v, **kw)
+            return xs_v, ys_v, ax.plot(xs_v, ys_v, **kw)[0]
 
-        h3, = plot_series(l3, color="#BE123C", linestyle=":", marker="s", markersize=4.4, linewidth=1.8, label="L3 (Pure RL)")
-        h123, = plot_series(l123, color="#0F8A5F", linestyle="-", marker="o", markersize=5.0, linewidth=2.2, label="LayerEvo")
-        h13, = plot_series(l13, color="#D97706", linestyle="--", marker="^", markersize=4.6, linewidth=1.8, label="L1+L3")
+        xs_123, ys_123, h123 = plot_series(
+            l123, color="#0F8A5F", linestyle="-", marker="o", markersize=5.6,
+            markeredgecolor="white", markeredgewidth=0.75, linewidth=2.45, zorder=5, label="LayerEvo",
+        )
+        ax.fill_between(xs_123, [ymin] * len(xs_123), ys_123, color="#10B981", alpha=0.075, zorder=1)
+
+        _, _, h13 = plot_series(
+            l13, color="#D97706", linestyle="--", marker="^", markersize=5.0,
+            linewidth=1.95, zorder=4, label="L1 + L3",
+        )
+        xs_3, ys_3, h3 = plot_series(
+            l3, color="#BE123C", linestyle=":", marker="s", markersize=4.8,
+            linewidth=1.95, zorder=4, label="L3 (Pure RL)",
+        )
 
         sel_v = l123[sel_idx]
         h_sel = ax.scatter(
-            [sel_idx], [sel_v], marker="*", s=135, facecolor="#FACC15",
-            edgecolor="#065F46", linewidth=1.0, zorder=7, label="Selected Val@8 Checkpoint",
+            [sel_idx], [sel_v], marker="*", s=165, facecolor="#FACC15",
+            edgecolor="#065F46", linewidth=1.1, zorder=7, label="Selected Checkpoint (Val@8)",
         )
 
-        ax.set_title(title, fontsize=9.6, fontweight="bold", color="#0F172A", pad=5)
+        ax.set_title(f"{bmk}  ", loc="left", fontsize=10.3, fontweight="bold", color="#0F172A", pad=5)
+        ax.text(
+            1.0, 1.03, tag, transform=ax.transAxes, ha="right", va="bottom",
+            fontsize=8.2, fontweight="bold", color="#0F766E",
+            bbox=dict(boxstyle="round,pad=0.20", facecolor="#F0FDFA", edgecolor="#99F6E4", linewidth=0.75),
+        )
+        if idx in (0, 3):
+            ax.set_ylabel("Val Avg@8 (%)", fontsize=8.8, fontweight="bold", color="#475569")
+
         ax.set_xticks(xticks)
-        ax.set_xticklabels(xlabels, fontsize=8.4, color="#334155")
+        ax.set_xticklabels(xlabels, fontsize=8.8, fontweight="medium", color="#334155")
         ax.set_xlim(-0.22, 3.35)
         ax.set_ylim(ymin, ymax)
-        ax.yaxis.grid(True, linestyle="--", linewidth=0.65, color="#E2E8F0")
+        ax.yaxis.grid(True, linestyle="--", linewidth=0.65, color="#E2E8F0", zorder=0)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-        ax.tick_params(axis="y", labelsize=8.2, colors="#64748B")
+        ax.tick_params(axis="y", labelsize=8.5, colors="#64748B")
 
-        dy = (ymax - ymin) * 0.065
+        dy = (ymax - ymin) * 0.068
         ax.text(
             sel_idx, sel_v + dy, f"{sel_v:.1f}%",
-            va="bottom", ha="center", fontsize=8.2, fontweight="bold", color="#065F46",
+            va="bottom", ha="center", fontsize=8.6, fontweight="bold", color="#065F46",
+            bbox=dict(boxstyle="round,pad=0.14", facecolor="#ECFDF5", edgecolor="#A7F3D0", linewidth=0.65),
+            zorder=8,
         )
 
     fig.legend(
         [h3, h13, h123, h_sel],
-        ["L3 (Pure RL)", "L1+L3", "LayerEvo", "Selected Checkpoint (Val@8)"],
-        loc="upper center", bbox_to_anchor=(0.5, 0.985), ncol=4,
-        frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=8.8,
+        ["L3 (Pure RL)", "L1 + L3", "LayerEvo (Selected Stage-1 Context + L3)", "Selected Checkpoint (Val@8)"],
+        loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=4,
+        frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=9.3,
     )
     save_all(fig, "fig2_val_reward_curves")
 
