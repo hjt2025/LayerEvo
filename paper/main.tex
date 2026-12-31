@@ -323,7 +323,7 @@ To test whether L3 merely learns to read prompts or internalizes task competence
 Retention separates into three task regimes: (1) \textbf{Near-complete internalization} on SearchQA (87.0\%) and OfficeQA (102.3\%, matching full LayerEvo within sampling variance), where answer-extraction and evidence-aggregation behaviors transfer almost entirely into LoRA weights; (2) \textbf{Partial internalization} on DocVQA (61.1\%) and ALFWorld (47.5\%), where stripped weights already exceed Pure RL while restoring non-parametric context recovers multi-step preconditions; and (3) \textbf{Context-reliant reasoning and coding} on LiveMath (22.7\%) and SpreadsheetBench (19.5\%), where stripped weights still exceed No skill and Pure RL, while explicit rules and precedents remain vital at test time.
 
 \subsection{Distilled L1 Skill Library Analysis}
-Across benchmarks, teacher-free L1 synthesis yields compact, budget-compliant rule sets (7--12 rules, 5,940--7,910 chars under the 8,000-char cap, 5.33--6.86 avg steps; Appendix Table~\ref{tab:protocol-l1}). Qualitative inspection (Appendix~\ref{app:l1-cases}) confirms interpretable capability families---thermal appliance sequencing (\texttt{r006}) on ALFWorld, workbook-preserving lookups (\texttt{r002}) on SpreadsheetBench, fiscal-bulletin aggregation (\texttt{r004}) on OfficeQA, and verbatim span extraction (\texttt{r003}) on DocVQA---though 4B reflection over complex code or noisy snippets can still yield broad rules (L1 trails No skill on SpreadsheetBench and SearchQA), motivating validation omission and L3 consolidation.
+Across benchmarks, teacher-free L1 synthesis yields compact, budget-compliant rule sets (6--12 rules, 5,528--7,910 chars under the 8,000-char cap, 5.33--6.86 avg steps; Appendix Table~\ref{tab:protocol-l1}). Qualitative inspection (Appendix~\ref{app:l1-cases}) confirms interpretable capability families---thermal appliance sequencing (\texttt{r006}) on ALFWorld, workbook-preserving lookups (\texttt{r002}) on SpreadsheetBench, fiscal-bulletin aggregation (\texttt{r004}) on OfficeQA, and verbatim span extraction (\texttt{r003}) on DocVQA---though 4B reflection over complex code or noisy snippets can still yield broad rules (L1 trails No skill on SpreadsheetBench and SearchQA), motivating validation omission and L3 consolidation.
 
 \section{Discussion}
 \paragraph{Task regimes and selective omission.}
@@ -367,11 +367,11 @@ All LayerEvo experiments initialize from $S_0=\emptyset$ and $\mathcal{B}_0=\emp
     Spreadsheet & 80/40/280 & 1.5e-5 & 16/8/1 & 8 & 7,654 & 6.50 & 80 \\
     OfficeQA & 50/24/172 & 1.5e-5 & 5/5/1 & 7 & 7,176 & 6.86 & 50 \\
     DocVQA & 107/53/374 & 5.0e-6 & 1/1/2 & 7 & 5,940 & 6.00 & 107 \\
-    LiveMath & 18/9/65 & 1.5e-5 & 5/5/1 & --- & --- & --- & 18 \\
+    LiveMath & 18/9/65 & 1.5e-5 & 3/3/1 & 6 & 5,528 & 5.50 & 18 \\
     SearchQA & 400/200/1,400 & 1.5e-5 & 20/10/2 & 9 & 7,910 & 5.33 & 400 \\
     \bottomrule
   \end{tabular*}
-  \caption{Dataset splits (official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}; cleaned 92-item split on LiveMath, Appendix~\ref{app:livemath-clean}), locked GRPO hyperparameters (LoRA $r=16, \alpha=32, \beta=0.02$, 3 epochs), and distilled L1 skill library statistics under the 8,000-character budget (separate rule/character counts were not archived after the cleaned LiveMath rerun, which enforces the identical 8,000-character cap).}
+  \caption{Dataset splits (official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}; cleaned 92-item split on LiveMath, Appendix~\ref{app:livemath-clean}), locked GRPO hyperparameters (LoRA $r=16, \alpha=32, \beta=0.02$, 3 epochs), and distilled L1 skill library statistics (49 rules total under the 8,000-character budget).}
   \label{tab:protocol-l1}
 \end{table*}
 

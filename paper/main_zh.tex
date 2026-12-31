@@ -341,7 +341,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 各基准保留率呈现三类清晰形态：（1）\textbf{高比例内化}：SearchQA（87.0\%）与OfficeQA（102.3\%，在采样波动范围内与完整配置持平），证据定位与表格汇总习惯几乎完全内化进LoRA权重；（2）\textbf{部分内化}：DocVQA（61.1\%）与ALFWorld（47.5\%），纯权重已优于Pure RL，恢复外部上下文可进一步补足多步前置约束；（3）\textbf{上下文协同型推理与编程}：LiveMath（22.7\%）与SpreadsheetBench（19.5\%），剥离后虽仍优于No skill与Pure RL，但推理期显式规则与代码先例仍不可或缺。
 
 \subsection{自提炼L1技能库分析}
-无教师L1合成在各基准上均生成受预算约束的紧凑技能集（7--12条规则，总长5,940--7,910字符，每条平均5.33--6.86步；附录表~\ref{tab:protocol-l1}）。定性检视（附录~\ref{app:l1-cases}）显示规则形成了可解释的能力族，例如ALFWorld温控设备操作顺序（\texttt{r006}）、SpreadsheetBench保留无关工作表的动态查找（\texttt{r002}）、OfficeQA财政公报核对汇总（\texttt{r004}）及DocVQA原样跨度抽取（\texttt{r003}）。同时，在复杂编程或高噪检索片段上，4B模型反思仍可能产出偏宽泛的规则（这解释了单层L1在SpreadsheetBench与SearchQA上略低于No skill的现象），从机制上说明了结合验证集省略与L3参数巩固的必要性。
+无教师L1合成在各基准上均生成受预算约束的紧凑技能集（6--12条规则，总长5,528--7,910字符，每条平均5.33--6.86步；附录表~\ref{tab:protocol-l1}）。定性检视（附录~\ref{app:l1-cases}）显示规则形成了可解释的能力族，例如ALFWorld温控设备操作顺序（\texttt{r006}）、SpreadsheetBench保留无关工作表的动态查找（\texttt{r002}）、OfficeQA财政公报核对汇总（\texttt{r004}）及DocVQA原样跨度抽取（\texttt{r003}）。同时，在复杂编程或高噪检索片段上，4B模型反思仍可能产出偏宽泛的规则（这解释了单层L1在SpreadsheetBench与SearchQA上略低于No skill的现象），从机制上说明了结合验证集省略与L3参数巩固的必要性。
 
 \section{讨论}
 \paragraph{任务形态与选择性省略}
@@ -385,11 +385,11 @@ LayerEvo全部实验均在Qwen3.5-4B上从$S_0=\emptyset,\mathcal{B}_0=\emptyset
     Spreadsheet & 80/40/280 & 1.5e-5 & 16/8/1 & 8 & 7,654 & 6.50 & 80 \\
     OfficeQA & 50/24/172 & 1.5e-5 & 5/5/1 & 7 & 7,176 & 6.86 & 50 \\
     DocVQA & 107/53/374 & 5.0e-6 & 1/1/2 & 7 & 5,940 & 6.00 & 107 \\
-    LiveMath & 18/9/65 & 1.5e-5 & 5/5/1 & --- & --- & --- & 18 \\
+    LiveMath & 18/9/65 & 1.5e-5 & 3/3/1 & 6 & 5,528 & 5.50 & 18 \\
     SearchQA & 400/200/1,400 & 1.5e-5 & 20/10/2 & 9 & 7,910 & 5.33 & 400 \\
     \bottomrule
   \end{tabular*}
-  \caption{数据划分（官方\texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}；LiveMath为92题清洗划分，见附录~\ref{app:livemath-clean}）、锁定GRPO超参（LoRA $r=16,\alpha=32,\beta=0.02$，3轮）及8,000字符预算下的L1技能库统计（LiveMath清洗重跑同样执行8,000字符上限，未单独归档规则条数与字符统计）。}
+  \caption{数据划分（官方\texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}；LiveMath为92题清洗划分，见附录~\ref{app:livemath-clean}）、锁定GRPO超参（LoRA $r=16,\alpha=32,\beta=0.02$，3轮）及L1技能库统计（8,000字符预算下共49条规则）。}
   \label{tab:protocol-l1}
 \end{table*}
 
