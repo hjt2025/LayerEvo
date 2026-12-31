@@ -1,0 +1,41 @@
+{
+  "protocol_name": "clean_48k",
+  "send_seed": true,
+  "serving": {
+    "engine": "vllm",
+    "max_model_len": 49152,
+    "dtype": "bfloat16"
+  },
+  "actor_generation_config": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "presence_penalty": 0.0,
+    "top_k": null,
+    "enable_thinking": false
+  },
+  "optimizer_generation_config": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "presence_penalty": 0.0,
+    "top_k": null,
+    "enable_thinking": false
+  },
+  "harness": {
+    "initial_skill": "",
+    "omit_initial_skill": true,
+    "max_turns": {
+      "alfworld": 50,
+      "spreadsheetbench": 30,
+      "officeqa": 40,
+      "docvqa": 1,
+      "livemathematicianbench": 1,
+      "searchqa": 1
+    }
+  },
+  "evaluation": {
+    "val_samples": 8,
+    "test_samples": 8,
+    "allow_single_sample_test": false,
+    "test_used_for_selection": false
+  }
+}

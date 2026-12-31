@@ -1,0 +1,59 @@
+{
+  "protocol_name": "trace2skill_aligned",
+  "send_seed": false,
+  "serving": {
+    "engine": "vllm",
+    "max_model_len": 49152,
+    "dtype": "bfloat16"
+  },
+  "actor_generation_config": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "presence_penalty": 2.0,
+    "max_tokens": null,
+    "timeout": 600,
+    "extra_body": {
+      "top_k": 40,
+      "min_p": 0.0,
+      "repetition_penalty": 1.0,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "optimizer_generation_config": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "presence_penalty": 1.5,
+    "max_tokens": null,
+    "timeout": 1800,
+    "extra_body": {
+      "top_k": 20,
+      "min_p": 0.0,
+      "repetition_penalty": 1.0,
+      "chat_template_kwargs": {
+        "enable_thinking": true
+      }
+    }
+  },
+  "harness": {
+    "initial_skill": "",
+    "max_observation_chars": 6000,
+    "observation_head_chars": 3000,
+    "observation_tail_chars": 3000,
+    "max_turns": {
+      "spreadsheetbench": 100,
+      "docvqa": 20,
+      "error_analyst": 100
+    },
+    "stop_sequences": [
+      "Observation:"
+    ]
+  },
+  "evolution": {
+    "stage1_rollouts_per_task": 1,
+    "analyst_workers": 128,
+    "merge_batch_size": 32,
+    "patch_pipeline": "json"
+  }
+}
