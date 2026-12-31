@@ -190,17 +190,17 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     place_icon(ax, "memory_cards.png" if legacy_icons else "icon_l2_memory.png",
                x2 + 0.054, l2_y + 0.115, zoom=0.100 if legacy_icons else 0.106, zorder=6)
     retrieval_labels = (
-        "静态：任务开始时检索" if zh else "Static · Episode Start",
-        "动态：逐轮重新检索" if zh else "Dynamic · Per Turn",
-        "对比：相关性门控" if zh else "Contrastive · Relevance Gate",
+        "静态：任务开始时检索" if zh else "Static (Start) · Dynamic (Turn)",
+        "动态：逐轮重新检索" if zh else "Contrastive · Success + Pitfall",
+        "对比：相关性门控" if zh else "Val@8 Gate · Selective Omission",
     )
     for index, label in enumerate(retrieval_labels):
         pill(ax, x2 + 0.098, l2_y + 0.153 - index * 0.055, 0.178, 0.046, label,
-             fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.0, r=0.009)
+             fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.0 if zh else 7.2, r=0.009)
     arrow(ax, (x2 + 0.279, l2_y + 0.120), (x2 + 0.300, l2_y + 0.120), color=C["l2_ac"], lw=1.9, ms=12)
     card(ax, x2 + 0.302, l2_y + 0.048, 0.058, 0.148, fc="white", ec=C["l2_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
-    ax.text(x2 + 0.331, l2_y + 0.140, r"$\mathbf{\mathcal{B}^*}$", ha="center", va="center", fontsize=14.5, color=C["l2_ac"], zorder=6)
-    ax.text(x2 + 0.331, l2_y + 0.078, "经验库" if zh else "Bank", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
+    ax.text(x2 + 0.331, l2_y + 0.140, r"$\mathbf{\mathcal{B}^*,\rho^*}$", ha="center", va="center", fontsize=11.0, color=C["l2_ac"], zorder=6)
+    ax.text(x2 + 0.331, l2_y + 0.078, "经验库" if zh else "Policy", ha="center", va="center", fontsize=8.0, fontweight="bold", color=C["muted"], zorder=6)
 
     # --- L3: Multi-Turn RL (θ -> θ*) ---
     l3_y, l3_h = 0.040, 0.284
@@ -231,10 +231,12 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         ax.text(x2 + 0.323, l3_y + 0.065, r"$\mathbf{\theta^*}$ (4B)",
                 ha="center", va="center", fontsize=8.9, fontweight="bold", color=C["l3_ac"], zorder=6)
     else:
-        # Left icon aligned with L1/L2 (x2 + 0.054): crisp custom flat-vector snowflake (Freeze S*, M*)
-        place_icon(ax, "icon_l3_snowflake.png", x2 + 0.054, l3_y + 0.138, zoom=0.095, zorder=6)
-        ax.text(x2 + 0.053, l3_y + 0.044, r"冻结 $(S^*,\mathcal{B}^*,\rho)$" if zh else r"Freeze $(S^*,\mathcal{B}^*,\rho)$",
-                ha="center", va="center", fontsize=6.9 if zh else 6.6, fontweight="bold", color="#5b21b6", zorder=6)
+        # Left icon aligned with L1/L2 (x2 + 0.054): crisp custom flat-vector snowflake (Freeze S*, B*, rho*)
+        place_icon(ax, "icon_l3_snowflake.png", x2 + 0.052, l3_y + 0.152, zoom=0.086, zorder=6)
+        ax.text(x2 + 0.052, l3_y + 0.074, "冻结" if zh else "Freeze",
+                ha="center", va="center", fontsize=7.6 if zh else 7.4, fontweight="bold", color="#5b21b6", zorder=6)
+        ax.text(x2 + 0.052, l3_y + 0.040, r"$(S^*,\mathcal{B}^*,\rho^*)$",
+                ha="center", va="center", fontsize=7.3, fontweight="bold", color="#5b21b6", zorder=6)
 
         # Middle column aligned with L1/L2 (x2 + 0.098, w = 0.178): mini GRPO curve + compact pill
         draw_grpo_curve(ax, x2 + 0.098, l3_y + 0.106, 0.178, 0.098, zorder=4)
@@ -297,10 +299,10 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     bw = (w3 - 0.036) / 3
     for bi, (bt, bfc, bec, btc) in enumerate([
         (r"$S^*$", C["l1_pill"], C["l1_bd"], C["l1_ac"]),
-        (r"$\mathcal{B}^*$", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
+        (r"$\mathcal{B}^*,\rho^*$", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
         (r"$\theta^*$", C["l3_pill"], C["l3_bd"], C["l3_ac"]),
     ]):
-        pill(ax, x3 + 0.014 + bi * (bw + 0.004), 0.580, bw, 0.046, bt, fc=bfc, ec=bec, tc=btc, fs=8.4, r=0.007)
+        pill(ax, x3 + 0.014 + bi * (bw + 0.004), 0.580, bw, 0.046, bt, fc=bfc, ec=bec, tc=btc, fs=7.7 if bi == 1 else 8.4, r=0.007)
 
     arrow(ax, (x3 + w3 / 2, 0.556), (x3 + w3 / 2, 0.506), color=C["ev_ac"], lw=1.7, ms=12)
 

@@ -31,22 +31,22 @@ def save_all(fig, stem):
 def build_fig1_main():
     panels = [
         ("ALFWorld (50 steps · 134 test)", "Success Rate (%)", 0, 74, [0, 10, 20, 30, 40, 50, 60, 70]),
-        ("SpreadsheetBench V400 (280 test)", "Exact Match (%)", 0, 26, [0, 5, 10, 15, 20, 25]),
+        ("SpreadsheetBench V400 (280 test)", "Exact Match (%)", 0, 24.5, [0, 5, 10, 15, 20]),
         ("OfficeQA (172 test)", "Normalized EM (%)", 0, 32, [0, 5, 10, 15, 20, 25, 30]),
         ("DocVQA (374 test)", "Mean ANLS (%)", 84, 94.2, [84, 86, 88, 90, 92, 94]),
-        ("LiveMathematicianBench (125 test)", "Accuracy (%)", 0, 76, [0, 10, 20, 30, 40, 50, 60, 70]),
+        ("LiveMathematicianBench (65 test)", "Accuracy (%)", 0, 56, [0, 10, 20, 30, 40, 50]),
         ("SearchQA (1,400 test)", "SQuAD EM (%)", 60, 80.5, [60, 65, 70, 75, 80]),
     ]
     data = {
-        "No\nskill":          [37.03, 17.50, 14.17, 86.75, 25.40, 66.01],
-        "Trace2\nSkill":  [42.80, 17.50, 12.21, 87.53, 31.50, 64.57],
-        "SkillOpt":       [45.30, 14.00, 13.37, 88.27, 48.70, 66.43],
-        "WikiSkill":      [53.70, 21.10, 16.28, 89.45, 49.70, 65.79],
-        "LayerEvo\n(w/o L3)": [59.89, 16.88, 22.02, 90.59, 42.00, 65.86],
-        "LayerEvo":         [60.63, 18.88, 26.02, 91.43, 63.50, 77.04],
+        "No\nskill":          [36.66, 14.73, 13.37, 86.75, 39.81, 65.85],
+        "SkillOpt":       [47.01, 11.96, 21.08, 90.44, 36.35, 65.49],
+        "WikiSkill":      [45.34, 12.81, 23.18, 89.27, 40.38, 64.80],
+        "Trace2\nSkill":  [45.80, 12.10, 22.97, 90.00, 41.73, 65.50],
+        "LayerEvo\n(w/o L3)": [59.89, 16.88, 22.02, 90.59, 43.08, 65.86],
+        "LayerEvo":         [60.63, 18.88, 26.02, 91.43, 44.04, 77.04],
     }
     labels = list(data.keys())
-    colors = ["#94A3B8", "#F59E0B", "#8B5CF6", "#14B8A6", "#60A5FA", "#1D4ED8"]
+    colors = ["#94A3B8", "#8B5CF6", "#14B8A6", "#F59E0B", "#60A5FA", "#1D4ED8"]
 
     fig, axes = plt.subplots(2, 3, figsize=(13.2, 6.8), dpi=180)
     fig.subplots_adjust(hspace=0.40, wspace=0.22, top=0.84, bottom=0.10, left=0.055, right=0.985)
@@ -58,7 +58,7 @@ def build_fig1_main():
     )
     fig.text(
         0.5, 0.903,
-        "6-Benchmark Macro Avg:  No skill 41.1%  ·  Trace2Skill 42.7%  ·  SkillOpt 46.0%  ·  WikiSkill 49.3%  ·  LayerEvo (w/o L3) 49.5%  ·  LayerEvo 56.3% (+15.1 pp)",
+        "6-Benchmark Macro Avg:  No skill 42.9%  ·  SkillOpt 45.4%  ·  WikiSkill 46.0%  ·  Trace2Skill 46.4%  ·  LayerEvo (w/o L3) 49.7%  ·  LayerEvo 53.0% (+10.2 pp)",
         ha="center", va="center", fontsize=9.8, color="#475569",
     )
 
@@ -98,7 +98,7 @@ def build_fig1_main():
 
         d_no = vals[5] - vals[0]
         is_top = vals[5] >= max(vals) - 1e-6
-        badge = f"+{d_no:.1f} pp · #1 Pure 4B" if is_top else f"+{d_no:.1f} pp · +{vals[5]-vals[4]:.1f} pp over w/o L3"
+        badge = f"+{d_no:.1f} pp vs. No skill" if is_top else f"+{d_no:.1f} pp · +{vals[5]-vals[4]:.1f} pp over w/o L3"
         fc = "#EFF6FF" if is_top else "#F1F5F9"
         ec = "#93C5FD" if is_top else "#CBD5E1"
         tc = "#1D4ED8" if is_top else "#334155"
@@ -111,7 +111,7 @@ def build_fig1_main():
 
     fig.text(
         0.5, 0.02,
-        "LayerEvo adapts from S₀ = ∅ with validation Avg@8 selection and full-test Avg@8 evaluation. All deltas are computed relative to unified No skill (41.14%).",
+        "LayerEvo adapts from S₀ = ∅ with validation Avg@8 selection and full-test Avg@8 evaluation. All deltas are computed relative to unified No skill (42.86%).",
         ha="center", va="center", fontsize=8.5, style="italic", color="#64748B",
     )
     save_all(fig, "fig1_main_comparison")
@@ -119,71 +119,74 @@ def build_fig1_main():
 
 def build_fig2_val_curves():
     # Clean Val@8 RL trajectories (RL1 -> RL2 -> RL3), plus Pre-RL for valid non-raw context arms.
-    # No legacy buggy `raw` validation numbers included.
+    # Selected checkpoint index follows unrounded Val@8 selection (ties prefer RL > Pre-RL, earlier RL epoch).
     specs = [
         ("ALFWorld (Val@8)",
-         [64.58, 63.19, 64.58, 64.58], [69.44, 69.44, 65.97, 65.28], [None, 43.75, 41.67, 41.67], (36, 75)),
+         [64.58, 63.19, 64.58, 64.58], [69.44, 69.44, 65.97, 65.28], [None, 43.75, 41.67, 41.67], 1, (36, 76)),
         ("Spreadsheet (Val@8)",
-         [10.00, 15.31, 11.56, 15.62], [13.12, 16.88, 17.50, 14.37], [None, 8.44, 12.19, 12.19], (5, 21)),
-        ("OfficeQA (Val@8)",
-         [19.27, 26.04, 24.48, 27.60], [24.48, 30.21, 27.60, 31.77], [None, 27.08, 33.33, 28.65], (16, 38)),
+         [10.00, 15.31, 11.56, 15.62], [13.12, 16.88, 17.50, 14.37], [None, 8.44, 12.19, 12.19], 2, (5, 21.5)),
+        ("OfficeQA (Val@8) · L2+L3",
+         [19.27, 26.04, 24.48, 27.60], [24.48, 30.21, 27.60, 31.77], [None, 27.08, 33.33, 28.65], 3, (16, 38)),
         ("DocVQA (Val@8) · L1+L3 overlap",
-         [93.08, 92.99, 93.97, 93.75], [93.08, 92.99, 93.97, 93.75], [None, 91.06, 93.93, 94.01], (88, 96.5)),
+         [93.08, 92.99, 93.97, 93.75], [93.08, 92.99, 93.97, 93.75], [None, 91.06, 93.93, 94.01], 2, (88, 96.5)),
         ("LiveMath (Val@8)",
-         [47.06, 44.12, 36.76, 45.59], [55.15, 74.26, 75.74, 76.47], [None, 27.94, 22.06, 28.68], (18, 84)),
-        ("SearchQA (Val@8)",
-         [60.19, 67.38, 70.12, 70.38], [61.00, 70.94, 73.25, 74.19], [None, 68.25, 71.31, 71.50], (56, 78)),
+         [51.39, 48.61, 48.61, 48.61], [51.39, 48.61, 51.39, 48.61], [None, 26.39, 36.11, 40.28], 2, (22, 57)),
+        ("SearchQA (Val@8) · L2+L3",
+         [60.19, 67.38, 70.12, 70.38], [61.00, 70.94, 73.25, 74.19], [None, 68.25, 71.31, 71.50], 3, (56, 78.5)),
     ]
     xticks = [0, 1, 2, 3]
     xlabels = ["Pre-RL", "RL1", "RL2", "RL3"]
 
-    fig, axes = plt.subplots(2, 3, figsize=(12.6, 6.2), dpi=180)
-    fig.subplots_adjust(hspace=0.40, wspace=0.22, top=0.78, bottom=0.09, left=0.055, right=0.98)
+    fig, axes = plt.subplots(2, 3, figsize=(9.6, 4.35), dpi=220)
+    fig.subplots_adjust(hspace=0.46, wspace=0.23, top=0.84, bottom=0.09, left=0.055, right=0.985)
 
-    fig.text(
-        0.5, 0.955,
-        "LayerEvo — Validation Reward Progression Across GRPO Epochs (Val@8)",
-        ha="center", va="center", fontsize=14, fontweight="bold", color="#0F172A",
-    )
-
-    for ax, (title, l13, l123, l3, (ymin, ymax)) in zip(axes.flat, specs):
+    for ax, (title, l13, l123, l3, sel_idx, (ymin, ymax)) in zip(axes.flat, specs):
         def plot_series(ys, **kw):
             xs_v = [i for i, v in enumerate(ys) if v is not None]
             ys_v = [v for v in ys if v is not None]
             return ax.plot(xs_v, ys_v, **kw)
 
-        h3, = plot_series(l3, color="#BE123C", linestyle=":", marker="s", markersize=4.8, linewidth=2.0, label="L3 (Pure RL)")
-        h123, = plot_series(l123, color="#0F8A5F", linestyle="-", marker="o", markersize=5.5, linewidth=2.5, label="LayerEvo")
-        h13, = plot_series(l13, color="#D97706", linestyle="--", marker="^", markersize=5.0, linewidth=2.0, label="L1+L3")
+        h3, = plot_series(l3, color="#BE123C", linestyle=":", marker="s", markersize=4.4, linewidth=1.8, label="L3 (Pure RL)")
+        h123, = plot_series(l123, color="#0F8A5F", linestyle="-", marker="o", markersize=5.0, linewidth=2.2, label="LayerEvo")
+        h13, = plot_series(l13, color="#D97706", linestyle="--", marker="^", markersize=4.6, linewidth=1.8, label="L1+L3")
 
-        ax.set_title(title, fontsize=10.8, fontweight="bold", color="#0F172A", pad=7)
+        sel_v = l123[sel_idx]
+        h_sel = ax.scatter(
+            [sel_idx], [sel_v], marker="*", s=135, facecolor="#FACC15",
+            edgecolor="#065F46", linewidth=1.0, zorder=7, label="Selected Val@8 Checkpoint",
+        )
+
+        ax.set_title(title, fontsize=9.6, fontweight="bold", color="#0F172A", pad=5)
         ax.set_xticks(xticks)
-        ax.set_xticklabels(xlabels, fontsize=8.8, color="#334155")
-        ax.set_xlim(-0.2, 3.45)
+        ax.set_xticklabels(xlabels, fontsize=8.4, color="#334155")
+        ax.set_xlim(-0.22, 3.35)
         ax.set_ylim(ymin, ymax)
-        ax.yaxis.grid(True, linestyle="--", linewidth=0.7, color="#E2E8F0")
+        ax.yaxis.grid(True, linestyle="--", linewidth=0.65, color="#E2E8F0")
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-        ax.tick_params(axis="y", labelsize=8.5, colors="#64748B")
+        ax.tick_params(axis="y", labelsize=8.2, colors="#64748B")
 
-        last_v = l123[-1]
-        ax.text(3.08, last_v, f"{last_v:.1f}%", va="center", ha="left", fontsize=8.8, fontweight="bold", color="#0F8A5F")
+        dy = (ymax - ymin) * 0.065
+        ax.text(
+            sel_idx, sel_v + dy, f"{sel_v:.1f}%",
+            va="bottom", ha="center", fontsize=8.2, fontweight="bold", color="#065F46",
+        )
 
     fig.legend(
-        [h3, h123, h13],
-        ["L3 (Pure RL)", "LayerEvo", "L1+L3"],
-        loc="upper center", bbox_to_anchor=(0.5, 0.91), ncol=3,
-        frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=9.5,
+        [h3, h13, h123, h_sel],
+        ["L3 (Pure RL)", "L1+L3", "LayerEvo", "Selected Checkpoint (Val@8)"],
+        loc="upper center", bbox_to_anchor=(0.5, 0.985), ncol=4,
+        frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=8.8,
     )
     save_all(fig, "fig2_val_reward_curves")
 
 
 def build_fig3_l2_gating():
     groups = ["ALFWorld", "Spreadsheet", "OfficeQA", "DocVQA", "LiveMath", "SearchQA", "Macro Avg"]
-    l1_off  = [57.00, 13.88, 17.01, 90.59, 36.70, 63.61, 46.46]
-    st_040  = [60.07, 15.62, 18.90, 90.51, 37.40, 63.21, 47.62]
-    st_top2 = [60.63, 16.88, 19.77, 89.75, 42.00, 52.15, 46.86]
-    gated   = [59.89, 16.88, 22.02, 90.59, 42.00, 65.86, 49.54]
+    l1_off  = [57.00, 13.88, 17.01, 90.59, 39.04, 63.61, 46.86]
+    st_040  = [60.07, 15.62, 18.90, 90.51, 43.08, 63.21, 48.57]
+    st_top2 = [60.63, 16.88, 19.77, 89.75, 38.27, 52.15, 46.24]
+    gated   = [59.89, 16.88, 22.02, 90.59, 43.08, 65.86, 49.72]
 
     fig, ax = plt.subplots(figsize=(13.0, 4.5), dpi=180)
     x = np.arange(len(groups))
@@ -226,13 +229,13 @@ def build_fig3_l2_gating():
 
 def build_fig4_internalization():
     rows = [
-        ("ALFWorld",    37.03, 60.63, 48.04),
-        ("Spreadsheet", 17.50, 18.88, 15.54),
-        ("OfficeQA",    14.17, 26.02, 26.31),
+        ("ALFWorld",    36.66, 60.63, 48.04),
+        ("Spreadsheet", 14.73, 18.88, 15.54),
+        ("OfficeQA",    13.37, 26.02, 26.31),
         ("DocVQA",      86.75, 91.43, 89.61),
-        ("LiveMath",    25.40, 63.50, 32.50),
-        ("SearchQA",    66.01, 77.04, 75.59),
-        ("Macro Avg",   41.14, 56.25, 47.93),
+        ("LiveMath",    39.81, 44.04, 40.77),
+        ("SearchQA",    65.85, 77.04, 75.59),
+        ("Macro Avg",   42.86, 53.01, 49.31),
     ]
     fig, ax = plt.subplots(figsize=(11.8, 4.4), dpi=180)
     ys = np.arange(len(rows))[::-1]
@@ -241,24 +244,25 @@ def build_fig4_internalization():
     for y, (name, ns, ctx, stp) in zip(ys, rows):
         lo, hi = min(ns, ctx, stp), max(ns, ctx, stp)
         ax.plot([lo, hi], [y, y], color="#CBD5E1", linewidth=4.5, solid_capstyle="round", zorder=1)
-        ax.scatter([ns],  [y], s=62, color="#94A3B8", edgecolor="white", linewidth=1.2, zorder=3, label="No skill (41.14%)" if y == ys[0] else None)
-        ax.scatter([ctx], [y], s=76, color="#0F8A5F", edgecolor="white", linewidth=1.2, zorder=4, label="Best RL with Context (56.25%)" if y == ys[0] else None)
-        ax.scatter([stp], [y], s=62, marker="D", color="#2563EB", edgecolor="white", linewidth=1.1, zorder=5, label="Best RL Stripped (No L1/L2, 47.93%)" if y == ys[0] else None)
+        ax.scatter([ns],  [y], s=62, color="#94A3B8", edgecolor="white", linewidth=1.2, zorder=3, label="No skill (42.86%)" if y == ys[0] else None)
+        ax.scatter([ctx], [y], s=76, color="#0F8A5F", edgecolor="white", linewidth=1.2, zorder=4, label="Full LayerEvo (53.01%)" if y == ys[0] else None)
+        ax.scatter([stp], [y], s=62, marker="D", color="#2563EB", edgecolor="white", linewidth=1.1, zorder=5, label="L3 Stripped (No Ctx, 49.31%)" if y == ys[0] else None)
         d_int = stp - ns
         d_ctx = ctx - ns
-        ret = round(100.0 * d_int / d_ctx)
         col = "#0F8A5F" if d_int >= 0 else "#BE123C"
-        ax.text(101.5, y, f"Weight {d_int:+.2f} pp ({ret}%)", va="center", ha="left", fontsize=9.2, fontweight="bold", color=col)
+        ret = 100.0 * d_int / d_ctx
+        lbl = f"Weight {d_int:+.2f} pp ({ret:.1f}%)"
+        ax.text(101.5, y, lbl, va="center", ha="left", fontsize=9.0, fontweight="bold", color=col)
 
     ax.set_yticks(ys)
     ax.set_yticklabels([r[0] for r in rows], fontsize=10, fontweight="bold", color="#0F172A")
-    ax.set_xlim(0, 124)
+    ax.set_xlim(0, 127)
     ax.set_xticks([0, 20, 40, 60, 80, 100])
     ax.set_xticklabels(["0%", "20%", "40%", "60%", "80%", "100%"], fontsize=9, color="#475569")
     ax.xaxis.grid(True, linestyle="--", linewidth=0.7, color="#E2E8F0", zorder=0)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.set_title("Ablation III: Knowledge Internalization (Best RL With Context vs. Stripped L1/L2)",
+    ax.set_title("Ablation III: Knowledge Internalization (Full LayerEvo vs. Stripped L1/L2)",
                  fontsize=12.5, fontweight="bold", color="#0F172A", pad=10)
     ax.legend(loc="lower center", bbox_to_anchor=(0.45, -0.22), ncol=3, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=9.0)
     save_all(fig, "fig4_internalization")

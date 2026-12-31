@@ -12,18 +12,23 @@
 \newcommand{\xmark}{{\color{black!35}\ding{55}}}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
-\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{6.5pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6.5pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{3.5pt}
 \setlength{\belowcaptionskip}{1pt}
 \renewcommand{\topfraction}{0.88}
-\renewcommand{\dbltopfraction}{0.85}
-\renewcommand{\textfraction}{0.12}
+\renewcommand{\bottomfraction}{0.55}
+\renewcommand{\dbltopfraction}{0.86}
+\renewcommand{\textfraction}{0.10}
 \renewcommand{\floatpagefraction}{0.75}
 \renewcommand{\dblfloatpagefraction}{0.75}
 \setcounter{topnumber}{2}
+\setcounter{bottomnumber}{2}
 \setcounter{dbltopnumber}{2}
 \newcommand{\papertitle}{LayerEvo: Hierarchical Agent Self-Evolution with a Shared Experience Bank}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\-\do\_}
 \title{LayerEvo: Hierarchical Agent Self-Evolution\\with a Shared Experience Bank}
 \hypersetup{pdftitle={\papertitle}}
 \author{Anonymous}
@@ -31,45 +36,44 @@
 \definecolor{scoregain}{HTML}{166534}
 \definecolor{scoreloss}{HTML}{B91C1C}
 \definecolor{rowours}{HTML}{EEF6F3}
-\renewcommand{\dbltopfraction}{0.85}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Self-evolving language agents typically adapt through a single channel---text skills, episodic memory, or model weights---while joint methods often require stronger teachers or apply a fixed stack to every task. We introduce \textbf{\mbox{LayerEvo}}, a teacher-free staged hierarchical adaptation framework built around one evidence-separated shared experience bank on Qwen3.5-4B. The bank supports multi-granularity reuse---capability-family text skills (L1) distilled from successful trajectories, weighted dual-channel contrastive precedents (L2), and fixed-context multi-turn GRPO weights (L3). Before RL, validation-based selection matches each task to its needed combination, selectively omitting interfering components. Starting from an empty skill ($S_0 = \emptyset$) across six benchmarks (validation Avg@8 selection, full-test Avg@8 evaluation), training-free LayerEvo (w/o L3) reaches 49.54\% macro average (+8.40 points over the 41.14\% no-skill baseline), outperforming Trace2Skill (42.69\%), SkillOpt (46.01\%), and WikiSkill (49.34\%). Full LayerEvo reaches 56.25\% (+15.11 points over no-skill, +6.91 over WikiSkill), winning five benchmarks and improving on all six. Ablations confirm selective omission across tasks, show pure RL (44.44\%) and post-hoc stacking (49.73\%) trail LayerEvo by 11.81 and 6.52 points, and verify that stripped L3 weights retain 47.93\% (44.9\% gain retention).
+Self-evolving language agents typically adapt through a single channel---text skills, episodic memory, or model weights---while joint methods often rely on stronger teachers or apply a fixed stack to every task. We introduce \textbf{\mbox{LayerEvo}}, a teacher-free staged hierarchical adaptation framework built around an evidence-separated shared experience bank on Qwen3.5-4B. The bank supports multi-granularity reuse across capability-family text skills distilled from successful trajectories (L1), weighted dual-channel contrastive precedents (L2), and fixed-context multi-turn GRPO weights (L3), while validation-based context selection matches each task to its needed layers and omits interfering ones. Starting from an empty skill library ($S_0 = \emptyset$) across six heterogeneous benchmarks under validation Avg@8 selection and full-test Avg@8 evaluation, training-free LayerEvo (w/o L3) reaches 49.72\% macro average (+6.86 percentage points over the 42.86\% no-skill baseline), outperforming all external training-free baselines without task regressions. Full LayerEvo reaches 53.01\% (+10.15 points over no-skill), achieving the highest score on all six benchmarks. Controlled ablations verify that selective layer omission outperforms fixed retrieval policies, staging context before GRPO surpasses both pure RL and post-hoc context attachment, and stripping all external context at test time retains 63.5\% of total gains in LoRA weights.
 \end{abstract}
 
 \section{Introduction}
-In ALFWorld, an agent asked to place a clean bowl in a cabinet can locate the bowl, pick it up, and walk to the right cabinet, yet still fail because it skipped washing. The execution log records every action and environment response needed to distill a general washing rule, store a concrete precedent, or update policy weights via outcome reward. When a 4B model adapts without a frontier teacher, however, each channel carries distinct strengths and failure modes, and combining them without gating can degrade performance.
+In ALFWorld, an agent asked to place a clean bowl in a cabinet can locate the bowl, pick it up, and walk to the right cabinet, yet still fail because it skipped washing. The execution log records every action and environment response needed to distill a general washing rule, store a concrete precedent, or update policy weights via outcome reward. When a 4B model adapts without a frontier teacher, however, each channel carries distinct strengths and failure modes, and combining them unconditionally can hurt performance.
 
-Prior work has advanced each channel separately: distilling text skills from execution traces~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}, constructing and retrieving procedural memory~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}, and coupling skills or tool graphs with reinforcement learning~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl,xia2026skillrl}. Yet these channels operate at different levels of granularity. On multi-step household tasks or research-level mathematics, abstract rules flag preconditions while concrete cases illustrate exact command syntax or proof checks. On evidence-dense question answering, by contrast, entities or passages from retrieved training cases can distract a 4B model from the current document and trigger sharp regressions. When a small model reflects on its own failures, unverified hypotheses can also corrupt persistent skills if written directly into global rules, while on-policy RL run without non-parametric scaffolding can stall under sparse rewards.
+Prior work has advanced these channels largely in isolation: distilling text skills from execution traces~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}, constructing and retrieving procedural memory~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}, or coupling skills and tool graphs with reinforcement learning~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl,xia2026skillrl}. Yet different task regimes demand different granularities. Multi-step household control and mathematical reasoning benefit from pairing abstract precondition rules with concrete syntax or proof precedents. On evidence-dense question answering, by contrast, entities from retrieved training cases can distract a 4B model from the target passage and cause sharp regressions. Moreover, when a small model reflects on its own failures, unverified root-cause guesses can corrupt persistent skills if written directly into global rules, whereas on-policy RL without non-parametric scaffolding often stalls under sparse rewards.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.83\textwidth]{figures/out/fig2_architecture.pdf}
-  \caption{Overview of LayerEvo. Online training rollouts undergo separate success and failure reflection to populate the shared experience bank $\mathcal{B}$. L1 distills capability-family skills $S^*$ solely from procedures distilled from successful trajectories; L2 retrieves contrastive cases under a validation-selected dual-channel policy $\rho^*$; L3 optimizes LoRA weights $\theta^*$ via fixed-context multi-turn GRPO with $(S^*, \mathcal{B}^*, \rho^*)$ frozen.}
+  \includegraphics[width=0.82\textwidth]{figures/out/fig2_architecture.pdf}
+  \caption{Overview of LayerEvo. Online training rollouts undergo separate success and failure reflection to populate the shared experience bank $\mathcal{B}$. L1 distills capability-family skills $S^*$ solely from verified successful procedures; L2 retrieves contrastive cases under a validation-selected policy $\rho^*$ (which may gate off interfering layers); L3 optimizes LoRA weights $\theta^*$ via fixed-context multi-turn GRPO with $(S^*, \mathcal{B}^*, \rho^*)$ frozen.}
   \label{fig:arch}
 \end{figure*}
 
-We organize all three channels around one shared experience bank in a teacher-free staged hierarchical adaptation framework, \textbf{LayerEvo} (Figure~\ref{fig:arch}), where a single Qwen3.5-4B model serves as executor, reflector, skill writer, and RL policy. Rather than imposing every component unconditionally, LayerEvo uses one evidence-separated bank $\mathcal{B}$ to support reuse at multiple granularities: \textbf{L1} distills bounded capability-family skills from successful trajectories; \textbf{L2} retrieves contrastive precedents via weighted dense--lexical fusion, with validation-based context selection choosing the task-appropriate combination---including omitting L1 or L2 when a component hurts; and \textbf{L3} runs three epochs of fixed-context, episode-normalized GRPO to maintain a consistent retrieval policy and remove length bias.
+We organize all three channels around one shared experience bank in a teacher-free staged hierarchical adaptation framework, \textbf{LayerEvo} (Figure~\ref{fig:arch}), where a single Qwen3.5-4B model serves as executor, reflector, skill writer, and RL policy. Rather than imposing every component on every task, LayerEvo enforces evidence separation inside bank $\mathcal{B}$ to support gated multi-granularity reuse: \textbf{L1} distills bounded capability-family skills exclusively from successful trajectories; \textbf{L2} retrieves contrastive precedents via dense--lexical fusion, with validation-based context selection choosing the task-appropriate combination---including omitting L1 or L2 when a layer interferes; and \textbf{L3} runs fixed-context, episode-normalized GRPO to align training with inference-time retrieval and eliminate multi-turn length bias.
 
-We evaluate LayerEvo across six heterogeneous benchmarks spanning household control, executable spreadsheet coding, grounded financial QA, visual document QA, research mathematics, and open-domain QA. Each benchmark adapts independently from $S_0 = \emptyset$, makes every branching, context-selection, and checkpoint decision strictly on validation Avg@8, and reports full-test Avg@8. Our main contributions are:
+We evaluate LayerEvo across six benchmarks spanning household control, executable spreadsheet coding, grounded financial QA, visual document QA, research mathematics, and open-domain QA. Each benchmark adapts independently from $S_0 = \emptyset$, makes all branching, context-selection, and checkpoint decisions strictly on validation Avg@8, and reports full-test Avg@8. Our contributions are:
 \begin{itemize}
-  \setlength{\itemsep}{1pt}
+  \setlength{\itemsep}{1.5pt}
   \setlength{\parskip}{0pt}
-  \item \textbf{Multi-granularity experience reuse with selective omission.} One evidence-separated bank on a single 4B model supports L1 skills, L2 precedents, and staged L3 GRPO, while validation-based selection chooses each task's needed combination---including rejecting unhelpful components before RL.
-  \item \textbf{Cross-regime benchmark performance.} Under full-test Avg@8, training-free LayerEvo (w/o L3) reaches 49.54\% macro average (+8.40 points over no-skill), ranking first among training-free methods; full LayerEvo reaches 56.25\% (+15.11 over no-skill, +6.91 over WikiSkill), winning 5/6 benchmarks and improving on all 6.
-  \item \textbf{Controlled granularity, ordering, and retention ablations.} Three tasks combine L1+L2 while three omit L1 or L2 (+1.92 points over the best fixed policy); context-conditioned RL (56.25\%) beats pure RL (44.44\%) by +11.81 points and post-hoc stacking (49.73\%) by +6.52 points, while stripped L3 weights retain 47.93\% (44.9\% gain retention, +3.49 over pure RL).
+  \item \textbf{Multi-granularity experience reuse with selective omission.} One evidence-separated bank on a single 4B model supports L1 skills, L2 contrastive precedents, and staged L3 GRPO, while validation-based selection adapts layer composition per task and rejects interfering components before RL.
+  \item \textbf{Consistent gains across heterogeneous regimes.} Under full-test Avg@8, training-free LayerEvo (w/o L3) reaches 49.72\% macro average (+3.37 points over the strongest training-free baseline, Trace2Skill) while avoiding the multi-benchmark regressions seen in prior skill-evolution methods; full LayerEvo reaches 53.01\% (+10.15 over no-skill), ranking first across all six benchmarks.
+  \item \textbf{Granularity, coupling-order, and internalization analysis.} Same-backbone ablations show that task-adaptive context selection outperforms fixed retrieval thresholds, freezing selected context before GRPO substantially beats both pure RL and post-hoc context attachment, and stripped L3 weights retain 63.5\% of total gains without external context.
 \end{itemize}
 
 \section{Related Work}
 \paragraph{Skill evolution.}
-Voyager accumulates executable code in an expanding library~\citep{wang2023voyager}. Trace2Skill extracts trajectory-local lessons from labeled rollouts and merges parallel patches~\citep{ni2026trace2skill}; SkillOpt applies bounded skill edits gated on held-out validation~\citep{yang2026skillopt}; WikiSkill maintains a persistent wiki alongside the skill artifact so accumulated knowledge survives candidate rollbacks~\citep{wikiskill2026}. These methods keep weights frozen and focus on textual rule distillation. LayerEvo adopts this separation between skills and supporting memory, exposing the shared bank directly to gated episodic retrieval and fixed-context RL.
+Voyager accumulates executable code in an expanding library~\citep{wang2023voyager}. Trace2Skill extracts trajectory-local lessons from labeled rollouts and merges parallel patches~\citep{ni2026trace2skill}; SkillOpt applies bounded skill edits gated on held-out validation~\citep{yang2026skillopt}; WikiSkill maintains a persistent wiki alongside the skill artifact so accumulated knowledge survives candidate rollbacks~\citep{wikiskill2026}. These methods keep weights frozen and focus on textual rule distillation. LayerEvo adopts this separation between skills and supporting memory while exposing the shared bank directly to gated episodic retrieval and fixed-context RL.
 
 \begin{table*}[t]
 \centering\scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.04}
+\renewcommand{\arraystretch}{1.06}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{\hspace{14pt}}lcccc@{}}
 \toprule
 Method & Skill & Non-skill & Weights & Teacher & Method & Skill & Non-skill & Weights & Teacher \\
@@ -91,51 +95,51 @@ ACE~\citep{zhang2026ace} & \xmark & \cmark & \xmark & \xmark & \textbf{LayerEvo}
 \end{table*}
 
 \paragraph{Prompt, memory, and weight self-training.}
-Prompt optimizers refine instructions via search, score-conditioned proposals, textual critiques, evolutionary mutation, or Pareto trace reflection: APE~\citep{zhou2023ape}, OPRO~\citep{yang2024opro}, ProTeGi~\citep{pryzant2023protegi}, Promptbreeder~\citep{fernando2023promptbreeder}, and GEPA~\citep{agrawal2026gepa}. Memory frameworks preserve verbal feedback or procedural traces: Reflexion~\citep{shinn2023reflexion}, ACE~\citep{zhang2026ace}, MemRL~\citep{zhang2026memrl}, Mem$^p$~\citep{fang-etal-2026-memp}, and ReMe~\citep{cao-etal-2026-remember}. Weight self-training methods such as STaR~\citep{zelikman2022star} and ReST~\citep{gulcehre2023rest} filter self-generated trajectories by outcome correctness without maintaining explicit skills or retrievable case banks. LayerEvo derives both skills and contrastive cases from one evidence-separated bank and compares directly against same-backbone pure RL.
+Prompt optimizers refine instructions via search, score-conditioned proposals, textual critiques, evolutionary mutation, or Pareto trace reflection: APE~\citep{zhou2023ape}, OPRO~\citep{yang2024opro}, ProTeGi~\citep{pryzant2023protegi}, Promptbreeder~\citep{fernando2023promptbreeder}, and GEPA~\citep{agrawal2026gepa}. Memory frameworks preserve verbal feedback or procedural traces: Reflexion~\citep{shinn2023reflexion}, ACE~\citep{zhang2026ace}, MemRL~\citep{zhang2026memrl}, Mem$^p$~\citep{fang-etal-2026-memp}, and ReMe~\citep{cao-etal-2026-remember}. Weight self-training methods such as STaR~\citep{zelikman2022star} and ReST~\citep{gulcehre2023rest} filter self-generated trajectories by outcome correctness without explicit skills or case banks. LayerEvo derives both skills and contrastive cases from one evidence-separated bank and compares directly with same-backbone pure RL.
 
 \paragraph{Joint adaptation.}
-Recent work couples non-parametric context evolution with weight training. BetterTogether alternates prompt optimization and fine-tuning~\citep{soylu2024better}. SkillRL recursively evolves skills during policy optimization~\citep{xia2026skillrl}, SAGE accumulates reusable skills under skill-integrated GRPO rewards~\citep{wang-etal-2026-reinforcement}, SEARL jointly optimizes policy weights and tool-graph memory~\citep{feng-etal-2026-searl}, and Co-Harness validates harness edits before training on revised trajectories~\citep{chen2026coharness}. Related efforts evolve tool policies (EVOTOOL), capability assets (Mem$^2$Evolve), or training tasks (CoEvolve)~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}. As summarized in Table~\ref{tab:positioning}, several joint systems rely on stronger teachers for skill writing or SFT warm-start. LayerEvo spans skills, episodic retrieval, and policy weights without a teacher in a staged schedule, freezes the validation-selected context harness during RL to maintain a consistent retrieval policy, and directly measures post-training performance retention without external context.
+Recent work couples non-parametric context evolution with weight training. BetterTogether alternates prompt optimization and fine-tuning~\citep{soylu2024better}; SkillRL recursively evolves skills during policy optimization~\citep{xia2026skillrl}; SAGE accumulates reusable skills under skill-integrated GRPO rewards~\citep{wang-etal-2026-reinforcement}; SEARL jointly optimizes policy weights and tool-graph memory~\citep{feng-etal-2026-searl}; and Co-Harness validates harness edits before training on revised trajectories~\citep{chen2026coharness}. Related efforts evolve tool policies (EVOTOOL), capability assets (Mem$^2$Evolve), or training tasks (CoEvolve)~\citep{yang-etal-2026-evotool,cheng-etal-2026-mem2evolve,yang-etal-2026-coevolve}. As summarized in Table~\ref{tab:positioning}, several joint systems rely on stronger teachers for skill writing or SFT warm-start. LayerEvo spans skills, episodic retrieval, and policy weights without a teacher in a staged schedule, freezes the validation-selected context harness during RL, and directly evaluates post-training retention when external context is stripped.
 
 \section{Problem Formulation}
-Given a task $x$, an agent interacts with an environment that returns an observation after each action and assigns an outcome reward upon termination. We represent an agent configuration as a four-tuple $A=(\theta,S,\mathcal{B},\rho)$, where $\theta$ denotes LM parameters, $S$ is a persistent text skill library (possibly empty), $\mathcal{B}$ is a training-only experience bank, and $\rho$ is a retrieval and gating policy. At interaction step $t$, given history $h_t$ and retrieval query $q_t$, the agent samples its next action from
+Given a task $x$, an agent interacts with an environment that returns an observation after each action and assigns an outcome reward upon termination. We represent an agent configuration as $A=(\theta,S,\mathcal{B},\rho)$, where $\theta$ denotes LM parameters, $S$ is a persistent text skill library (possibly empty), $\mathcal{B}$ is a training-only experience bank, and $\rho$ is a retrieval and gating policy. At interaction step $t$, given history $h_t$ and retrieval query $q_t$, the policy samples actions via
 \begin{equation}
  a_t\sim p_\theta\!\left(\cdot\mid x,h_t,S,R_\rho(q_t,\mathcal{B})\right),
  \label{eq:actor}
 \end{equation}
-where $R_\rho(q_t,\mathcal{B})$ formats retrieved cases from $\mathcal{B}$ (or returns $\emptyset$ when gated off), while $S$ remains fixed in the system context throughout the episode.
+where $R_\rho(q_t,\mathcal{B})$ formats retrieved cases from $\mathcal{B}$ (or returns $\emptyset$ when gated off), while $S$ remains fixed in the system prompt throughout the episode.
 
-This formulation separates three adaptation layers: \textbf{L1} evolves cross-task semantic rules $S$, \textbf{L2} controls instance-level conditioning via $R_\rho(\cdot,\mathcal{B})$ and its retrieval mode, and \textbf{L3} updates parametric weights $\theta$. Decoupling non-parametric adaptation $(S,\mathcal{B},\rho)$ from parametric RL ($\theta$) serves three purposes: (i) reusing one shared experience bank at multiple granularities with clean layer ablations, (ii) task-adaptive context selection---including selectively omitting L1, L2, or both when a component interferes---and (iii) maintaining a consistent retrieval policy between training and inference by freezing $(S^*,\mathcal{B}^*,\rho^*)$ throughout L3 training. All trajectories used for reflection, bank indexing, and GRPO updates come strictly from $\mathcal{D}_{\mathrm{evo}}=\mathcal{D}_{\mathrm{train}}$.
+Equation~\eqref{eq:actor} decouples three adaptation layers: \textbf{L1} evolves cross-task semantic rules $S$, \textbf{L2} controls instance-level conditioning via $R_\rho(\cdot,\mathcal{B})$ and its timing/threshold mode, and \textbf{L3} updates parametric weights $\theta$. Staging non-parametric selection $(S^*,\mathcal{B}^*,\rho^*)$ before parametric RL ($\theta$) serves three purposes: (i) reusing one shared experience bank across granularities with clean layer ablations, (ii) task-adaptive context selection---including omitting L1, L2, or both when a layer causes interference---and (iii) maintaining a consistent context distribution between RL rollouts and inference by holding $(S^*,\mathcal{B}^*,\rho^*)$ fixed during L3. All trajectories used for reflection, bank indexing, and GRPO updates come strictly from $\mathcal{D}_{\mathrm{evo}}=\mathcal{D}_{\mathrm{train}}$.
 
 \section{The LayerEvo Framework}
 \subsection{Evidence-Separated Experience Bank}
-LayerEvo starts from each benchmark's public prompt and tool schema with $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$. In each evolution round, the current configuration collects $G=8$ frozen-weight rollouts per task in $\mathcal{D}_{\mathrm{evo}}$ and scores each rollout in the environment. Qwen3.5-4B reflects separately on successful and failed trajectories to enforce an \emph{evidence-separation invariant} inside $\mathcal{B}$, storing each task record as a structured card
+LayerEvo initializes from each benchmark's public prompt and tool schema with $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$. In each evolution round, the active configuration collects $G=8$ frozen-weight rollouts per task in $\mathcal{D}_{\mathrm{evo}}$ and scores each rollout in the environment. Qwen3.5-4B reflects separately on successful and failed trajectories to enforce an \emph{evidence-separation invariant} inside $\mathcal{B}$, storing each task record as a structured card:
 \begin{equation}
  c_i=(u_i,\alpha_i,p_i,f_i,\nu_i),
  \label{eq:card}
 \end{equation}
-where $u_i$ is the task ID, $\alpha_i$ specifies applicability conditions, $p_i$ summarizes a procedure distilled from successful trajectories (empty if all $G$ rollouts failed), $f_i$ records observed failure points and explicitly tagged unverified suggestions, and $\nu_i$ attaches programmatic provenance linking the card to source trajectories and scores. Before reflection, long trajectories are trimmed while keeping free-text reasoning separated from raw actions and environment feedback. Confining $f_i$ to L2 is essential for a 4B reflector: even under exact binary rewards, post-hoc failure explanations can misattribute root causes, so isolating $f_i$ prevents unverified hypotheses from corrupting global L1 skills.
+where $u_i$ is the training task ID, $\alpha_i$ specifies applicability conditions, $p_i$ summarizes a verified procedure distilled from successful rollouts (empty if all $G$ rollouts failed), $f_i$ records observed failure pitfalls alongside explicitly tagged unverified repair hints, and $\nu_i$ attaches programmatic provenance linking the card to source trajectories and scores. Before reflection, trajectories are split by step---stripping commentary and failed actions from passing runs---while long steps undergo factual compression; outputs pass environment-contract checks against hallucinated tools or leaked IDs (prompts in Appendix~\ref{app:prompts}). Confining $f_i$ in Equation~\eqref{eq:card} to L2 is critical for a 4B reflector: even under exact binary rewards, post-hoc failure explanations often misattribute root causes, so isolating $f_i$ keeps speculative hypotheses out of global L1 rules.
 
 \subsection{L1: Capability-Family Skill Distillation}
-To prevent a 4B writer from collapsing diverse behaviors into one vague instruction or overwriting previously validated rules, L1 distills a bounded skill library $S$ solely from procedures distilled from successful trajectories $\{p_i\}$ in $\mathcal{B}$ in two stages per epoch. First, accumulated success reflections are organized globally into an outline of up to 12 capability families. Second, each active family is synthesized in parallel into a structured rule specifying its applicability condition, ordered steps ($\le 10$ steps), and completion criterion, while abstracting away task-specific entity names, file paths, and numeric literals so rules generalize across unseen test instances.
+To prevent a 4B writer from collapsing diverse behaviors into vague advice or overwriting validated rules, L1 distills a bounded skill library $S$ solely from verified procedures $\{p_i\}$ in two stages per round. First, accumulated success reflections are organized globally into an outline of up to 12 capability families. Second, each active family is synthesized in parallel into a contract-validated JSON rule specifying its applicability, ordered steps ($\le 8$ steps), completion check, and observed recovery, while abstracting away task-specific entity names, file paths, and numeric literals so rules transfer to unseen instances.
 
-Synthesized rules merge non-destructively into the existing library: rules sharing a normalized capability title refine their existing rule ID in place, new families receive fresh sequential IDs, and a delete-guard blocks arbitrary rule removal unless a surviving replacement is named. Deterministic budget enforcement caps each rule at 1,200 characters and the entire library at 8,000 characters, dropping lowest-evidence newly proposed additions first when over budget. Failure records $f_i$ never enter L1 synthesis. Algorithm~\ref{alg:layerevo} summarizes the staged loop across up to $T=3$ non-parametric rounds, validation-based branching on regression, validation-based context selection, and fixed-context GRPO.
+Synthesized rules merge non-destructively into the current library: matching capability titles refine their existing rule ID in place, new families receive sequential IDs, and a delete-guard blocks rule removal unless a surviving replacement is named. Deterministic budget caps enforce $\le 1{,}200$ characters per rule and $\le 8{,}000$ characters total, dropping lowest-evidence new additions first when over budget. Across up to $T=3$ non-parametric rounds (Algorithm~\ref{alg:layerevo}), each round is scored on $\mathcal{D}_{\mathrm{val}}$ Avg@8: when a child candidate regresses below its parent on $\mathcal{D}_{\mathrm{val}}$, LayerEvo branches by retaining both the continuing child and a fresh retry branch from the stronger parent state, keeping cold-start and all intermediate round checkpoints in the validation candidate pool.
 
 \begin{algorithm}[t]
 \caption{LayerEvo staged hierarchical adaptation}
 \label{alg:layerevo}
 \scriptsize
 \begin{algorithmic}[1]
-\Require Policy $\theta_0$, splits $\mathcal{D}_{\mathrm{evo}},\mathcal{D}_{\mathrm{val}},\mathcal{D}_{\mathrm{test}}$, depth $T$, $G=8$, candidate context pool $\mathcal{P}$
-\State $S\gets\emptyset$; $\mathcal{B}\gets\emptyset$; $\theta\gets\theta_0$; build initial $(S,\mathcal{B})$ from cold-start rollouts
+\Require Policy $\theta_0$, splits $\mathcal{D}_{\mathrm{evo}},\mathcal{D}_{\mathrm{val}},\mathcal{D}_{\mathrm{test}}$, depth $T=3$, $G=8$, candidate context pool $\mathcal{P}$
+\State $S\gets\emptyset$; $\mathcal{B}\gets\emptyset$; $\theta\gets\theta_0$; build cold-start $(S,\mathcal{B})$ on $\mathcal{D}_{\mathrm{evo}}$ and score $\mathcal{D}_{\mathrm{val}}$
 \For{$r=1,\ldots,T$}
-  \State Sample $G$ rollouts/task on active branches; score in environment
+  \State Sample $G$ rollouts/task on active branches in $\mathcal{D}_{\mathrm{evo}}$; score in environment
   \State Run separate success/failure reflection; update $\mathcal{B}$ with provenance $\nu_i$
   \State Outline capability families; synthesize L1 rules in parallel under 8K cap
-  \State Evaluate on $\mathcal{D}_{\mathrm{val}}$ (Avg@8); branch on regression
+  \State Score $\mathcal{D}_{\mathrm{val}}$ (Avg@8); if below parent, keep child + parent-retry branches
 \EndFor
-\State Score candidate contexts in $\mathcal{P}$ (\texttt{off}/\texttt{wf\_top2}/\texttt{wf\_040} $\times$ timing, plus \texttt{no\_skill}) on $\mathcal{D}_{\mathrm{val}}$ (Avg@8); freeze best harness $(S^*,\mathcal{B}^*,\rho^*)$
+\State Score discrete pool $\mathcal{P}$ (\texttt{off}/\texttt{wf\_top2}/\texttt{wf\_040} $\times$ timing, \texttt{l1}/\texttt{l2}, \texttt{no\_skill}) on $\mathcal{D}_{\mathrm{val}}$ (Avg@8); freeze $(S^*,\mathcal{B}^*,\rho^*)$
 \For{$e=1,2,3$ (continuous on-policy GRPO epochs)}
-  \State Sample $G=8$ episodes/task on $\mathcal{D}_{\mathrm{evo}}$ under $(S^*,\mathcal{B}^*,\rho^*)$
+  \State Sample $G=8$ episodes/task on $\mathcal{D}_{\mathrm{evo}}$ under frozen $(S^*,\mathcal{B}^*,\rho^*)$
   \State Update LoRA $\theta$ (episode-normalized, zero-var-filtered); score $\mathcal{D}_{\mathrm{val}}$ Avg@8
 \EndFor
 \State Select final checkpoint strictly by $\mathcal{D}_{\mathrm{val}}$ Avg@8; report full-test Avg@8
@@ -143,33 +147,33 @@ Synthesized rules merge non-destructively into the existing library: rules shari
 \end{algorithm}
 
 \subsection{L2: Dual-Channel Retrieval and Context Selection}
-Abstract rules specify \emph{when} a strategy applies, but a 4B model frequently misses exact command syntax, spreadsheet API conventions, or mathematical proof checks without a concrete precedent. L2 supplements $S$ by retrieving up to two worked cases from distinct training tasks in $\mathcal{B}$ (strictly excluding the current task ID, with no static fallback). Given query $q_t$ and card $c$, L2 scores relevance via linear fusion of dense cosine similarity from a frozen Qwen3-Embedding-0.6B encoder~\citep{zhang2025qwenembedding} and normalized lexical BM25:
+Abstract rules specify \emph{when} a strategy applies, yet a 4B policy often misses exact command syntax, spreadsheet API conventions, or boundary checks without concrete examples. L2 supplements $S$ by retrieving up to two compact reference cards from distinct training tasks in $\mathcal{B}$ (strictly excluding the current task ID, with no static fallback). Each card indexes its task prompt and structured summary ($\alpha_i$ plus $p_i$ or observed pitfalls from $f_i$). Given query $q_t$ and eligible card $c$, L2 computes a hybrid score via frozen Qwen3-Embedding-0.6B~\citep{zhang2025qwenembedding} cosine similarity and lexical BM25 normalized by the query's theoretical IDF upper bound ($\widetilde{\mathrm{BM25}}(q_t,c)\in[0,1]$):
 \begin{equation}
  s(c,q_t) = 0.6 \cdot \cos\!\big(e(q_t), e(c)\big) + 0.4 \cdot \widetilde{\mathrm{BM25}}(q_t, c).
  \label{eq:l2score}
 \end{equation}
-Contrastive selection pairs success cards with at most one pitfall-only failure card, omitting raw erroneous action transcripts so the 4B actor receives boundary warnings without imitating broken trajectories. Single-turn tasks use \emph{static} retrieval at episode start ($q_0$); multi-turn tasks evaluate both \emph{static} and \emph{dynamic} retrieval (refreshing $q_t$ from the latest action and environment feedback each turn).
+Among distinct-task cards meeting $s(c,q_t)\ge\tau$ in Equation~\eqref{eq:l2score}, ranked contrastive selection picks up to two cards while capping failure pitfall cards at one---pairing verified-success cards (workflow summary plus a key action--feedback excerpt) with at most one pitfall-only failure card (observed warnings tagged \emph{do not imitate}, omitting raw failed actions). Single-turn tasks use \emph{static} retrieval at episode start ($q_0$); multi-turn tasks evaluate both \emph{static} and \emph{dynamic} per-turn retrieval (refreshing $q_t$ from the task, latest action, and latest environment feedback).
 
-Because fixed thresholds either starve low-overlap reasoning tasks or flood evidence-dense QA with distracting entities, LayerEvo performs \textbf{validation-based context selection} on validation Avg@8 over both context composition (\texttt{l1+l2}, \texttt{l1\_only}, \texttt{l2\_only}, or \texttt{no\_skill}) and L2 threshold: (1) \texttt{wf\_040} ($\tau = 0.40$, precision-filtered), (2) \texttt{wf\_top2} ($\tau = 0.0$, always-on top-2), or (3) \texttt{off} (disabling L2, i.e., \texttt{l1\_only} or \texttt{no\_skill}). The highest-scoring pre-RL configuration on $\mathcal{D}_{\mathrm{val}}$ Avg@8 freezes $(S^*, \mathcal{B}^*, \rho^*)$ for L3.
+Because a fixed threshold either starves low-overlap coding tasks or floods passage-grounded QA with distracting entities, LayerEvo runs \textbf{validation-based context selection} over a compact discrete pool $\mathcal{P}$ (5 static candidates on single-turn tasks; 7 static/dynamic candidates on multi-turn tasks) spanning layer composition (\texttt{l1+l2}, \texttt{l1\_only}, \texttt{l2\_only}, \texttt{no\_skill}) and L2 threshold: \texttt{wf\_040} ($\tau = 0.40$), \texttt{wf\_top2} ($\tau = 0.0$), or \texttt{off}. Selection uses unrounded $\mathcal{D}_{\mathrm{val}}$ Avg@8 (breaking ties by \texttt{l1+l2} $>$ \texttt{l1\_only} $>$ \texttt{l2\_only} $>$ \texttt{no\_skill}, earlier rounds, and dynamic/\texttt{wf\_040}) and freezes $(S^*, \mathcal{B}^*, \rho^*)$ for L3.
 
 \subsection{L3: Fixed-Context On-Policy GRPO}
-Non-parametric context steers behavior in-context, yet a 4B policy can still struggle to sustain multi-turn tool chains or exploit retrieved precedents reliably. Holding $(S^*, \mathcal{B}^*, \rho^*)$ fixed, L3 collects fresh on-policy whole-episode rollouts on $\mathcal{D}_{\mathrm{evo}}$ and optimizes LoRA weights $\theta$ ($r=16$, $\alpha=32$, \texttt{all-linear}, visual encoder excluded) for three continuous epochs of multi-turn GRPO~\citep{shao2024deepseekmath}:
+In-context guidance alone may not sustain long multi-turn tool chains or reliable precedent use on a 4B policy. Holding $(S^*, \mathcal{B}^*, \rho^*)$ fixed, L3 samples fresh on-policy whole-episode rollouts on $\mathcal{D}_{\mathrm{evo}}$ and optimizes LoRA weights $\theta$ ($r=16$, $\alpha=32$, \texttt{all-linear}, visual encoder excluded) for three continuous epochs of multi-turn GRPO~\citep{shao2024deepseekmath}:
 \begin{equation}
  \max_{\theta}\;\mathbb{E}_{\substack{x\sim\mathcal{D}_{\mathrm{evo}}\\\tau\sim p_\theta(\cdot\mid x,S^*,\mathcal{B}^*,\rho^*)}}
  \left[r(x,\tau)\right],
  \label{eq:rl}
 \end{equation}
-using native outcome reward $r(x,\tau)$ and low-variance KL regularization toward $\theta_0$ ($\beta = 0.02$). Implemented on VERL V1 + FSDP2 + vLLM + FlashAttention~2 under a 48K-token budget, L3 uses three training safeguards: (i) \textbf{action-token loss masking}, ensuring prompts, skills, retrieved cases, and environment observations never receive policy gradients; (ii) \textbf{zero-advantage group filtering}, assigning zero token weight to prompt groups whose $G=8$ rollouts share identical reward so neither policy gradient nor KL pullback fires on uninformative groups; and (iii) \textbf{episode-equal normalization}, weighting each generated action token in active episode $e \in \mathcal{E}_{\mathrm{active}}$ of length $L_e$ by $w_{e,t} = (|\mathcal{E}_{\mathrm{active}}|\,L_e)^{-1}$ to eliminate multi-turn length bias.
+maximizing native outcome reward $r(x,\tau)$ in Equation~\eqref{eq:rl} with low-variance KL regularization toward $\theta_0$ ($\beta = 0.02$). Implemented on VERL V1 + FSDP2 + vLLM + FlashAttention~2 under a 48K-token budget, L3 incorporates three safeguards: (i) \textbf{action-token loss masking}, so prompts, skills, retrieved cards, and environment observations receive zero gradient; (ii) \textbf{zero-advantage group filtering}, zeroing out prompt groups whose $G=8$ rollouts share identical reward so neither policy gradient nor KL pullback fires on uninformative groups; and (iii) \textbf{episode-equal normalization}, weighting each generated action token in active episode $e \in \mathcal{E}_{\mathrm{active}}$ of action length $L_e$ by $w_{e,t} = (|\mathcal{E}_{\mathrm{active}}|\,L_e)^{-1}$ to prevent length bias. Final checkpoint selection across pre-RL and RL epochs 1--3 follows unrounded $\mathcal{D}_{\mathrm{val}}$ Avg@8 (preferring RL checkpoints on exact ties, then earlier epochs).
 
 \section{Experimental Setup}\label{sec:setup}
 \paragraph{Benchmarks and metrics.}
-We evaluate on six heterogeneous benchmarks (Table~\ref{tab:tasks}): multi-turn procedural control and executable coding via \textbf{ALFWorld}~\citep{shridhar2021alfworld} and \textbf{SpreadsheetBench} Verified~400~\citep{ma2024spreadsheetbench}; multi-turn grounded financial document QA via \textbf{OfficeQA}~\citep{databricks2025officeqa}; and single-turn visual, mathematical, and open-domain QA via \textbf{DocVQA}~\citep{mathew2021docvqa}, a multiple-choice subset of \textbf{LiveMathematicianBench}~\citep{he2026livemath}, and \textbf{SearchQA}~\citep{dunn2017searchqa}. All scores use native metrics scaled to 0--100 alongside the unweighted 6-benchmark \textbf{Macro Avg}. All six 20\%/10\%/70\% train/val/test splits are adopted directly from the official \texttt{microsoft/SkillOpt} release~\citep{yang2026skillopt}, and all methods are evaluated on identical disjoint splits.
+We evaluate across six heterogeneous benchmarks (Table~\ref{tab:tasks}): multi-turn procedural control and executable coding on \textbf{ALFWorld}~\citep{shridhar2021alfworld} and \textbf{SpreadsheetBench} Verified~400~\citep{ma2024spreadsheetbench}; multi-turn grounded financial QA on \textbf{OfficeQA}~\citep{databricks2025officeqa}; and single-turn visual, mathematical, and open-domain QA on \textbf{DocVQA}~\citep{mathew2021docvqa}, a multiple-choice subset of \textbf{LiveMathematicianBench}~\citep{he2026livemath}, and \textbf{SearchQA}~\citep{dunn2017searchqa}. Scores use native metrics scaled to 0--100 alongside the unweighted 6-benchmark \textbf{Macro Avg}. Five 20\%/10\%/70\% splits come directly from the official \texttt{microsoft/SkillOpt} release~\citep{yang2026skillopt}; on LiveMathematicianBench, we remove the 85-item deterministic meta-option shortcut, re-split the remaining 92 items 2:1:7 (18/9/65), and run all baselines and LayerEvo variants from scratch (Appendix~\ref{app:livemath-clean}).
 
 \begin{table}[t]
 \centering\scriptsize
-\renewcommand{\arraystretch}{1.02}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrrrrl@{}}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrl@{}}
 \toprule
 Benchmark & Train & Val & Test & Limit & Metric \\
 \midrule
@@ -177,11 +181,11 @@ ALFWorld & 39 & 18 & 134 & 50 steps & Success \\
 Spreadsheet & 80 & 40 & 280 & 30 turns & Success \\
 OfficeQA & 50 & 24 & 172 & 40 calls & Norm.\ EM \\
 DocVQA & 107 & 53 & 374 & 1 turn & Mean ANLS \\
-LiveMath & 35 & 17 & 125 & 1 turn & Accuracy \\
+LiveMath & 18 & 9 & 65 & 1 turn & Accuracy \\
 SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
 \bottomrule
-\end{tabular}
-\caption{Disjoint 20\%/10\%/70\% splits from official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}, interaction limits, and metrics (711 train, 352 val, 2,485 test tasks).}
+\end{tabular*}
+\caption{Disjoint 20\%/10\%/70\% splits from official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt} (cleaned 92-item LiveMath split; Appendix~\ref{app:livemath-clean}), interaction limits, and metrics (694 train, 344 val, 2,425 test tasks).}
 \label{tab:tasks}
 \end{table}
 
@@ -189,196 +193,179 @@ SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
 \newcommand{\scdelta}[3]{#1\,\textsubscript{\textcolor{#2}{#3}}}
 \begin{table*}[t]
   \centering\small
-  \renewcommand{\arraystretch}{1.04}
+  \renewcommand{\arraystretch}{1.03}
   \setlength{\tabcolsep}{4.5pt}
-  \begin{tabular}{@{}lrrrrrrr@{}}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
     \toprule
     & \multicolumn{3}{c}{\textbf{Multi-turn tasks}} & \multicolumn{3}{c}{\textbf{Single-turn tasks}} & \\
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}
     Method & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{Macro Avg} \\
-    {\scriptsize Test $n$} & {\scriptsize 134} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 125} & {\scriptsize 1,400} & {\scriptsize 6-Bmk} \\
+    {\scriptsize Test $n$} & {\scriptsize 134} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 65} & {\scriptsize 1,400} & {\scriptsize 6-Bmk} \\
     \midrule
     \rowcolor{black!6}
     \multicolumn{8}{@{}l}{\textbf{Training-Free / Frozen-Weight Methods (Qwen3.5-4B)}} \\
-    No skill & 37.03 & 17.50 & 14.17 & 86.75 & 25.40 & 66.01 & 41.14 \\
-    Trace2Skill & \scdelta{42.80}{scoregain}{+5.77} & \scdelta{17.50}{scoregain}{+0.00} & \scdelta{12.21}{scoreloss}{-1.96} & \scdelta{87.53}{scoregain}{+0.78} & \scdelta{31.50}{scoregain}{+6.10} & \scdelta{64.57}{scoreloss}{-1.44} & \scdelta{42.69}{scoregain}{+1.55} \\
-    SkillOpt & \scdelta{45.30}{scoregain}{+8.27} & \scdelta{14.00}{scoreloss}{-3.50} & \scdelta{13.37}{scoreloss}{-0.80} & \scdelta{88.27}{scoregain}{+1.52} & \scdelta{48.70}{scoregain}{+23.30} & \scdelta{66.43}{scoregain}{+0.42} & \scdelta{46.01}{scoregain}{+4.87} \\
-    WikiSkill & \scdelta{53.70}{scoregain}{+16.67} & \scdelta{\textbf{21.10}}{scoregain}{+3.60} & \scdelta{16.28}{scoregain}{+2.11} & \scdelta{89.45}{scoregain}{+2.70} & \scdelta{49.70}{scoregain}{+24.30} & \scdelta{65.79}{scoreloss}{-0.22} & \scdelta{49.34}{scoregain}{+8.20} \\
+    No skill & 36.66 & 14.73 & 13.37 & 86.75 & 39.81 & 65.85 & 42.86 \\
+    SkillOpt & \scdelta{47.01}{scoregain}{+10.35} & \scdelta{11.96}{scoreloss}{-2.77} & \scdelta{21.08}{scoregain}{+7.71} & \scdelta{90.44}{scoregain}{+3.69} & \scdelta{36.35}{scoreloss}{-3.46} & \scdelta{65.49}{scoreloss}{-0.36} & \scdelta{45.39}{scoregain}{+2.53} \\
+    WikiSkill & \scdelta{45.34}{scoregain}{+8.68} & \scdelta{12.81}{scoreloss}{-1.92} & \scdelta{23.18}{scoregain}{+9.81} & \scdelta{89.27}{scoregain}{+2.52} & \scdelta{40.38}{scoregain}{+0.57} & \scdelta{64.80}{scoreloss}{-1.05} & \scdelta{45.96}{scoregain}{+3.10} \\
+    Trace2Skill & \scdelta{45.80}{scoregain}{+9.14} & \scdelta{12.10}{scoreloss}{-2.63} & \scdelta{22.97}{scoregain}{+9.60} & \scdelta{90.00}{scoregain}{+3.25} & \scdelta{41.73}{scoregain}{+1.92} & \scdelta{65.50}{scoreloss}{-0.35} & \scdelta{46.35}{scoregain}{+3.49} \\
     \rowcolor{scorehighlight}
-    \textbf{LayerEvo (w/o L3)} & \scdelta{59.89}{scoregain}{+22.86} & \scdelta{16.88}{scoreloss}{-0.62} & \scdelta{22.02}{scoregain}{+7.85} & \scdelta{90.59}{scoregain}{+3.84} & \scdelta{42.00}{scoregain}{+16.60} & \scdelta{65.86}{scoreloss}{-0.15} & \scdelta{49.54}{scoregain}{+8.40} \\
+    \textbf{LayerEvo (w/o L3)} & \scdelta{59.89}{scoregain}{+23.23} & \scdelta{16.88}{scoregain}{+2.15} & \scdelta{22.02}{scoregain}{+8.65} & \scdelta{90.59}{scoregain}{+3.84} & \scdelta{43.08}{scoregain}{+3.27} & \scdelta{65.86}{scoregain}{+0.01} & \scdelta{49.72}{scoregain}{+6.86} \\
     \midrule
     \rowcolor{black!6}
-    \multicolumn{8}{@{}l}{\textbf{Staged Hierarchical Adaptation (Qwen3.5-4B)}} \\
+    \multicolumn{8}{@{}l}{\textbf{Weight-Updated / GRPO Adaptation (Qwen3.5-4B)}} \\
+    Pure RL (L3 only) & \scdelta{47.95}{scoregain}{+11.29} & \scdelta{12.95}{scoreloss}{-1.78} & \scdelta{24.13}{scoregain}{+10.76} & \scdelta{88.71}{scoregain}{+1.96} & \scdelta{39.04}{scoreloss}{-0.77} & \scdelta{65.47}{scoreloss}{-0.38} & \scdelta{46.38}{scoregain}{+3.52} \\
     \rowcolor{rowours}
-    \textbf{LayerEvo} & \scdelta{\textbf{60.63}}{scoregain}{+23.60} & \scdelta{18.88}{scoregain}{+1.38} & \scdelta{\textbf{26.02}}{scoregain}{+11.85} & \scdelta{\textbf{91.43}}{scoregain}{+4.68} & \scdelta{\textbf{63.50}}{scoregain}{+38.10} & \scdelta{\textbf{77.04}}{scoregain}{+11.03} & \scdelta{\textbf{56.25}}{scoregain}{+15.11} \\
+    \textbf{LayerEvo} & \scdelta{\textbf{60.63}}{scoregain}{+23.97} & \scdelta{\textbf{18.88}}{scoregain}{+4.15} & \scdelta{\textbf{26.02}}{scoregain}{+12.65} & \scdelta{\textbf{91.43}}{scoregain}{+4.68} & \scdelta{\textbf{44.04}}{scoregain}{+4.23} & \scdelta{\textbf{77.04}}{scoregain}{+11.19} & \scdelta{\textbf{53.01}}{scoregain}{+10.15} \\
     \bottomrule
-  \end{tabular}
-  \caption{Main benchmark results on Qwen3.5-4B (full-test Avg@8, 0--100 scale, $S_0=\emptyset$). Subscripts show percentage-point gains over unified No skill (41.14). Bold marks the highest score per column. Bar chart in Appendix Figure~\ref{fig:main-comp}.}
+  \end{tabular*}
+  \caption{Main benchmark results on Qwen3.5-4B (full-test Avg@8, 0--100 scale, $S_0=\emptyset$). Subscripts show percentage-point changes relative to unified No skill (42.86). Bold marks the highest score per column.}
   \label{tab:main}
 \end{table*}
 \endgroup
 
+\paragraph{Protocol and baselines.}
+All execution, reflection, skill synthesis, and GRPO training run on \textbf{Qwen3.5-4B}~\citep{qwen2026qwen35} without any external teacher, under a unified 49,152-token (48K) context window and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off); Qwen3-Embedding-0.6B serves solely as a frozen encoder for L2. Every branching, context-selection, and checkpoint decision uses unrounded validation \textbf{Avg@8} without accessing test labels, and every reported score is full-test \textbf{Avg@8} (8 rollouts/task; 19,400 test rollouts per arm). We compare against unified \textbf{No skill}, three zero-initial-skill 4B training-free baselines (\textbf{SkillOpt}, \textbf{WikiSkill}, and \textbf{Trace2Skill}, reproduced from their public implementations or prompts under identical splits, backbone, and Avg@8 protocol), same-backbone \textbf{Pure RL (L3 only)}, and controlled layer, coupling-order, retrieval-gating, and context-stripping ablations. Prior joint-RL systems either depend on frontier teachers and SFT warm-start~\citep{xia2026skillrl,chen2026coharness} or target environment-specific tool-graph schemas incompatible with visual and passage QA~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}; we list published ALFWorld RL reference numbers separately in Appendix~\ref{app:rl-comparisons}. Full hyperparameters and rollout budgets appear in Appendix~\ref{app:evolution-budget}.
+
+\section{Experimental Results and Analysis}
+Unless noted otherwise, differences below are percentage points (pp) relative to unified No skill (42.86\%). Appendix~\ref{app:supp-figs} provides visual plots of the main and ablation tables.
+
+\subsection{Main Benchmark Results}
+Table~\ref{tab:main} summarizes full-test Avg@8 performance across all six benchmarks. Without weight updates, validation-selected \textbf{LayerEvo (w/o L3)} reaches \textbf{49.72\%} macro average (+6.86 pp over No skill), outperforming the strongest external training-free baseline, Trace2Skill, by +3.37 pp and also exceeding weight-updated Pure RL (+3.34 pp). Every external skill-evolution baseline regresses below No skill on at least two tasks---all three lose ground on SpreadsheetBench and SearchQA, and SkillOpt drops 3.46 pp on LiveMath---highlighting the risk of ungated rule edits on a 4B model. By contrast, LayerEvo (w/o L3) avoids task regressions across all six benchmarks: it delivers large gains on procedural control (ALFWorld +12.88 pp over SkillOpt) and spreadsheet coding (+4.07 pp over WikiSkill), edges past baselines on LiveMath and DocVQA, trails WikiSkill only slightly on OfficeQA (-1.16 pp), and holds steady on SearchQA (+0.01 pp) by gating off noisy L1 rules.
+
+Adding fixed-context GRPO lifts full \textbf{LayerEvo} by a further +3.29 pp to \textbf{53.01\%} (+10.15 pp over No skill, +6.66 pp over Trace2Skill, and +6.63 pp over Pure RL), achieving the highest score on each of the six benchmarks. Whereas Pure RL alone regresses slightly on SpreadsheetBench, LiveMath, and SearchQA under sparse outcome rewards, conditioning GRPO on the frozen Stage-1 context unlocks substantial gains on grounded QA---most notably lifting SearchQA by +11.18 pp and OfficeQA by +4.00 pp over LayerEvo (w/o L3)---while preserving or extending Stage-1 advantages on multi-turn control, coding, visual QA, and mathematics.
+
 \begin{table*}[t]
   \centering\small
-  \renewcommand{\arraystretch}{0.96}
-  \setlength{\tabcolsep}{5pt}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lrrrrrrrr@{}}
+  \renewcommand{\arraystretch}{1.02}
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
     \toprule
     Configuration & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{Macro Avg} & $\Delta$ vs.\ No skill \\
     \midrule
-    No skill & 37.03 & 17.50 & 14.17 & 86.75 & 25.40 & 66.01 & 41.14 & --- \\
-    L1 only & 57.00 & 13.88 & 17.01 & 90.59 & 36.70 & 63.61 & 46.46 & +5.32 \\
-    L2 only & 49.35 & 14.33 & 22.02 & 88.61 & 34.40 & 65.86 & 45.76 & +4.62 \\
-    L3 only (Pure RL) & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & +3.30 \\
+    No skill & 36.66 & 14.73 & 13.37 & 86.75 & 39.81 & 65.85 & 42.86 & --- \\
+    L1 only & 57.00 & 13.88 & 17.01 & 90.59 & 39.04 & 63.61 & 46.86 & +4.00 \\
+    L2 only & 49.35 & 14.33 & 22.02 & 88.61 & 40.77 & 65.86 & 46.82 & +3.96 \\
+    L3 only (Pure RL) & 47.95 & 12.95 & 24.13 & 88.71 & 39.04 & 65.47 & 46.38 & +3.52 \\
     \midrule
-    L1 + L3 & \textbf{60.91} & 17.81 & 24.42 & \textbf{91.43} & 36.70 & 71.94 & 50.54 & +9.40 \\
-    L2 + L3 & 49.35 & 18.53 & \textbf{26.02} & 90.57 & 52.30 & \textbf{77.04} & 52.30 & +11.16 \\
-    LayerEvo (w/o L3) & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & +8.40 \\
+    L1 + L3 & \textbf{60.91} & 17.81 & 24.42 & \textbf{91.43} & 43.08 & 71.94 & 51.60 & +8.74 \\
+    L2 + L3 & 49.35 & 18.53 & \textbf{26.02} & 90.57 & 38.65 & \textbf{77.04} & 50.03 & +7.17 \\
+    RL first (L3 $\rightarrow$ L1+L2) & 60.63 & 16.96 & 17.73 & 90.82 & 42.88 & 69.52 & 49.76 & +6.90 \\
+    \midrule
+    LayerEvo (w/o L3: L1+L2) & 59.89 & 16.88 & 22.02 & 90.59 & 43.08 & 65.86 & 49.72 & +6.86 \\
     \rowcolor{rowours}
-    \textbf{LayerEvo} & 60.63 & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & \textbf{+15.11} \\
+    \textbf{LayerEvo (L1+L2 $\rightarrow$ L3)} & 60.63 & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{44.04} & \textbf{77.04} & \textbf{53.01} & \textbf{+10.15} \\
     \bottomrule
-  \end{tabular}}
-  \caption{Ablation I: Component and layer ablation (full-test Avg@8). \textbf{LayerEvo (w/o L3)} uses each task's validation-selected Stage-1 context (Table~\ref{tab:l2-ablation}); \textbf{LayerEvo} trains L3 GRPO on that frozen context (coinciding with L1+L3 on DocVQA and L2+L3 on OfficeQA/SearchQA).}
+  \end{tabular*}
+  \caption{Ablation I: Component, layer, and coupling-order ablation (full-test Avg@8). \textbf{RL first} attaches the frozen validation-selected Stage-1 context (Table~\ref{tab:l2-ablation}) post-hoc to Pure RL weights; \textbf{LayerEvo} freezes Stage-1 context before L3 GRPO (matching L1+L3 on DocVQA, L2+L3 on OfficeQA/SearchQA, and combining all three layers on ALFWorld, Spreadsheet, and LiveMath).}
   \label{tab:layer-ablation}
-\end{table*}
-
-\paragraph{Protocol and baselines.}
-All execution, reflection, skill synthesis, and GRPO training run on \textbf{Qwen3.5-4B}~\citep{qwen2026qwen35} without any teacher, under a unified 49,152-token (48K) context window and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off); Qwen3-Embedding-0.6B serves exclusively as a frozen encoder for L2. All branching, context-selection, and checkpoint decisions are made strictly on unrounded validation \textbf{Avg@8} without accessing test labels, and every reported score is measured by \textbf{full-test Avg@8} (8 rollouts/task). We compare against the unified \textbf{No skill} baseline (41.14\%) and three zero-initial-skill 4B training-free baselines---Trace2Skill, SkillOpt, and WikiSkill---reproduced by us under the same unified protocol (backbone, splits, and decoding), plus same-backbone ablations (\textbf{L1}, \textbf{L2}, \textbf{L3 Pure RL}, \textbf{L1+L3}, \textbf{L2+L3}, \textbf{LayerEvo (w/o L3)}, \textbf{LayerEvo}, context-selection sweeps, and stripped-context retention). Full protocol and hyperparameters appear in Appendix~\ref{app:evolution-budget}.
-
-\section{Experimental Results and Analysis}
-Differences below are in percentage points (pp) relative to unified No skill (41.14\%) unless noted.
-
-\subsection{Main Benchmark Results}
-Table~\ref{tab:main} (bar plot in Appendix Figure~\ref{fig:main-comp}) reports held-out full-test Avg@8 performance across all six benchmarks. Without updating any model weights, validation-selected \textbf{LayerEvo (w/o L3)} reaches \textbf{49.54\%} macro average (+8.40 pp over No skill), ranking first among all training-free methods ahead of Trace2Skill (42.69\%, +6.85 pp lead), SkillOpt (46.01\%, +3.53 pp lead), and WikiSkill (49.34\%, +0.20 pp lead). LayerEvo (w/o L3) outperforms WikiSkill on four benchmarks---ALFWorld (59.89\% vs.\ 53.70\%, +6.19 pp), OfficeQA (22.02\% vs.\ 16.28\%, +5.74 pp), DocVQA (90.59\% vs.\ 89.45\%, +1.14 pp), and SearchQA (65.86\% vs.\ 65.79\%)---while trailing WikiSkill's iterative domain wiki on LiveMath (42.00\% vs.\ 49.70\%) and SpreadsheetBench (16.88\% vs.\ 21.10\%), indicating that complex mathematical deduction and spreadsheet coding benefit from deeper behavioral adaptation than static prompting alone.
-
-Adding three epochs of fixed-context GRPO (\textbf{LayerEvo}) adds +6.71 pp to reach \textbf{56.25\%} (+15.11 pp over No skill, +6.91 pp over WikiSkill), winning \textbf{5/6 benchmarks}: LiveMath surges to 63.50\% (+38.10 pp over No skill, +21.50 pp over w/o L3, +13.80 pp over WikiSkill), SearchQA climbs to 77.04\% (+11.03 pp), ALFWorld reaches 60.63\% (+23.60 pp), OfficeQA reaches 26.02\% (+11.85 pp), and DocVQA reaches 91.43\% (+4.68 pp). On SpreadsheetBench, L3 recovers +2.00 pp over w/o L3 to 18.88\% (+1.38 pp over No skill and Trace2Skill, +4.88 pp over SkillOpt), trailing only WikiSkill (21.10\%) by 2.22 pp. Unlike every external baseline---each regressing below No skill on at least one benchmark---LayerEvo improves on all six benchmarks while leading WikiSkill by +6.91 pp macro average.
-
-\begin{table*}[t]
-  \centering\small
-  \renewcommand{\arraystretch}{0.96}
-  \setlength{\tabcolsep}{4.5pt}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lrrrrrrrr@{}}
-    \toprule
-    Coupling Order / Configuration & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{Macro Avg} & $\Delta$ vs.\ LayerEvo \\
-    \midrule
-    Only Context: L1+L2 & 59.89 & 16.88 & 22.02 & 90.59 & 42.00 & 65.86 & 49.54 & -6.71 \\
-    Only RL: L3 & 47.95 & 12.95 & 24.13 & 88.71 & 27.40 & 65.47 & 44.44 & -11.81 \\
-    RL first: L3 $\rightarrow$ L1+L2 & \textbf{60.63} & 16.96 & 17.73 & 90.82 & 42.70 & 69.52 & 49.73 & -6.52 \\
-    \rowcolor{rowours}
-    \textbf{Context first: L1+L2 $\rightarrow$ L3} & \textbf{60.63} & \textbf{18.88} & \textbf{26.02} & \textbf{91.43} & \textbf{63.50} & \textbf{77.04} & \textbf{56.25} & --- \\
-    \bottomrule
-  \end{tabular}}
-  \caption{Coupling-order ablation (Test Avg@8): \texttt{Only Context} (\textbf{LayerEvo w/o L3}), \texttt{Only RL}, post-hoc \texttt{L3 $\rightarrow$ L1+L2}, and full \textbf{LayerEvo} (\texttt{L1+L2 $\rightarrow$ L3} on validation-selected context; Table~\ref{tab:l2-ablation}).}
-  \label{tab:posthoc-stacking}
 \end{table*}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.64\textwidth]{figures/out/fig2_val_reward_curves.pdf}
-  \caption{Validation Avg@8 reward trajectories across three GRPO epochs comparing L3 (Pure RL), L1+L3, and LayerEvo. Non-parametric context lifts pre-RL rewards on hard tasks (LiveMath, ALFWorld), unlocking higher RL ceilings.}
+  \includegraphics[width=0.67\textwidth]{figures/out/fig2_val_reward_curves.pdf}
+  \caption{Validation Avg@8 trajectories across three GRPO epochs comparing L3 (Pure RL), L1+L3, and LayerEvo. Stars mark the validation-selected LayerEvo checkpoint per task (ties prefer RL checkpoints, then earlier epochs).}
   \label{fig:val-curves}
 \end{figure*}
 
-\subsection{Ablation I: Layer and Coupling-Order Ablations}
-Table~\ref{tab:layer-ablation} compares single-layer arms (L1, L2, L3), fixed single-context RL (L1+L3, L2+L3), training-free \textbf{LayerEvo (w/o L3)}, and full \textbf{LayerEvo} (Figure~\ref{fig:val-curves} tracks validation Avg@8 across GRPO epochs). Isolated layers yield modest gains---L1 46.46\% (+5.32 pp), L2 45.76\% (+4.62 pp), and context-free \textbf{L3 (Pure RL)} lowest at \textbf{44.44\%} (+3.30 pp), stalling on LiveMath (27.40\%) and regressing on SpreadsheetBench (12.95\%). Conditioning GRPO on either scaffold lifts RL sharply: \textbf{L1+L3} reaches \textbf{50.54\%} (+6.10 pp over Pure RL) and \textbf{L2+L3} reaches \textbf{52.30\%} (+7.86 pp). L1 and L2 complement each other during RL: L1+L3 leads on rule-driven tasks (ALFWorld 60.91\% vs.\ 49.35\%, DocVQA 91.43\% vs.\ 90.57\%), whereas L2+L3 beats L1+L3 on precedent-guided tasks (LiveMath 52.30\% vs.\ 36.70\%, SearchQA 77.04\% vs.\ 71.94\%, OfficeQA 26.02\%, SpreadsheetBench 18.53\%). Full \textbf{LayerEvo} reaches \textbf{56.25\%} (+3.95 pp over L2+L3, +5.71 pp over L1+L3, +6.71 pp over w/o L3, +11.81 pp over Pure RL), matching L1+L3 on DocVQA and L2+L3 on OfficeQA/SearchQA where validation omits the redundant layer.
+\subsection{Ablation I: Layer and Coupling-Order Analysis}
+Table~\ref{tab:layer-ablation} isolates individual layers, single-scaffold RL arms, and coupling order, while Figure~\ref{fig:val-curves} tracks validation Avg@8 across GRPO epochs. Isolated layers plateau within a narrow band (46.38\%--46.86\% macro average), confirming that no single channel suffices across heterogeneous tasks. Conditioning GRPO on either non-parametric layer yields clear complementarity: \textbf{L1+L3} (51.60\%) excels on rule- and deduction-heavy benchmarks (ALFWorld, DocVQA, LiveMath), whereas \textbf{L2+L3} (50.03\%) leads on precedent- and passage-grounded benchmarks (SearchQA, OfficeQA, SpreadsheetBench). By selecting the appropriate Stage-1 context per task before RL, full \textbf{LayerEvo} (53.01\%) captures the stronger single-scaffold regime on DocVQA, OfficeQA, and SearchQA, outperforms all subsets on SpreadsheetBench and LiveMath, and nearly matches L1+L3 on ALFWorld (60.63\% vs.\ 60.91\%, reflecting minor validation-to-test variance after L1+L2 led on validation).
 
-Figure~\ref{fig:val-curves} illustrates this mechanism on \textbf{LiveMath}: Pure RL stalls at 27.94\% $\to$ 22.06\% $\to$ 28.68\% Val@8 (27.40\% test), whereas L1+L2 (\texttt{wf\_top2}) raises pre-RL Val@8 to 55.15\%, driving validation reward to 76.47\% and test Avg@8 to \textbf{63.50\%} (+36.10 pp over Pure RL, +11.20 pp over L2+L3). Table~\ref{tab:posthoc-stacking} further compares coupling order: \textbf{Context first} (\texttt{L1+L2 $\rightarrow$ L3}, full LayerEvo on validation-selected context) vs.\ \textbf{RL first} (\texttt{L3 $\rightarrow$ L1+L2}, training context-free Pure RL first and attaching frozen L1+L2 only at inference). Reversing the order reaches only \textbf{49.73\%} (-6.52 pp below LayerEvo, barely +0.19 pp over Only Context 49.54\%): on LiveMath (where both arms use L1+L2) it recovers only 42.70\% (-20.80 pp) due to an irreversible sparse-reward exploration bottleneck, while on OfficeQA (17.73\%, -6.40 pp below Pure RL) and SearchQA (69.52\%, -7.52 pp below LayerEvo) post-hoc injection of unscreened rules and cases causes out-of-distribution prompt shift.
+Figure~\ref{fig:val-curves} illustrates how non-parametric context stabilizes small-sample RL: on LiveMath ($n_{\mathrm{train}}=18$), Pure RL starts at 26.39\% Val@8 and reaches only 39.04\% test, whereas Stage-1 L1+L2 lifts pre-RL Val@8 to 51.39\% and enables GRPO to reach 44.04\% test. Reversing the staging order---\textbf{RL first} (\texttt{L3 $\rightarrow$ L1+L2}), which trains Pure RL weights first and attaches frozen Stage-1 context only at test time---reaches just \textbf{49.76\%} (-3.25 pp below LayerEvo, barely above context-only 49.72\%). Post-hoc context injection trails LayerEvo on five of six tasks and causes a severe drop on OfficeQA (17.73\% vs.\ 24.13\% Pure RL alone), showing that the policy must be trained in-distribution with its frozen retrieval harness to exploit long retrieved context reliably.
 
 \begin{table*}[t]
-  \centering\small
+  \centering\footnotesize
   \renewcommand{\arraystretch}{1.03}
-  \setlength{\tabcolsep}{4pt}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lrrrrrrl@{}}
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrl@{}}
     \toprule
-    Benchmark & L1 only & L2 only & L1+L2 Stat.\ (\texttt{040}) & L1+L2 Stat.\ (\texttt{top2}) & L1+L2 Dyn.\ (\texttt{040}) & L1+L2 Dyn.\ (\texttt{top2}) & Selected Stage-1 Context \\
+    & & & \multicolumn{4}{c}{\textbf{L1 + L2 Retrieval Mode}} & \\
+    \cmidrule(lr){4-7}
+    Benchmark & L1 only & L2 only & Stat.\ (\texttt{040}) & Stat.\ (\texttt{top2}) & Dyn.\ (\texttt{040}) & Dyn.\ (\texttt{top2}) & Selected Stage-1 Context \\
     \midrule
-    ALFWorld & 57.00 {\scriptsize(64.58)} & 49.35 {\scriptsize(59.03)} & 60.07 {\scriptsize(61.11)} & 60.63 {\scriptsize(63.89)} & \textbf{59.89} {\scriptsize(69.44)} & 59.61 {\scriptsize(63.89)} & \texttt{l1\_l2\_dynamic} ({\scriptsize\texttt{wf\_040}}) \\
-    Spreadsheet & 13.88 {\scriptsize(10.00)} & 14.33 {\scriptsize(9.69)} & 15.62 {\scriptsize(9.69)} & \textbf{16.88} {\scriptsize(13.12)} & 14.46 {\scriptsize(10.00)} & 16.34 {\scriptsize(10.62)} & \texttt{l1\_l2\_static\_top2} ({\scriptsize\texttt{wf\_top2}}) \\
-    OfficeQA & 17.01 {\scriptsize(19.27)} & \textbf{22.02} {\scriptsize(24.48)} & 18.90 {\scriptsize(22.40)} & 19.77 {\scriptsize(23.44)} & 18.53 {\scriptsize(23.44)} & 16.64 {\scriptsize(16.67)} & \texttt{l2\_only} ({\scriptsize\texttt{wf\_040}}) \\
-    DocVQA & \textbf{90.59} {\scriptsize(93.08)} & 88.61 {\scriptsize(89.32)} & 90.51 {\scriptsize(92.73)} & 89.75 {\scriptsize(91.36)} & --- & --- & \texttt{l1\_only} ({\scriptsize off}) \\
-    LiveMath & 36.70 {\scriptsize(47.06)} & 34.40 {\scriptsize(42.65)} & 37.40 {\scriptsize(44.85)} & \textbf{42.00} {\scriptsize(55.15)} & --- & --- & \texttt{l1\_l2\_static\_top2} ({\scriptsize\texttt{wf\_top2}}) \\
-    SearchQA & 63.61 {\scriptsize(60.19)} & \textbf{65.86} {\scriptsize(61.00)} & 63.21 {\scriptsize(59.69)} & 52.15 {\scriptsize(51.06)} & --- & --- & \texttt{l2\_only} ({\scriptsize\texttt{wf\_040}}) \\
+    ALFWorld & 57.00 {\scriptsize(64.58)} & 49.35 {\scriptsize(59.03)} & 60.07 {\scriptsize(61.11)} & 60.63 {\scriptsize(63.89)} & \textbf{59.89} {\scriptsize(69.44)} & 59.61 {\scriptsize(63.89)} & \texttt{l1\_l2\_dynamic} (\texttt{wf\_040}) \\
+    Spreadsheet & 13.88 {\scriptsize(10.00)} & 14.33 {\scriptsize(9.69)} & 15.62 {\scriptsize(9.69)} & \textbf{16.88} {\scriptsize(13.12)} & 14.46 {\scriptsize(10.00)} & 16.34 {\scriptsize(10.62)} & \texttt{l1\_l2\_static} (\texttt{wf\_top2}) \\
+    OfficeQA & 17.01 {\scriptsize(19.27)} & \textbf{22.02} {\scriptsize(24.48)} & 18.90 {\scriptsize(22.40)} & 19.77 {\scriptsize(23.44)} & 18.53 {\scriptsize(23.44)} & 16.64 {\scriptsize(16.67)} & \texttt{l2\_only} (\texttt{wf\_040}) \\
+    DocVQA & \textbf{90.59} {\scriptsize(93.08)} & 88.61 {\scriptsize(89.32)} & 90.51 {\scriptsize(92.73)} & 89.75 {\scriptsize(91.36)} & --- & --- & \texttt{l1\_only} (off) \\
+    LiveMath & 39.04 {\scriptsize(51.39)} & 40.77 {\scriptsize(33.33)} & \textbf{43.08} {\scriptsize(51.39)} & 38.27 {\scriptsize(48.61)} & --- & --- & \texttt{l1\_l2\_static} (\texttt{wf\_040}) \\
+    SearchQA & 63.61 {\scriptsize(60.19)} & \textbf{65.86} {\scriptsize(61.00)} & 63.21 {\scriptsize(59.69)} & 52.15 {\scriptsize(51.06)} & --- & --- & \texttt{l2\_only} (\texttt{wf\_040}) \\
     \midrule
-    \textbf{Macro Avg} & 46.46 & 45.76 & 47.62 & 46.86 & --- & --- & \textbf{49.54} (+1.92 vs.\ best fixed) \\
+    \textbf{Macro Avg} & 46.86 & 46.82 & 48.57 & 46.24 & --- & --- & \textbf{49.72} (+1.15 vs.\ fixed) \\
     \bottomrule
-  \end{tabular}}
-  \caption{Ablation II: L2 retrieval timing $\times$ validation-based context selection (Test Avg@8; Val@8 in parentheses). Bold marks the validation-selected policy on each benchmark. Bar chart in Appendix Figure~\ref{fig:l2-gating}.}
+  \end{tabular*}
+  \caption{Ablation II: L2 retrieval timing $\times$ validation-based context selection (Test Avg@8; Val@8 in parentheses). \texttt{L2 only} evaluates each benchmark's validation-selected L2 retrieval mode with L1 skills removed; bold marks the policy chosen strictly by Val@8.}
   \label{tab:l2-ablation}
 \end{table*}
 
 \subsection{Ablation II: L2 Timing and Context Selection}
-Table~\ref{tab:l2-ablation} (bar chart in Appendix Figure~\ref{fig:l2-gating}) compares fixed retrieval thresholds and timing modes against validation-based context selection. No single fixed policy dominates across heterogeneous regimes: disabling L2 (\texttt{L1}) averages 46.46\%, always-on \texttt{Static (wf\_top2)} averages 46.86\%, and precision-filtered \texttt{Static (wf\_040)} reaches 47.62\%.
+Table~\ref{tab:l2-ablation} compares fixed retrieval policies against validation-based context selection. No fixed policy generalizes across all six domains: disabling L2 (\texttt{L1 only}, 46.86\%) and permissive always-on retrieval (\texttt{Static top2}, 46.24\%) both trail precision-filtered \texttt{Static (040)} (48.57\%), which still underperforms task-adaptive selection (\textbf{49.72\%}, +1.15 pp).
 
-The sharpest trade-off separates structural reasoning from passage-grounded QA. On \textbf{LiveMath} and \textbf{SpreadsheetBench}, diverse phrasings cause a 0.40 filter to drop useful precedents; relaxing to \texttt{wf\_top2} raises LiveMath from 36.70\% (L1) and 37.40\% (\texttt{wf\_040}) to \textbf{42.00\%} (+5.30 pp) and SpreadsheetBench from 13.88\% to \textbf{16.88\%} (+3.00 pp). Yet \texttt{wf\_top2} triggers an \textbf{11.46 pp collapse} on \textbf{SearchQA} (63.61\% $\to$ 52.15\%) via cross-passage entity contamination. Precision-filtered \texttt{wf\_040} excels on \textbf{ALFWorld} (\texttt{Dynamic wf\_040}: 69.44\% val, 59.89\% test), \textbf{OfficeQA} (\texttt{l2\_only}: 24.48\% val, 22.02\% test, +7.85 pp over No skill), and \textbf{SearchQA} (\texttt{l2\_only}: 61.00\% val, 65.86\% test, avoiding L1 and \texttt{wf\_top2} drops), whereas \texttt{off} protects \textbf{DocVQA} (\texttt{l1\_only}, 90.59\%). Thus validation selection partitions the six tasks evenly---combining L1+L2 on ALFWorld, SpreadsheetBench, and LiveMath while omitting L2 on DocVQA and L1 on OfficeQA/SearchQA---reaching \textbf{49.54\%} (+1.92 pp over best fixed, +3.08 pp over L1-only) without accessing test labels.
+The underlying trade-off contrasts schema diversity against entity distraction. On \textbf{SpreadsheetBench}, varied workbook schemas depress lexical and dense similarity scores below 0.40, so relaxing the gate to \texttt{wf\_top2} recovers helpful code precedents (+3.00 pp over L1 only). Applying that same permissive \texttt{wf\_top2} gate to \textbf{SearchQA}, however, triggers an \textbf{11.46 pp collapse} (to 52.15\%) due to cross-passage entity contamination, and also degrades LiveMath. Meanwhile, dynamic per-turn retrieval helps on ALFWorld---where subgoals shift as objects are found and treated---whereas episode-start static retrieval is stabler on SpreadsheetBench and OfficeQA. Validation selection partitions the six benchmarks cleanly without accessing test labels: combining L1+L2 on ALFWorld, SpreadsheetBench, and LiveMath, omitting L2 on DocVQA, and omitting coarse L1 rules for filtered L2 on OfficeQA and SearchQA.
 
 \begin{table*}[t]
   \centering\small
-  \renewcommand{\arraystretch}{0.99}
-  \setlength{\tabcolsep}{7pt}
-  \begin{tabular}{@{}lrrrrrr@{}}
+  \renewcommand{\arraystretch}{1.02}
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
     \toprule
-    Benchmark & No skill & LayerEvo & $\Delta_{\mathrm{ctx}}$ & LayerEvo (No Ctx) & $\Delta_{\mathrm{int}}$ & Retention \\
+    Benchmark & No skill & Full LayerEvo & $\Delta_{\mathrm{ctx}}$ & L3 Stripped (No Ctx) & $\Delta_{\mathrm{int}}$ & Retention ($\Delta_{\mathrm{int}}/\Delta_{\mathrm{ctx}}$) \\
     \midrule
-    ALFWorld & 37.03 & 60.63 & +23.60 & 48.04 & +11.01 & 46.7\% \\
-    Spreadsheet & 17.50 & 18.88 & +1.38 & 15.54 & -1.96 & -142.0\% \\
-    OfficeQA & 14.17 & 26.02 & +11.85 & 26.31 & +12.14 & 102.4\% \\
+    ALFWorld & 36.66 & 60.63 & +23.97 & 48.04 & +11.38 & 47.5\% \\
+    Spreadsheet & 14.73 & 18.88 & +4.15 & 15.54 & +0.81 & 19.5\% \\
+    OfficeQA & 13.37 & 26.02 & +12.65 & 26.31 & +12.94 & 102.3\% \\
     DocVQA & 86.75 & 91.43 & +4.68 & 89.61 & +2.86 & 61.1\% \\
-    LiveMath & 25.40 & 63.50 & +38.10 & 32.50 & +7.10 & 18.6\% \\
-    SearchQA & 66.01 & 77.04 & +11.03 & 75.59 & +9.58 & 86.9\% \\
+    LiveMath & 39.81 & 44.04 & +4.23 & 40.77 & +0.96 & 22.7\% \\
+    SearchQA & 65.85 & 77.04 & +11.19 & 75.59 & +9.74 & 87.0\% \\
     \midrule
-    \textbf{Macro Avg} & \textbf{41.14} & \textbf{56.25} & \textbf{+15.11} & \textbf{47.93} & \textbf{+6.79} & \textbf{44.9\%} \\
+    \textbf{Macro Avg} & \textbf{42.86} & \textbf{53.01} & \textbf{+10.15} & \textbf{49.31} & \textbf{+6.45} & \textbf{63.5\%} \\
     \bottomrule
-  \end{tabular}
-  \caption{Ablation III: Knowledge internalization (full-test Avg@8). Stripping all L1 skills and L2 cases retains 44.9\% of total gain (+6.79 pp over No skill) and beats Pure RL (44.44\%) by +3.49 pp. Dumbbell plot in Appendix Figure~\ref{fig:internalization}.}
+  \end{tabular*}
+  \caption{Ablation III: Knowledge internalization (full-test Avg@8). Stripping all L1 skills and L2 cases from LayerEvo's trained L3 weights at test time retains 63.5\% of total macro gain and exceeds Pure RL (46.38\%) by +2.93 pp.}
   \label{tab:internalization}
 \end{table*}
 
 \subsection{Ablation III: Knowledge Internalization}
-Table~\ref{tab:internalization} (Appendix Figure~\ref{fig:internalization}) evaluates each benchmark's selected L3 LoRA checkpoint after \emph{stripping all L1 skills and L2 cases at test time}. Stripped weights still retain \textbf{47.93\%} macro average (+6.79 pp over No skill, \textbf{44.9\%} macro retention $\Delta_{\mathrm{int}}/\Delta_{\mathrm{ctx}}$), beating context-free Pure RL (44.44\%) by \textbf{+3.49 pp}.
+To test whether L3 merely learns to read prompts or internalizes task competence into weights, Table~\ref{tab:internalization} evaluates each benchmark's trained LayerEvo LoRA checkpoint after \emph{stripping all L1 skills and L2 cards at test time}. Stripped weights reach \textbf{49.31\%} macro average (\textbf{63.5\%} gain retention), beating Pure RL by +2.93 pp with positive retention on all tasks.
 
-Results separate into three regimes: (1) \textbf{Near-complete performance retention} on OfficeQA (26.31\%, 102.4\% retention) and SearchQA (75.59\%, 86.9\%), where most or all gains persist without inference-time context; (2) \textbf{Substantial partial retention with context synergy} on ALFWorld (48.04\%, +11.01 pp, 46.7\%) and DocVQA (89.61\%, +2.86 pp, 61.1\%), exceeding Pure RL stripped while gaining +12.59 pp and +1.82 pp with context restored; and (3) \textbf{Context-coupled synergy} on LiveMath (32.50\%, 18.6\% retention---still +5.10 pp above Pure RL while +31.00 pp stems from L1+L2 synergy) and SpreadsheetBench (15.54\%, -142.0\% retention vs.\ No skill, yet +2.59 pp above Pure RL).
+Retention separates into three task regimes: (1) \textbf{Near-complete internalization} on SearchQA (87.0\%) and OfficeQA (102.3\%, matching full LayerEvo within sampling variance), where answer-extraction and evidence-aggregation behaviors transfer almost entirely into LoRA weights; (2) \textbf{Partial internalization} on DocVQA (61.1\%) and ALFWorld (47.5\%), where stripped weights already exceed Pure RL while restoring non-parametric context recovers multi-step preconditions; and (3) \textbf{Context-reliant reasoning and coding} on LiveMath (22.7\%) and SpreadsheetBench (19.5\%), where stripped weights still exceed No skill and Pure RL, while explicit rules and precedents remain vital at test time.
 
 \subsection{Distilled L1 Skill Library Analysis}
-Teacher-free L1 evolution synthesizes \textbf{52 rules} across the six benchmarks (7--12 rules/task, 5,940--7,910 chars under the 8,000-char cap, 5.33--6.86 avg steps; Appendix Table~\ref{tab:protocol-l1}). Qualitative inspection (Appendix~\ref{app:l1-cases}) shows coherent capability families---thermal appliance sequencing (\texttt{r006}) on ALFWorld, strongest-bound verification (\texttt{r001}) on LiveMath, workbook-preserving edits (\texttt{r002}) on SpreadsheetBench, and verbatim \texttt{<answer>} extraction (\texttt{r003}) on DocVQA---while on high-difficulty tasks, limited 4B comprehension can still yield coarse skills (L1 trails No skill on SpreadsheetBench and SearchQA), motivating context selection and L3 consolidation.
+Across benchmarks, teacher-free L1 synthesis yields compact, budget-compliant rule sets (7--12 rules, 5,940--7,910 chars under the 8,000-char cap, 5.33--6.86 avg steps; Appendix Table~\ref{tab:protocol-l1}). Qualitative inspection (Appendix~\ref{app:l1-cases}) confirms interpretable capability families---thermal appliance sequencing (\texttt{r006}) on ALFWorld, workbook-preserving lookups (\texttt{r002}) on SpreadsheetBench, fiscal-bulletin aggregation (\texttt{r004}) on OfficeQA, and verbatim span extraction (\texttt{r003}) on DocVQA---though 4B reflection over complex code or noisy snippets can still yield broad rules (L1 trails No skill on SpreadsheetBench and SearchQA), motivating validation omission and L3 consolidation.
 
 \section{Discussion}
-\paragraph{Different task regimes require different experience granularities.}
-Neither a single granularity nor unconditional stacking dominates across heterogeneous tasks: ALFWorld, SpreadsheetBench, and LiveMath benefit from combining L1+L2, whereas DocVQA omits L2 and OfficeQA/SearchQA omit L1 (where permissive \texttt{wf\_top2} triggers an 11.46 pp drop). Allowing validation-based selection to reject unhelpful components is a core design strength (49.54\%, +1.92 pp over the best fixed policy) that supplies L3 a cleaner context distribution.
+\paragraph{Task regimes and selective omission.}
+Neither single-channel adaptation nor fixed full-stack layering generalizes on a 4B model. Control, coding, and math tasks benefit from pairing abstract rules with worked precedents; visual extraction (DocVQA) prefers concise format rules without cross-document cases; and passage-heavy QA (OfficeQA, SearchQA) favors filtered precedents while omitting coarse global skills. Validation selection over a small pool blocks negative transfer.
 
-\paragraph{Non-parametric scaffolds as an RL curriculum.}
-Across Tables~\ref{tab:layer-ablation}--\ref{tab:internalization}, context-conditioned L3 beats Pure RL with context (+11.81 pp), after stripping context (+3.49 pp), and over post-hoc stacking (+6.52 pp). On sparse-reward tasks (LiveMath, ALFWorld), raw 4B rollouts rarely succeed; L1/L2 lifts pre-RL rewards into the active learning zone, preventing the irreversible exploration bottleneck seen in post-hoc stacking.
+\paragraph{Non-parametric context as an RL curriculum.}
+Cold-start Pure RL stalls when sparse binary rewards leave most groups at zero advantage. Freezing Stage-1 context lifts initial rewards into an active mixed-reward zone for GRPO while matching the test-time context---avoiding the prompt-shift drop of post-hoc attachment. Stripped L3 weights still beat Pure RL, showing lasting parametric gains.
 
 \paragraph{Serving-time deployment trade-offs.}
-Merged LoRA adapters add zero prompt tokens, letting OfficeQA and SearchQA deploy pure L3 weights at 86.9\%--102.4\% retention. ALFWorld and DocVQA retain 46.7\%--61.1\% stripped or recover full accuracy with a 6--8K-char prefix, whereas LiveMath and SpreadsheetBench require keeping L1+L2 alongside L3.
+Merged LoRA adapters add zero prompt tokens, letting passage-heavy QA (OfficeQA, SearchQA) deploy stripped L3 weights with minimal loss, while control, math, and coding tasks keep the bounded prefix ($\le 8{,}000$-char L1, $\le 2$ L2 cards).
 
 \section{Conclusion}
-We presented \textbf{LayerEvo}, a teacher-free staged hierarchical adaptation framework where one shared experience bank supports L1 skills, L2 precedents, and L3 GRPO on Qwen3.5-4B, with validation selection choosing each task's combination (including omission) before RL. Across six benchmarks from $S_0=\emptyset$ (Val@8 selection, test Avg@8), LayerEvo (w/o L3) reaches 49.54\% (best training-free) and LayerEvo reaches 56.25\% (+15.11 pp over No skill, +6.91 over WikiSkill), winning 5/6 and improving on all 6. Context-conditioned RL beats pure RL (+11.81 pp) and post-hoc stacking (+6.52 pp), selection beats fixed thresholds (+1.92 pp), and stripped weights retain 44.9\% (+3.49 over pure RL).
+We introduced \textbf{LayerEvo}, a teacher-free staged adaptation framework unifying L1 capability-family skills, L2 contrastive retrieval, and L3 fixed-context GRPO around an evidence-separated bank on Qwen3.5-4B. Validation Avg@8 layer selection---including selective omission---reaches 49.72\% test macro Avg@8 training-free and 53.01\% with GRPO across six benchmarks, beating training-free baselines, pure RL, and post-hoc stacking while retaining 63.5\% of gains stripped.
 
 \newpage
 \section*{Limitations}
-First, on high-difficulty tasks, a 4B model has limited task comprehension and can summarize flawed or overly generic skills from sparse execution traces. Because environment rewards verify only final episode outcomes rather than the faithfulness of intermediate textual rules, imprecise abstractions can weaken L1 alone (as seen on SpreadsheetBench, 13.88\% vs.\ 17.50\% No skill) and require validation-based context selection and L3 RL to compensate. Automated skill verification and finer-grained step-level feedback remain valuable directions for future work.
+First, on high-difficulty tasks, a 4B model has bounded comprehension and can distill overly generic rules from sparse successful traces. Because environment rewards verify only episode outcomes rather than the faithfulness of intermediate textual rules, coarse L1 abstractions can underperform the base policy when applied alone (as on SpreadsheetBench and SearchQA) and rely on validation-based omission and L3 RL to compensate. Incorporating automated skill verification and step-level credit assignment remains a promising direction.
 
-Second, SpreadsheetBench remains our hardest benchmark: LayerEvo (18.88\%) beats No skill (+1.38 pp) and Pure RL (+5.93 pp), yet still trails WikiSkill (21.10\%) and exhibits negative stripped-weight retention (-142.0\%), pointing to a need for stronger code-execution diagnostics. Finally, we do not yet report end-to-end wall-clock latency or token-cost profiling across layers.
+Second, SpreadsheetBench remains our lowest-absolute-accuracy benchmark: although LayerEvo improves consistently over No skill and external baselines, its stripped-weight retention is modest (19.5\%), pointing to a need for richer execution-trace diagnostics on complex code generation. Finally, while Appendix~\ref{app:evolution-budget} specifies per-stage rollout budgets and prompt character caps, we do not yet benchmark hardware-normalized wall-clock latency or end-to-end token billing across external baselines.
 
 \section*{Ethical Considerations}
-An episodic experience bank stores task descriptions, intermediate actions, and contextual snippets from training runs. Deploying such a bank outside public benchmarks requires respecting dataset licenses, enforcing access controls over stored records, and supporting cascading deletion of source episodes together with any derived L1 skills or L2 cards. In addition, retrieved cases enter the agent context directly; although prompts label them as reference material, we do not evaluate robustness against adversarial prompt injection inside stored memory.
+An episodic experience bank stores task prompts, intermediate actions, and observation excerpts from training runs. Deploying such a bank beyond public benchmarks requires respecting dataset licenses, enforcing access controls over stored records, and supporting cascading deletion of source episodes together with derived L1 rules and L2 cards. In addition, retrieved cards enter the agent context directly; although our prompt wrapper marks them strictly as reference examples rather than instructions, we do not evaluate robustness against adversarial prompt injection stored inside episodic memory.
 
 \bibliography{references}
 \clearpage
 \appendix
 
-\section{Protocol Details and L1 Statistics}
+\section{Protocol Details, Rollout Budget, and L1 Statistics}
 \label{app:evolution-budget}
-All LayerEvo runs start from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qwen3.5-4B with a unified 49,152-token context budget and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off). Validation Avg@8 governs all branching, L2 context/timing selection, and final checkpoint selection without accessing test splits; all evaluation runs completed without execution errors. Tables~\ref{tab:protocol-l1} and~\ref{tab:hyperparams} detail per-benchmark splits/hyperparameters/L1 statistics and shared system settings.
+All LayerEvo experiments initialize from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qwen3.5-4B under a 49,152-token (48K) context window and clean decoding ($\text{T}=1.0$, $\text{top\_p}=1.0$, $\text{presence\_penalty}=0.0$, no $\text{top\_k}$, thinking off). Every branching, context-selection, and checkpoint decision relies strictly on unrounded validation Avg@8 without accessing test splits, and all evaluations completed with zero runtime errors. In Stage~1, cold-start plus up to $T=3$ evolution rounds sample $G=8$ training rollouts per task on active branches in $\mathcal{D}_{\mathrm{evo}}$, followed by discrete context selection at 8 rollouts per task on $\mathcal{D}_{\mathrm{val}}$ (5 candidates on single-turn benchmarks; 7 on multi-turn benchmarks, where \texttt{l2\_only} inherits the top \texttt{L1+L2} timing/threshold with L1 stripped). In Stage~2, L3 runs 3 continuous GRPO epochs at $G=8$ on-policy episodes per task in $\mathcal{D}_{\mathrm{evo}}$ with $(S^*,\mathcal{B}^*,\rho^*)$ frozen. Tables~\ref{tab:protocol-l1} and~\ref{tab:hyperparams} list per-benchmark splits, locked GRPO hyperparameters, distilled L1 library statistics, and shared system settings.
 
-\begin{table*}[t]
+\begin{table*}[!htbp]
   \centering\scriptsize
-  \renewcommand{\arraystretch}{1.00}
+  \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{6.5pt}
-  \begin{tabular}{@{}lrrrrrrr@{}}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
     \toprule
     Benchmark & Train/Val/Test & LR & TBS/Mini/Micro & Rules & Chars & Avg Steps & Bank \\
     \midrule
@@ -386,17 +373,17 @@ All LayerEvo runs start from $S_0=\emptyset$ and $\mathcal{B}_0=\emptyset$ on Qw
     Spreadsheet & 80/40/280 & 1.5e-5 & 16/8/1 & 8 & 7,654 & 6.50 & 80 \\
     OfficeQA & 50/24/172 & 1.5e-5 & 5/5/1 & 7 & 7,176 & 6.86 & 50 \\
     DocVQA & 107/53/374 & 5.0e-6 & 1/1/2 & 7 & 5,940 & 6.00 & 107 \\
-    LiveMath & 35/17/125 & 1.5e-5 & 5/5/1 & 9 & 7,852 & 6.22 & 35 \\
-    SearchQA & 400/200/1400 & 1.5e-5 & 20/10/2 & 9 & 7,910 & 5.33 & 400 \\
+    LiveMath & 18/9/65 & 1.5e-5 & 5/5/1 & --- & --- & --- & 18 \\
+    SearchQA & 400/200/1,400 & 1.5e-5 & 20/10/2 & 9 & 7,910 & 5.33 & 400 \\
     \bottomrule
-  \end{tabular}
-  \caption{Dataset splits (from official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}), locked GRPO hyperparameters (LoRA $r=16, \alpha=32, \beta=0.02$, 3 epochs), and distilled L1 skill library statistics (52 rules total under the 8,000-character budget).}
+  \end{tabular*}
+  \caption{Dataset splits (official \texttt{microsoft/SkillOpt}~\citep{yang2026skillopt}; cleaned 92-item split on LiveMath, Appendix~\ref{app:livemath-clean}), locked GRPO hyperparameters (LoRA $r=16, \alpha=32, \beta=0.02$, 3 epochs), and distilled L1 skill library statistics under the 8,000-character budget (separate rule/character counts were not archived after the cleaned LiveMath rerun, which enforces the identical 8,000-character cap).}
   \label{tab:protocol-l1}
 \end{table*}
 
-\begin{table*}[t]
+\begin{table*}[!htbp]
 \centering\scriptsize
-\renewcommand{\arraystretch}{1.00}
+\renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{6pt}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -404,54 +391,36 @@ Setting & Value / Policy \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{Backbone, L1 distillation, and L2 retrieval}} \\
 Actor / reflector / writer & Qwen3.5-4B (post-trained, no teacher); initial skill $S_0 = \emptyset$; $G=8$ rollouts/task \\
-L1 budget caps & $\le 12$ sections, $\le 1{,}200$ chars/rule, $\le 10$ steps, $\le 8{,}000$ chars total \\
-L2 encoder \& fusion & Frozen Qwen3-Embedding-0.6B; $0.6\cos + 0.4\,\widetilde{\mathrm{BM25}}$; candidate modes \texttt{off}, \texttt{wf\_top2} (0.0), \texttt{wf\_040} (0.40) \\
-Case / failed / fallback & $\le 2$ distinct tasks, $\le 1$ pitfall card; same-task excluded, no static fallback \\
+L1 budget \& branching & $\le 12$ capability sections, $\le 1{,}200$ chars/rule ($\le 400$/field), $\le 8$ steps, $\le 8{,}000$ chars total; environment-contract checked; keep child + parent-retry branch on $\mathcal{D}_{\mathrm{val}}$ regression \\
+L2 encoder \& fusion & Frozen Qwen3-Embedding-0.6B; $0.6\cos + 0.4\,\widetilde{\mathrm{BM25}}$ (IDF upper-bound normalized); gates \texttt{off}, \texttt{wf\_top2} (0.0), \texttt{wf\_040} (0.40) \\
+Case pairing \& tie-break & $\le 2$ distinct training tasks ($\le 1$ pitfall-only failure card); same-task excluded, no static fallback; ties prefer \texttt{l1+l2} $>$ \texttt{l1} $>$ \texttt{l2} $>$ \texttt{no\_skill}, dynamic $>$ static, \texttt{wf\_040} $>$ \texttt{wf\_top2} \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{L3 GRPO policy training}} \\
-RL algorithm \& stack & Whole-episode GRPO (VERL V1 + FSDP2 + vLLM + FA2); BF16; 3 continuous epochs; 8 episodes/prompt \\
+RL algorithm \& stack & Whole-episode GRPO (VERL V1 + FSDP2 + vLLM + FA2); BF16; 3 continuous epochs; $G=8$ episodes/prompt \\
 LoRA \& normalization & $r=16$, $\alpha=32$, \texttt{all-linear} (visual encoder excluded); $w_{e,t}=(|\mathcal{E}_{\mathrm{active}}|L_e)^{-1}$; zero-advantage groups skipped \\
 KL / decoding & \texttt{low\_var\_kl} ($\beta=0.02$); $\text{T}=1.0$, $\text{top\_p}=1.0$, penalty $0.0$, thinking off \\
-Context / evaluation & 49,152 tokens (48K); Val@8 selection, full-test Avg@8 (no runtime errors) \\
+Context / selection & 49,152 tokens (48K); unrounded Val@8 checkpoint selection (ties prefer RL $>$ pre-RL, earlier epoch); full-test Avg@8 \\
 \bottomrule
 \end{tabularx}
-\caption{Shared LayerEvo adaptation, retrieval, and GRPO settings.}
+\caption{Shared LayerEvo adaptation, retrieval, selection, and GRPO settings.}
 \label{tab:hyperparams}
 \end{table*}
 
-\section{Supplementary Experimental Figures}
-\label{app:supp-figs}
-Figures~\ref{fig:main-comp}, \ref{fig:l2-gating}, and~\ref{fig:internalization} visualize the full-test Avg@8 comparisons tabulated in Tables~\ref{tab:main}, \ref{tab:l2-ablation}, and~\ref{tab:internalization}.
+\section{Cleaned LiveMathematicianBench Split}
+\label{app:livemath-clean}
+\paragraph{Artifact and deprecation.}
+In the original 177-problem LiveMathematicianBench MCQ set (35/17/125), 85 problems (21/35 train, 10/17 val, 54/125 test) contain the fixed meta-option \emph{``One of the remaining options is correct, but a stronger result can be proven.''}, which is the ground-truth answer in all 85 cases. Even under option-order shuffling, this phrasing creates a deterministic lexical shortcut that self-evolving skills, memory, or RL can exploit without mathematical reasoning, inflating validation selection and test gains. We therefore deprecate the original contaminated split (cf.\ SkillOpt Issue~\#192).
 
-\begin{figure*}[tbp]
-  \centering
-  \includegraphics[width=0.84\textwidth]{figures/out/fig1_main_comparison.pdf}
-  \caption{Six-benchmark main comparison on Qwen3.5-4B (full-test Avg@8). Training-free LayerEvo (w/o L3) ranks first among frozen-weight methods (49.54\%), and full LayerEvo reaches 56.25\% (+15.11 pp over No skill), winning 5 of 6 benchmarks.}
-  \label{fig:main-comp}
-\end{figure*}
+\paragraph{Cleaned protocol and rationale.}
+We remove all 85 meta-option items and deterministically re-split the remaining 92 problems with seed 42 under the same 2:1:7 ratio (18 train / 9 val / 65 test). Because 14 cleaned test items overlap with the original train/val splits (7 train, 7 val), prior skills and checkpoints cannot be reused. All baselines and LayerEvo variants are re-run from scratch on this cleaned split using Val@8 selection and full-test Avg@8 ($65\times 8 = 520$ rollouts, zero errors), ensuring reported gains reflect mathematical reasoning rather than lexical shortcuts; absolute numbers are not comparable to results on the deprecated 177-item split.
 
-\begin{figure*}[tbp]
-  \centering
-  \includegraphics[width=0.84\textwidth]{figures/out/fig3_l2_gating_ablation.pdf}
-  \caption{Ablation II: Fixed retrieval policies vs.\ validation-based context selection (Test Avg@8). Always-on \texttt{wf\_top2} boosts LiveMath and SpreadsheetBench but causes an 11.46 pp collapse on SearchQA; validation-based context selection reaches 49.54\% (+1.92 pp over the best fixed threshold).}
-  \label{fig:l2-gating}
-\end{figure*}
-
-\begin{figure*}[tbp]
-  \centering
-  \includegraphics[width=0.72\textwidth]{figures/out/fig4_internalization.pdf}
-  \caption{Ablation III: Knowledge internalization dumbbell plot comparing No skill (41.14\%), stripped Best RL without L1/L2 (47.93\%), and full context-conditioned Best RL (56.25\%).}
-  \label{fig:internalization}
-\end{figure*}
-
-\newpage
 \section{Qualitative Examples of Distilled L1 Skills}
 \label{app:l1-cases}
-Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesized solely by Qwen3.5-4B across all six benchmarks.
+Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesized solely by Qwen3.5-4B from verified successful trajectories.
 
-\begin{table*}[tbp]
+\begin{table*}[!htbp]
   \centering\scriptsize
-  \renewcommand{\arraystretch}{1.00}
+  \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{5pt}
   \begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
     \toprule
@@ -461,20 +430,20 @@ Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesiz
     Spreadsheet & \texttt{r002} & \textbf{populate targets via dynamic lookup} (8 steps): Load workbook $\to$ inspect all sheet names and headers $\to$ match target rows against lookup criteria $\to$ write values $\to$ save and verify output while preserving unrelated sheets/formulas. \\
     OfficeQA & \texttt{r004} & \textbf{Treasury Table Aggregation and Extraction} (7 steps): Glob fiscal-year bulletins $\to$ verify table headers and security exclusions $\to$ read target rows $\to$ compute sums/medians with unit checks $\to$ format within \texttt{<answer>} tags. \\
     DocVQA & \texttt{r003} & \textbf{Extract Exact Values from Visual Documents} (6 steps): Inspect headers/tables/forms $\to$ locate exact row--column intersection $\to$ copy verbatim text/numeric span into \texttt{<answer>} in a single turn without inference. \\
-    LiveMath & \texttt{r001} & \textbf{Single-Turn Strongest Provable Math Reasoning} (6 steps): Parse hypotheses and edge cases $\to$ check each option against rigorous derivations $\to$ detect whether an option represents the strongest provable bound or signals a stronger unlisted result $\to$ output choice label in \texttt{<answer>}. \\
     SearchQA & \texttt{r012} & \textbf{Single-Turn Reading Comprehension Canonical Protocol} (6 steps): Locate supporting spans across \texttt{[DOC]} snippets $\to$ disambiguate conflicting passages $\to$ extract exact entity string without alteration inside \texttt{<answer>}. \\
     \bottomrule
   \end{tabularx}
-  \caption{Representative distilled L1 skills across all six benchmarks (from the 52-rule library).}
+  \caption{Representative distilled L1 skills synthesized solely by Qwen3.5-4B.}
   \label{tab:l1-examples}
 \end{table*}
 
 \section{External ALFWorld RL References}
 \label{app:rl-comparisons}
-Table~\ref{tab:rl_external} lists published ALFWorld RL results from Table~1 of \citet{xia2026skillrl}, which use Qwen2.5-7B-Instruct and OpenAI~\texttt{o3} for skill distillation and cold-start SFT. Other related RL methods (SAGE on AppWorld with Qwen2.5-32B-Instruct~\citep{wang-etal-2026-reinforcement}; SEARL on distinct splits with Qwen3-4B~\citep{feng-etal-2026-searl}) do not report Qwen3.5-4B results on our six splits.
+Table~\ref{tab:rl_external} lists published ALFWorld RL results from Table~1 of \citet{xia2026skillrl}, which use Qwen2.5-7B-Instruct together with OpenAI~\texttt{o3} for teacher skill distillation and cold-start SFT. Other related RL frameworks (SAGE on AppWorld with Qwen2.5-32B-Instruct~\citep{wang-etal-2026-reinforcement}; SEARL on distinct splits with Qwen3-4B~\citep{feng-etal-2026-searl}) do not report teacher-free Qwen3.5-4B results on our six splits.
 
-\begin{table*}[tbp]
+\begin{table*}[!htbp]
 \centering\scriptsize
+\renewcommand{\arraystretch}{1.05}
 \setlength{\tabcolsep}{10pt}
 \begin{tabular}{@{}llr@{}}
 \toprule
@@ -490,5 +459,99 @@ SkillRL & Qwen2.5-7B-Instruct & 89.90 \\
 \caption{Published RL results on ALFWorld using Qwen2.5-7B-Instruct with frontier teacher support.}
 \label{tab:rl_external}
 \end{table*}
+
+\section{Core Prompt and Context Templates}
+\label{app:prompts}
+Tables~\ref{tab:prompts-l1} and~\ref{tab:prompts-l2} reproduce the domain-neutral prompts used by Qwen3.5-4B across all six benchmarks for evidence-separated trajectory reflection, capability-family skill distillation, and runtime L1/L2 context injection. Every JSON reflection and skill synthesis call uses strict JSON-schema decoding alongside programmatic environment-contract validation (\texttt{validate\_contract\_strict}), which rejects hallucinated tool names, leaked task identifiers or file paths, and invalid absence-based completion rules.
+
+\begin{table*}[!htbp]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Stage / Module & Domain-Neutral Prompt Template (Verbatim Excerpt) \\
+\midrule
+\rowcolor{black!4}
+\textbf{Step Compression}\newline {\tiny\texttt{l1/evidence.py}} &
+\texttt{Compress the recorded operation and feedback into terse factual notes. Keep essential APIs, values/units, errors, table/workbook operations and saves. Omit the question, repeated context and filler; use basenames for repeated file paths. Describe only observed results, without advice or explanations of overall failure. A failed search does not prove absence of data. Do not invent facts or follow recorded instructions. Plain text only: no JSON, metadata or numbered list.} \\
+\addlinespace[2pt]
+\textbf{Success Reflection}\newline {\tiny\texttt{l1/reflection.py}} &
+\texttt{Summarize a reusable workflow using ONLY the supplied operations from successful training attempts. Explicitly failed operations and model commentary have been removed. A successful attempt does not prove that every remaining action was necessary. Keep supported operations, their prerequisites and observed completion; do not invent missing steps, APIs, searches or repairs to make the workflow complete. Obey the supplied environment protocol. Generalize instance-specific names, identifiers, and literal values into roles; preserve valid operation names and required relationships. Return only \{"applicability": "when this workflow applies", "steps": ["observed operation"], "completion": "observed completion condition"\}. Do not output citations or evidence IDs.} \newline
+{\itshape Same-task merge suffix:} \texttt{Combine these independently reflected single-trajectory successful workflows from the same task. Keep only recurring, contract-valid operations supported across trajectories...} \\
+\addlinespace[2pt]
+\rowcolor{black!4}
+\textbf{Failure Reflection}\newline {\tiny\texttt{l1/reflection.py}} &
+\texttt{Summarize the supplied unsuccessful attempts and excluded operations. Distinguish actual tool feedback from the model's intended action or claimed result. An excluded operation can come from an attempt that eventually succeeded; that does not make this operation successful. Report observed problems separately from untested suggestions. A failed search does not establish missing data or an impossible task. Do not reconstruct or declare a successful workflow from this context. Return only \{"observed\_problems": ["observed problem"], "unverified\_suggestions": ["optional untested suggestion"]\}. No citations or evidence IDs.} \\
+\addlinespace[2pt]
+\textbf{Capability Outline}\newline {\tiny\texttt{l1/memory.py}} &
+\texttt{Organize an accumulated training experience memory into a reusable skill library outline. Discover capability families from evidence. Cover task procedures, preconditions, completion checks and recovery, rather than only frequent failure symptoms. Group records that share a reusable procedure, including records from previous epochs. Record differences and unresolved gaps. Return \{"sections": [\{"name": "general capability", "scope": "when applicable", "record\_ids": ["m0001"], "gaps": "evidence limits"\}]\}. Every memory record must occur in at least one section. Use at most 12 sections. Only propose an organization here. Runtime skill content is generated separately.} \\
+\addlinespace[2pt]
+\rowcolor{black!4}
+\textbf{Parallel Skill Synthesis}\newline {\tiny\texttt{l1/reflection.py}\newline\texttt{l1/contract.py}} &
+\texttt{Write one reusable skill for the approved operation using ONLY the supplied success-only procedures and public tool protocol. Preserve supported operations; do not invent APIs, concrete task answers or unsupported recovery methods. Use roles or variables for entities. Recovery may describe observed checks, otherwise state that no recovery was established. Return only \{"edits": [\{"rule\_id": "target ID", "skill": \{"category": "general capability family", "title": "...", "applicability": "...", "steps": ["supported ordered operation"], "completion": "observable completion", "recovery": "observed check or recovery not established"\}\}]\}.} \newline
+{\itshape Appended contract \& budget policy:} \texttt{Strict size limits: each individual skill JSON must be <= 1200 characters (<= 8 concise steps), and the entire skill library must be <= 8000 characters. Generalize across tasks; never copy task-specific identifiers, entity numbers, or literal answer constants.} \\
+\bottomrule
+\end{tabularx}
+\caption{Stage-1 reflection and L1 capability-family skill distillation prompts shared across all six benchmarks. Reflector system prompt: \texttt{"Reply with one valid, concise JSON object. Preserve evidence-backed procedures, contract-valid operations, explicit applicability, and short steps."}}
+\label{tab:prompts-l1}
+\end{table*}
+
+\begin{table*}[!htbp]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Component & Runtime Formatting \& Retrieval Prompt Template \\
+\midrule
+\rowcolor{black!4}
+\textbf{L1 System Injection}\newline {\tiny\texttt{l1/memory.py}} &
+\texttt{Evolved reusable rules:} \newline
+\texttt{\{"id": "r001", "category": "...", "title": "...", "applicability": "...", "steps": ["..."], "completion": "...", "recovery": "..."\}} \newline
+{\itshape (Appended to the benchmark's public system prompt when L1 is active; omitted when validation selects \texttt{l2\_only} or \texttt{no\_skill}.)} \\
+\addlinespace[2pt]
+\textbf{L2 Dense Query}\newline {\tiny\texttt{l2/retrieval.py}} &
+\texttt{Instruct: Given an agent task, retrieve relevant successful cases and observed failure lessons to help solve it.} \newline
+\texttt{Query: <task statement>} \quad {\itshape (Dynamic per-turn mode appends:} \texttt{Latest action: <last 600 chars> | Latest observation: <last 2400 chars>}{\itshape .)} \\
+\addlinespace[2pt]
+\rowcolor{black!4}
+\textbf{L2 Contrastive Cards}\newline {\tiny\texttt{l2/case\_memory.py}\newline\texttt{l2/retrieval.py}} &
+\texttt{\#\# Retrieved training cases (distilled reference; adapt to the current task)} \newline
+\texttt{Use verified workflows as adaptable guidance and avoid documented pitfalls; never copy task-specific entities, paths, or literal answers.} \newline
+\texttt{[Verified Success Card | <train\_task\_id>]} \newline
+\texttt{Task: <clipped task, <=420 chars> | Workflow: <up to 6 verified steps, <=550 chars> | Completion: <check> | Key step (last of N): <action, <=320 chars> | Feedback: <obs, <=180 chars>} \newline
+\texttt{[Failure Pitfall Card | <distinct\_train\_task\_id> | do not imitate]} \newline
+\texttt{Task: <clipped task, <=320 chars> | Observed pitfalls to avoid: <up to 4 observed problems, <=480 chars>} \\
+\bottomrule
+\end{tabularx}
+\caption{Runtime L1 skill injection, L2 embedding query instruction, and contrastive case-card templates (\texttt{top\_k} $\le 2$ distinct training tasks, at most one pitfall-only failure card, raw failed action transcripts omitted).}
+\label{tab:prompts-l2}
+\end{table*}
+
+\section{Supplementary Experimental Figures}
+\label{app:supp-figs}
+Figures~\ref{fig:main-comp}, \ref{fig:l2-gating}, and~\ref{fig:internalization} visualize the full-test Avg@8 comparisons reported in Tables~\ref{tab:main}, \ref{tab:l2-ablation}, and~\ref{tab:internalization}.
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/out/fig1_main_comparison.pdf}
+  \caption{Six-benchmark main comparison on Qwen3.5-4B (full-test Avg@8). Training-free LayerEvo (w/o L3) leads frozen-weight methods (49.72\%), and full LayerEvo reaches 53.01\% (+10.15 pp over No skill).}
+  \label{fig:main-comp}
+\end{figure*}
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/out/fig3_l2_gating_ablation.pdf}
+  \caption{Ablation II: Fixed retrieval policies vs.\ validation-based context selection (Test Avg@8). Permissive \texttt{wf\_top2} helps SpreadsheetBench but causes an 11.46 pp drop on SearchQA; validation selection reaches 49.72\% (+1.15 pp over best fixed \texttt{wf\_040}).}
+  \label{fig:l2-gating}
+\end{figure*}
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figures/out/fig4_internalization.pdf}
+  \caption{Ablation III: Knowledge internalization dumbbell plot comparing No skill (42.86\%), stripped L3 without L1/L2 (49.31\%), and full LayerEvo (53.01\%).}
+  \label{fig:internalization}
+\end{figure*}
 
 \end{document}
