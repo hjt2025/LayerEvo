@@ -7,13 +7,13 @@
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx,xcolor,colortbl}
-\usepackage{booktabs,tabularx,multirow,pifont}
+\usepackage{booktabs,tabularx,multirow,pifont,enumitem}
 \newcommand{\cmark}{\ding{51}}
 \newcommand{\xmark}{{\color{black!35}\ding{55}}}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
-\setlength{\textfloatsep}{6.5pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{6.5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{6.5pt plus 4pt minus 2pt}
+\setlength{\dbltextfloatsep}{6.5pt plus 4pt minus 2pt}
 \setlength{\floatsep}{7pt plus 2pt minus 2pt}
 \setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{3.5pt}
@@ -50,17 +50,15 @@ Prior work has advanced these channels largely in isolation: distilling text ski
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.82\textwidth]{figures/out/fig2_architecture.pdf}
+  \includegraphics[width=0.79\textwidth]{figures/out/fig2_architecture.pdf}
   \caption{Overview of LayerEvo. Online training rollouts undergo separate success and failure reflection to populate the shared experience bank $\mathcal{B}$. L1 distills capability-family skills $S^*$ solely from verified successful procedures; L2 retrieves contrastive cases under a validation-selected policy $\rho^*$ (which may gate off interfering layers); L3 optimizes LoRA weights $\theta^*$ via fixed-context multi-turn GRPO with $(S^*, \mathcal{B}^*, \rho^*)$ frozen.}
   \label{fig:arch}
 \end{figure*}
 
-We introduce \textbf{LayerEvo} (Figure~\ref{fig:arch}) to study which forms of experience an agent should use during training and how much of the benefit persists when that experience is removed at inference. Without a stronger teacher, a single Qwen3.5-4B model executes tasks, reflects on its trajectories, writes skills, and learns from environment rewards. To separate the benefits of training with experience from those of consulting it at inference, we vary when the policy has access to skills and retrieved cases.
+We introduce \textbf{LayerEvo} (Figure~\ref{fig:arch}) to study which forms of experience an agent should use during training and how much of the benefit persists when that experience is removed at inference. Without a stronger teacher, a single Qwen3.5-4B model executes tasks, reflects on its trajectories, writes skills, and learns from environment rewards. To separate the benefits of training with experience from those of consulting it at inference, we vary when skills and retrieved cases are provided.
 
-We start with an empty skill library ($S_0=\emptyset$) on each of six benchmarks spanning household control, spreadsheet programming, mathematics, and financial, visual, and open-domain question answering. We select branches, context, and checkpoints by validation Avg@8 and report full-test Avg@8. We make three contributions.
-\begin{itemize}
-  \setlength{\itemsep}{1.5pt}
-  \setlength{\parskip}{0pt}
+We start with an empty skill library ($S_0=\emptyset$) on each of six benchmarks spanning household control, spreadsheet programming, mathematics, and financial, visual, and open-domain QA. We select branches, context, and checkpoints by validation Avg@8 and report full-test Avg@8. We make three contributions:
+\begin{itemize}[leftmargin=1.05em, labelsep=0.45em, itemsep=2pt plus 1pt minus 0.5pt, topsep=3pt plus 1pt minus 0.5pt, parsep=0pt, partopsep=0pt]
   \item \textbf{A unified framework for multi-granularity experience reuse.} LayerEvo organizes an agent's own interaction trajectories into a teacher-free shared experience bank. By separating procedures distilled from successful trajectories from pitfalls identified in failed attempts, LayerEvo supports skill abstraction (L1), episodic retrieval (L2), and policy optimization (L3) from a common source of experience.
   \item \textbf{Selective experience reuse and staged policy adaptation.} Validation-based selection chooses complementary forms of experience and selectively omits interfering components for each benchmark. LayerEvo subsequently freezes the selected skill library, experience bank, and retrieval policy during multi-turn reinforcement learning, allowing the policy to adapt under a consistent experience configuration.
   \item \textbf{Empirical study of experience reuse and parametric adaptation.} Across six heterogeneous benchmarks, LayerEvo achieves macro-average scores of 49.72\% with frozen weights and 53.01\% after policy optimization on Qwen3.5-4B (over the 42.86\% no-skill baseline). Introducing experience during training outperforms post-hoc integration by 3.25 percentage points. Removing all external skills and retrieved cases at inference preserves 63.5\% of the overall performance gain, with substantial variation across tasks.
@@ -213,7 +211,6 @@ SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
     \midrule
     \rowcolor{black!6}
     \multicolumn{8}{@{}l}{\textbf{Weight-Updated / GRPO Adaptation (Qwen3.5-4B)}} \\
-    Pure RL (L3 only) & \scdelta{47.95}{scoregain}{+11.29} & \scdelta{12.95}{scoreloss}{-1.78} & \scdelta{24.13}{scoregain}{+10.76} & \scdelta{88.71}{scoregain}{+1.96} & \scdelta{39.04}{scoreloss}{-0.77} & \scdelta{65.47}{scoreloss}{-0.38} & \scdelta{46.38}{scoregain}{+3.52} \\
     \rowcolor{rowours}
     \textbf{LayerEvo} & \scdelta{\textbf{60.63}}{scoregain}{+23.97} & \scdelta{\textbf{18.88}}{scoregain}{+4.15} & \scdelta{\textbf{26.02}}{scoregain}{+12.65} & \scdelta{\textbf{91.43}}{scoregain}{+4.68} & \scdelta{\textbf{44.04}}{scoregain}{+4.23} & \scdelta{\textbf{77.04}}{scoregain}{+11.19} & \scdelta{\textbf{53.01}}{scoregain}{+10.15} \\
     \bottomrule
@@ -230,7 +227,7 @@ All execution, reflection, skill synthesis, and GRPO training run on \textbf{Qwe
 Unless noted otherwise, differences below are percentage points (pp) relative to unified No skill (42.86\%). Appendix~\ref{app:supp-figs} provides visual plots of the main and ablation tables.
 
 \subsection{Main Benchmark Results}
-Table~\ref{tab:main} summarizes full-test Avg@8 performance across all six benchmarks. Without weight updates, validation-selected \textbf{LayerEvo (w/o L3)} reaches \textbf{49.72\%} macro average (+6.86 pp over No skill), outperforming the strongest external training-free baseline, Trace2Skill, by +3.37 pp and also exceeding weight-updated Pure RL (+3.34 pp). Every external skill-evolution baseline regresses below No skill on at least two tasks---all three lose ground on SpreadsheetBench and SearchQA, and SkillOpt drops 3.46 pp on LiveMath---highlighting the risk of ungated rule edits on a 4B model. By contrast, LayerEvo (w/o L3) avoids task regressions across all six benchmarks: it delivers large gains on procedural control (ALFWorld +12.88 pp over SkillOpt) and spreadsheet coding (+4.07 pp over WikiSkill), edges past baselines on LiveMath and DocVQA, trails WikiSkill only slightly on OfficeQA (-1.16 pp), and holds steady on SearchQA (+0.01 pp) by gating off noisy L1 rules.
+Table~\ref{tab:main} summarizes full-test Avg@8 performance across all six benchmarks. Without weight updates, validation-selected \textbf{LayerEvo (w/o L3)} reaches \textbf{49.72\%} macro average (+6.86 pp over No skill), outperforming the strongest external training-free baseline, Trace2Skill, by +3.37 pp and also exceeding weight-updated Pure RL (+3.34 pp; Table~\ref{tab:layer-ablation}). Every external skill-evolution baseline regresses below No skill on at least two tasks---all three lose ground on SpreadsheetBench and SearchQA, and SkillOpt drops 3.46 pp on LiveMath---highlighting the risk of ungated rule edits on a 4B model. By contrast, LayerEvo (w/o L3) avoids task regressions across all six benchmarks: it delivers large gains on procedural control (ALFWorld +12.88 pp over SkillOpt) and spreadsheet coding (+4.07 pp over WikiSkill), edges past baselines on LiveMath and DocVQA, trails WikiSkill only slightly on OfficeQA (-1.16 pp), and holds steady on SearchQA (+0.01 pp) by gating off noisy L1 rules.
 
 Adding fixed-context GRPO lifts full \textbf{LayerEvo} by a further +3.29 pp to \textbf{53.01\%} (+10.15 pp over No skill, +6.66 pp over Trace2Skill, and +6.63 pp over Pure RL), achieving the highest score on each of the six benchmarks. Whereas Pure RL alone regresses slightly on SpreadsheetBench, LiveMath, and SearchQA under sparse outcome rewards, conditioning GRPO on the frozen Stage-1 context unlocks substantial gains on grounded QA---most notably lifting SearchQA by +11.18 pp and OfficeQA by +4.00 pp over LayerEvo (w/o L3)---while preserving or extending Stage-1 advantages on multi-turn control, coding, visual QA, and mathematics.
 

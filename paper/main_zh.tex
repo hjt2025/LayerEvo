@@ -4,15 +4,17 @@
 \usepackage{xeCJK}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx,xcolor,colortbl}
-\usepackage{booktabs,tabularx,multirow,pifont}
+\usepackage{booktabs,tabularx,multirow,pifont,enumitem}
 \newcommand{\cmark}{\ding{51}}
 \newcommand{\xmark}{{\color{black!35}\ding{55}}}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
-\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\abovecaptionskip}{4pt}
-\setlength{\belowcaptionskip}{1.5pt}
+\setlength{\textfloatsep}{6.5pt plus 4pt minus 2pt}
+\setlength{\dbltextfloatsep}{6.5pt plus 4pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3.5pt}
+\setlength{\belowcaptionskip}{1pt}
 \renewcommand{\topfraction}{0.88}
 \renewcommand{\bottomfraction}{0.55}
 \renewcommand{\dbltopfraction}{0.86}
@@ -68,17 +70,15 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.90\textwidth]{figures/out/fig2_architecture_zh.pdf}
+\includegraphics[width=0.82\textwidth]{figures/out/fig2_architecture_zh.pdf}
 \caption{LayerEvo整体框架。训练集在线轨迹经成功反思与失败反思分离写入共享经验库$\mathcal{B}$。L1仅依据成功轨迹提炼的已验证流程合成能力族技能$S^*$；L2在验证集选定的检索与门控策略$\rho^*$下召回对比案例（可按需关停干扰层）；L3冻结$(S^*,\mathcal{B}^*,\rho^*)$后通过固定上下文多轮GRPO优化LoRA参数$\theta^*$。}
 \label{fig:arch}
 \end{figure*}
 
 我们提出\textbf{LayerEvo}（图~\ref{fig:arch}），研究智能体在训练时应当使用哪些形式的经验，以及推理时移除这些经验后还能保留多少收益。无需更强的教师模型，Qwen3.5-4B独立完成任务执行、轨迹反思、技能编写和策略学习。为了区分训练期利用经验与推理期查阅经验各自的收益，我们考察了策略在不同阶段访问技能与检索案例的效果。
 
-六项基准涵盖家务控制、电子表格编程、金融问答、视觉文档问答、数学推理和开放域问答。各基准均从空技能库（$S_0=\emptyset$）出发，依据验证集Avg@8选择分支、上下文和检查点，报告完整测试集Avg@8。本文的主要贡献如下。
-\begin{itemize}
-  \setlength{\itemsep}{1.5pt}
-  \setlength{\parskip}{0pt}
+六项基准涵盖家务控制、电子表格编程、金融问答、视觉文档问答、数学推理和开放域问答。各基准均从空技能库（$S_0=\emptyset$）出发，依据验证集Avg@8选择分支、上下文和检查点，报告完整测试集Avg@8。本文的主要贡献如下：
+\begin{itemize}[leftmargin=1.25em, itemsep=2.5pt plus 1pt minus 0.5pt, topsep=3.5pt plus 1pt minus 0.5pt, parsep=0pt, partopsep=0pt]
   \item \textbf{统一的多粒度经验复用框架。}LayerEvo在无教师条件下将智能体自身的交互轨迹组织进共享经验库。通过将成功轨迹提炼的操作流程与失败尝试识别出的易错点相分离，LayerEvo从同一经验源统一支撑技能抽象（L1）、情景检索（L2）与策略优化（L3）。
   \item \textbf{选择性经验复用与分阶段策略适应。}基于验证集的选择为各基准选取互补经验形态并选择性省去干扰组件。随后，LayerEvo在多轮强化学习期间冻结选定的技能库、经验库与检索策略，使策略在一致的经验配置下完成参数适应。
   \item \textbf{经验复用与参数适应的实证研究。}在六项异构基准上，LayerEvo基于Qwen3.5-4B在冻结权重与策略优化后分别取得49.72\%与53.01\%的宏平均得分（无技能基线为42.86\%）。在训练期引入经验比事后集成高出3.25个百分点；推理期移除全部外部技能与检索案例仍可保留63.5\%的总体性能增益，且不同任务间存在明显差异。
@@ -229,7 +229,6 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
     \midrule
     \rowcolor{black!6}
     \multicolumn{8}{@{}l}{\textbf{参数更新 / GRPO适应方法（Qwen3.5-4B）}} \\
-    Pure RL (L3 only) & \scdelta{47.95}{scoregain}{+11.29} & \scdelta{12.95}{scoreloss}{-1.78} & \scdelta{24.13}{scoregain}{+10.76} & \scdelta{88.71}{scoregain}{+1.96} & \scdelta{39.04}{scoreloss}{-0.77} & \scdelta{65.47}{scoreloss}{-0.38} & \scdelta{46.38}{scoregain}{+3.52} \\
     \rowcolor{rowours}
     \textbf{LayerEvo} & \scdelta{\textbf{60.63}}{scoregain}{+23.97} & \scdelta{\textbf{18.88}}{scoregain}{+4.15} & \scdelta{\textbf{26.02}}{scoregain}{+12.65} & \scdelta{\textbf{91.43}}{scoregain}{+4.68} & \scdelta{\textbf{44.04}}{scoregain}{+4.23} & \scdelta{\textbf{77.04}}{scoregain}{+11.19} & \scdelta{\textbf{53.01}}{scoregain}{+10.15} \\
     \bottomrule
@@ -246,7 +245,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 除另有说明外，下文差值均以相对统一No skill（42.86\%）的百分点（pp）表示；主表与消融的可视化图表见附录~\ref{app:supp-figs}。
 
 \subsection{六基准主实验对比}
-表~\ref{tab:main}报告了六项基准的完整测试集Avg@8表现。在不更新模型参数的情况下，验证集选优的\textbf{LayerEvo (w/o L3)}宏平均达到\textbf{49.72\%}（较No skill提升6.86 pp），领先最强外部不训练基线Trace2Skill 3.37 pp，同时也高出更新权重的Pure RL 3.34 pp。值得注意的是，三种外部技能演化基线均在至少两项基准上跌破No skill（三者在SpreadsheetBench与SearchQA上均出现回退，SkillOpt在LiveMath上回退3.46 pp），反映出4B模型在缺乏门控时直接改写全局规则易受噪声干扰。相比之下，LayerEvo (w/o L3)在全部基准上保持零退化：在多步家务控制（ALFWorld较SkillOpt高12.88 pp）与表格编程（较WikiSkill高4.07 pp）上取得大幅领先，在LiveMath与DocVQA上小幅占优，在OfficeQA上紧随WikiSkill（低1.16 pp），并在SearchQA上通过关停粗糙L1规则稳住基线水平（+0.01 pp）。
+表~\ref{tab:main}报告了六项基准的完整测试集Avg@8表现。在不更新模型参数的情况下，验证集选优的\textbf{LayerEvo (w/o L3)}宏平均达到\textbf{49.72\%}（较No skill提升6.86 pp），领先最强外部不训练基线Trace2Skill 3.37 pp，同时也高出更新权重的Pure RL 3.34 pp（表~\ref{tab:layer-ablation}）。值得注意的是，三种外部技能演化基线均在至少两项基准上跌破No skill（三者在SpreadsheetBench与SearchQA上均出现回退，SkillOpt在LiveMath上回退3.46 pp），反映出4B模型在缺乏门控时直接改写全局规则易受噪声干扰。相比之下，LayerEvo (w/o L3)在全部基准上保持零退化：在多步家务控制（ALFWorld较SkillOpt高12.88 pp）与表格编程（较WikiSkill高4.07 pp）上取得大幅领先，在LiveMath与DocVQA上小幅占优，在OfficeQA上紧随WikiSkill（低1.16 pp），并在SearchQA上通过关停粗糙L1规则稳住基线水平（+0.01 pp）。
 
 进一步引入固定上下文GRPO后，完整\textbf{LayerEvo}宏平均再提升3.29 pp至\textbf{53.01\%}（较No skill高10.15 pp，较Trace2Skill高6.66 pp，较Pure RL高6.63 pp），在六项基准上均取得最高分。脱离非参数支架的Pure RL在SpreadsheetBench、LiveMath与SearchQA上均因稀疏奖励出现轻微回退；而在冻结的阶段一上下文之上运行GRPO则有效激活了证据密集型问答的学习信号——使SearchQA与OfficeQA分别在LayerEvo (w/o L3)基础上再提升11.18 pp与4.00 pp，同时在其余任务上继续巩固了阶段一优势。
 
@@ -278,7 +277,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.81\textwidth]{figures/out/fig2_val_reward_curves.pdf}
+  \includegraphics[width=0.68\textwidth]{figures/out/fig2_val_reward_curves.pdf}
   \caption{三轮在线GRPO验证集Avg@8轨迹对比（L3纯RL、L1+L3与LayerEvo）。星号标出各基准严格按Val@8选定的LayerEvo最终检查点（平局优先保留RL检查点及较早轮次）。}
   \label{fig:val-curves}
 \end{figure*}
@@ -360,7 +359,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \section{结论}
 本文围绕单一证据分离共享经验库提出无教师分阶段分层适应框架\textbf{LayerEvo}，在单一Qwen3.5-4B模型上统一支撑L1能力族技能提炼、L2对比案例检索与L3固定上下文GRPO。通过在RL前利用验证集Avg@8按任务选择所需层级并主动省去干扰组件，LayerEvo在六项异构基准上于不更新参数时取得49.72\%完整测试集宏平均，结合GRPO后达到53.01\%，一致优于外部不训练基线、同底座纯RL与事后叠加策略，并在测试期剥离全部外部上下文时保留63.5\%的总增益。
 
-\newpage
+\vfill\clearpage
 \section*{局限性}
 首先，在高难度任务上，4B模型对复杂需求与长执行轨迹的归纳能力有限，可能从稀疏成功样本中提炼出偏笼统的文本规则。由于环境奖励仅校验最终回合结果而不直接检验中间规则文本的忠实度，粗糙的L1抽象在单独使用时可能弱于原始基座（如SpreadsheetBench与SearchQA上的单层L1），仍需依赖验证集省略与L3强化学习加以弥补；引入自动规则核验与步级信用分配是值得探索的方向。
 
