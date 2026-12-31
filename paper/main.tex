@@ -61,9 +61,9 @@ We start with an empty skill library ($S_0=\emptyset$) on each of six benchmarks
 \begin{itemize}
   \setlength{\itemsep}{1.5pt}
   \setlength{\parskip}{0pt}
-  \item \textbf{A shared experience bank for skills and cases.} LayerEvo records successful procedures separately from pitfalls observed in failed attempts. It distills reusable skills (L1) only from successful procedures. Case retrieval (L2) can also surface warnings from failures, keeping unverified explanations out of general rules.
-  \item \textbf{Context selection before policy training.} For each benchmark, validation scores determine whether the policy uses skills, retrieved cases, both, or neither. Validation selects both layers on three benchmarks and just one on the other three. LayerEvo then trains the policy on fresh rollouts with multi-turn GRPO (L3), holding the skill library, bank, and retrieval policy fixed.
-  \item \textbf{Effects of context during training and inference.} Starting from a 42.86\% no-skill baseline, the macro average reaches 49.72\% with frozen weights (ahead of external skill-evolution baselines and 46.38\% pure RL) and rises to 53.01\% after GRPO. Training with the selected context outperforms adding it only at inference by 3.25 percentage points. Without skills or cases at inference, the policy retains 63.5\% of the macro-average gain over the no-skill baseline, ranging from 19.5\% on SpreadsheetBench to 102.3\% on OfficeQA.
+  \item \textbf{A unified framework for multi-granularity experience reuse.} LayerEvo organizes an agent's own interaction trajectories into a teacher-free shared experience bank. By separating procedures distilled from successful trajectories from pitfalls identified in failed attempts, LayerEvo supports skill abstraction (L1), episodic retrieval (L2), and policy optimization (L3) from a common source of experience.
+  \item \textbf{Selective experience reuse and staged policy adaptation.} Validation-based selection chooses complementary forms of experience and selectively omits interfering components for each benchmark. LayerEvo subsequently freezes the selected skill library, experience bank, and retrieval policy during multi-turn reinforcement learning, allowing the policy to adapt under a consistent experience configuration.
+  \item \textbf{Empirical study of experience reuse and parametric adaptation.} Across six heterogeneous benchmarks, LayerEvo achieves macro-average scores of 49.72\% with frozen weights and 53.01\% after policy optimization on Qwen3.5-4B (over the 42.86\% no-skill baseline). Introducing experience during training outperforms post-hoc integration by 3.25 percentage points. Removing all external skills and retrieved cases at inference preserves 63.5\% of the overall performance gain, with substantial variation across tasks.
 \end{itemize}
 
 \section{Related Work}
@@ -342,7 +342,7 @@ Cold-start Pure RL stalls when sparse binary rewards leave most groups at zero a
 Merged LoRA adapters add zero prompt tokens, letting passage-heavy QA (OfficeQA, SearchQA) deploy stripped L3 weights with minimal loss, while control, math, and coding tasks keep the bounded prefix ($\le 8{,}000$-char L1, $\le 2$ L2 cards).
 
 \section{Conclusion}
-We introduced \textbf{LayerEvo}, a teacher-free staged adaptation framework unifying L1 capability-family skills, L2 contrastive retrieval, and L3 fixed-context GRPO around an evidence-separated bank on Qwen3.5-4B. Validation Avg@8 layer selection---including selective omission---reaches 49.72\% test macro Avg@8 training-free and 53.01\% with GRPO across six benchmarks, beating training-free baselines, pure RL, and post-hoc stacking while retaining 63.5\% of gains stripped (19.5\%--102.3\% across tasks).
+We introduced \textbf{LayerEvo}, a teacher-free staged adaptation framework unifying L1 capability-family skills, L2 contrastive retrieval, and L3 fixed-context GRPO around an evidence-separated bank on Qwen3.5-4B. Validation Avg@8 layer selection---including selective omission---reaches 49.72\% test macro Avg@8 training-free and 53.01\% with GRPO across six benchmarks, beating training-free baselines, pure RL, and post-hoc stacking while retaining 63.5\% of gains stripped.
 
 \newpage
 \section*{Limitations}
