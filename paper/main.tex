@@ -347,6 +347,7 @@ Second, SpreadsheetBench remains our lowest-absolute-accuracy benchmark: althoug
 \section*{Ethical Considerations}
 An episodic experience bank stores task prompts, intermediate actions, and observation excerpts from training runs. Deploying such a bank beyond public benchmarks requires respecting dataset licenses, enforcing access controls over stored records, and supporting cascading deletion of source episodes together with derived L1 rules and L2 cards. In addition, retrieved cards enter the agent context directly; although our prompt wrapper marks them strictly as reference examples rather than instructions, we do not evaluate robustness against adversarial prompt injection stored inside episodic memory.
 
+\newpage
 \bibliography{references}
 \clearpage
 \appendix
