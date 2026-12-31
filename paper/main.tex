@@ -340,7 +340,7 @@ We introduced \textbf{LayerEvo}, a teacher-free staged adaptation framework unif
 
 \newpage
 \section*{Limitations}
-First, on high-difficulty tasks, a 4B model has bounded comprehension and can distill overly generic rules from sparse successful traces. Because environment rewards verify only episode outcomes rather than the faithfulness of intermediate textual rules, coarse L1 abstractions can underperform the base policy when applied alone (as on SpreadsheetBench and SearchQA) and rely on validation-based omission and L3 RL to compensate. Incorporating automated skill verification and step-level credit assignment remains a promising direction.
+First, on high-difficulty tasks, a 4B model has bounded comprehension and can distill overly generic, redundant, or erroneous rules from sparse successful traces. Because environment rewards verify only episode outcomes rather than the semantic faithfulness of intermediate textual rules, qualitative inspection of the distilled ALFWorld library (Appendix~\ref{app:l1-cases}) reveals occasional summarization errors alongside valid workflows---including near-duplicate rules, minor non-admissible phrasing, and an out-of-domain ``reptile thermal protocol'' hallucinated while abstracting heating/cooling traces. Consequently, coarse L1 abstractions can underperform the base policy when applied alone (as on SpreadsheetBench and SearchQA) and rely on validation-based omission and L3 RL to compensate. Incorporating automated semantic skill verification and step-level credit assignment remains a promising direction.
 
 Second, SpreadsheetBench remains our lowest-absolute-accuracy benchmark: although LayerEvo improves consistently over No skill and external baselines, its stripped-weight retention is modest (19.5\%), pointing to a need for richer execution-trace diagnostics on complex code generation. Finally, while Appendix~\ref{app:evolution-budget} specifies per-stage rollout budgets and prompt character caps, we do not yet benchmark hardware-normalized wall-clock latency or end-to-end token billing across external baselines.
 
@@ -408,9 +408,9 @@ In the original 177-problem LiveMathematicianBench MCQ set (35/17/125), 85 probl
 \paragraph{Cleaned protocol and rationale.}
 We remove all 85 meta-option items and deterministically re-split the remaining 92 problems with seed 42 under the same 2:1:7 ratio (18 train / 9 val / 65 test). Because 14 cleaned test items overlap with the original train/val splits (7 train, 7 val), prior skills and checkpoints cannot be reused. All baselines and LayerEvo variants are re-run from scratch on this cleaned split using Val@8 selection and full-test Avg@8 ($65\times 8 = 520$ rollouts, zero errors), ensuring reported gains reflect mathematical reasoning rather than lexical shortcuts; absolute numbers are not comparable to results on the deprecated 177-item split.
 
-\section{Qualitative Examples of Distilled L1 Skills}
+\section{Qualitative Analysis of Distilled L1 Skills and Learned Trajectories}
 \label{app:l1-cases}
-Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesized solely by Qwen3.5-4B from verified successful trajectories.
+Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesized solely by Qwen3.5-4B from verified successful trajectories across benchmarks. To examine both what a 4B model genuinely learns and where teacher-free rule summarization fails, Table~\ref{tab:alfworld-qual} audits the full 12-rule ALFWorld library (7,680 chars, 39-task bank) together with paired test-trajectory comparisons before RL, after full LayerEvo, and after stripping all external context.
 
 \begin{table*}[!htbp]
   \centering\scriptsize
@@ -429,6 +429,35 @@ Table~\ref{tab:l1-examples} excerpts representative distilled L1 rules synthesiz
   \end{tabularx}
   \caption{Representative distilled L1 skills synthesized solely by Qwen3.5-4B.}
   \label{tab:l1-examples}
+\end{table*}
+
+\begin{table*}[!htbp]
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.06}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Category / Case & Distilled Rule or Test-Trajectory Evidence (ALFWorld, Qwen3.5-4B) \\
+    \midrule
+    \rowcolor{black!4}
+    \multicolumn{2}{@{}l}{\textit{Genuinely Learned L1 Procedural Families (Selected from 12 Distilled Rules)}} \\
+    \textbf{Multi-object loop}\newline {\tiny\texttt{r004} (5 traces)} & \textbf{collated\_transfer}: \texttt{inventory} $\to$ go to first source $\to$ take item $\to$ go to destination $\to$ open if needed $\to$ move item $\to$ repeat take--move loop for remaining items until destination holds all items. \\
+    \textbf{Clean-and-store}\newline {\tiny\texttt{r005}, \texttt{r017} (6--10 traces)} & \textbf{retrieve, clean at sink, store}: go to source $\to$ take object $\to$ go to \texttt{sinkbasin} $\to$ clean object $\to$ go to target $\to$ open container if required $\to$ move object $\to$ close container if applicable. \\
+    \textbf{Unified workflow}\newline {\tiny\texttt{r008} (30 traces)} & \textbf{Multi-strategy Item Relocation}: locate via \texttt{look}/\texttt{inventory} $\to$ take $\to$ apply required state change (\texttt{clean}/\texttt{heat}/\texttt{cool}/open/close) $\to$ move to target $\to$ verify and close containers. \\
+    \midrule
+    \rowcolor{black!4}
+    \multicolumn{2}{@{}l}{\textit{Observed 4B Summarization Errors \& Artifacts (Discussed in Limitations)}} \\
+    \textbf{Out-of-domain drift}\newline {\tiny\texttt{r016} (9 traces)} & \textbf{reptile thermal protocol}: while abstracting heating/cooling traces, the 4B writer hallucinated a reptile-enclosure procedure (\emph{``locate animal in enclosure $\to$ position heating panel $\to$ top up water reservoir''}). \\
+    \textbf{Redundancy \& leaks}\newline {\tiny\texttt{r001/2/9}, \texttt{r007}} & Multiple near-duplicate rules coexist within the 12-rule budget (three single-item transfer variants; three clean-and-store variants), and \texttt{r007} retains internal record IDs (\texttt{m0002, m0004}) in its applicability text. \\
+    \midrule
+    \rowcolor{black!4}
+    \multicolumn{2}{@{}l}{\textit{Paired Test-Trajectory Cases (Pre-RL L1+L2 vs.\ Full LayerEvo vs.\ Stripped L3)}} \\
+    \textbf{Systematic search}\newline {\tiny\texttt{pick\_and\_place\_simple}} & \textbf{Pre-RL:} FAIL (50-step timeout wandering drawers/cabinets). \textbf{Full LayerEvo:} PASS (22 steps: checks drawers 1--5 $\to$ takes \texttt{watch 1} from \texttt{drawer 5} $\to$ opens \texttt{safe 1} $\to$ moves \texttt{watch 1}). \textbf{Stripped L3:} PASS (18 steps), confirming internalized container search. \\
+    \textbf{Streamlined clean}\newline {\tiny\texttt{pick\_clean\_then\_place}} & \textbf{Pre-RL:} PASS (14 steps, extra cabinet open/close). \textbf{Full LayerEvo \& Stripped L3:} PASS (12 steps: direct \texttt{cabinet 4} $\to$ take \texttt{bowl 1} $\to$ clean at \texttt{sinkbasin 1} $\to$ move to target cabinet). \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Qualitative audit of ALFWorld distilled L1 skills and paired test trajectories: valid learned procedural families, concrete 4B summarization errors, and L3 trajectory consolidation/internalization.}
+  \label{tab:alfworld-qual}
 \end{table*}
 
 \section{Core Prompt and Context Templates}

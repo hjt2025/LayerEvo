@@ -358,7 +358,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 
 \vfill\clearpage
 \section*{局限性}
-首先，在高难度任务上，4B模型对复杂需求与长执行轨迹的归纳能力有限，可能从稀疏成功样本中提炼出偏笼统的文本规则。由于环境奖励仅校验最终回合结果而不直接检验中间规则文本的忠实度，粗糙的L1抽象在单独使用时可能弱于原始基座（如SpreadsheetBench与SearchQA上的单层L1），仍需依赖验证集省略与L3强化学习加以弥补；引入自动规则核验与步级信用分配是值得探索的方向。
+首先，在高难度任务上，4B模型对复杂需求与长执行轨迹的归纳能力有限，可能从稀疏成功样本中提炼出偏笼统、冗余甚至语义错误的文本规则。由于环境奖励仅校验最终回合结果而不直接检验中间规则文本的语义忠实度，对ALFWorld自提炼规则库的定性审计（附录~\ref{app:l1-cases}）显示，在有效流程之外仍会出现少量归纳失真——包括功能近似的重复规则、轻微非标准命令措辞，以及在泛化加热/冷藏轨迹时虚构出领域外的“爬行动物温控协议”（\emph{reptile thermal protocol}）。因此，粗糙的L1抽象在单独使用时可能弱于原始基座（如SpreadsheetBench与SearchQA上的单层L1），仍需依赖验证集省略与L3强化学习加以弥补；引入自动规则语义核验与步级信用分配是值得探索的方向。
 
 其次，SpreadsheetBench仍是绝对通过率最低的基准：尽管LayerEvo相对No skill与各外部基线取得稳定提升，其剥离上下文后的权重保留率仍较低（19.5\%），表明复杂代码执行任务仍需要更细粒度的运行诊断反馈。最后，尽管附录~\ref{app:evolution-budget}给出了各阶段采样预算与提示字符上限，本文尚未针对各外部基线开展统一硬件下的端到端墙钟时延与总token开销基准评测。
 
@@ -426,9 +426,9 @@ KL与解码 & \texttt{low\_var\_kl}（$\beta=0.02$）；$\text{T}=1.0$、$\text{
 \paragraph{清洗方案与重跑口径}
 我们移除全部85道含该元选项的题目，对剩余92题以随机种子42按相同2:1:7比例重新划分为18训练/9验证/65测试。由于新测试集中有14题原属旧训练/验证集（各7题），旧技能库与检查点不可复用。本文所有基线与LayerEvo各变体均在该清洗划分上从零重跑，统一采用Val@8选优与完整测试集Avg@8评测（$65\times 8=520$条轨迹，零错误），相应数值不与原177题划分直接对比。
 
-\section{L1自提炼技能规则示例}
+\section{L1自提炼技能与轨迹定性分析}
 \label{app:l1-cases}
-表~\ref{tab:l1-examples}摘录了由Qwen3.5-4B仅依据成功轨迹独立合成的代表性L1技能条目。
+表~\ref{tab:l1-examples}摘录了由Qwen3.5-4B仅依据成功轨迹独立合成的跨基准代表性L1技能条目。为进一步检视4B模型真正学会了哪些流程以及无教师规则归纳在何处失效，表~\ref{tab:alfworld-qual}对ALFWorld完整12条L1规则（7,680字符、39题经验库）及RL前后与剥离上下文后的同题测试轨迹进行了定性审计。
 
 \begin{table*}[!htbp]
   \centering\scriptsize
@@ -447,6 +447,35 @@ KL与解码 & \texttt{low\_var\_kl}（$\beta=0.02$）；$\text{T}=1.0$、$\text{
   \end{tabularx}
   \caption{由Qwen3.5-4B独立合成的代表性L1自提炼技能条目。}
   \label{tab:l1-examples}
+\end{table*}
+
+\begin{table*}[!htbp]
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.06}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    类别 / 案例 & 提炼规则或测试轨迹证据（ALFWorld，Qwen3.5-4B） \\
+    \midrule
+    \rowcolor{black!4}
+    \multicolumn{2}{@{}l}{\textit{真正习得的有效L1流程族（节选自12条自提炼规则）}} \\
+    \textbf{多物体循环搬运}\newline {\tiny\texttt{r004}（5条轨迹）} & \textbf{collated\_transfer}：\texttt{inventory}$\to$前往首个源位置$\to$拾取物体$\to$前往目标位置$\to$必要时打开容器$\to$放入物体$\to$重复“拾取--放入”循环直至全部目标到位。 \\
+    \textbf{清洗并收纳}\newline {\tiny\texttt{r005}、\texttt{r017}（6--10条）} & \textbf{retrieve, clean at sink, store}：前往源位置$\to$拾取物体$\to$前往\texttt{sinkbasin}清洗$\to$前往目标位置$\to$按需打开容器$\to$放入物体$\to$按需关闭容器。 \\
+    \textbf{多策略统一流程}\newline {\tiny\texttt{r008}（30条轨迹）} & \textbf{Multi-strategy Item Relocation}：通过\texttt{look}/\texttt{inventory}定位$\to$拾取$\to$执行前置状态操作（清洗/加热/冷藏/开关容器）$\to$送达目标并核验关闭。 \\
+    \midrule
+    \rowcolor{black!4}
+    \multicolumn{2}{@{}l}{\textit{观察到的4B规则归纳失真与误差（详见局限性）}} \\
+    \textbf{领域外过度抽象}\newline {\tiny\texttt{r016}（9条轨迹）} & \textbf{reptile thermal protocol}：在泛化温控（加热/冷藏）轨迹时，4B编写器虚构出与家务无关的爬行动物饲养温控步骤（“定位饲养箱内动物$\to$摆放加热板$\to$补充水箱”）。 \\
+    \textbf{重复与ID残留}\newline {\tiny\texttt{r001/2/9}、\texttt{r007}} & 12条预算内存在多条语义近似规则（3条单物搬运变体、3条清洗收纳变体），且\texttt{r007}适用条件中残留内部记录编号（\texttt{m0002, m0004}）。 \\
+    \midrule
+    \rowcolor{black!4}
+    \multicolumn{2}{@{}l}{\textit{同题测试轨迹对比（预RL L1+L2 vs.\ 完整LayerEvo vs.\ 剥离上下文L3）}} \\
+    \textbf{系统化容器搜索}\newline {\tiny\texttt{pick\_and\_place\_simple}} & \textbf{预RL：}失败（50步超时，在抽屉与柜子间反复徘徊）。\textbf{完整LayerEvo：}通过（22步，依次排查抽屉1--5$\to$取\texttt{watch 1}$\to$开\texttt{safe 1}放入）。\textbf{剥离L3：}通过（18步），证实搜索与开柜流程已内化进权重。 \\
+    \textbf{精简清洗路径}\newline {\tiny\texttt{pick\_clean\_then\_place}} & \textbf{预RL：}通过（14步，多出一次无关开/关柜操作）。\textbf{完整LayerEvo与剥离L3：}均12步通过，直接\texttt{cabinet 4}取碗$\to$\texttt{sinkbasin 1}清洗$\to$放入目标柜。 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{ALFWorld自提炼L1技能与同题测试轨迹定性审计：有效习得流程、4B归纳误差样本及L3轨迹精简与权重内化实例。}
+  \label{tab:alfworld-qual}
 \end{table*}
 
 \section{核心提示词与运行时上下文模板}
