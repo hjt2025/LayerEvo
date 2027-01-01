@@ -806,6 +806,18 @@ def _resolve_posthoc_context_cfg(val_pre_rl: dict, spec: dict) -> tuple[str, dic
     sel_arm = str(val_pre_rl.get('selected_pre_rl_arm') or '')
     if sel_arm == 'l1_only':
         return 'l1_only', {'tier': 'L1', 'use_l1': True, 'use_l2': False, 'l2_timing': 'off'}
+    if sel_arm == 'l2_only':
+        cfg = val_pre_rl.get('selected_pre_rl_cfg') or {}
+        return 'l2_only', {
+            'tier': 'L2', 'use_l1': False, 'use_l2': True,
+            'l2_timing': cfg.get('l2_timing') or val_pre_rl.get('l2_only_timing') or spec['l2']['timing'],
+            'l2_min_fused': float(cfg.get('l2_min_fused', val_pre_rl.get('l2_only_min_fused', spec['l2']['min_fused']))),
+        }
+    if sel_arm == 'raw':
+        return 'l1_l2_static', {
+            'tier': 'L1+L2', 'use_l1': True, 'use_l2': True,
+            'l2_timing': 'static', 'l2_min_fused': spec['l2']['min_fused'],
+        }
     if sel_arm.startswith('l1_l2_'):
         timing = 'dynamic' if 'dynamic' in sel_arm else 'static'
         min_fused = float(
@@ -828,7 +840,7 @@ def _resolve_posthoc_context_cfg(val_pre_rl: dict, spec: dict) -> tuple[str, dic
 
 
 def run_posthoc_l3_ablation(root: Path, spec: dict, backend, *, main_summary: dict | None = None) -> dict:
-    """Post-hoc stacking control: Pure RL (L3) -> +(frozen L1+L2) at test time (Test Avg@8)."""
+    """Evaluate Pure RL with the selected frozen context, using static L1+L2 for raw."""
     root = Path(root)
     sel12 = read_json(root / 'selected_l1_l2.json')
     base_state = sel12['state']
