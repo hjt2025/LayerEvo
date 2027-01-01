@@ -227,7 +227,7 @@ def install():
         orig_ppo_loss = verl_losses.ppo_loss
 
         @wraps(orig_ppo_loss)
-        def episode_equal_ppo_loss(config, model_output, data, dp_group=None):
+        def layerevo_ppo_loss(config, model_output, data, dp_group=None):
             if 'episode_token_weights' not in data:
                 if 'advantages' in data:
                     raise ValueError('Actor update is missing episode token weights')
@@ -305,8 +305,8 @@ def install():
                 metrics['kl_coef'] = config.kl_loss_coef
             return policy_loss, metrics
 
-        verl_losses.ppo_loss = episode_equal_ppo_loss
-        engine_workers.ppo_loss = episode_equal_ppo_loss
+        verl_losses.ppo_loss = layerevo_ppo_loss
+        engine_workers.ppo_loss = layerevo_ppo_loss
         verl_losses._layerevo_episode_loss = True
 
     # 2. Patch PPOTrainer._compute_advantage and _update_actor for zero-advantage filtering & audit.

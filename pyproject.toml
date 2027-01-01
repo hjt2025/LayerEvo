@@ -33,11 +33,6 @@ dependencies = [
 layerevo = "layerevo.cli:main"
 layerevo-baselines = "baselines.runner:main"
 
-[project.urls]
-Homepage = "https://github.com/hjt2025/LayerEvo"
-Repository = "https://github.com/hjt2025/LayerEvo"
-Issues = "https://github.com/hjt2025/LayerEvo/issues"
-
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.6"]
 alfworld = ["alfworld>=0.4.2"]
