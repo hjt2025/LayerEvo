@@ -34,7 +34,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
             badge_fc=C["neu_ac"], fs_title=10.5 if zh else 10.8,
         )
     else:
-        ax.text(x0 + w0 / 2, 0.922, "经验采集" if zh else "Online Sampling",
+        ax.text(x0 + w0 / 2, 0.922, "经验采集" if zh else "Training Rollouts",
                 ha="center", va="center", fontsize=10.6 if zh else 10.3, fontweight="bold", color=C["ink"], zorder=5)
 
     # Top card: Agent A0 (clean, evo-only — test split belongs in Test Eval)
@@ -45,7 +45,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     ax.text(x0 + w0 / 2, 0.625, "Qwen3.5-4B",
             ha="center", va="center", fontsize=9.2, fontweight="bold", color=C["l1_ac"], zorder=5)
     pill(ax, x0 + 0.020, 0.564, w0 - 0.040, 0.045,
-         r"演化集 $\mathcal{D}_{\mathrm{evo}}$" if zh else r"Evo Split $\mathcal{D}_{\mathrm{evo}}$",
+         r"演化集 $\mathcal{D}_{\mathrm{evo}}$" if zh else r"Training set $\mathcal{D}_{\mathrm{evo}}$",
          fc=C["l1_pill"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.4 if zh else 8.5)
 
     # Down arrow
@@ -103,7 +103,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     place_icon(ax, "database.png", x1 + 0.046, 0.794, zoom=0.138, zorder=6)
     ax.text(x1 + 0.078, 0.818, "结构化经验库" if zh else "Structured Cases",
             ha="left", va="center", fontsize=9.5 if zh else 8.7, fontweight="bold", color="#0c4a6e", zorder=5)
-    ax.text(x1 + 0.078, 0.762, "仅索引演化集" if zh else "Evo Split Only",
+    ax.text(x1 + 0.078, 0.762, "仅索引演化集" if zh else "Training Tasks Only",
             ha="left", va="center", fontsize=8.2 if zh else 7.9, color=C["muted"], zorder=5)
 
     # Subtle divider
@@ -113,8 +113,8 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     draw_case_stack(ax, x1 + 0.022, 0.556, 0.068, 0.118, zorder=5)
     tag_x = x1 + 0.100
     for ti, (tk, tc) in enumerate([
-        ("成功流程" if zh else "Verified proc.", C["pass_ac"]),
-        ("实际错误" if zh else "Actual errors", C["fail_ac"]),
+        ("成功流程" if zh else "Procedures", C["pass_ac"]),
+        ("实际错误" if zh else "Observed errors", C["fail_ac"]),
         ("未验证建议" if zh else "Unverified hints", C["amber_ac"]),
     ]):
         ty = 0.656 - ti * 0.042
@@ -132,15 +132,15 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     card(ax, x1, ref_y, w1, ref_h, fc="white", ec=C["cb_bd"], lw=1.4, r=0.016, shadow=True, zorder=2)
     place_icon(ax, "reflection.png", x1 + 0.068 if zh else x1 + 0.062, ref_y + ref_h - 0.038, zoom=0.047, zorder=6)
     ax.text(x1 + 0.090 if zh else x1 + 0.084, ref_y + ref_h - 0.040,
-            "轨迹反思" if zh else "Evidence Reflection",
+            "轨迹反思" if zh else "Trace Summaries",
             ha="left", va="center", fontsize=9.8 if zh else 9.4, fontweight="bold", color="#0c4a6e", zorder=5)
 
     for y, title, description, bg, border, color in [
-        (ref_y + 0.136, "成功反思" if zh else "Success Reflection",
-         "提炼有证据支持的成功流程" if zh else "Verified procedures only",
+        (ref_y + 0.136, "成功反思" if zh else "Successful runs",
+         "提炼有证据支持的成功流程" if zh else "Procedures from successes",
          C["pass_bg"], C["pass_bd"], C["pass_ac"]),
-        (ref_y + 0.018, "失败反思" if zh else "Failure Reflection",
-         "实际错误 + 未验证建议" if zh else "Observed pitfalls + tagged hints",
+        (ref_y + 0.018, "失败反思" if zh else "Failed runs",
+         "实际错误 + 未验证建议" if zh else "Observed errors and suggestions",
          C["fail_bg"], C["fail_bd"], C["fail_ac"]),
     ]:
         card(ax, x1 + 0.011, y, w1 - 0.022, 0.104, fc=bg, ec=border,
@@ -161,18 +161,18 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     # ── COL 2: Three-Layer Hierarchical Evolution (L1 / L2 / L3) ───────────────
     x2, w2 = 0.450, 0.386
 
-    # --- L1: Persistent Skill Harness (S) ---
+    # --- L1: Skill Distillation (S) ---
     l1_y, l1_h = 0.675, 0.290
     card(ax, x2, l1_y, w2, l1_h, fc=C["l1_bg"], ec=C["l1_bd"], lw=1.5, r=0.016, shadow=True, zorder=2)
     badge_header(ax, x2 + 0.012, l1_y + l1_h - 0.040, "L1",
-                 r"静态技能提炼 ($S$)" if zh else r"Persistent Skill Harness ($S$)",
+                 r"静态技能提炼 ($S$)" if zh else r"Skill Distillation ($S$)",
                  badge_fc=C["l1_ac"], title_tc="#1e3a8a", badge_w=0.034, fs_title=10.5 if zh else 10.2)
 
     place_icon(ax, "skill_playbook.png", x2 + 0.052, l1_y + 0.118, zoom=0.108, zorder=6)
     l1_labels = (
-        "提炼已验证成功流程" if zh else "Capability Outline · Parallel Rules",
-        "过长上下文自动摘要" if zh else "Success-Only · ≤8,000-Char Budget",
-        "静态初始上下文" if zh else "Long-Term System-Prompt Harness",
+        "提炼已验证成功流程" if zh else "Group related procedures",
+        "过长上下文自动摘要" if zh else "Write rules from successes",
+        "静态初始上下文" if zh else "Up to 8,000 characters",
     )
     for index, label in enumerate(l1_labels):
         pill(ax, x2 + 0.091, l1_y + 0.158 - index * 0.057, 0.194, 0.048, label,
@@ -180,21 +180,21 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     arrow(ax, (x2 + 0.287, l1_y + 0.122), (x2 + 0.308, l1_y + 0.122), color=C["l1_ac"], lw=2.0, ms=12)
     card(ax, x2 + 0.310, l1_y + 0.046, 0.064, 0.154, fc="white", ec=C["l1_ac"], lw=1.75, r=0.012, shadow=True, zorder=5)
     ax.text(x2 + 0.342, l1_y + 0.142, r"$\mathbf{S^*}$", ha="center", va="center", fontsize=15.0, color=C["l1_ac"], zorder=6)
-    ax.text(x2 + 0.342, l1_y + 0.078, "技能" if zh else "Harness", ha="center", va="center", fontsize=8.2 if zh else 7.8, fontweight="bold", color=C["muted"], zorder=6)
+    ax.text(x2 + 0.342, l1_y + 0.078, "技能" if zh else "Skills", ha="center", va="center", fontsize=8.2 if zh else 7.8, fontweight="bold", color=C["muted"], zorder=6)
 
-    # --- L2: On-Demand Case Memory (rho) ---
+    # --- L2: Case Retrieval (rho) ---
     l2_y, l2_h = 0.355, 0.290
     card(ax, x2, l2_y, w2, l2_h, fc=C["l2_bg"], ec=C["l2_bd"], lw=1.5, r=0.016, shadow=True, zorder=2)
     badge_header(ax, x2 + 0.012, l2_y + l2_h - 0.040, "L2",
-                 r"动态情景案例记忆 ($\rho$)" if zh else r"On-Demand Case Memory ($\rho$)",
+                 r"动态情景案例记忆 ($\rho$)" if zh else r"Case Retrieval ($\rho$)",
                  badge_fc=C["l2_ac"], title_tc="#115e59", badge_w=0.034, fs_title=10.5 if zh else 10.2)
 
     place_icon(ax, "memory_cards.png" if legacy_icons else "icon_l2_memory.png",
                x2 + 0.052, l2_y + 0.118, zoom=0.104 if legacy_icons else 0.110, zorder=6)
     retrieval_labels = (
-        "静态：任务开始时检索" if zh else "Static (Start) · Dynamic (Per-Turn)",
-        "动态：逐轮检索入上下文" if zh else "Contrastive · Success + Pitfall Card",
-        "对比：相关性门控与卡片" if zh else "On-Demand Injection · Val@8 Gate",
+        "静态：任务开始时检索" if zh else "At the start or at each turn",
+        "动态：逐轮检索入上下文" if zh else "Up to two distinct tasks",
+        "对比：相关性门控与卡片" if zh else "At most one failure card",
     )
     for index, label in enumerate(retrieval_labels):
         pill(ax, x2 + 0.091, l2_y + 0.158 - index * 0.057, 0.194, 0.048, label,
@@ -202,13 +202,13 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     arrow(ax, (x2 + 0.287, l2_y + 0.122), (x2 + 0.308, l2_y + 0.122), color=C["l2_ac"], lw=2.0, ms=12)
     card(ax, x2 + 0.310, l2_y + 0.046, 0.064, 0.154, fc="white", ec=C["l2_ac"], lw=1.75, r=0.012, shadow=True, zorder=5)
     ax.text(x2 + 0.342, l2_y + 0.142, r"$\mathbf{\mathcal{B}^*,\rho^*}$", ha="center", va="center", fontsize=11.4, color=C["l2_ac"], zorder=6)
-    ax.text(x2 + 0.342, l2_y + 0.078, "记忆库" if zh else "Case Mem", ha="center", va="center", fontsize=8.2 if zh else 7.5, fontweight="bold", color=C["muted"], zorder=6)
+    ax.text(x2 + 0.342, l2_y + 0.078, "记忆库" if zh else "Retrieval", ha="center", va="center", fontsize=8.2 if zh else 7.5, fontweight="bold", color=C["muted"], zorder=6)
 
     # --- L3: Multi-Turn RL (θ -> θ*) ---
     l3_y, l3_h = 0.035, 0.290
     card(ax, x2, l3_y, w2, l3_h, fc=C["l3_bg"], ec=C["l3_bd"], lw=1.5, r=0.016, shadow=True, zorder=2)
     badge_header(ax, x2 + 0.012, l3_y + l3_h - 0.040, "L3",
-                 r"多轮 RL 巩固 ($\theta \to \theta^*$)" if zh else r"Multi-Turn RL Consolidation ($\theta \to \theta^*$)",
+                 r"多轮 RL 巩固 ($\theta \to \theta^*$)" if zh else r"Policy Training ($\theta \to \theta^*$)",
                  badge_fc=C["l3_ac"], title_tc="#4c1d95", badge_w=0.034, fs_title=10.5 if zh else 10.1)
 
     if legacy_icons:
@@ -234,7 +234,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
 
         draw_grpo_curve(ax, x2 + 0.091, l3_y + 0.106, 0.194, 0.102, zorder=4)
         pill(ax, x2 + 0.091, l3_y + 0.036, 0.194, 0.058,
-             "多轮 GRPO · 结果奖励" if zh else "Fixed-Context GRPO · Outcome",
+             "多轮 GRPO · 结果奖励" if zh else "GRPO with terminal rewards",
              fc="white", ec=C["l3_bd"], tc="#5b21b6", fs=8.5 if zh else 7.8, r=0.010)
 
         arrow(ax, (x2 + 0.287, l3_y + 0.122), (x2 + 0.308, l3_y + 0.122), color=C["l3_ac"], lw=2.0, ms=12)
@@ -276,7 +276,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     card(ax, x3, Y0, w3, H, fc=C["ev_bg"], ec=C["ev_bd"], lw=1.5, r=0.018, zorder=1)
     badge_header(
         ax, x3 + 0.010, 0.920, "✓",
-        "测试评测" if zh else "Test Eval",
+        "测试评测" if zh else "Test",
         badge_fc=C["ev_ac"], title_tc="#065f46", badge_w=0.026, fs_title=10.3,
     )
 
