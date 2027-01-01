@@ -20,7 +20,6 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from benchmarks.spreadsheetbench.local_executor import LocalSession
 from layerevo.io import REPO_ROOT
-from layerevo.protocol import truncate_observation_text
 
 
 def benchmark_root() -> Path:
@@ -172,7 +171,7 @@ class LocalSpreadsheetEnvironment:
         except TimeoutError as error:
             self.execution_timed_out = True
             feedback = {'ok': False, 'feedback': f'Python action execution budget exhausted: {error}. Episode terminated.'}
-        obs_text = truncate_observation_text(str(feedback['feedback']))
+        obs_text = str(feedback['feedback'])
         self.rounds += 1
         self.conversation += [response, obs_text]
         self.done = (

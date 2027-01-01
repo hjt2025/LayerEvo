@@ -17,32 +17,15 @@ except ModuleNotFoundError:  # Allows importing pure helpers outside the VERL wo
     AgentLoopOutput = None
 
 from layerevo.l3.episode import run_episode
+from layerevo.protocol import verl_sampling
 
 
-def resolve_sampling_params(sampling_params: dict | None, settings_sampling: dict | None = None) -> dict:
-    """Resolve clean default or active protocol sampling params for VERL/vLLM rollouts."""
+def resolve_sampling_params(sampling_params: dict | None) -> dict:
+    """Enforce shared decoding while preserving the per-rollout seed."""
     params = dict(sampling_params or {})
-    params.pop('max_new_tokens', None)
-    cfg = dict(settings_sampling or {})
-    if cfg.get('protocol_name'):
-        send_seed = bool(cfg.get('send_seed', True))
-        params['temperature'] = float(cfg.get('temperature', 1.0))
-        params['top_p'] = float(cfg.get('top_p', 1.0))
-        params['top_k'] = int(cfg.get('top_k', 40))
-        params['min_p'] = float(cfg.get('min_p', 0.0))
-        params['presence_penalty'] = float(cfg.get('presence_penalty', 2.0))
-        params['repetition_penalty'] = float(cfg.get('repetition_penalty', 1.0))
-        if cfg.get('stop'):
-            params['stop'] = list(cfg['stop'])
-        if not send_seed:
-            params.pop('seed', None)
-        return params
-    if cfg:
-        params.update(cfg)
-    params['temperature'] = 1.0
-    params['top_p'] = 1.0
-    params['presence_penalty'] = 0.0
-    params['top_k'] = -1
+    for key in ('max_new_tokens', 'min_p', 'repetition_penalty'):
+        params.pop(key, None)
+    params.update(verl_sampling())
     return params
 
 
@@ -65,7 +48,7 @@ class LayerEvoAgentLoop(AgentLoopBase):
             episode_settings['task_id'] = kwargs['extra_info']['task_id']
 
         async def generate(ids, budget, request_id):
-            params = resolve_sampling_params(sampling_params, settings.get('sampling'))
+            params = resolve_sampling_params(sampling_params)
             params.update(max_tokens=budget, logprobs=True)
             return await self.server_manager.generate(
                 request_id=request_id,
@@ -83,7 +66,7 @@ class LayerEvoAgentLoop(AgentLoopBase):
                 raise ValueError('Multimodal rollout is missing its input image')
             self._assert_mm_supported(bool(multi_modal_data))
             prompt_ids = await self.ct_build_initial_tokens(messages, images=images)
-            params = resolve_sampling_params(sampling_params, settings.get('sampling'))
+            params = resolve_sampling_params(sampling_params)
             budget = min(
                 int(settings['max_action_tokens']),
                 int(self.rollout_config.response_length),

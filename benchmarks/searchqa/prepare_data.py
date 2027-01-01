@@ -1,4 +1,3 @@
-import os
 """Materialize the pinned SkillOpt SearchQA split (400/200/1400) locally."""
 
 from __future__ import annotations
@@ -6,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from datasets import load_dataset

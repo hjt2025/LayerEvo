@@ -15,8 +15,6 @@ from layerevo.l1.skill_evolution import (
     reflect,
     reflector,
     update_l1,
-    update_l1_parallel,
-    update_l1_serial,
 )
 
 __all__ = [
@@ -30,8 +28,6 @@ __all__ = [
     'reflector',
     'render_contract',
     'update_l1',
-    'update_l1_parallel',
-    'update_l1_serial',
     'validate_contract_strict',
     'validate_skill_entry',
 ]

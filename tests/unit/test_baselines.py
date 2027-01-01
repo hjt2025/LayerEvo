@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from baselines import common, runner, skillopt, trace2skill, wikiskill
-from layerevo.protocol import BENCHMARK_COUNTS
+from layerevo.protocol import BENCHMARK_COUNTS, load_splits
 
 
 def _dummy_inference() -> common.BaselineInference:
@@ -40,6 +40,10 @@ def test_six_benchmark_splits_and_manifests():
         b = common.BaselineBenchmark(bmk, inf)
         counts = [len(b.splits[k]) for k in ('train', 'val', 'test')]
         assert counts == BENCHMARK_COUNTS[bmk]
+        splits, meta = load_splits(bmk)
+        assert b.splits == splits
+        assert b.manifest['split_sha256'] == meta['split_sha256']
+        assert b.val_samples == b.test_samples == 8
         assert b.manifest['context_tokens'] == 49152
         assert b.manifest['sampling_clean'] is True
         assert b.manifest['omit_initial_skill'] is True
@@ -47,6 +51,7 @@ def test_six_benchmark_splits_and_manifests():
         assert b.manifest['l3_rl_enabled'] is False
         assert b.manifest['test_used_for_selection'] is False
         assert bmk in skillopt.BATCH_SIZE
+    assert skillopt.BATCH_SIZE['livemathematicianbench'] == 18
 
 
 def test_state_isolation_prevents_initial_skill_and_l2():
@@ -60,8 +65,7 @@ def test_state_isolation_prevents_initial_skill_and_l2():
     }
 
 
-def test_clean_decoding_sanitization(monkeypatch):
-    monkeypatch.delenv('LAYEREVO_PROTOCOL_PROFILE', raising=False)
+def test_clean_decoding_sanitization():
     cleaned = common.sanitize_optimizer_request({
         'temperature': 0.2,
         'top_p': 0.8,

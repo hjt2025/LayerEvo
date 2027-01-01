@@ -50,7 +50,8 @@ def main():
                     raise ValueError('Invalid request size')
                 data = json.loads(self.rfile.read(length))
                 texts = data['input']
-                if isinstance(texts, str): texts = [texts]
+                if isinstance(texts, str):
+                    texts = [texts]
                 if not isinstance(texts, list) or not 1 <= len(texts) <= 32 or any(not isinstance(t, str) for t in texts):
                     raise ValueError('input must contain 1 to 32 strings')
                 if data.get('model', 'qwen3-embedding-0.6b') != 'qwen3-embedding-0.6b':

@@ -195,26 +195,13 @@ def install():
     dense_train = _resolve_dense_budget('LAYEREVO_DENSE_PACK_TRAIN_TOKENS', 65536, 52428)
     dense_infer = _resolve_dense_budget('LAYEREVO_DENSE_PACK_INFER_TOKENS', 98304, 81920)
     if dense_train > 0 or dense_infer > 0:
-        from layerevo.l3.microbatch_pairs import install_dense_packing
+        from layerevo.l3.dense_packing import install_dense_packing
         audit_dir = str(Path(os.environ['VERL_FILE_LOGGER_PATH']).parent.parent / 'performance') if os.environ.get('VERL_FILE_LOGGER_PATH') else None
         install_dense_packing(
             train_token_budget=dense_train,
             infer_token_budget=dense_infer,
             max_pad_ratio=float(os.environ.get('LAYEREVO_DENSE_PACK_MAX_PAD_RATIO', '1.25')),
             audit_root=audit_dir,
-        )
-
-    pair_budget = int(os.environ.get('LAYEREVO_PAIRED_MICROBATCH_TOKENS', '0'))
-    if pair_budget and os.environ.get('VERL_FILE_LOGGER_PATH'):
-        import inspect
-        from layerevo.l3.microbatch_pairs import install as install_pairs
-        pair_kwargs = {}
-        if 'sort_by_length' in inspect.signature(install_pairs).parameters:
-            pair_kwargs['sort_by_length'] = os.environ.get('LAYEREVO_SORT_MICROBATCHES_BY_LENGTH') == '1'
-        install_pairs(
-            pair_budget,
-            str(Path(os.environ['VERL_FILE_LOGGER_PATH']).parent.parent / 'performance'),
-            **pair_kwargs,
         )
 
     if metrics_path := os.environ.get('VERL_FILE_LOGGER_PATH'):

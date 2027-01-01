@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from copy import deepcopy
 import hashlib
-import json
 from pathlib import Path
 import time
 
@@ -125,14 +123,3 @@ async def ask(reflector, prompt: str, path: str | Path, validate):
         })
         return payload
     raise RuntimeError('Model did not produce a valid evolution proposal; resume from cached trajectories')
-
-
-def skip_update(current: dict, output: Path, error: ModelAttemptsExhausted):
-    metadata = {
-        'skipped': True,
-        'skip_reason': 'model_attempt_limit',
-        'failed_step': error.details,
-        'retry_policy': POLICY,
-    }
-    write_json(output / 'skipped.json', metadata)
-    return deepcopy(current), metadata

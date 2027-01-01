@@ -1,4 +1,4 @@
-"""Enable FlashAttention at a shared optimizer boundary for segmented Qwen3.5."""
+"""Enable FlashAttention at a shared optimizer boundary for whole-trajectory training."""
 import json
 from functools import wraps
 from pathlib import Path

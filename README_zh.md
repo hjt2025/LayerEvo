@@ -45,7 +45,7 @@ LayerEvo 将智能体自演化划分为互补的三层结构，并提供完全�
 ```text
 LayerEvo/
 ├── layerevo/                 # 主方法：三层五阶段自演化框架
-│   ├── protocol.py           # 统一 48K 解码、数据划分与可选协议配置
+│   ├── protocol.py           # 统一 48K 解码与固定数据划分
 │   ├── pipeline.py           # 五阶段主流程控制器 + 知识内化评估 + 消融入口
 │   ├── backend.py            # 统一执行后端（L1/L2 封存、评估、VERL GRPO 调度）
 │   ├── rollout.py            # 主方法与基线共用的多副本 vLLM 采样评测执行器
@@ -62,8 +62,7 @@ LayerEvo/
 │   └── runner.py             # 基线命令行入口 (`python -m baselines.runner`)
 ├── benchmarks/               # 六大基准适配器、评测器与数据准备脚本
 ├── configs/
-│   ├── protocol.json         # 默认统一实验协议
-│   ├── protocols/            # 可选解码配置（如 trace2skill_aligned.json）
+│   ├── protocol.json         # 统一实验协议
 │   └── splits/               # 六基准互斥 train / val / test 划分
 ├── scripts/
 │   ├── setup_verl.sh         # VERL 后训练模块按需外部 git 拉取与自动打补丁脚本
@@ -97,6 +96,16 @@ bash scripts/setup_verl.sh --install
 
 可通过环境变量覆盖 `VERL_REPO`、`VERL_REF`、`VERL_SOURCE` 或 `VERL_ENV`。
 
+### 准备 LiveMathematicianBench
+
+```bash
+python -m benchmarks.livemathematicianbench.prepare_data
+```
+
+主方法与三个基线共用[同一份清洗划分](configs/splits/livemathematicianbench.json)。脚本从[固定的公开数据快照](https://huggingface.co/datasets/LiveMathematicianBench/LiveMathematicianBench/tree/b72450f6ce96c26158d64d945a5d31ef7727be41/data)下载题目，剔除含有固定答案提示选项的题目。我们依据[公开的清洗方法](https://github.com/microsoft/SkillOpt/issues/192)重建划分，打乱题目时固定使用种子 42。脚本逐项校验题目 ID 和顺序后，将结果写入 `LAYEREVO_DATA_ROOT` 下的 `data/livemathematicianbench/items.json`，默认根目录为仓库目录。
+
+共 92 题，训练 18 题、验证 9 题（72 次采样）、测试 65 题（520 次采样）。训练批量和 PPO 小批量均为 3。请用新的输出目录从头运行，避免复用其他划分的技能、案例库或模型适配器。
+
 ---
 
 ## 统一实验协议
@@ -105,7 +114,6 @@ bash scripts/setup_verl.sh --install
 
 - **单模型无教师**：单一 BF16 模型同时承担执行器、反思/优化器与 RL 策略（仅用 `Qwen3-Embedding-0.6B` 做 L2 检索向量编码）。
 - **上下文与解码**：`49,152`（48K）上下文；干净随机解码（`temperature=1.0`、`top_p=1.0`、`presence_penalty=0.0`、不传 `top_k`、`enable_thinking=False`）；空初始技能（`S_0 = ""`）。
-- **可选解码配置**：设置 `LAYEREVO_PROTOCOL_PROFILE=trace2skill_aligned` 可将主方法与基线同步切换至 `configs/protocols/trace2skill_aligned.json`。
 - **防泄漏选型与评测**：全部选型仅基于未四舍五入的完整验证集 **Avg@8**（`test_used_for_selection=False`），最终测试仅报告完整测试集 **Avg@8**（禁用单次采样测试捷径）。
 
 ---

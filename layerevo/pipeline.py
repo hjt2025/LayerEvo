@@ -2,7 +2,7 @@
 
 Architecture:
 - L1 (Static Semantic Skills): Domain-neutral reflection + epoch-level global outline +
-  parallel per-section skill materialization (or optional serial mode) under strict
+  parallel per-section skill materialization under strict
   environment-contract validation and anti-deletion guards.
 - L2 (Episodic Case Memory): Weighted dual-channel hybrid fusion
   (0.6 * cosine + 0.4 * bm25_norm), ranked top-2 distinct training tasks with
@@ -31,15 +31,14 @@ from layerevo.protocol import (
     INITIAL_STATE,
     PRIMARY_METRIC,
     SINGLE_TURN_BENCHMARKS as SINGLE_TURN,
-    active_profile,
-    actor_sampling_spec,
-    effective_max_context_tokens,
+    EVAL_SAMPLES,
+    MAX_CONTEXT_TOKENS,
+    evaluation_samples,
+    sampling_spec,
     load_splits,
-    optimizer_sampling_spec,
 )
 
 L2_TIMING_ENV = 'LAYEREVO_L2_TIMING'
-L1_MODE_ENV = 'LAYEREVO_L1_MODE'
 
 L2_ALPHA = 0.6
 L2_GATED_MIN_FUSED = 0.40
@@ -61,8 +60,8 @@ ARM_TIE_PRIORITY = {
 
 LOCKED_RL_HYPERPARAMS = {
     'livemathematicianbench': {
-        'train_batch_size': 5,
-        'ppo_mini_batch_size': 5,
+        'train_batch_size': 3,
+        'ppo_mini_batch_size': 3,
         'learning_rate': 1.5e-5,
         'beta': 0.02,
         'epochs': 3,
@@ -147,24 +146,6 @@ def specification(benchmark: str) -> dict:
     if l2_timing not in {'static', 'dynamic'} or (benchmark in SINGLE_TURN and l2_timing == 'dynamic'):
         raise ValueError(f'Unsupported L2 timing for {benchmark}: {l2_timing}')
 
-    profile = active_profile()
-    max_context_tokens = effective_max_context_tokens(profile)
-
-    l1_mode = os.environ.get(L1_MODE_ENV, 'parallel').strip() or 'parallel'
-    if l1_mode not in {'parallel', 'serial'}:
-        raise ValueError(f'Unsupported L1 mode: {l1_mode!r} (expected parallel or serial)')
-
-    profile_fields = (
-        {
-            'protocol_name': profile['protocol_name'],
-            'serving': deepcopy(profile['serving']),
-            'optimizer_sampling': optimizer_sampling_spec(profile),
-            'harness': deepcopy(profile['harness']),
-        }
-        if profile is not None
-        else {}
-    )
-
     hp = LOCKED_RL_HYPERPARAMS[benchmark]
     tbs = _env_int('LAYEREVO_TRAIN_BATCH_SIZE', hp['train_batch_size'])
     ppo_mini = _env_int('LAYEREVO_PPO_MINI_BATCH_SIZE', hp['ppo_mini_batch_size'])
@@ -173,7 +154,6 @@ def specification(benchmark: str) -> dict:
     epochs = _env_int('LAYEREVO_RL_EPOCHS', hp['epochs'])
 
     return {
-        **profile_fields,
         'benchmark': benchmark,
         **split_meta,
         'splits': splits,
@@ -181,19 +161,14 @@ def specification(benchmark: str) -> dict:
         'joint_depth': 3,
         'rl_epochs': epochs,
         'rollouts_per_train_task': 8,
-        'val_samples': 8,
-        'test_samples': 8,
+        'val_samples': EVAL_SAMPLES,
+        'test_samples': EVAL_SAMPLES,
         'allow_single_sample_test': False,
         'seed': _env_int('LAYEREVO_SEED', 42),
-        'max_context_tokens': max_context_tokens,
-        'sampling': actor_sampling_spec(benchmark, profile),
+        'max_context_tokens': MAX_CONTEXT_TOKENS,
+        'sampling': sampling_spec(),
         'l1': {
-            'mode': l1_mode,
-            'method': (
-                'epoch-level global outline with parallel per-section skill materialization'
-                if l1_mode == 'parallel'
-                else 'serial domain-neutral reflection and capability-scoped skill edits'
-            ),
+            'method': 'epoch-level global outline with parallel per-section skill materialization',
             'repair_outline_coverage': True,
             'contract_validation': True,
             'generalization_policy': True,
@@ -239,12 +214,12 @@ def specification(benchmark: str) -> dict:
         'stage5': {
             'include_internalization': True,
             'include_l1_l3_ablation': True,
-            'test_samples': 8,
+            'test_samples': EVAL_SAMPLES,
         },
         'spreadsheet_prompt': {
             'official_template': 'PROMPT_NO_DF_RCT_FORMAT',
             'include_instruction_type': True,
-            'max_context_tokens': max_context_tokens,
+            'max_context_tokens': MAX_CONTEXT_TOKENS,
             'max_completion_tokens': 4096,
         },
         'validation_metric': PRIMARY_METRIC[benchmark],
@@ -258,13 +233,7 @@ def specification(benchmark: str) -> dict:
 
 
 def score(summary: dict, spec: dict, split: str, samples: int | None = None) -> float:
-    expected_samples = spec['val_samples'] if split == 'val' else spec['test_samples']
-    if samples is not None:
-        if split == 'test' and int(samples) != spec['test_samples']:
-            raise ValueError(
-                f'Protocol forbids non-Avg@{spec["test_samples"]} test evaluation (got samples={samples})'
-            )
-        expected_samples = int(samples)
+    expected_samples = evaluation_samples(split, samples)
     expected_total = len(spec['splits'][split]) * expected_samples
     if (
         summary.get('state') != 'complete'
@@ -1192,11 +1161,7 @@ def run(root, spec: dict, backend, *, run_l1_l3_ablation_stage5: bool = True) ->
             use_l1: bool = True, use_l2: bool = True,
             l2_timing: str | None = None, l2_min_fused: float | None = None, samples: int | None = None,
         ):
-            n_samples = spec['val_samples'] if split == 'val' else spec['test_samples']
-            if samples is not None:
-                if split == 'test' and int(samples) != spec['test_samples']:
-                    raise ValueError('Protocol forbids single-sample test; test evaluations must use Avg@8')
-                n_samples = int(samples)
+            n_samples = evaluation_samples(split, samples)
             effective_timing = 'off' if not use_l2 else (l2_timing or spec['l2']['timing'])
             eval_state = deepcopy(state)
             if not use_l2:

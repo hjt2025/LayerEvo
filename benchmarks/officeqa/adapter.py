@@ -12,7 +12,7 @@ from benchmarks.officeqa.vendor.skillopt import offline, tool_runtime
 from benchmarks.officeqa.vendor.skillopt.evaluator import evaluate
 from layerevo.io import REPO_ROOT, read_json
 from layerevo.l2.case_memory import inject_current_cases
-from layerevo.protocol import MAX_CONTEXT_TOKENS, truncate_observation_text
+from layerevo.protocol import MAX_CONTEXT_TOKENS
 from layerevo.provider import template_messages, tokenizer
 
 ROOT = Path(os.environ.get('LAYEREVO_DATA_ROOT', str(REPO_ROOT))) / 'data' / 'officeqa'
@@ -232,7 +232,7 @@ async def episode(
                 except (ValueError, TypeError, OSError) as error:
                     failure = f'Tool execution error: {error}'
                     break
-                obs = truncate_observation_text(str(obs))
+                obs = str(obs)
                 observations.append({'command': command, 'result': obs})
                 messages.append({
                     'role': 'tool',

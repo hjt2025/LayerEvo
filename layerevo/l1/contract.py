@@ -39,25 +39,6 @@ PLAN_POLICY = (
     'remaining rule explicitly covers the same capability family.'
 )
 
-REVIEW_POLICY = '''Check each changed instruction against the environment contract:
-1. Can the exact operation be expressed by the provided interface and arguments?
-2. Does it respect matching semantics, access scope and partial/truncated feedback?
-3. Does its prerequisite or stopping condition follow from an observed result or an
-explicit contract condition, rather than from failure to find or execute something?
-4. Does completion mean the actual task goal and required submission, rather than an
-intermediate check, a declaration of absence or a refusal?
-Completion describes the final state; it does not prohibit retrieval or recovery
-before that state. A no-tool-call final answer restriction applies only to the final
-message, not to earlier messages. Ordinary reasoning and arithmetic in a response do
-not require a calculator tool. Reject concrete contradictions, not these valid steps.
-Reject a rule that fails any check. A caution is not justified merely because it is
-conservative. Inspect applicability, steps, completion and recovery, not just the title.
-Return the existing consistent/conflicts format; identify the exact offending rule and
-instruction so it can be repaired. Do not request new citation or metadata fields.
-Do not recommend deleting an existing skill solely to clear a review conflict;
-request a targeted repair unless a surviving rule already covers that capability family.'''
-
-
 def render_contract(contract: dict) -> str:
     if not isinstance(contract, dict) or not contract.get('interface') or not contract.get('completion'):
         raise ValueError('Environment contract requires an interface and completion')

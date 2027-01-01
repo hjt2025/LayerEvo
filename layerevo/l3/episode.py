@@ -99,19 +99,6 @@ async def run_episode(
     context_reserve_tokens: int = 0,
 ) -> dict:
     environment = await asyncio.to_thread(environment_factory, messages)
-    if getattr(environment, 'segmented_rollout', False):
-        from layerevo.l3.dynamic_episode import run_dynamic_episode
-
-        return await run_dynamic_episode(
-            messages, tokenizer, generate, environment, output, max_context, max_action_tokens, max_rounds
-        )
-    if getattr(environment, 'windowed_rollout', False):
-        from layerevo.l3.windowed_episode import run_windowed_episode
-
-        return await run_windowed_episode(
-            messages, tokenizer, generate, environment, output, max_context, max_action_tokens, max_rounds
-        )
-
     conversation = list(messages)
     identifier = uuid.uuid4().hex
     metrics = {'generate_sequences': 0.0, 'tool_calls': 0.0, 'compute_score': 0.0}

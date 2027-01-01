@@ -8,7 +8,6 @@ import re
 
 from benchmarks.alfworld.official import UPSTREAM
 from benchmarks.alfworld.protocol import OBSERVATION_TEMPLATE
-from layerevo.protocol import truncate_observation_text
 
 INITIAL_SKILL = UPSTREAM / 'skillopt_initial.md'
 
@@ -50,7 +49,7 @@ def public_observation(session, observation: str) -> str:
         observation=observation,
         commands='\n'.join(commands),
     )
-    return truncate_observation_text(rendered)
+    return rendered
 
 
 def extract_action(raw: str, xml_only: bool = False) -> str:

@@ -23,7 +23,6 @@ from baselines.common import (
     REPO_ROOT,
     BaselineBenchmark,
     BaselineInference,
-    active_baselines_protocol,
     audit_method_budget,
     connect_vllm,
     default_vllm_base,
@@ -32,6 +31,7 @@ from baselines.common import (
     token_count,
 )
 from layerevo.io import read_json, write_json
+from layerevo.protocol import EVAL_SAMPLES
 
 DEFAULT_BENCHMARK_ORDER = (
     'spreadsheetbench',
@@ -261,7 +261,6 @@ async def run_method(
     budget = audit_method_budget(root, initial_val_dir)
     summary = {
         'state': 'complete',
-        'protocol_name': active_baselines_protocol(),
         'benchmark': benchmark.name,
         'method': name,
         'seed': seed,
@@ -341,7 +340,6 @@ def build_all_summary(output: Path) -> dict[str, Any]:
         macro[method] = (sum(scores) / len(scores)) if len(scores) == len(BENCHMARKS) else None
 
     payload = {
-        'protocol_name': active_baselines_protocol(),
         'context_tokens': CONTEXT_TOKENS,
         'complete_runs': complete_count,
         'expected_runs': len(BENCHMARKS) * len(DEFAULT_METHODS),
@@ -398,8 +396,6 @@ async def _run_group(
                             bmk_name,
                             model,
                             limit=args.limit,
-                            val_samples=args.val_samples,
-                            test_samples=args.test_samples,
                             endpoints=[resolved_base],
                             adaptive=args.adaptive,
                         )
@@ -438,12 +434,11 @@ def run_with_optional_pool(args: argparse.Namespace) -> None:
     output.mkdir(parents=True, exist_ok=True)
     queue_file = output / (f'queue_{args.node_tag}.json' if args.node_tag else 'queue.json')
     write_json(queue_file, {
-        'protocol_name': active_baselines_protocol(),
         'benchmarks': args.benchmarks,
         'methods': args.methods,
         'limit': args.limit,
-        'val_samples': args.val_samples,
-        'test_samples': args.test_samples,
+        'val_samples': EVAL_SAMPLES,
+        'test_samples': EVAL_SAMPLES,
         'parallel_runs': args.parallel_runs,
         'optimizer_concurrency': args.optimizer_concurrency,
         'seed': args.seed,
@@ -504,8 +499,6 @@ def main() -> None:
     parser.add_argument('--vllm-base', default=None, help='Override LAYEREVO_VLLM_BASE')
     parser.add_argument('--optimizer-concurrency', type=int, default=64)
     parser.add_argument('--parallel-runs', type=int, default=1)
-    parser.add_argument('--val-samples', type=int, default=8)
-    parser.add_argument('--test-samples', type=int, default=8)
     parser.add_argument('--seed', type=int, default=SEED, help='Base random seed (default: 42).')
     parser.add_argument('--initial-val-seed', type=int, default=None)
     parser.add_argument('--test-seed', type=int, default=None)
@@ -533,8 +526,6 @@ def main() -> None:
     for val, name in [
         (args.optimizer_concurrency, '--optimizer-concurrency'),
         (args.parallel_runs, '--parallel-runs'),
-        (args.val_samples, '--val-samples'),
-        (args.test_samples, '--test-samples'),
         (args.limit, '--limit'),
     ]:
         if val is not None and val < 1:

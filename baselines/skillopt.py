@@ -15,7 +15,7 @@ TOKEN_BUDGET = 2000
 PROMPT_BUDGET = 42000
 BATCH_SIZE = {
     'alfworld': 39,
-    'livemathematicianbench': 35,
+    'livemathematicianbench': 18,
     'officeqa': 50,
     'spreadsheetbench': 40,
     'docvqa': 40,

@@ -17,7 +17,7 @@ from layerevo import pipeline
 from layerevo.io import REPO_ROOT, file_sha256, read_json, write_json
 from layerevo.l1 import contract_for, reflector as build_reflector, update_l1
 from layerevo.l2.retrieval import for_task, prepare_lookup
-from layerevo.protocol import ALL_BENCHMARKS, INITIAL_STATE
+from layerevo.protocol import ALL_BENCHMARKS, INITIAL_STATE, evaluation_samples, verl_sampling
 from layerevo.provider import active_model_path
 from layerevo.rollout import default_vllm_base, run_phase, spreadsheet_prompt_for_item
 from layerevo.serving.vllm_pool import LocalVLLMPool
@@ -270,13 +270,11 @@ async def cold(benchmark: str, folder: Path) -> dict:
         max_single_skill_characters=spec['l1']['max_single_skill_characters'],
         context_tokens=spec['max_context_tokens'],
     )
-    if not getattr(model, 'profile_timeout_locked', False):
-        model.timeout = 7200
+    model.timeout = 7200
     try:
         state = await update_l1(
             folder, 1, train, deepcopy(INITIAL_STATE), model,
             lambda **values: update_status(benchmark, **values),
-            mode=spec['l1']['mode'],
         )
     finally:
         if model.client is not None:
@@ -310,13 +308,11 @@ async def evolve(request: dict) -> dict:
         max_single_skill_characters=spec['l1']['max_single_skill_characters'],
         context_tokens=spec['max_context_tokens'],
     )
-    if not getattr(model, 'profile_timeout_locked', False):
-        model.timeout = 7200
+    model.timeout = 7200
     try:
         value = await update_l1(
             folder, epoch, request['train_ids'], deepcopy(request['parent_state']), model,
             lambda **values: update_status(benchmark, node=folder.name, **values),
-            mode=spec['l1']['mode'],
         )
     finally:
         if model.client is not None:
@@ -333,9 +329,7 @@ async def evaluate(request: dict, *, publish_status: bool = True) -> dict:
     benchmark, folder = request['benchmark'], Path(request['workdir'])
     spec = pipeline.specification(benchmark)
     split = request['split']
-    n_samples = int(request.get('samples', spec['val_samples'] if split == 'val' else spec['test_samples']))
-    if split == 'test' and n_samples != spec['test_samples']:
-        raise ValueError(f'Protocol forbids single-sample test (got split=test, samples={n_samples})')
+    n_samples = evaluation_samples(split, request.get('samples'))
     if request['ids'] != spec['splits'][split] or request['learn'] or request['write_memory']:
         raise ValueError('Validation/test is read-only and must cover the exact split')
 
@@ -501,21 +495,7 @@ def prepare_verl_rl_job(
         'l2_alpha': spec['l2']['alpha'],
         'l2_min_fused': active_min_fused,
         'l2_max_failed': spec['l2']['max_failed'],
-        'sampling': (
-            {
-                'protocol_name': spec['protocol_name'],
-                'send_seed': spec['sampling']['send_seed'],
-                'temperature': spec['sampling']['temperature'],
-                'top_p': spec['sampling']['top_p'],
-                'top_k': spec['sampling']['top_k'],
-                'min_p': spec['sampling']['min_p'],
-                'presence_penalty': spec['sampling']['presence_penalty'],
-                'repetition_penalty': spec['sampling']['repetition_penalty'],
-                **({'stop': spec['sampling']['stop_sequences']} if spec['sampling'].get('stop_sequences') else {}),
-            }
-            if 'protocol_name' in spec
-            else {'temperature': 1.0, 'top_p': 1.0, 'top_k': -1, 'presence_penalty': 0.0}
-        ),
+        'sampling': verl_sampling(),
     }
 
     rows = []
@@ -548,11 +528,7 @@ def prepare_verl_rl_job(
                 ],
             })
         max_rounds = 50
-        max_action_tokens = (
-            spec['max_context_tokens']
-            if ('protocol_name' in spec and spec['sampling'].get('max_tokens') is None)
-            else 4096
-        )
+        max_action_tokens = 4096
     elif benchmark == 'spreadsheetbench':
         env_cfg['dynamic_case_state'] = augmented_state
         env_cfg['spreadsheet_bench_root'] = str(module.BENCH)
@@ -565,13 +541,9 @@ def prepare_verl_rl_job(
             prompt_msgs = [{'role': 'user', 'content': prompt_text}]
             cat[task] = {'task_id': task, 'task': item, 'prompt': prompt_msgs}
             rows.append({'task_id': task, 'prompt': prompt_msgs})
-        max_rounds = int(spec['harness']['max_turns']['spreadsheetbench']) if 'protocol_name' in spec else 30
+        max_rounds = 30
         env_cfg['max_rounds'] = max_rounds
-        max_action_tokens = (
-            spec['max_context_tokens']
-            if ('protocol_name' in spec and spec['sampling'].get('max_tokens') is None)
-            else 4096
-        )
+        max_action_tokens = 4096
     elif benchmark == 'officeqa':
         from benchmarks.officeqa.vendor.skillopt import offline, tool_runtime
 
@@ -594,11 +566,7 @@ def prepare_verl_rl_job(
             cat[task] = {'task_id': task, 'prompt': prompt_msgs, 'answer': item['answer'], 'source_files': item['source_files']}
             rows.append({'task_id': task, 'prompt': prompt_msgs})
         max_rounds = 40
-        max_action_tokens = (
-            spec['max_context_tokens']
-            if ('protocol_name' in spec and spec['sampling'].get('max_tokens') is None)
-            else 16384
-        )
+        max_action_tokens = 16384
     elif benchmark == 'docvqa':
         cat = {}
         for task in train_ids:
@@ -613,11 +581,7 @@ def prepare_verl_rl_job(
             cat[task] = {'task_id': task, 'prompt': prompt_msgs, 'answers': item.get('answers', []), 'image_path': item['image_path']}
             rows.append({'task_id': task, 'prompt': prompt_msgs})
         max_rounds = 1
-        max_action_tokens = (
-            spec['max_context_tokens']
-            if ('protocol_name' in spec and spec['sampling'].get('max_tokens') is None)
-            else 16384
-        )
+        max_action_tokens = 16384
     elif benchmark == 'livemathematicianbench':
         from benchmarks.livemathematicianbench.vendor import offline as math_offline
 
@@ -634,11 +598,7 @@ def prepare_verl_rl_job(
             }
             rows.append({'task_id': task, 'prompt': prompt_msgs})
         max_rounds = 1
-        max_action_tokens = (
-            spec['max_context_tokens']
-            if ('protocol_name' in spec and spec['sampling'].get('max_tokens') is None)
-            else 16384
-        )
+        max_action_tokens = 16384
     elif benchmark == 'searchqa':
         cat = {}
         for task in train_ids:
@@ -648,11 +608,7 @@ def prepare_verl_rl_job(
             cat[task] = {'task_id': task, 'prompt': prompt_msgs, 'answers': item.get('answers', [])}
             rows.append({'task_id': task, 'prompt': prompt_msgs})
         max_rounds = 1
-        max_action_tokens = (
-            spec['max_context_tokens']
-            if ('protocol_name' in spec and spec['sampling'].get('max_tokens') is None)
-            else 16384
-        )
+        max_action_tokens = 16384
     else:
         raise ValueError(f'Unsupported benchmark: {benchmark}')
 
@@ -702,7 +658,6 @@ def prepare_verl_rl_job(
         'seed': spec['seed'],
         'lr_warmup_steps_ratio': 0.0,
         'embedding_endpoint': os.environ.get('LAYEREVO_VERL_EMBEDDING_ENDPOINT', DEFAULT_EMBEDDING_ENDPOINT),
-        'paired_microbatch_tokens': 0,
         'reward_mode': 'native_success',
         'project_name': f'layerevo_{benchmark}_verl',
     }

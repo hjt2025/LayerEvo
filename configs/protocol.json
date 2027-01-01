@@ -1,5 +1,4 @@
 {
-  "protocol_name": "clean_48k",
   "send_seed": true,
   "serving": {
     "engine": "vllm",

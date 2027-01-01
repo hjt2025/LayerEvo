@@ -45,7 +45,7 @@ The main method (`layerevo/`), external skill baselines (`baselines/`), and benc
 ```text
 LayerEvo/
 ├── layerevo/                 # Main method: 5-stage hierarchical self-evolution
-│   ├── protocol.py           # Unified 48K decoding, split loading, and protocol profiles
+│   ├── protocol.py           # Shared 48K decoding and pinned splits
 │   ├── pipeline.py           # 5-stage controller + knowledge internalization + ablations
 │   ├── backend.py            # Execution backend (L1/L2 sealing, evaluation, VERL GRPO)
 │   ├── rollout.py            # Shared multi-replica vLLM rollout & evaluation runner
@@ -65,11 +65,10 @@ LayerEvo/
 │   ├── spreadsheetbench/     # Multi-turn Python spreadsheet editing (80 / 40 / 280)
 │   ├── officeqa/             # Multi-turn financial document QA (50 / 24 / 172)
 │   ├── docvqa/               # Single-turn multimodal visual document QA (107 / 53 / 374)
-│   ├── livemathematicianbench/ # Single-turn competition mathematics MC (35 / 17 / 125)
+│   ├── livemathematicianbench/ # Single-turn competition mathematics MC (18 / 9 / 65)
 │   └── searchqa/             # Single-turn open-domain reading QA (400 / 200 / 1,400)
 ├── configs/
-│   ├── protocol.json         # Default unified protocol configuration
-│   ├── protocols/            # Optional decoding profiles (e.g., trace2skill_aligned.json)
+│   ├── protocol.json         # Unified evaluation settings
 │   └── splits/               # Pinned disjoint train / val / test splits for all 6 benchmarks
 ├── scripts/
 │   ├── setup_verl.sh         # Optional external git download & patch script for VERL
@@ -109,9 +108,23 @@ You can override `VERL_REPO`, `VERL_REF`, `VERL_SOURCE`, or `VERL_ENV` as enviro
 - Place `Qwen/Qwen3-Embedding-0.6B` under `.models/Qwen3-Embedding-0.6B` (or set `LAYEREVO_EMBEDDING_MODEL_PATH`).
 - Prepare benchmark datasets using the included scripts:
   - ALFWorld: `pip install -e ".[alfworld]" && python -m benchmarks.alfworld.prepare_data`
+  - LiveMathematicianBench: `python -m benchmarks.livemathematicianbench.prepare_data`
   - OfficeQA: `python -m benchmarks.officeqa.prepare_data --download && python -m benchmarks.officeqa.prepare_corpus`
   - DocVQA / SearchQA: see `benchmarks/docvqa/prepare_data.py` and `benchmarks/searchqa/prepare_data.py`
   - SpreadsheetBench: clone Verified-400 into `.external/SpreadsheetBench` (or set `LAYEREVO_SPREADSHEET_BENCH`) and ensure `bubblewrap` (`bwrap`) and LibreOffice (`soffice`) are available.
+
+### LiveMathematicianBench
+
+LayerEvo and all three baselines use the same [clean split](configs/splits/livemathematicianbench.json).
+The preparation script downloads the [pinned source data](https://huggingface.co/datasets/LiveMathematicianBench/LiveMathematicianBench/tree/b72450f6ce96c26158d64d945a5d31ef7727be41/data)
+and removes questions containing a fixed option that reveals the answer. We reconstructed the split using
+[the published procedure](https://github.com/microsoft/SkillOpt/issues/192) and a shuffle seed of 42.
+The script checks the ordered IDs before writing `data/livemathematicianbench/items.json` under
+`LAYEREVO_DATA_ROOT` (the repository root by default).
+
+Use a fresh run directory and start with empty skills, case memory and adapters. The 92 questions
+yield 18 training tasks, 9 validation tasks (72 rollouts) and 65 test tasks (520 rollouts).
+The training batch and PPO minibatch each contain 3 tasks.
 
 ---
 
@@ -121,7 +134,6 @@ Both LayerEvo and all external baselines execute under the exact same protocol (
 
 - **Single-model teacherless setting**: One BF16 model serves as actor, reflector/optimizer, and RL policy; only `Qwen3-Embedding-0.6B` is used for L2 retrieval.
 - **Context & decoding**: `49,152`-token context window (`48K`), clean stochastic decoding (`temperature=1.0`, `top_p=1.0`, `presence_penalty=0.0`, no `top_k`, `enable_thinking=False`), empty initial skill (`S_0 = ""`).
-- **Optional decoding profile**: Set `LAYEREVO_PROTOCOL_PROFILE=trace2skill_aligned` to switch both LayerEvo and baselines to `configs/protocols/trace2skill_aligned.json`.
 - **Leakage-free selection & evaluation**: All candidate selection uses unrounded full validation **Avg@8** (`test_used_for_selection=False`). Final reporting uses complete test **Avg@8** only (single-sample test shortcuts are forbidden).
 
 | Benchmark | Interaction | Train / Val / Test | Turn Cap | Default L2 Timing | Primary Metric |
@@ -130,7 +142,7 @@ Both LayerEvo and all external baselines execute under the exact same protocol (
 | `spreadsheetbench` | Multi-turn code | 80 / 40 / 280 | 30 | Dynamic | Success Rate |
 | `officeqa` | Multi-turn tools | 50 / 24 / 172 | 40 | Dynamic | Normalized EM |
 | `docvqa` | Single-turn VQA | 107 / 53 / 374 | 1 | Static | Mean ANLS |
-| `livemathematicianbench` | Single-turn MC | 35 / 17 / 125 | 1 | Static | Accuracy |
+| `livemathematicianbench` | Single-turn MC | 18 / 9 / 65 | 1 | Static | Accuracy |
 | `searchqa` | Single-turn QA | 400 / 200 / 1,400 | 1 | Static | SQuAD EM |
 
 ---

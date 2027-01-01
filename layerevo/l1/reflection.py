@@ -206,39 +206,15 @@ async def build_context(model, rows: list[dict], instruction: str, output: Path)
 
     full = render(evidence.attempts(rows))
     encode = tokenizer().encode
-    tokens = lambda text: len(encode(text))
+
+    def tokens(text):
+        return len(encode(text))
+
     input_limit = getattr(model, 'reflection_input_tokens', evidence.INPUT_TOKENS)
-    raw = getattr(model, 'raw_reflection', False)
     full_tokens = await asyncio.to_thread(tokens, full)
-    if full_tokens <= input_limit and (raw or len(full) <= evidence.FULL_CHARACTERS):
+    if full_tokens <= input_limit and len(full) <= evidence.FULL_CHARACTERS:
         write_json(output / 'receipt.json', {'mode': 'full', 'tokens': full_tokens})
         return full
-
-    if raw:
-        def render_parts(parts):
-            return (
-                instruction
-                + '\nThis is a verbatim input fragment; do not invent missing links.\n'
-                + evidence.dump({'tool_protocol': protocol, 'public_task': public, 'fragments': parts})
-            )
-
-        def build_chunks():
-            fragments = []
-            for row in rows:
-                def fits(items):
-                    return tokens(render_parts([{**item, 'sample': row['sample'], 'passed': row['passed']} for item in items])) <= input_limit
-
-                fragments.extend(
-                    {**item, 'sample': row['sample'], 'passed': row['passed']}
-                    for item in evidence.raw_fragments(row, fits)
-                )
-            groups = evidence.pack(fragments, lambda items: tokens(render_parts(items)) <= input_limit)
-            prompts = [render_parts(items) for items in groups]
-            return prompts, [tokens(p) for p in prompts]
-
-        prompts, counts = await asyncio.to_thread(build_chunks)
-        write_json(output / 'receipt.json', {'mode': 'verbatim_chunks', 'chunks': len(prompts), 'input_tokens': counts})
-        return prompts
 
     summarizer_model = copy(model)
     summarizer_model.summary_purpose = (
@@ -276,13 +252,8 @@ async def reflect_per_trajectory(model, phase_dir: Path, ids: list[str], output:
     for sample in range(1, 9):
         for row in read_json(phase_dir / f'sample{sample:02d}.json'):
             groups[row['task_id']].append(row)
-    raw = getattr(model, 'raw_reflection', False)
     conc = int(getattr(model, 'reflection_concurrency', 8))
-    semaphore = Slots(
-        'long_reflection' if raw else 'reflection',
-        conc,
-        maximum=2 if raw else max(16, conc),
-    )
+    semaphore = Slots('reflection', conc, maximum=max(16, conc))
     contract = getattr(model, 'l1_environment_contract', None)
     benchmark = getattr(model, 'benchmark_name', None)
 
@@ -319,19 +290,6 @@ async def reflect_per_trajectory(model, phase_dir: Path, ids: list[str], output:
 
     prepared = await asyncio.gather(*(prepare(task, rows) for task, rows in groups.items()))
 
-    async def reflect_single(constrained, prompt, target, validator):
-        if isinstance(prompt, list):
-            parts = [
-                await ask(constrained, part, target.with_name(f'{target.stem}_p{i:02d}.json'), validator)
-                for i, part in enumerate(prompt, 1)
-            ]
-            if len(parts) == 1:
-                write_json(target, parts[0])
-                return parts[0]
-            merge_inst = SUCCESS_MERGE if validator is check_success else OTHER_MERGE
-            return await ask(constrained, merge_inst + '\n' + evidence.dump(parts), target, validator)
-        return await ask(constrained, prompt, target, validator)
-
     async def one(task, folder, prompts):
         async with semaphore:
             try:
@@ -344,7 +302,7 @@ async def reflect_per_trajectory(model, phase_dir: Path, ids: list[str], output:
                     parts = []
                     for sample_idx, prompt in prompts['success']:
                         try:
-                            part = await reflect_single(
+                            part = await ask(
                                 constrained, prompt, folder / f'success_s{sample_idx:02d}.json', check_success
                             )
                             parts.append({'sample': sample_idx, **part})
@@ -371,7 +329,7 @@ async def reflect_per_trajectory(model, phase_dir: Path, ids: list[str], output:
                     parts = []
                     for sample_idx, prompt in prompts['other']:
                         try:
-                            part = await reflect_single(
+                            part = await ask(
                                 constrained, prompt, folder / f'other_s{sample_idx:02d}.json', check_other
                             )
                             parts.append({'sample': sample_idx, **part})

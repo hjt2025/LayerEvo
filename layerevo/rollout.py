@@ -24,12 +24,11 @@ from layerevo.io import read_json, write_json
 from layerevo.l2.retrieval import append_episode_cases, for_task, retrieve_turn
 from layerevo.protocol import (
     CONTEXT_RESERVE_TOKENS,
+    MAX_CONTEXT_TOKENS,
     SINGLE_TURN_BENCHMARKS,
-    active_profile,
-    actor_sampling_spec,
-    effective_max_context_tokens,
     load_splits,
-    sanitize_actor_payload,
+    sampling_spec,
+    sanitize_payload,
 )
 from layerevo.provider import tokenizer
 
@@ -67,15 +66,11 @@ def resolve_actor_model(state: dict, endpoints=None) -> str:
 class CapturingClient(AsyncOpenAI):
     """OpenAI-compatible vLLM client enforcing unified decoding hygiene and turn audit logs."""
 
-    def __init__(self, folder: Path, state: dict, seed: int, endpoints=None, benchmark: str | None = None, **kwargs):
-        profile = active_profile()
-        actor_cfg = actor_sampling_spec(benchmark, profile)
-        primary_timeout = float(actor_cfg['timeout']) if profile is not None else 1200.0
-        send_seed = bool(actor_cfg.get('send_seed', True))
+    def __init__(self, folder: Path, state: dict, seed: int, endpoints=None, **kwargs):
+        primary_timeout = 1200.0
         urls = list(endpoints or _default_endpoints())
         super().__init__(base_url=urls[0], api_key='EMPTY', timeout=primary_timeout, max_retries=0, **kwargs)
         self.endpoints = urls
-        self.benchmark = benchmark
         self.replicas = [
             AsyncOpenAI(
                 base_url=url,
@@ -112,15 +107,12 @@ class CapturingClient(AsyncOpenAI):
             if context is None:
                 raise RuntimeError('Actor generation has no explicit task/sample attribution')
             turn = context['turn']
-            request = sanitize_actor_payload(payload, benchmark=benchmark)
+            request = sanitize_payload(payload)
             request['model'] = resolve_actor_model(state, endpoints=endpoints)
-            if send_seed:
-                request['seed'] = int(
-                    hashlib.sha256(f'{seed}/{context["task"]}/{context["sample"]}/{turn}'.encode()).hexdigest()[:8],
-                    16,
-                ) % (2**31)
-            else:
-                request.pop('seed', None)
+            request['seed'] = int(
+                hashlib.sha256(f'{seed}/{context["task"]}/{context["sample"]}/{turn}'.encode()).hexdigest()[:8],
+                16,
+            ) % (2**31)
 
             primary_count = min(2, len(self.replicas))
             start_idx = context['gpu'] % len(self.replicas)
@@ -229,7 +221,7 @@ async def spreadsheet_episode(
 
     module = native('spreadsheetbench')
     bench_path = Path(bench or module.BENCH)
-    ctx_limit = int(max_context_tokens or effective_max_context_tokens())
+    ctx_limit = int(max_context_tokens or MAX_CONTEXT_TOKENS)
     counter = token_counter or (
         lambda msgs: len(
             tokenizer().apply_chat_template(
@@ -246,12 +238,7 @@ async def spreadsheet_episode(
     )
     if state.get('_case_memory_file') and not state.get('_case_memory_dynamic'):
         prompt += for_task(state, str(item['id']))
-    active_prof = active_profile()
-    max_rounds = (
-        int(active_prof['harness']['max_turns']['spreadsheetbench'])
-        if active_prof is not None
-        else SPREADSHEET_MAX_ROUNDS
-    )
+    max_rounds = SPREADSHEET_MAX_ROUNDS
     environment = await asyncio.to_thread(
         LocalSpreadsheetEnvironment, prompt, item, bench_path, max_rounds=max_rounds
     )
@@ -350,9 +337,8 @@ async def run_phase(
     if not set(ids) <= all_ids:
         raise ValueError('Unknown benchmark identities')
 
-    profile = active_profile()
-    max_context_tokens = effective_max_context_tokens(profile)
-    sampling = actor_sampling_spec(benchmark, profile)
+    max_context_tokens = MAX_CONTEXT_TOKENS
+    sampling = sampling_spec()
 
     n_replicas = len(endpoints) if endpoints else 2
     concurrency = (
@@ -419,7 +405,7 @@ async def run_phase(
 
     complete = 0
     started = time.time()
-    async with CapturingClient(folder, state, seed, endpoints=endpoints, benchmark=benchmark) as client:
+    async with CapturingClient(folder, state, seed, endpoints=endpoints) as client:
         async def one(task: str, sample: int):
             nonlocal complete
             target = (

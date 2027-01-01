@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from benchmarks.alfworld.official_session import OfficialSession
-from benchmarks.alfworld.protocol import MAX_ENV_STEPS, SAMPLES_PER_TASK
+from benchmarks.alfworld.protocol import MAX_ENV_STEPS
 from benchmarks.alfworld.task import load_benchmark_tasks
 from benchmarks.alfworld.text_baseline import extract_action, public_observation, system_prompt
 
@@ -82,8 +82,6 @@ class TextEnvironment:
             {'role': 'user', 'content': row['observation']},
         ]:
             raise ValueError('RL episode is outside the training partition')
-        self.windowed_rollout = config.get('terminal_decision_only', False)
-        self.rollout_history_turns = config.get('fixed_workflow', {}).get('history_turns', 0)
         self.task_id = row['task_id']
         self.session = OfficialSession(row['game_file'])
         self.conversation = list(messages)

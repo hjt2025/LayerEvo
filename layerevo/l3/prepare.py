@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 
 from layerevo.io import REPO_ROOT
-from layerevo.protocol import CONTEXT_RESERVE_TOKENS
+from layerevo.protocol import CONTEXT_RESERVE_TOKENS, verl_sampling
 
 
 def parquet_prompt(row: dict) -> list[dict]:
@@ -38,7 +38,7 @@ def prepare_verl_job(config_path: str | Path, output: str | Path) -> dict:
     import yaml
 
     source = json.loads(Path(config_path).read_text())
-    if source.get('segmented_action_training'):
+    if source.get('whole_trajectory_training') is not True:
         raise ValueError('Whole-trajectory RL requires a fresh output directory')
     adapter = importlib.import_module(source.get('adapter_module', 'layerevo.l3.adapter'))
     rows = adapter.load_training_rows(source)
@@ -84,11 +84,7 @@ def prepare_verl_job(config_path: str | Path, output: str | Path) -> dict:
     environment = {k: source[k] for k in ('max_context', 'max_action_tokens', 'max_rounds')}
     environment['reward_mode'] = source.get('reward_mode', 'native_success')
     environment.update(source.get('environment_config', {}))
-    src_sampling = dict(environment.get('sampling') or {})
-    if src_sampling.get('protocol_name'):
-        clean_sampling = src_sampling
-    else:
-        clean_sampling = {'temperature': 1.0, 'top_p': 1.0, 'top_k': -1, 'presence_penalty': 0.0}
+    clean_sampling = verl_sampling()
     environment['sampling'] = clean_sampling
     environment['l2_selection_mode'] = environment.get('l2_selection_mode', 'weighted_fusion')
     environment['l2_alpha'] = float(environment.get('l2_alpha', 0.6))
@@ -119,8 +115,6 @@ def prepare_verl_job(config_path: str | Path, output: str | Path) -> dict:
         'LAYEREVO_RESPONSE_ONLY_HEAD': '1' if source.get('response_only_head', True) else '0',
         'LAYEREVO_EPISODE_EQUAL_LOSS': '1',
         'LAYEREVO_FILTER_ZERO_ADV': '1',
-        **({'LAYEREVO_PROTOCOL_PROFILE': os.environ['LAYEREVO_PROTOCOL_PROFILE']} if 'LAYEREVO_PROTOCOL_PROFILE' in os.environ else {}),
-        **({'LAYEREVO_MAX_MODEL_LEN': os.environ['LAYEREVO_MAX_MODEL_LEN']} if 'LAYEREVO_MAX_MODEL_LEN' in os.environ else {}),
         **({'SPREADSHEET_EXEC_PYTHON': os.environ['SPREADSHEET_EXEC_PYTHON']} if 'SPREADSHEET_EXEC_PYTHON' in os.environ else {}),
         **({'SPREADSHEET_BWRAP': os.environ['SPREADSHEET_BWRAP']} if 'SPREADSHEET_BWRAP' in os.environ else {}),
         **({'LAYEREVO_DENSE_PACK_TRAIN_TOKENS': os.environ['LAYEREVO_DENSE_PACK_TRAIN_TOKENS']} if 'LAYEREVO_DENSE_PACK_TRAIN_TOKENS' in os.environ else {}),
@@ -130,13 +124,6 @@ def prepare_verl_job(config_path: str | Path, output: str | Path) -> dict:
             'embedding_endpoint', 'http://127.0.0.1:28197/v1/embeddings'
         ),
     }
-    pair_budget = int(source.get('paired_microbatch_tokens', 0))
-    if pair_budget > 0:
-        if pair_budget > source['max_context']:
-            raise ValueError('Paired dense batches must fit within max_context')
-        env_vars['LAYEREVO_PAIRED_MICROBATCH_TOKENS'] = str(pair_budget)
-        if source.get('paired_microbatch_sort_by_length', True):
-            env_vars['LAYEREVO_SORT_MICROBATCHES_BY_LENGTH'] = '1'
 
     total_epochs = int(source.get('total_epochs', 3))
     total_steps = int(source.get('total_training_steps', len(rows) // batch * total_epochs))
@@ -220,9 +207,9 @@ def prepare_verl_job(config_path: str | Path, output: str | Path) -> dict:
                 'name': 'vllm',
                 'mode': 'async',
                 'n': 8,
-                'temperature': float(clean_sampling.get('temperature', 1.0)),
-                'top_p': float(clean_sampling.get('top_p', 1.0)),
-                'top_k': int(clean_sampling.get('top_k', -1)),
+                'temperature': float(clean_sampling['temperature']),
+                'top_p': float(clean_sampling['top_p']),
+                'top_k': int(clean_sampling['top_k']),
                 'seed': source.get('seed', 42),
                 'tensor_model_parallel_size': 1,
                 'gpu_memory_utilization': float(source.get('rollout_gpu_memory_utilization', 0.60)),

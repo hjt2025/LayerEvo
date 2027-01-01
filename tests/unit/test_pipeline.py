@@ -167,7 +167,28 @@ def test_full_five_stage_pipeline_and_zero_single_sample_test(tmp_path: Path):
     assert pure_rl['state'] == 'complete'
 
 
-def test_single_sample_test_rejected():
+@pytest.mark.parametrize('split', ['val', 'test'])
+def test_single_sample_evaluation_rejected(split):
     spec = pipeline.specification('docvqa')
     with pytest.raises(ValueError, match='forbids non-Avg@8'):
-        pipeline.score(_make_summary(spec, 'test', 1, 0.9), spec, 'test', samples=1)
+        pipeline.score(_make_summary(spec, split, 1, 0.9), spec, split, samples=1)
+
+
+def test_clean_livemath_pipeline_uses_only_training_tasks(tmp_path, monkeypatch):
+    monkeypatch.delenv('LAYEREVO_L2_TIMING', raising=False)
+    spec = pipeline.specification('livemathematicianbench')
+    backend = MockBackend(spec, {}, {})
+    summary = pipeline.run(tmp_path / 'math', spec, backend)
+    assert summary['state'] == 'complete'
+    assert summary['test_used_for_selection'] is False
+    train = spec['splits']['train']
+    phases = set()
+    for request in backend.requests:
+        if request['operation'] in {'cold_start', 'evolve', 'rl_epoch'}:
+            assert request['train_ids'] == train
+        if request['operation'] == 'evaluate':
+            split = request['split']
+            phases.add(split)
+            assert request['ids'] == spec['splits'][split]
+            assert len(request['ids']) * request['samples'] == {'val': 72, 'test': 520}[split]
+    assert phases == {'val', 'test'}

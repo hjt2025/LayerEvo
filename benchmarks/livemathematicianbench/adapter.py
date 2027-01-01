@@ -1,4 +1,4 @@
-"""LiveMathematicianBench single-turn multiple-choice mathematics adapter (35 / 17 / 125 split)."""
+"""LiveMathematicianBench single-turn multiple-choice mathematics adapter (clean split)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 from benchmarks.livemathematicianbench.vendor import offline
 from benchmarks.livemathematicianbench.vendor.evaluator import evaluate
 from layerevo.io import REPO_ROOT, read_json
-from layerevo.protocol import MAX_CONTEXT_TOKENS
+from layerevo.protocol import MAX_CONTEXT_TOKENS, load_splits
 from layerevo.provider import tokenizer
 
 DATA_DIR = Path(os.environ.get('LAYEREVO_DATA_ROOT', str(REPO_ROOT))) / 'data' / 'livemathematicianbench'
@@ -25,22 +25,36 @@ PROTOCOL = (
 
 
 def validate_splits(splits: dict) -> None:
-    sizes = [len(splits[s]) for s in ('train', 'val', 'test')]
-    override = (
-        os.environ.get('LAYEREVO_SPLIT_FILE_LIVEMATHEMATICIANBENCH', '').strip()
-        or os.environ.get('LAYEREVO_SPLIT_FILE', '').strip()
+    pinned, _ = load_splits('livemathematicianbench')
+    if splits != pinned:
+        raise ValueError('LiveMathematicianBench requires the pinned clean split')
+
+
+def has_meta_option(row: dict) -> bool:
+    shortcut = 'one of the remaining options is correct, but a stronger result can be proven'
+    return any(
+        ' '.join(choice['text'].split()).lower().rstrip('.') == shortcut
+        for choice in [*row['choices'], row['correct_choice']]
     )
-    if override:
-        if any(n <= 0 for n in sizes):
-            raise ValueError('LiveMathematicianBench override split cannot be empty')
-        total = sum(sizes)
-        if len(set(sum((splits[s] for s in ('train', 'val', 'test')), []))) != total:
-            raise ValueError('Benchmark identities overlap')
-        return
-    if sizes != [35, 17, 125]:
-        raise ValueError('Require pinned LiveMathematicianBench 35/17/125 split')
-    if len(set(sum((splits[s] for s in ('train', 'val', 'test')), []))) != 177:
-        raise ValueError('Benchmark identities overlap')
+
+
+def clean_catalog(rows: list[dict]) -> dict[str, dict]:
+    """Select only pinned tasks, even if the local file contains extra questions."""
+    splits, _ = load_splits('livemathematicianbench')
+    ids = [task for group in splits.values() for task in group]
+    wanted = set(ids)
+    catalog = {}
+    for row in rows:
+        task = str(row['id'])
+        if task not in wanted:
+            continue
+        if task in catalog or has_meta_option(row):
+            raise ValueError(f'Duplicate or contaminated LiveMath item: {task}')
+        catalog[task] = row
+    missing = wanted - catalog.keys()
+    if missing:
+        raise ValueError(f'Missing clean LiveMath items: {sorted(missing)}')
+    return {task: catalog[task] for task in ids}
 
 
 def l1_contract() -> dict:
@@ -62,7 +76,7 @@ def l1_contract() -> dict:
 
 
 def items() -> dict:
-    return {str(r['id']): r for r in read_json(DATA)}
+    return clean_catalog(read_json(DATA))
 
 
 def public_messages(item: dict, state: dict, extra_user_suffix: str = '') -> list[dict]:

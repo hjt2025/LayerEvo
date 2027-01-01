@@ -11,20 +11,18 @@ import re
 import time
 
 from benchmarks.registry import native as native_adapter
-from layerevo.bounded_retry import POLICY, ModelAttemptsExhausted, ask, skip_update
+from layerevo.bounded_retry import POLICY, ModelAttemptsExhausted, ask
 from layerevo.io import read_json, write_json
 from layerevo.l1.contract import (
     DEFAULT_MAX_SINGLE_SKILL_CHARACTERS,
     DEFAULT_MAX_SKILL_CHARACTERS,
     DEFAULT_MAX_SKILL_STEPS,
     PLAN_POLICY,
-    REVIEW_POLICY,
     contract_for,
     render_contract,
     validate_skill_entry,
 )
 from layerevo.l1.memory import (
-    evolve_serial_step,
     merge_experiences,
     organize_memory,
     render_entries,
@@ -32,7 +30,7 @@ from layerevo.l1.memory import (
 from layerevo.l1.reflection import MATERIALIZATION, reflect_per_trajectory
 from layerevo.l1.reflector import StructuredReflector
 from layerevo.l1.schema import success_view
-from layerevo.protocol import MAX_CONTEXT_TOKENS, active_profile, optimizer_sampling_spec
+from layerevo.protocol import MAX_CONTEXT_TOKENS
 from layerevo.provider import tokenizer
 
 DEFAULT_SECTION_CONCURRENCY = 6
@@ -137,31 +135,13 @@ def reflector(
     default_conc = int(env_conc) if env_conc.isdigit() else DEFAULT_SECTION_CONCURRENCY
     conc = int(reflection_concurrency if reflection_concurrency is not None else default_conc)
 
-    opt_cfg = optimizer_sampling_spec()
-    model = StructuredReflector(
-        base_url=base_url,
-        model=model_name,
-        api_key=api_key,
-        temperature=opt_cfg['temperature'] if opt_cfg else 1.0,
-        top_p=opt_cfg['top_p'] if opt_cfg else 1.0,
-        presence_penalty=opt_cfg['presence_penalty'] if opt_cfg else 0.0,
-        max_tokens=opt_cfg['max_tokens'] if opt_cfg else 4096,
-        timeout=opt_cfg['timeout'] if opt_cfg else timeout,
-    )
-    if opt_cfg is not None:
-        model.top_k = opt_cfg['top_k']
-        model.min_p = opt_cfg['min_p']
-        model.repetition_penalty = opt_cfg['repetition_penalty']
-        model.enable_thinking = opt_cfg['enable_thinking']
-        model.profile_timeout_locked = True
-
+    model = StructuredReflector(base_url=base_url, model=model_name, api_key=api_key, timeout=timeout)
     model.reflection_system_prompt = (
         'Reply with one valid, concise JSON object. Preserve evidence-backed '
         'procedures, contract-valid operations, explicit applicability, and short steps.'
     )
     model.benchmark_name = benchmark
     model.base_protocol = module.PROTOCOL
-    model.allow_no_op = False
     model.max_evolution_attempts = POLICY['max_attempts']
     model.max_skill_characters = int(max_skill_characters)
     model.max_single_skill_characters = int(max_single_skill_characters)
@@ -172,10 +152,6 @@ def reflector(
     model.repair_outline_coverage = True
     model.l1_environment_contract = deepcopy(contract)
     model.generalization_contract = deepcopy(contract)
-
-    profile = active_profile()
-    if profile and isinstance(profile.get('evolution'), dict) and profile['evolution'].get('merge_batch_size'):
-        model.max_outline_batch_items = int(profile['evolution']['merge_batch_size'])
 
     contract_text = render_contract(contract)
     generalization_text = (
@@ -189,8 +165,6 @@ def reflector(
     )
     model.base_protocol += '\n' + generalization_text
     model.l1_method_instructions = generalization_text
-    model.skill_review_instructions = REVIEW_POLICY
-    model.skill_uses_failure_lessons = False
     return model
 
 
@@ -285,7 +259,7 @@ async def _materialize_section(idx: int, section: dict, by_id: dict, model, fold
     }
 
 
-async def update_l1_parallel(root, epoch: int, train: list[str], current: dict, model, status, *, precomputed_insights=None) -> dict:
+async def update_l1(root, epoch: int, train: list[str], current: dict, model, status, *, precomputed_insights=None) -> dict:
     """Epoch-level parallel L1 update: global outline -> parallel per-section materialization -> merge."""
     t0 = time.time()
     out = Path(root) / f'epoch{epoch:02d}'
@@ -385,56 +359,3 @@ async def update_l1_parallel(root, epoch: int, train: list[str], current: dict, 
     }
     write_json(update_path, updated)
     return updated
-
-
-async def update_l1_serial(root, epoch: int, train: list[str], current: dict, model, status, *, precomputed_insights=None) -> dict:
-    """Serial per-task L1 skill update."""
-    out = Path(root) / f'epoch{epoch:02d}'
-    if precomputed_insights is None:
-        status(stage='reflection', epoch=epoch)
-        insights = await reflect(model, out / 'train', train, out / 'analyses')
-    else:
-        insights = precomputed_insights
-    for index, insight in enumerate(insights, 1):
-        step = out / f'task{index:03d}'
-        path = step / 'update.json'
-        status(stage='serial_skill_update', epoch=epoch, task_index=index, total=len(train))
-        if path.exists():
-            current = read_json(path)
-            continue
-        try:
-            if insight.get('_reflection_failure'):
-                raise ModelAttemptsExhausted(insight['_reflection_failure'])
-            enriched = {
-                **insight,
-                'source_phase': str(insight.get('source_phase') or (out / 'train').resolve()),
-                'training_epoch': epoch,
-            }
-            current = await evolve_serial_step(model, [enriched], step, current, epoch)
-        except ModelAttemptsExhausted as error:
-            current, _ = skip_update(current, step, error)
-            bank = step / 'experience_memory.json'
-            if bank.exists():
-                current['skill_memory_path'] = str(bank.resolve())
-                write_json(
-                    step / 'experience_retained.json',
-                    {
-                        'l1_update_skipped': True,
-                        'l2_experience_preserved': True,
-                        'skill_memory_path': str(bank.resolve()),
-                    },
-                )
-        write_json(path, current)
-    return current
-
-
-async def update_l1(root, epoch: int, train: list[str], current: dict, model, status, *, mode: str = 'parallel', precomputed_insights=None) -> dict:
-    if mode == 'parallel':
-        return await update_l1_parallel(
-            root, epoch, train, current, model, status, precomputed_insights=precomputed_insights
-        )
-    if mode == 'serial':
-        return await update_l1_serial(
-            root, epoch, train, current, model, status, precomputed_insights=precomputed_insights
-        )
-    raise ValueError(f'Unsupported L1 update mode: {mode!r} (expected parallel or serial)')

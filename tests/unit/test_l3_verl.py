@@ -16,25 +16,21 @@ def test_resolve_sampling_params_default_clean():
     assert params['top_k'] == -1
 
 
-def test_resolve_sampling_params_profile_override():
-    params = resolve_sampling_params(
-        {'seed': 42},
-        {
-            'protocol_name': 'trace2skill_aligned',
-            'send_seed': False,
-            'temperature': 1.0,
-            'top_p': 1.0,
-            'top_k': 40,
-            'min_p': 0.0,
-            'presence_penalty': 2.0,
-            'repetition_penalty': 1.0,
-            'stop': ['Observation:'],
-        },
-    )
-    assert 'seed' not in params
-    assert params['top_k'] == 40
-    assert params['presence_penalty'] == 2.0
-    assert params['stop'] == ['Observation:']
+def test_verl_preserves_seed_and_disables_sampling_filters():
+    params = resolve_sampling_params({'seed': 42, 'top_k': 40, 'presence_penalty': 2.0, 'min_p': 0.5})
+    assert params == {'seed': 42, 'top_k': -1, 'temperature': 1.0, 'top_p': 1.0, 'presence_penalty': 0.0}
+
+
+def test_dense_packing_preserves_every_sample():
+    pytest.importorskip('torch')
+    from layerevo.l3.dense_packing import plan_dense_groups, reconcile_group_count
+
+    lengths = [7, 2, 8, 2, 7, 3]
+    groups = plan_dense_groups(lengths, token_budget=16)
+    groups = reconcile_group_count(groups, lengths, target_count=5)
+    assert len(groups) == 5
+    assert sorted(i for group in groups for i in group) == list(range(len(lengths)))
+    assert all(max(lengths[i] for i in group) * len(group) <= 16 for group in groups)
 
 
 def test_episode_equal_token_weights_and_zero_advantage_filtering():

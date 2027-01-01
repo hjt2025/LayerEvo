@@ -306,7 +306,6 @@ def create_environment(messages: list[dict], config: dict):
         environment = TextEnvironment(messages, config)
         environment.append_dynamic_cases = dynamic
         environment.dynamic_case_state = config.get('dynamic_case_state') if dynamic else None
-        environment.segmented_rollout = False
         return environment
     if benchmark == 'spreadsheetbench':
         return SpreadsheetRLEnvironment(messages, config)

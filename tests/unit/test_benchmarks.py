@@ -33,3 +33,23 @@ def test_alfworld_xml_action_extraction():
     assert extract_action('<think>go</think><action>go to desk 1</action>', xml_only=True) == 'go to desk 1'
     assert extract_action('go to desk 1', xml_only=True) == ''
     assert extract_action('<action>a</action><action>b</action>', xml_only=True) == ''
+
+
+def test_livemath_catalog_checks_pinned_ids_and_shortcut():
+    import pytest
+    from benchmarks.livemathematicianbench import adapter
+    from layerevo.protocol import load_splits
+
+    splits, _ = load_splits('livemathematicianbench')
+    adapter.validate_splits(splits)
+    ids = [task for group in splits.values() for task in group]
+    rows = [{'id': task, 'choices': [{'text': 'Answer'}], 'correct_choice': {'text': 'Answer'}} for task in ids]
+    assert list(adapter.clean_catalog([{'id': 'unlisted'}, *reversed(rows)])) == ids
+    with pytest.raises(ValueError, match='Missing'):
+        adapter.clean_catalog(rows[1:])
+    with pytest.raises(ValueError, match='Duplicate'):
+        adapter.clean_catalog(rows + [rows[0]])
+    shortcut = {'text': ' One of the remaining options is CORRECT,   but a stronger result can be proven. '}
+    for field, value in [('correct_choice', shortcut), ('choices', [shortcut])]:
+        with pytest.raises(ValueError, match='contaminated'):
+            adapter.clean_catalog([{**rows[0], field: value}, *rows[1:]])
