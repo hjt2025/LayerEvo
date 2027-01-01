@@ -60,13 +60,13 @@
 \maketitle
 
 \begin{abstract}
-现有智能体自演化方法多仅更新单一通道（文本技能、情景记忆或模型权重），而联合方法常依赖更强教师或对所有任务强制叠加固定组件。本文提出\textbf{LayerEvo}，一种围绕单一证据分离共享经验库构建的无教师分阶段分层适应框架，全流程基于Qwen3.5-4B完成。共享经验库支持多粒度经验复用：作为持久框架组件长期注入系统提示的能力族文本技能（L1）、按需动态注入当前上下文的情景案例记忆（L2）以及固定上下文多轮GRPO参数优化（L3）；基于验证集的上下文选择按任务匹配所需层级并主动省去干扰组件。在六项异构基准上从$S_0=\emptyset$出发、凭验证集Avg@8选型并以完整测试集Avg@8评测，不训练权重的LayerEvo（w/o L3）宏平均达49.72\%（较统一No skill基线42.86\%提升6.86个百分点），优于全部外部不训练基线且未出现单任务退化；完整LayerEvo达53.01\%（+10.15个百分点），在六项基准上均取得最高分。受控消融验证了按需省去干扰层级优于固定检索策略、先固定上下文再执行GRPO优于纯RL与事后挂载，且测试时剥离全部外部上下文仍可在LoRA权重中保留63.5\%的总增益。
+现有智能体自演化方法多仅更新单一通道（文本技能、情景记忆或模型权重），而联合方法常依赖更强教师或对所有任务强制叠加固定组件。本文提出\textbf{LayerEvo}，一种围绕单一证据分离共享经验库构建的无教师分阶段分层适应框架，全流程基于Qwen3.5-4B完成。共享经验库支持多粒度经验复用：作为持久框架组件长期注入系统提示的能力族文本技能（L1）、按需动态注入当前上下文的情景案例记忆（L2）以及固定上下文多轮GRPO参数优化（L3）；基于验证集的上下文选择按任务匹配所需层级并主动省去干扰组件。在六项异构基准上从$S_0=\emptyset$出发、凭验证集Avg@8选型并以完整测试集Avg@8评测，不训练权重的LayerEvo（w/o L3）宏平均达49.72\%（较统一No skill基线42.86\%提升6.86个百分点），优于全部外部不训练基线且未出现单任务退化；完整LayerEvo达53.01\%（+10.15个百分点），在每项基准上均超越三种外部基线。基于验证集的上下文选择优于固定检索策略，训练期引入所选上下文优于仅在推理期挂载。推理时移除全部技能与检索案例后，训练所得策略仍保留63.5\%相对No skill的增益，并高出纯RL 2.93个百分点。
 \end{abstract}
 
 \section{引言}
 在ALFWorld家务环境中，面对“把干净的碗放进柜子”的任务，智能体即便找到碗并将其放入正确柜子，仍可能因遗漏清洗步骤而失败。执行日志记录了提炼通用清洗规则、保存具体先例或利用结果奖励更新策略权重所需的全部信号；但在无前沿教师指导的4B模型上，三条适应通道各有适用边界，缺乏门控直接叠加容易带来负迁移。
 
-既有研究多沿单一通道推进：从执行轨迹提炼持久文本技能~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}、构建并检索程序性记忆~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}，或将技能与工具图结合强化学习~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl,xia2026skillrl}。然而不同任务对经验粒度的需求并不一致：多步家务控制与数学推理既需要抽象规则提示前置条件，也需要具体先例示范命令语法或边界核查；而在证据密集型问答中，跨题召回的实体与片段容易干扰4B模型对当前文档的阅读并诱发性能回退。同时，小模型反思失败轨迹时产生的未验证归因若直接写入全局技能库，会持续污染后续决策；脱离非参数支架直接在稀疏奖励下运行在线RL也容易陷入停滞。
+既有研究多沿单一通道推进：从执行轨迹提炼持久文本技能~\citep{ni2026trace2skill,yang2026skillopt,wikiskill2026}、构建并检索程序性记忆~\citep{fang-etal-2026-memp,cao-etal-2026-remember,zhang2026memrl}，或将技能与工具图结合强化学习~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl,xia2026skillrl}。然而不同任务对经验粒度的需求并不一致：多步家务控制与数学推理既需要抽象规则提示前置条件，也需要具体先例示范命令语法或边界核查；而在证据密集型问答中，跨题召回的实体与片段容易干扰4B模型对当前文档的阅读并诱发性能回退。同时，小模型反思失败轨迹时产生的未验证归因若直接写入全局技能库，会持续污染后续决策；而稀疏奖励也可能限制在线RL可获得的学习信号。
 
 \begin{figure*}[t]
 \centering
@@ -243,7 +243,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \subsection{六基准主实验对比}
 表~\ref{tab:main}报告了六项基准的完整测试集Avg@8表现。在不更新模型参数的情况下，验证集选优的\textbf{LayerEvo (w/o L3)}宏平均达到\textbf{49.72\%}（较No skill提升6.86 pp），领先最强外部不训练基线Trace2Skill 3.37 pp，同时也高出更新权重的Pure RL 3.34 pp（表~\ref{tab:layer-ablation}）。值得注意的是，三种外部技能演化基线均在至少两项基准上跌破No skill（三者在SpreadsheetBench与SearchQA上均出现回退，SkillOpt在LiveMath上回退3.46 pp），反映出4B模型在缺乏门控时直接改写全局规则易受噪声干扰。相比之下，LayerEvo (w/o L3)在全部基准上保持零退化：在多步家务控制（ALFWorld较SkillOpt高12.88 pp）与表格编程（较WikiSkill高4.07 pp）上取得大幅领先，在LiveMath与DocVQA上小幅占优，在OfficeQA上紧随WikiSkill（低1.16 pp），并在SearchQA上通过关停粗糙L1规则稳住基线水平（+0.01 pp）。
 
-进一步引入固定上下文GRPO后，完整\textbf{LayerEvo}宏平均再提升3.29 pp至\textbf{53.01\%}（较No skill高10.15 pp，较Trace2Skill高6.66 pp，较Pure RL高6.63 pp），在六项基准上均取得最高分。脱离非参数支架的Pure RL在SpreadsheetBench、LiveMath与SearchQA上均因稀疏奖励出现轻微回退；而在冻结的阶段一上下文之上运行GRPO则有效激活了证据密集型问答的学习信号——使SearchQA与OfficeQA分别在LayerEvo (w/o L3)基础上再提升11.18 pp与4.00 pp，同时在其余任务上继续巩固了阶段一优势。
+进一步引入固定上下文GRPO后，完整\textbf{LayerEvo}宏平均再提升3.29 pp至\textbf{53.01\%}（较No skill高10.15 pp，较Trace2Skill高6.66 pp，较Pure RL高6.63 pp），在表~\ref{tab:main}的全部六项基准上均超越三种外部基线。脱离非参数支架的Pure RL在SpreadsheetBench、LiveMath与SearchQA上均因稀疏奖励出现轻微回退；而在冻结的阶段一上下文之上运行GRPO则有效激活了证据密集型问答的学习信号——使SearchQA与OfficeQA分别在LayerEvo (w/o L3)基础上再提升11.18 pp与4.00 pp，同时在其余任务上继续巩固了阶段一优势。
 
 \begin{table*}[t]
   \centering\footnotesize
@@ -280,9 +280,9 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \end{figure*}
 
 \subsection{消融实验一：层级互补与耦合顺序分析}
-表~\ref{tab:layer-ablation}对比了单一层级、单支架RL与相反耦合顺序，图~\ref{fig:val-curves}给出三轮GRPO的验证集Avg@8轨迹。三个单层变体宏平均均停留在46.38\%--46.86\%的窄区间内，说明单一适应通道难以覆盖多类任务。在GRPO中引入任一非参数支架均带来大幅跃升且互补特征鲜明：\textbf{L1+L3}（51.60\%）在规则与演绎主导的任务（ALFWorld、DocVQA、LiveMath）上占优，而\textbf{L2+L3}（50.03\%）在依赖具体先例与证据定位的任务（SearchQA、OfficeQA、SpreadsheetBench）上更强。完整\textbf{LayerEvo}（53.01\%）通过在RL前按验证集自适应选定上下文，在DocVQA与OfficeQA/SearchQA上精准对齐最优单支架，在SpreadsheetBench与LiveMath上超越所有双层子集，并在ALFWorld上与L1+L3基本持平（60.63\%对比60.91\%，源于L1+L2在验证集领先后的正常验证-测试波动）。
+表~\ref{tab:layer-ablation}对比了单一层级、单支架RL与相反耦合顺序，图~\ref{fig:val-curves}给出三轮GRPO的验证集Avg@8轨迹。三个单层变体宏平均均停留在46.38\%--46.86\%的窄区间内，说明单一适应通道难以覆盖多类任务。在GRPO中引入任一非参数支架均带来大幅跃升且互补特征鲜明：\textbf{L1+L3}（51.60\%）在规则与演绎主导的任务（ALFWorld、DocVQA、LiveMath）上占优，而\textbf{L2+L3}（50.03\%）在依赖具体先例与证据定位的任务（SearchQA、OfficeQA、SpreadsheetBench）上更强。完整\textbf{LayerEvo}（53.01\%）通过在RL前按验证集自适应选定上下文，在DocVQA与OfficeQA/SearchQA上精准对齐最优单支架，在SpreadsheetBench与LiveMath上超越所有双层子集，并在ALFWorld上与L1+L3基本持平（测试集60.63\%对比60.91\%，尽管L1+L2在验证集上领先）。
 
-图~\ref{fig:val-curves}体现了非参数支架对小样本RL的引导作用：在训练集仅18题的LiveMath上，Pure RL初始验证分仅26.39\%、终测停留在39.04\%；阶段一L1+L2将预RL验证分抬高至51.39\%，使GRPO终测达到44.04\%。若颠倒先后顺序——采用先训Pure RL再在测试时挂载冻结上下文的\textbf{RL first}（\texttt{L3 $\rightarrow$ L1+L2}）——宏平均仅达\textbf{49.76\%}（落后LayerEvo 3.25 pp，几乎未超出仅用上下文的49.72\%），在五项基准上落后且在OfficeQA上跌至17.73\%（低于不挂上下文的Pure RL 24.13\%），表明策略必须与冻结的检索上下文同分布联合训练才能稳健利用长上下文信息。
+在训练集仅18题的LiveMath上，首轮GRPO后的验证集Avg@8在L1+L2条件下为48.61\%，而Pure RL仅为26.39\%（图~\ref{fig:val-curves}）；按验证集选定的检查点在测试集上分别达到44.04\%与39.04\%。若颠倒先后顺序——采用先训Pure RL再在测试时挂载冻结上下文的\textbf{RL first}（\texttt{L3 $\rightarrow$ L1+L2}）——宏平均仅达\textbf{49.76\%}（落后LayerEvo 3.25 pp，几乎未超出仅用上下文的49.72\%），在五项基准上落后且在OfficeQA上跌至17.73\%（低于不挂上下文的Pure RL 24.13\%）。
 
 \begin{table*}[t]
   \centering\footnotesize
@@ -319,7 +319,7 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
   \setlength{\tabcolsep}{6pt}
   \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
     \toprule
-    基准 & No skill & 完整LayerEvo & $\Delta_{\mathrm{ctx}}$ & 剥离L1/L2（纯L3） & $\Delta_{\mathrm{int}}$ & 保留率（$\Delta_{\mathrm{int}}/\Delta_{\mathrm{ctx}}$） \\
+    基准 & No skill & 完整LayerEvo & $\Delta_{\mathrm{ctx}}$ & 剥离L1/L2（纯L3） & $\Delta_{\mathrm{strip}}$ & 保留率（$\Delta_{\mathrm{strip}}/\Delta_{\mathrm{ctx}}$） \\
     \midrule
     ALFWorld & 36.66 & 60.63 & +23.97 & 48.04 & +11.38 & 47.5\% \\
     Spreadsheet & 14.73 & 18.88 & +4.15 & 15.54 & +0.81 & 19.5\% \\
@@ -331,14 +331,14 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
     \textbf{宏平均} & \textbf{42.86} & \textbf{53.01} & \textbf{+10.15} & \textbf{49.31} & \textbf{+6.45} & \textbf{63.5\%} \\
     \bottomrule
   \end{tabular*}
-  \caption{消融实验三：知识内化性评测（完整测试集Avg@8）。测试期从LayerEvo训练所得L3权重中剥离全部L1技能与L2案例后，仍保留63.5\%的宏平均增益，并高出Pure RL（46.38\%）2.93 pp。}
+  \caption{消融实验三：移除上下文后的性能保留（完整测试集Avg@8）。两项增益均相对No skill计算，移除L1与L2后的宏平均增益（6.45 pp）除以完整增益（10.15 pp）得到63.5\%保留率。}
   \label{tab:internalization}
 \end{table*}
 
-\subsection{消融实验三：L3权重知识内化性}
-为检验L3究竟只是学会依附提示词还是将能力真正沉淀入参数，表~\ref{tab:internalization}在\textbf{测试期剥离全部L1技能与L2卡片}的条件下评测最终LayerEvo LoRA权重。剥离后宏平均仍达\textbf{49.31\%}（宏平均保留率\textbf{63.5\%}），高出无上下文Pure RL 2.93 pp，且六项任务均为正保留。
+\subsection{消融实验三：移除上下文后的性能保留}
+我们在推理期移除全部L1技能与L2案例后评测各基准选定的LoRA检查点（表~\ref{tab:internalization}）。宏平均Avg@8从53.01\%降至\textbf{49.31\%}，保留了相对No skill的\textbf{63.5\%}增益（10.15 pp中的6.45 pp）。该保留率包含RL自身带来的收益；为评估训练期引入上下文的额外收益，我们将剥离上下文后的策略与Pure RL对比（表~\ref{tab:layer-ablation}）：在二者推理期均不接收技能或案例的条件下，LayerEvo高出Pure RL（46.38\%）\textbf{2.93 pp}。
 
-各基准保留率呈现三类清晰形态：（1）\textbf{高比例内化}：SearchQA（87.0\%）与OfficeQA（102.3\%，在采样波动范围内与完整配置持平），证据定位与表格汇总习惯几乎完全内化进LoRA权重；（2）\textbf{部分内化}：DocVQA（61.1\%）与ALFWorld（47.5\%），纯权重已优于Pure RL，恢复外部上下文可进一步补足多步前置约束；（3）\textbf{上下文协同型推理与编程}：LiveMath（22.7\%）与SpreadsheetBench（19.5\%），剥离后虽仍优于No skill与Pure RL，但推理期显式规则与代码先例仍不可或缺。
+不同基准的保留率差异明显。在OfficeQA上，剥离后的策略取得26.31\%，略高于完整模型（26.02\%），保留率为102.3\%；SearchQA保留87.0\%，其后为DocVQA（61.1\%）与ALFWorld（47.5\%）。在LiveMath与SpreadsheetBench上，剥离后的策略虽仍高于Pure RL，但仅分别保留22.7\%与19.5\%的增益，说明这两项基准的大部分提升仍依赖推理期访问技能与案例。
 
 \subsection{自提炼L1技能库分析}
 无教师L1合成在各基准上均生成受预算约束的紧凑技能集（6--12条规则，总长5,528--7,910字符，每条平均5.33--6.86步；附录表~\ref{tab:protocol-l1}）。定性检视（附录~\ref{app:l1-cases}）显示规则形成了可解释的能力族，例如ALFWorld温控设备操作顺序（\texttt{r006}）、SpreadsheetBench保留无关工作表的动态查找（\texttt{r002}）、OfficeQA财政公报核对汇总（\texttt{r004}）及DocVQA原样跨度抽取（\texttt{r003}）。同时，在复杂编程或高噪检索片段上，4B模型反思仍可能产出偏宽泛的规则（这解释了单层L1在SpreadsheetBench与SearchQA上略低于No skill的现象），从机制上说明了结合验证集省略与L3参数巩固的必要性。
@@ -347,14 +347,14 @@ SearchQA & 400 & 200 & 1,400 & 单轮 & SQuAD EM \\
 \paragraph{任务形态与选择性省略}
 消融结果解释了为何单一通道或固定全栈叠加均难以在4B底座上普适。程序控制、代码编写与数学推理受益于抽象规则与实例先例的互补；单轮视觉抽取（DocVQA）偏好简洁格式约束而排斥跨文档先例；长段落问答（OfficeQA、SearchQA）则受益于高阈值对比案例并需剔除粗糙全局规则。在RL启动前通过小规模离散候选池完成验证集选型，可低成本阻断负迁移。
 
-\paragraph{非参数支架作为在线RL的隐式课程}
-当稀疏二元奖励使大量采样组处于全败零优势状态时，从冷启动权重直接运行Pure RL难以获得有效梯度。冻结阶段一上下文可将初始采样成功率抬升至正负样本并存的活跃区间，为GRPO提供密集组内对比信号，同时避免事后挂载上下文引发的提示分布偏移。剥离上下文后的L3权重依然优于Pure RL，进一步证实有支架引导的在线轨迹能留下持久的参数级能力提升。
+\paragraph{策略训练期间的上下文}
+在训练期引入所选上下文比仅在推理期挂载高出3.25 pp。一种可能的解释是，在稀疏奖励下，阶段一上下文有助于策略在原本全败的任务上生成成功轨迹，从而使同时包含成功与失败的采样组为GRPO提供学习信号。要验证这一假设，需要比较不同训练条件下混合奖励采样组的出现频次。
 
 \paragraph{推理期部署权衡}
 表~\ref{tab:internalization}为实际服务部署提供了灵活选择：由于合并LoRA适配器不增加任何提示token，证据密集型问答（OfficeQA、SearchQA）可直接部署纯L3权重以零额外上下文开销保留绝大多数收益；而上下文依赖度较高的控制、数学与编程任务则可保留受限前缀（$\le 8{,}000$字符L1技能与至多2张浓缩L2卡片）与L3协同推理以获得完整精度。
 
 \section{结论}
-本文围绕单一证据分离共享经验库提出无教师分阶段分层适应框架\textbf{LayerEvo}，在单一Qwen3.5-4B模型上统一支撑L1能力族技能提炼、L2对比案例检索与L3固定上下文GRPO。通过在RL前利用验证集Avg@8按任务选择所需层级并主动省去干扰组件，LayerEvo在六项异构基准上于不更新参数时取得49.72\%完整测试集宏平均，结合GRPO后达到53.01\%，一致优于外部不训练基线、同底座纯RL与事后叠加策略，并在测试期剥离全部外部上下文时保留63.5\%的总增益。
+本文围绕单一证据分离共享经验库提出无教师分阶段分层适应框架\textbf{LayerEvo}，在单一Qwen3.5-4B模型上统一支撑L1能力族技能提炼、L2对比案例检索与L3固定上下文GRPO。通过在RL前利用验证集Avg@8按任务选择所需层级并主动省去干扰组件，LayerEvo在六项异构基准上于不更新参数时取得49.72\%完整测试集宏平均，结合GRPO后达到53.01\%，优于外部不训练基线、同底座纯RL与事后叠加策略；推理时移除技能与案例仍保留63.5\%相对No skill的增益。
 
 \vfill\clearpage
 \section*{局限性}
@@ -470,11 +470,11 @@ KL与解码 & \texttt{low\_var\_kl}（$\beta=0.02$）；$\text{T}=1.0$、$\text{
     \midrule
     \rowcolor{black!4}
     \multicolumn{2}{@{}l}{\textit{同题测试轨迹对比（预RL L1+L2 vs.\ 完整LayerEvo vs.\ 剥离上下文L3）}} \\
-    \textbf{系统化容器搜索}\newline {\tiny\texttt{pick\_and\_place\_simple}} & \textbf{预RL：}失败（50步超时，在抽屉与柜子间反复徘徊）。\textbf{完整LayerEvo：}通过（22步，依次排查抽屉1--5$\to$取\texttt{watch 1}$\to$开\texttt{safe 1}放入）。\textbf{剥离L3：}通过（18步），证实搜索与开柜流程已内化进权重。 \\
+    \textbf{系统化容器搜索}\newline {\tiny\texttt{pick\_and\_place\_simple}} & \textbf{预RL：}失败（50步超时，在抽屉与柜子间反复徘徊）。\textbf{完整LayerEvo：}通过（22步，依次排查抽屉1--5$\to$取\texttt{watch 1}$\to$开\texttt{safe 1}放入）。\textbf{剥离L3：}不依赖技能或检索案例即以18步通过。 \\
     \textbf{精简清洗路径}\newline {\tiny\texttt{pick\_clean\_then\_place}} & \textbf{预RL：}通过（14步，多出一次无关开/关柜操作）。\textbf{完整LayerEvo与剥离L3：}均12步通过，直接\texttt{cabinet 4}取碗$\to$\texttt{sinkbasin 1}清洗$\to$放入目标柜。 \\
     \bottomrule
   \end{tabularx}
-  \caption{ALFWorld自提炼L1技能与同题测试轨迹定性审计：有效习得流程、4B归纳误差样本及L3轨迹精简与权重内化实例。}
+  \caption{ALFWorld自提炼L1技能与同题测试轨迹定性审计：有效习得流程、4B归纳误差样本及GRPO后有无上下文的测试表现。}
   \label{tab:alfworld-qual}
 \end{table*}
 
@@ -569,7 +569,7 @@ KL与解码 & \texttt{low\_var\_kl}（$\beta=0.02$）；$\text{T}=1.0$、$\text{
 \begin{figure*}[!htbp]
   \centering
   \includegraphics[width=0.74\textwidth]{figures/out/fig4_internalization.pdf}
-  \caption{消融实验三：知识内化哑铃图（对比No skill 42.86\%、剥离L1/L2后的纯L3 49.31\%与完整LayerEvo 53.01\%）。}
+  \caption{消融实验三：移除上下文后的性能保留。No skill宏平均Avg@8为42.86\%，推理期移除L1/L2后的LayerEvo为49.31\%，完整LayerEvo为53.01\%。}
   \label{fig:internalization}
 \end{figure*}
 

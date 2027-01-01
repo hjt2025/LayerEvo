@@ -276,7 +276,7 @@ def build_fig4_internalization():
         d_ctx = ctx - ns
         col = "#0F8A5F" if d_int >= 0 else "#BE123C"
         ret = 100.0 * d_int / d_ctx
-        lbl = f"Weight {d_int:+.2f} pp ({ret:.1f}%)"
+        lbl = f"Gain {d_int:+.2f} pp ({ret:.1f}%)"
         ax.text(101.5, y, lbl, va="center", ha="left", fontsize=9.0, fontweight="bold", color=col)
 
     ax.set_yticks(ys)
@@ -287,7 +287,7 @@ def build_fig4_internalization():
     ax.xaxis.grid(True, linestyle="--", linewidth=0.7, color="#E2E8F0", zorder=0)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.set_title("Ablation III: Knowledge Internalization (Full LayerEvo vs. Stripped L1/L2)",
+    ax.set_title("Ablation III: Performance Retention after Context Removal",
                  fontsize=12.5, fontweight="bold", color="#0F172A", pad=10)
     ax.legend(loc="lower center", bbox_to_anchor=(0.45, -0.22), ncol=3, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=9.0)
     save_all(fig, "fig4_internalization")
