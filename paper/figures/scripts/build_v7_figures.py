@@ -1,6 +1,7 @@
 """Generate publication-ready LayerEvo v7 figures for the English manuscript."""
 
 from pathlib import Path
+import re
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -30,61 +31,81 @@ def save_all(fig, stem):
     plt.close(fig)
 
 
+# Appendix figures read the manuscript tables so a score edit has a single source.
+SIZES = ("2B", "4B", "9B")
+METHODS = ("Base model", "SkillOpt", "WikiSkill", "Trace2Skill", "LayerEvo (no RL)", "LayerEvo")
+GROUPS = ("ALFWorld", "Spreadsheet", "OfficeQA", "DocVQA", "LiveMath", "SearchQA", "Macro avg.")
+
+
+def table_rows(label):
+    source = (OUT_DIR.parent.parent / "main.tex").read_text(encoding="utf-8")
+    body, sep, _ = source.partition(r"\label{tab:" + label + "}")
+    if not sep:
+        raise ValueError(f"Missing table {label}")
+    header, body = body.rsplit(r"\begin{table*}", 1)[1].split(r"\midrule", 1)
+    rows = [[c.strip() for c in line.split("&")] for line in body.splitlines() if "&" in line and r"\\" in line]
+    if label == "main":
+        if len(rows) != len(METHODS) * len(SIZES):
+            raise ValueError("Unexpected number of model comparisons")
+        for i, row in enumerate(rows):
+            if len(row) != 9 or plain(row[1]) != METHODS[i % len(METHODS)]:
+                raise ValueError(f"Unexpected method in {row}")
+            if i % len(METHODS) == len(METHODS) - 1 and SIZES[i // len(METHODS)] not in row[0]:
+                raise ValueError("Unexpected model size order")
+        header = header.rsplit("Size & Method &", 1)[1].split(r"\\", 1)[0]
+        if tuple(plain(c) for c in header.split("&")) != GROUPS:
+            raise ValueError("Unexpected benchmark order in main results")
+    elif tuple(plain(row[0]) for row in rows) != GROUPS:
+        raise ValueError(f"Unexpected benchmark order in {label}")
+    return rows
+
+
+def plain(cell):
+    return re.sub(r"\\textbf\{([^}]+)\}", r"\1", cell.strip())
+
+
+def score(cell):
+    # The first decimal is the test score. Deltas and validation scores follow it.
+    match = re.search(r"[-+]?\d+\.\d+", cell)
+    if match is None:
+        raise ValueError(f"Missing score in {cell}")
+    return float(match.group())
+
+
 def build_fig1_main():
-    panels = [
-        ("ALFWorld (50 steps · 134 test)", "Success Rate (%)", 0, 74, [0, 10, 20, 30, 40, 50, 60, 70]),
-        ("SpreadsheetBench (280 test)", "Success Rate (%)", 0, 24.5, [0, 5, 10, 15, 20]),
-        ("OfficeQA (172 test)", "Normalized EM (%)", 0, 32, [0, 5, 10, 15, 20, 25, 30]),
-        ("DocVQA (374 test)", "Mean ANLS (%)", 0, 104, [0, 20, 40, 60, 80, 100]),
-        ("LiveMath (65 test)", "Accuracy (%)", 0, 56, [0, 10, 20, 30, 40, 50]),
-        ("SearchQA (1,400 test)", "SQuAD EM (%)", 0, 90, [0, 20, 40, 60, 80]),
-    ]
-    data = {
-        "Base model":          [36.66, 14.73, 13.37, 86.75, 39.81, 65.85],
-        "SkillOpt":       [47.01, 11.96, 21.08, 90.44, 36.35, 65.49],
-        "WikiSkill":      [45.34, 12.81, 23.18, 89.27, 40.38, 64.80],
-        "Trace2Skill":  [45.80, 12.10, 22.97, 90.00, 41.73, 65.50],
-        "LayerEvo (no RL)": [59.89, 16.88, 22.02, 90.59, 43.08, 65.86],
-        "LayerEvo":         [60.63, 18.88, 26.02, 91.43, 44.04, 77.04],
-    }
-    labels = list(data.keys())
+    rows = table_rows("main")
+    data = np.array([[score(c) for c in row[2:8]] for row in rows]).reshape(3, 6, 6)
     colors = ["#94A3B8", "#8B5CF6", "#14B8A6", "#F59E0B", "#60A5FA", "#1D4ED8"]
-
-    fig, axes = plt.subplots(2, 3, figsize=(13.2, 6.5), dpi=180)
-    fig.subplots_adjust(hspace=0.32, wspace=0.30, top=0.81, bottom=0.04, left=0.055, right=0.985)
-
-    x = np.arange(len(labels))
-    for idx, (ax, (title, ylabel, ymin, ymax, ticks)) in enumerate(zip(axes.flat, panels)):
-        vals = [data[k][idx] for k in labels]
-        bars = ax.bar(x, vals, width=0.60, color=colors, edgecolor="none", zorder=3)
-        ax.set_ylim(ymin, ymax)
-        ax.set_yticks(ticks)
-        ax.set_title(title, fontsize=11, fontweight="bold", color="#0F172A", pad=8)
-        ax.set_ylabel(ylabel, fontsize=9, color="#475569")
-        ax.set_xticks([])
-        ax.yaxis.grid(True, linestyle="--", linewidth=0.7, color="#E2E8F0", zorder=0)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        ax.tick_params(axis="y", labelsize=9.0, colors="#64748B")
+    fig, axes = plt.subplots(2, 3, figsize=(12.6, 5.9), dpi=180)
+    fig.subplots_adjust(hspace=0.54, wspace=0.18, top=0.82, bottom=0.07, left=0.06, right=0.99)
+    x = np.arange(len(SIZES))
+    width = 0.133
+    for idx, ax in enumerate(axes.flat):
+        ymax = np.ceil(data[:, :, idx].max() / 10) * 10
+        step = 10 if ymax <= 50 else 20
+        for j, color in enumerate(colors):
+            ax.bar(x + (j - 2.5) * width, data[:, j, idx], width=width * 0.92,
+                   color=color, edgecolor="none", zorder=3)
+        for k, v in enumerate(data[:, -1, idx]):
+            ax.text(k + 2.5 * width, v + 0.02 * ymax, f"{v:.2f}", ha="center",
+                    va="bottom", fontsize=10.5, fontweight="bold", color="#173FA1")
+        ax.set_xticks(x, SIZES, fontsize=11, fontweight="bold", color="#334155")
+        ax.set_xlim(-0.51, 2.56)
+        ax.set_ylim(0, ymax * 1.17)
+        ax.set_yticks(np.arange(0, ymax + 1, step))
+        ax.set_title("SpreadsheetBench" if idx == 1 else GROUPS[idx], fontsize=12.5,
+                     fontweight="bold", color="#0F172A", pad=4)
+        ax.set_axisbelow(True)
+        ax.yaxis.grid(True, linestyle="--", linewidth=0.8, color="#DCE3EB")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.tick_params(axis="y", labelsize=10, colors="#475569", length=2)
         ax.tick_params(axis="x", length=0)
-
-        yspan = ymax - ymin
-        for bi, (bar, v) in enumerate(zip(bars, vals)):
-            tc = "#1D4ED8" if bi == 5 else ("#2563EB" if bi == 4 else "#334155")
-            fw = "bold" if bi >= 4 else "normal"
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                v + yspan * 0.018,
-                f"{v + 1e-9:.1f}%",
-                ha="center", va="bottom", fontsize=9.3, fontweight=fw, color=tc,
-            )
-
-    fig.legend(
-        handles=[Patch(facecolor=c, label=k) for c, k in zip(colors, labels)],
-        loc="upper center", ncol=6, fontsize=12, frameon=False,
-        columnspacing=1.4, handlelength=1.25,
-    )
-    save_all(fig, "fig1_main_comparison")
+    fig.text(0.001, 0.45, "Test Avg@8 (%)", rotation=90, va="center", ha="center",
+             fontsize=12, color="#334155")
+    fig.legend(handles=[Patch(facecolor=c, label=m) for c, m in zip(colors, METHODS)],
+               loc="upper center", ncol=6, fontsize=12, frameon=False,
+               columnspacing=1.4, handlelength=1.25)
+    save_all(fig, "fig3_model_sizes")
 
 
 def build_fig2_val_curves():
@@ -170,13 +191,20 @@ def build_fig2_val_curves():
 
 
 def build_fig3_l2_gating():
-    groups = ["ALFWorld", "Spreadsheet", "OfficeQA", "DocVQA", "LiveMath", "SearchQA", "Macro avg."]
-    l1_off  = [57.00, 13.88, 17.01, 90.59, 39.04, 63.61, 46.86]
-    st_040  = [60.07, 15.62, 18.90, 90.51, 43.08, 63.21, 48.57]
-    st_top2 = [60.63, 16.88, 19.77, 89.75, 38.27, 52.15, 46.24]
-    gated   = [59.89, 16.88, 22.02, 90.59, 43.08, 65.86, 49.72]
+    rows = table_rows("l2-ablation")
+    groups = GROUPS
+    l1_off, st_040, st_top2 = [[score(row[k]) for row in rows] for k in (1, 3, 4)]
+    gated = []
+    for row in rows:
+        chosen = [score(c) for c in row[1:] if r"\textbf{" in c]
+        if len(chosen) != 1:
+            raise ValueError(f"Expected one selected score for {row[0]}")
+        gated.append(chosen[0])
+    frozen = table_rows("main")[len(METHODS) + METHODS.index("LayerEvo (no RL)")]
+    if gated != [score(cell) for cell in frozen[2:]]:
+        raise ValueError("Selected 4B scores differ between Tables 3 and 5")
 
-    fig, ax = plt.subplots(figsize=(12.8, 4.0), dpi=180)
+    fig, ax = plt.subplots(figsize=(12.8, 3.65), dpi=180)
     x = np.arange(len(groups))
     w = 0.205
 
@@ -187,17 +215,17 @@ def build_fig3_l2_gating():
         (l1_off,  "L1 only",                "#94A3B8", -1.5 * w),
         (st_040,  "L1 + L2, static (τ = 0.40)",      "#2563EB", -0.5 * w),
         (st_top2, "L1 + L2, static (τ = 0)",     "#14B8A6",  0.5 * w),
-        (gated,   "Validation choice","#0F8A5F",  1.5 * w),
+        (gated,   "Selected on validation","#0F8A5F",  1.5 * w),
     ]
     for vals, label, col, off in series:
         bars = ax.bar(x + off, vals, width=w * 0.88, color=col, label=label, zorder=3)
-        is_g = (label.startswith("Validation"))
+        is_g = (label.startswith("Selected"))
         if not is_g:
             continue
         for bar, v in zip(bars, vals):
             ax.text(
                 bar.get_x() + bar.get_width() / 2, v + 1.3,
-                f"{v + 1e-9:.1f}", ha="center", va="bottom",
+                f"{v:.2f}", ha="center", va="bottom",
                 fontsize=10.5, fontweight="bold", color="#065F46",
             )
 
@@ -215,42 +243,52 @@ def build_fig3_l2_gating():
 
 
 def build_fig4_internalization():
-    rows = [
-        ("ALFWorld",    36.66, 60.63, 48.04),
-        ("Spreadsheet", 14.73, 18.88, 15.54),
-        ("OfficeQA",    13.37, 26.02, 26.31),
-        ("DocVQA",      86.75, 91.43, 89.61),
-        ("LiveMath",    39.81, 44.04, 40.77),
-        ("SearchQA",    65.85, 77.04, 75.59),
-        ("Macro avg.",   42.86, 53.01, 49.31),
-    ]
-    fig, ax = plt.subplots(figsize=(11.8, 4.3), dpi=180)
+    rows = table_rows("internalization")
+    # The right-hand panel compares the two policies without guidance at inference.
+    for row in rows:
+        if len(row) != 9 or round(score(row[4]) - score(row[7]), 2) != score(row[8]):
+            raise ValueError(f"Check the no-context margin over Pure RL for {row[0]}")
+    fig, ax = plt.subplots(figsize=(12.6, 3.95), dpi=180)
+    fig.subplots_adjust(left=0.13, right=0.99, top=0.91, bottom=0.12)
     ys = np.arange(len(rows))[::-1]
-
-    ax.axhspan(-0.45, 0.45, color="#F1F5F9", alpha=0.85, zorder=0)
-    for y, (name, ns, ctx, stp) in zip(ys, rows):
-        lo, hi = min(ns, ctx, stp), max(ns, ctx, stp)
-        ax.plot([lo, hi], [y, y], color="#CBD5E1", linewidth=4.5, solid_capstyle="round", zorder=1)
-        ax.scatter([ns],  [y], s=70, color="#64748B", edgecolor="white", linewidth=1.2, zorder=3, label="Base model (42.86%)" if y == ys[0] else None)
-        ax.scatter([ctx], [y], s=115, color="#0F8A5F", edgecolor="white", linewidth=1.2, zorder=4, label="LayerEvo (53.01%)" if y == ys[0] else None)
-        ax.scatter([stp], [y], s=45, marker="D", color="#2563EB", edgecolor="white", linewidth=1.1, zorder=5, label="Without context (49.31%)" if y == ys[0] else None)
-        d_int = stp - ns
-        d_ctx = ctx - ns
-        col = "#0F8A5F" if d_int >= 0 else "#BE123C"
-        ret = 100.0 * d_int / d_ctx
-        lbl = f"{d_int:+.2f} pp ({ret:.1f}%)"
-        ax.text(101.5, y, lbl, va="center", ha="left", fontsize=10.0, fontweight="bold", color=col)
-
-    ax.text(101.5, 6.7, "Gain retained", fontsize=10.5, fontweight="bold", color="#0F172A")
-    ax.set_yticks(ys)
-    ax.set_yticklabels([r[0] for r in rows], fontsize=10, fontweight="bold", color="#0F172A")
-    ax.set_xlim(0, 135)
-    ax.set_xticks([0, 20, 40, 60, 80, 100])
-    ax.set_xticklabels(["0%", "20%", "40%", "60%", "80%", "100%"], fontsize=9, color="#475569")
-    ax.xaxis.grid(True, linestyle="--", linewidth=0.7, color="#E2E8F0", zorder=0)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.50, -0.26), ncol=3, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=10.5)
+    ax.axhspan(-0.48, 0.48, color="#F1F5F9", zorder=0)
+    colors = ["#64748B", "#0F805B", "#2457D6"]
+    markers = ["o", "s", "D"]
+    coords = (118, 153, 192, 229, 260)
+    for x, name, color, marker in zip(coords, ["Base model", "LayerEvo", "Without context"],
+                                      colors, markers):
+        ax.scatter(x, 7.44, s=44, marker=marker, color=color, zorder=3)
+        ax.text(x, 6.84, name, va="center", ha="center", fontsize=11, fontweight="bold", color=color)
+    for x, name in zip(coords[3:], ["Gain over\nbase (pp)", "Retention"]):
+        ax.text(x, 6.84, name, va="center", ha="center", fontsize=11, fontweight="bold", color="#0F172A")
+    ax.text(305, 7.08, "Without context\nvs. Pure RL (pp)", va="center", ha="center",
+            fontsize=11, fontweight="bold", color="#065F46")
+    ax.vlines(279, -0.42, 6.43, color="#94A3B8", linewidth=0.9)
+    for y, row in zip(ys, rows):
+        vals = [score(row[i]) for i in (1, 2, 4)]
+        ax.plot([min(vals), max(vals)], [y, y], color="#CBD5E1", linewidth=3.5, zorder=1)
+        for value, color, marker, x, offset in zip(vals, colors, markers, coords, [0.17, 0, -0.17]):
+            ax.scatter(value, y + offset, s=46, marker=marker, color=color,
+                       edgecolor="white", linewidth=0.75, zorder=3)
+            ax.text(x, y, f"{value:.2f}", va="center", ha="center", fontsize=11.4, color=color)
+        ax.text(coords[3], y, f"{score(row[5]):+.2f}", va="center", ha="center",
+                fontsize=11.4, color="#334155")
+        ax.text(coords[-1], y, f"{score(row[6]):.1f}%", va="center", ha="center",
+                fontsize=11.4, fontweight="bold", color="#0F172A")
+        margin = score(row[8])
+        end = 279 + 3.25 * margin
+        ax.plot([279, end], [y, y], color="#63BEAE", linewidth=5, solid_capstyle="butt")
+        ax.scatter(end, y, s=23, color="#087F68", zorder=4)
+        ax.text(end + 2, y, f"{margin:+.2f}", ha="left", va="center",
+                fontsize=11.4, fontweight="bold", color="#065F46")
+    ax.set_yticks(ys, GROUPS, fontsize=11.2, fontweight="bold", color="#0F172A")
+    ax.set_ylim(-0.55, 7.65)
+    ax.set_xlim(0, 333)
+    ticks = np.arange(0, 101, 20)
+    ax.set_xticks(ticks, [f"{v}%" for v in ticks], fontsize=10, color="#475569")
+    ax.vlines(ticks, -0.48, 6.50, linestyle="--", linewidth=0.75, color="#CBD5E1", zorder=0.5)
+    ax.tick_params(length=0, pad=5)
+    ax.spines[:].set_visible(False)
     save_all(fig, "fig4_internalization")
 
 

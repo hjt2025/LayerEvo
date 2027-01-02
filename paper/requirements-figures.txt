@@ -1,0 +1,5 @@
+# Optional dependencies for the English manuscript figures.
+# Tested on Python 3.12 with Matplotlib 3.11.2, NumPy 2.6.0 and Pillow 13.0.0.
+matplotlib>=3.7
+numpy>=1.24
+Pillow>=9.1

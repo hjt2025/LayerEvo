@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-Language agents often consult rules and examples from past tasks. When an agent is trained with this guidance, how much of the gain persists without it at test time? We introduce \textbf{\mbox{LayerEvo}}, which lets an agent learn from its own trajectories without a stronger teacher. The agent distills rules from successful runs and retrieves individual cases from a shared experience bank. We select the sources of guidance on held-out tasks and keep the rules, bank, and retrieval policy fixed during reinforcement learning (RL). We evaluate Qwen3.5 (2B, 4B, and 9B) on six benchmarks. At each size, \mbox{LayerEvo} outperforms three existing skill learning methods by at least 1.49 percentage points on average with frozen weights and at least 4.14 points after RL. In our 4B ablations, the policy retains 63.5\% of its gain over the base model when we remove guidance at test time. Its mean score still exceeds that of a policy trained with RL alone. Training with past experience can thus benefit an agent even when it cannot consult the bank at inference.
+Language agents often consult rules and examples from past tasks. When an agent is trained with this guidance, how much of the gain persists without it at test time? We introduce \textbf{\mbox{LayerEvo}}, which lets an agent learn from its own trajectories without a stronger teacher. The agent distills rules from successful runs and retrieves individual cases from a shared experience bank. We select the sources of guidance on held-out tasks and keep the rules, bank, and retrieval policy fixed during reinforcement learning (RL). We evaluate LayerEvo on six benchmarks using the 2B, 4B, and 9B variants of Qwen3.5. At each size, \mbox{LayerEvo} outperforms three existing skill learning methods by at least 1.49 percentage points on average with frozen weights and at least 4.14 points after RL. In our 4B ablations, the policy retains 63.5\% of its gain over the base model when we remove guidance at test time. It outscores both the base model and a policy trained with RL alone on all six benchmarks. Training with past experience can thus benefit an agent even when it cannot consult the bank at inference.
 \end{abstract}
 
 \section{Introduction}
@@ -56,7 +56,7 @@ LayerEvo starts with an empty skill library ($S_0=\emptyset$). The agent builds 
 
 In the first stage, we evaluate the model on held-out tasks with skills alone, cases alone, both, or neither. In the second stage, we keep the best configuration for that benchmark fixed throughout reinforcement learning (RL), updating only the policy weights (L3). We can then remove all guidance from the same checkpoint to measure how much the trained agent still relies on it.
 
-Across six benchmarks and three sizes of Qwen3.5, LayerEvo leads on average with frozen weights and improves further after RL. The largest gains from RL occur on SearchQA at 2B and 4B and on LiveMath at 9B. In our 4B ablations, neither giving cases to the frozen model nor training without them improves SearchQA appreciably. The policy trained with cases retains most of its improvement even after we remove them.
+Across six benchmarks and three sizes of Qwen3.5, LayerEvo leads on average with frozen weights and improves further after RL. The largest gains from RL occur on SearchQA at 2B and 4B and on LiveMath at 9B. At 4B, even after removing all skills and cases at inference, LayerEvo scores higher than both the base model and a policy trained without guidance on all six benchmarks.
 
 \section{Related Work}
 \paragraph{Learning reusable skills.}
@@ -118,7 +118,7 @@ To build $S$, the model groups the accumulated procedures $\{p_i\}$ into at most
 
 A rule with a matching title replaces the previous version under the same identifier. New rules receive sequential identifiers. We limit each rule to 1,200 characters and each library to 8,000. When the library exceeds its budget, we first discard new rules with the fewest supporting records.
 
-After the initial round, we run up to $T=3$ further rounds (Algorithm~\ref{alg:layerevo}). For each candidate, we run the agent eight times on each validation task in $\mathcal{D}_{\mathrm{val}}$. We average the eight scores for each task, then average across tasks. We call this score Avg@8. If a child scores below its parent, we continue from both states in the next round. We keep all candidates, including the initial one, and select the library and bank with the highest validation score, preferring earlier rounds on ties.
+After the initial round, we run $T=3$ further rounds (Algorithm~\ref{alg:layerevo}). For each candidate, we run the agent eight times on each validation task in $\mathcal{D}_{\mathrm{val}}$. We average the eight scores for each task, then average across tasks. We call this score Avg@8. If a child scores below its parent, we continue from both states in the next round. We keep all candidates, including the initial one, and select the library and bank with the highest validation score, preferring earlier rounds on ties.
 
 \begin{algorithm}[t]
 \caption{LayerEvo training and selection}
@@ -253,14 +253,14 @@ We compute Avg@8 on the test set in the same way as on the validation set, using
 The base model uses neither skills nor cases. We reproduce SkillOpt, WikiSkill, and Trace2Skill from their public implementations or prompts with the same backbone, splits, empty initial skill library, and evaluation protocol. At 4B, we also train without skills or cases (Pure RL). The methods have different adaptation budgets (Appendix~\ref{app:evolution-budget}). Other joint methods use stronger teachers for supervised initialization~\citep{xia2026skillrl,chen2026coharness} or rely on tool environments that differ from our QA settings~\citep{wang-etal-2026-reinforcement,feng-etal-2026-searl}.
 
 \section{Results}
-We report differences in percentage points (pp). Appendix~\ref{app:supp-figs} plots the 4B results.
+We report differences in percentage points (pp). Appendix~\ref{app:supp-figs} plots the main results and 4B ablations.
 
 \subsection{Performance across Model Sizes}
-LayerEvo achieves the highest macro average among methods with frozen weights at every model size (Table~\ref{tab:main}). On ALFWorld, the 4B and 9B agents make most of their gains before any policy updates. A rule can specify the order of operations, while a case can supply the command needed to execute a step. The frozen agent can use both immediately.
+LayerEvo achieves the highest macro average among methods with frozen weights at every model size (Table~\ref{tab:main}). On ALFWorld, all four methods fall below the 2B base model (3.82\%). SkillOpt, WikiSkill, and Trace2Skill achieve success rates of 2.15--3.17\%. LayerEvo scores 2.61\% before RL and 2.89\% after RL. Before RL, LayerEvo improves on the 4B and 9B base models by 23.23 and 18.19 pp, respectively.
 
 GRPO yields the largest gains on SearchQA at 2B and 4B. At 9B, the gain on LiveMath (4.42 pp) exceeds that on SearchQA (3.93 pp). At 2B, exact match rises by about 31 pp with the same L1 skills and no retrieval. After training, the model almost always returns a single tagged answer. We paired responses before and after training by question and sample index. Exact match still rose by 27.57 pp in the 4,385 pairs where both responses followed this format, suggesting better answer selection.
 
-The 2B gain is concentrated on SearchQA. The trained agent still trails the base model on ALFWorld and ties it on SpreadsheetBench. At 4B, LayerEvo outperforms all three skill learning methods on every benchmark after RL. At 9B, it ties SkillOpt on SpreadsheetBench and trails it on OfficeQA.
+SearchQA accounts for most of the 2B model's overall gain. On SpreadsheetBench, the trained 2B agent ties the base model. At 4B, LayerEvo outperforms all three skill learning methods on every benchmark after RL. At 9B, it ties SkillOpt on SpreadsheetBench and trails it on OfficeQA.
 
 The contrast between SearchQA and ALFWorld raises a question about the role of guidance. When a policy improves after training, how much of that improvement would RL have produced on its own?
 
@@ -344,29 +344,31 @@ A small validation set can make the choice ambiguous. On LiveMath, skills alone 
 \begin{table*}[t]
   \centering\small
   \renewcommand{\arraystretch}{1.02}
-  \setlength{\tabcolsep}{6pt}
-  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
     \toprule
-    Benchmark & Base model & LayerEvo & $\Delta_{\mathrm{ctx}}$ & Without context & $\Delta_{\mathrm{strip}}$ & Retention ($\Delta_{\mathrm{strip}}/\Delta_{\mathrm{ctx}}$) \\
+    Benchmark & Base model & LayerEvo & $\Delta_{\mathrm{ctx}}$ & Without context & $\Delta_{\mathrm{strip}}$ & Retention & Pure RL & $\Delta$ vs.\ Pure RL \\
     \midrule
-    ALFWorld & 36.66 & 60.63 & +23.97 & 48.04 & +11.38 & 47.5\% \\
-    Spreadsheet & 14.73 & 18.88 & +4.15 & 15.54 & +0.81 & 19.5\% \\
-    OfficeQA & 13.37 & 26.02 & +12.65 & 26.31 & +12.94 & 102.3\% \\
-    DocVQA & 86.75 & 91.43 & +4.68 & 89.61 & +2.86 & 61.1\% \\
-    LiveMath & 39.81 & 44.04 & +4.23 & 40.77 & +0.96 & 22.7\% \\
-    SearchQA & 65.85 & 77.04 & +11.19 & 75.59 & +9.74 & 87.0\% \\
+    ALFWorld & 36.66 & 60.63 & +23.97 & 48.04 & +11.38 & 47.5\% & 47.95 & \textbf{+0.09} \\
+    Spreadsheet & 14.73 & 18.88 & +4.15 & 15.54 & +0.81 & 19.5\% & 12.95 & \textbf{+2.59} \\
+    OfficeQA & 13.37 & 26.02 & +12.65 & 26.31 & +12.94 & 102.3\% & 24.13 & \textbf{+2.18} \\
+    DocVQA & 86.75 & 91.43 & +4.68 & 89.61 & +2.86 & 61.1\% & 88.71 & \textbf{+0.90} \\
+    LiveMath & 39.81 & 44.04 & +4.23 & 40.77 & +0.96 & 22.7\% & 39.04 & \textbf{+1.73} \\
+    SearchQA & 65.85 & 77.04 & +11.19 & 75.59 & +9.74 & 87.0\% & 65.47 & \textbf{+10.12} \\
     \midrule
-    \textbf{Macro avg.} & \textbf{42.86} & \textbf{53.01} & \textbf{+10.15} & \textbf{49.31} & \textbf{+6.45} & \textbf{63.5\%} \\
+    \textbf{Macro avg.} & \textbf{42.86} & \textbf{53.01} & \textbf{+10.15} & \textbf{49.31} & \textbf{+6.45} & \textbf{63.5\%} & \textbf{46.38} & \textbf{+2.93} \\
     \bottomrule
   \end{tabular*}
-  \caption{Test Avg@8 for the same 4B checkpoint with and without skills and cases. $\Delta_{\mathrm{ctx}}$ and $\Delta_{\mathrm{strip}}$ are gains over the base model in percentage points. We compute retention from the displayed gains. The macro row gives the ratio of the two macro gains, $6.45/10.15$.}
+  \caption{Test Avg@8 (\%) on Qwen3.5-4B. Without context, LayerEvo outscores Pure RL on all six benchmarks (last column, pp). $\Delta_{\mathrm{ctx}}$ and $\Delta_{\mathrm{strip}}$ measure gains over the base model with and without guidance, respectively. Retention is their ratio $\Delta_{\mathrm{strip}}/\Delta_{\mathrm{ctx}}$, computed from the displayed gains.}
   \label{tab:internalization}
 \end{table*}
 
 \subsection{Performance after Removing Context}
-We reevaluate the selected 4B checkpoints without skills or cases at inference (Table~\ref{tab:internalization}). The policies retain 63.5\% of the macro average gain over the base model. This fraction includes the benefit of RL itself. To ask whether training with guidance offers any additional benefit, we compare against Pure RL with neither policy receiving guidance at test time (Table~\ref{tab:layer-ablation}). LayerEvo still leads by 2.93 pp on average.
+After we remove all skills and retrieved cases at inference, the 4B policy still scores higher than both the base model and Pure RL on all six benchmarks (Table~\ref{tab:internalization}). Its macro average falls from 53.01\% to 49.31\%, compared with 42.86\% for the base model and 46.38\% for Pure RL. The policy retains 63.5\% of its original gain over the base model, including gains from RL itself.
 
-ALFWorld and SearchQA illustrate why the two comparisons matter. On ALFWorld, the policy retains nearly half its gain after we remove guidance, yet its score is almost identical to that of Pure RL. Training without guidance already yields a similar improvement. On SearchQA, by contrast, the policy trained with cases keeps most of its gain and substantially outperforms Pure RL even when neither policy sees a case at test time.
+With neither policy receiving guidance at inference, LayerEvo leads Pure RL by 2.93 pp on average. The margin ranges from 0.09 pp on ALFWorld to 10.12 pp on SearchQA. Across the five benchmarks other than SearchQA, the mean advantage is 1.50 pp.
+
+ALFWorld illustrates why both baselines matter. The policy retains 47.5\% of its gain over the base model, yet Pure RL reaches almost the same score (47.95\% vs.\ 48.04\%).
 
 \subsection{Skills and Example Trajectories}
 A successful run can yield an unreliable rule. Among the ALFWorld skills (Table~\ref{tab:protocol-l1}, Appendix~\ref{app:l1-cases}), one correctly describes heating or cooling an object before delivery. Another turns a heating task into instructions for tending a reptile enclosure. The episode reward verifies that the original task succeeded, but it cannot verify the model's subsequent summary.
@@ -377,19 +379,21 @@ The paired trajectories in Table~\ref{tab:alfworld-qual} return to the bowl exam
 \paragraph{Choosing between rules and cases.}
 Validation favors different sources of guidance for two tasks that both require an exact answer span (Tables~\ref{tab:l2-ablation} and~\ref{tab:l1-examples}). In DocVQA, the rule tells the agent to locate the relevant row and column and copy the value verbatim. That procedure applies across documents, and validation favors the rule library alone. In SearchQA, several passages may mention plausible answers. A case can illustrate how to resolve a conflict between passages, and validation favors cases alone.
 
-The comparison also helps explain why LayerEvo keeps the original cases available after distillation. A rule may tell the agent which evidence to check but leave out how a specific conflict was resolved. Keeping both representations lets the agent retrieve the example even when the rule itself is omitted.
+A rule may tell the agent which evidence to check but omit how a specific conflict was resolved. Keeping the original cases lets the agent retrieve that example directly.
+
+\paragraph{Model size and skill quality.}
+The 2B base model succeeds in only 3.82\% of ALFWorld test episodes. If training episodes had the same success rate, L1 would see only $8\times 0.0382\approx 0.31$ successful trajectories per task per round on average. This would leave few examples from which to distill skills. We also observed errors in the 2B model's trajectory summaries. Skills derived from these summaries can propagate errors to new tasks. Both factors may help explain why LayerEvo falls below the 2B base model (Table~\ref{tab:main}).
+
 \paragraph{Why might training with context help?}
 At 4B, the largest gains over RL first occur on OfficeQA and SearchQA, where the selected context consists entirely of retrieved cases. A case that helps the agent succeed on even one attempt could change the training signal. GRPO skips a task when every rollout earns the same reward. If some attempts now succeed where all previously failed, that task starts contributing to the update.
 
 Testing this explanation would require comparing the frequency of mixed-reward groups across training conditions. The agent also learns under the prompt format used at inference, and we select checkpoints under that same format. Either could contribute to the observed advantage over RL first.
 
 \paragraph{Context at deployment.}
-Merging the LoRA adapters adds no prompt tokens. A skill library occupies a fixed amount of context, while dynamic retrieval can add new cases at every turn. To decide whether to use guidance during training, we compare policies trained with and without it under the same test conditions. To decide whether the extra context is worth its cost at deployment, we evaluate the same checkpoint with and without guidance.
-
-For example, the 4B policy trained with cases on OfficeQA scores slightly higher when retrieval is disabled at test time. On SpreadsheetBench and LiveMath, removing both sources costs more than three quarters of the gain. A useful next step for these tasks is to remove skills and cases separately from the same checkpoint. This would show whether a shorter prompt could preserve the benefit of one source alone.
+Merging LoRA adapters adds no prompt tokens. Skills take up a fixed amount of context, while retrieved cases can accumulate over an episode. On OfficeQA, the 4B policy scores slightly higher without cases at test time. On SpreadsheetBench and LiveMath, removing both sources costs more than three quarters of the gain. Removing each source separately from the same checkpoint would show whether keeping just one suffices.
 
 \section{Conclusion}
-LayerEvo uses a shared experience bank to supply general skills and individual cases. With frozen weights, it outperforms three skill learning methods on average across all three model sizes. RL improves the mean further at each size. The 4B experiments show that providing guidance during training and checkpoint selection works better than adding it only at inference. On SearchQA, retrieved cases barely change the frozen agent's score. Yet the policy trained with cases still outperforms Pure RL when both answer unaided.
+LayerEvo uses a shared experience bank to supply general skills and individual cases. With frozen weights, it outperforms three skill learning methods on average across all three model sizes. RL improves the mean further at each size. The 4B experiments show that providing guidance during training and checkpoint selection works better than adding it only at inference. Without skills or cases at inference, the 4B policy still outperforms both the base model and Pure RL on all six benchmarks.
 
 \clearpage
 \section*{Limitations}
@@ -596,28 +600,28 @@ Component & Skill, query, and case templates \\
 \label{tab:prompts-l2}
 \end{table*}
 
-\section{Additional Results on Qwen3.5-4B}
+\section{Visualizing the Results}
 \label{app:supp-figs}
-Figures~\ref{fig:main-comp}, \ref{fig:l2-gating}, and~\ref{fig:internalization} plot the 4B results from Tables~\ref{tab:main}, \ref{tab:l2-ablation}, and~\ref{tab:internalization}, respectively.
+Figure~\ref{fig:main-comp} compares all three model sizes. Figures~\ref{fig:l2-gating} and~\ref{fig:internalization} show the 4B ablations.
 
 \begin{figure*}[!htbp]
   \centering
-  \includegraphics[width=0.91\textwidth]{figures/out/fig1_main_comparison.pdf}
-  \caption{Test scores on Qwen3.5-4B. The two blue bars compare LayerEvo before and after GRPO. Training adds the most on SearchQA, where the frozen model gains little from cases alone. Vertical scales differ across benchmarks.}
+  \includegraphics[width=0.98\textwidth]{figures/out/fig3_model_sizes.pdf}
+  \caption{Test Avg@8 (\%) by model size (Table~\ref{tab:main}). Labels show LayerEvo scores after GRPO. On ALFWorld, all four methods trail the base model at 2B. Vertical scales vary by benchmark.}
   \label{fig:main-comp}
 \end{figure*}
 
 \begin{figure*}[!htbp]
   \centering
-  \includegraphics[width=0.91\textwidth]{figures/out/fig3_l2_gating_ablation.pdf}
-  \caption{Context selection before GRPO on Qwen3.5-4B. Labels give test scores for the configurations chosen on the validation set. Lowering the threshold for static retrieval helps on SpreadsheetBench and hurts on SearchQA.}
+  \includegraphics[width=0.98\textwidth]{figures/out/fig3_l2_gating_ablation.pdf}
+  \caption{Context selection before GRPO on Qwen3.5-4B (Table~\ref{tab:l2-ablation}). Labels give test scores for the configurations selected on validation. Lowering the static retrieval threshold helps on SpreadsheetBench and hurts on SearchQA.}
   \label{fig:l2-gating}
 \end{figure*}
 
 \begin{figure*}[!htbp]
   \centering
-  \includegraphics[width=0.82\textwidth]{figures/out/fig4_internalization.pdf}
-  \caption{Test scores before and after removing context from the same 4B checkpoint. The right column shows the remaining gain over the base model and the fraction of the full gain retained. On OfficeQA, the score rises slightly after removal, so retention exceeds 100\%.}
+  \includegraphics[width=0.98\textwidth]{figures/out/fig4_internalization.pdf}
+  \caption{Test Avg@8 (\%) with and without context for the same 4B checkpoint (Table~\ref{tab:internalization}). Gains over the base model and Pure RL are measured after removing all skills and cases. Both are positive on every benchmark.}
   \label{fig:internalization}
 \end{figure*}
 
