@@ -286,13 +286,18 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         place_icon(ax, "robot_crown.png", x3 + w3 / 2, 0.784, zoom=0.087, zorder=6)
     ax.text(x3 + w3 / 2, 0.656, "冻结 A*" if zh else r"Frozen $\mathbf{A^{\!*}}$",
             ha="center", va="center", fontsize=9.9, fontweight="bold", color="#065f46", zorder=5)
-    bw = (w3 - 0.032) / 3
-    for bi, (bt, bfc, bec, btc) in enumerate([
-        (r"$S^{\!*}$", C["l1_pill"], C["l1_bd"], C["l1_ac"]),
-        (r"$\rho^{\!*}$", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
-        (r"$\theta^{\!*}$", C["l3_pill"], C["l3_bd"], C["l3_ac"]),
-    ]):
-        pill(ax, x3 + 0.012 + bi * (bw + 0.004), 0.576, bw, 0.052, bt, fc=bfc, ec=bec, tc=btc, fs=8.7, r=0.007)
+    # The bank and retrieval policy form a pair in the frozen test agent.
+    left = x3 + 0.012
+    available = w3 - 0.032
+    for text, layer, fraction in [
+        (r"$S^{\!*}$", "l1", 0.27),
+        (r"$\mathcal{B}^{\!*},\,\rho^{\!*}$", "l2", 0.46),
+        (r"$\theta^{\!*}$", "l3", 0.27),
+    ]:
+        width = available * fraction
+        pill(ax, left, 0.576, width, 0.052, text, fc=C[layer + "_pill"],
+             ec=C[layer + "_bd"], tc=C[layer + "_ac"], fs=8.7, r=0.007)
+        left += width + 0.004
 
     arrow(ax, (x3 + w3 / 2, 0.554), (x3 + w3 / 2, 0.504), color=C["ev_ac"], lw=1.8, ms=12)
 

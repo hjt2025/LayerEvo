@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-Language agents often consult rules and examples from past tasks. When an agent is trained with this guidance, how much of the gain persists without it at test time? We introduce \textbf{\mbox{LayerEvo}}, which lets an agent learn from its own trajectories without a stronger teacher. The agent distills rules from successful runs and retrieves individual cases from a shared experience bank. We select the sources of guidance on held-out tasks and keep the rules, bank, and retrieval policy fixed during reinforcement learning (RL). We evaluate LayerEvo on six benchmarks using the 2B, 4B, and 9B variants of Qwen3.5. At each size, \mbox{LayerEvo} outperforms three existing skill learning methods by at least 1.49 percentage points on average with frozen weights and at least 4.14 points after RL. In our 4B ablations, the policy retains 63.5\% of its gain over the base model when we remove guidance at test time. It outscores both the base model and a policy trained with RL alone on all six benchmarks. Training with past experience can thus benefit an agent even when it cannot consult the bank at inference.
+Language agents often consult rules and examples from past tasks. When an agent is trained with this guidance, how much of the gain persists without it at test time? We introduce \textbf{\mbox{LayerEvo}}, which lets an agent learn from its own trajectories without a stronger teacher. The agent distills rules from successful runs and retrieves individual cases from a shared experience bank. We select the sources of guidance on held-out tasks and keep the rules, bank, and retrieval policy fixed during reinforcement learning (RL). We evaluate LayerEvo on six benchmarks using the 2B, 4B, and 9B variants of Qwen3.5. At each size, \mbox{LayerEvo} outperforms three existing skill learning methods by at least 1.71 percentage points on average with frozen weights and at least 4.14 points after RL. In our 4B ablations, the policy retains 63.5\% of its gain over the base model when we remove guidance at test time. It outscores both the base model and a policy trained with RL alone on all six benchmarks. Training with past experience can thus benefit an agent even when it cannot consult the bank at inference.
 \end{abstract}
 
 \section{Introduction}
@@ -82,7 +82,7 @@ GEPA~\citep{agrawal2026gepa} & \xmark & \cmark & \xmark & \xmark & Reflexion~\ci
 ACE~\citep{zhang2026ace} & \xmark & \cmark & \xmark & \xmark & \textbf{LayerEvo} & \cmark & \cmark & \cmark & \xmark \\
 \bottomrule
 \end{tabular*}
-\caption{Components updated by each method. \emph{Skill} denotes explicit skills, \emph{Other} denotes prompts, memory, or other parts of the agent's harness, and \emph{Weights} refers to the acting model. \emph{Teacher} indicates a stronger model used for editing, feedback, or supervised initialization. Evaluation judges are excluded. $^{\dagger}$The method also has a teacher-free variant.}
+\caption{Components updated by each method. \emph{Skill} denotes explicit skills, \emph{Other} denotes prompts, memory, or other parts of the agent's harness, and \emph{Weights} refers to the acting model. \emph{Teacher} indicates a stronger model used for editing, feedback, or supervised initialization. Evaluation judges are excluded. $^{\dagger}$\,The method also has a teacher-free variant.}
 \label{tab:positioning}
 \end{table*}
 
@@ -211,14 +211,14 @@ SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
     Size & Method & ALFWorld & Spreadsheet & OfficeQA & DocVQA & LiveMath & SearchQA & \textbf{Macro avg.} \\
     & {\scriptsize Test $n$} & {\scriptsize 134} & {\scriptsize 280} & {\scriptsize 172} & {\scriptsize 374} & {\scriptsize 65} & {\scriptsize 1,400} & {\scriptsize ---} \\
     \midrule
-     & Base model & \textbf{3.82} & 0.27 & 1.45 & 82.67 & 33.08 & 33.78 & 25.85 \\
-     & SkillOpt & \scdelta{3.17}{scoreloss}{-0.65} & \scdelta{0.22}{scoreloss}{-0.05} & \scdelta{3.42}{scoregain}{+1.97} & \scdelta{83.05}{scoregain}{+0.38} & \scdelta{32.31}{scoreloss}{-0.77} & \scdelta{34.99}{scoregain}{+1.21} & \scdelta{26.19}{scoregain}{+0.34} \\
-     & WikiSkill & \scdelta{3.08}{scoreloss}{-0.74} & \scdelta{0.22}{scoreloss}{-0.05} & \scdelta{1.74}{scoregain}{+0.29} & \scdelta{82.51}{scoreloss}{-0.16} & \scdelta{29.62}{scoreloss}{-3.46} & \scdelta{36.45}{scoregain}{+2.67} & \scdelta{25.60}{scoreloss}{-0.25} \\
-     & Trace2Skill & \scdelta{2.15}{scoreloss}{-1.67} & \scdelta{0.18}{scoreloss}{-0.09} & \scdelta{2.91}{scoregain}{+1.46} & \scdelta{82.46}{scoreloss}{-0.21} & \scdelta{32.50}{scoreloss}{-0.58} & \scdelta{36.28}{scoregain}{+2.50} & \scdelta{26.08}{scoregain}{+0.23} \\
+     & Base model & 2.99 & 0.27 & 1.45 & 82.67 & 33.08 & 33.78 & 25.71 \\
+     & SkillOpt & \scdelta{3.17}{scoregain}{+0.18} & \scdelta{0.22}{scoreloss}{-0.05} & \scdelta{3.42}{scoregain}{+1.97} & \scdelta{83.05}{scoregain}{+0.38} & \scdelta{32.31}{scoreloss}{-0.77} & \scdelta{34.99}{scoregain}{+1.21} & \scdelta{26.19}{scoregain}{+0.48} \\
+     & WikiSkill & \scdelta{3.08}{scoregain}{+0.09} & \scdelta{0.22}{scoreloss}{-0.05} & \scdelta{1.74}{scoregain}{+0.29} & \scdelta{82.51}{scoreloss}{-0.16} & \scdelta{29.62}{scoreloss}{-3.46} & \scdelta{36.45}{scoregain}{+2.67} & \scdelta{25.60}{scoreloss}{-0.11} \\
+     & Trace2Skill & \scdelta{2.15}{scoreloss}{-0.84} & \scdelta{0.18}{scoreloss}{-0.09} & \scdelta{2.91}{scoregain}{+1.46} & \scdelta{82.46}{scoreloss}{-0.21} & \scdelta{32.50}{scoreloss}{-0.58} & \scdelta{36.28}{scoregain}{+2.50} & \scdelta{26.08}{scoregain}{+0.37} \\
     \rowcolor{scorehighlight}
-    \cellcolor{white} & \textbf{LayerEvo (no RL)} & \scdelta{2.61}{scoreloss}{-1.21} & \scdelta{\textbf{0.40}}{scoregain}{+0.13} & \scdelta{2.91}{scoregain}{+1.46} & \scdelta{82.67}{black!65}{0.00} & \scdelta{\textbf{37.69}}{scoregain}{+4.61} & \scdelta{39.80}{scoregain}{+6.02} & \scdelta{27.68}{scoregain}{+1.83} \\
+    \cellcolor{white} & \textbf{LayerEvo (no RL)} & \scdelta{3.92}{scoregain}{+0.93} & \scdelta{\textbf{0.40}}{scoregain}{+0.13} & \scdelta{2.91}{scoregain}{+1.46} & \scdelta{82.67}{black!65}{0.00} & \scdelta{\textbf{37.69}}{scoregain}{+4.61} & \scdelta{39.80}{scoregain}{+6.02} & \scdelta{27.90}{scoregain}{+2.19} \\
     \rowcolor{rowours}
-    \cellcolor{white}\multirow{-6}{*}{\textbf{2B}} & \textbf{LayerEvo} & \scdelta{2.89}{scoreloss}{-0.93} & \scdelta{0.27}{black!65}{0.00} & \scdelta{\textbf{4.29}}{scoregain}{+2.84} & \scdelta{\textbf{84.65}}{scoregain}{+1.98} & \scdelta{\textbf{37.69}}{scoregain}{+4.61} & \scdelta{\textbf{70.79}}{scoregain}{+37.01} & \scdelta{\textbf{33.43}}{scoregain}{+7.58} \\
+    \cellcolor{white}\multirow{-6}{*}{\textbf{2B}} & \textbf{LayerEvo} & \scdelta{\textbf{5.60}}{scoregain}{+2.61} & \scdelta{0.27}{black!65}{0.00} & \scdelta{\textbf{4.29}}{scoregain}{+2.84} & \scdelta{\textbf{84.65}}{scoregain}{+1.98} & \scdelta{\textbf{37.69}}{scoregain}{+4.61} & \scdelta{\textbf{70.79}}{scoregain}{+37.01} & \scdelta{\textbf{33.88}}{scoregain}{+8.17} \\
     \midrule
      & Base model & 36.66 & 14.73 & 13.37 & 86.75 & 39.81 & 65.85 & 42.86 \\
      & SkillOpt & \scdelta{47.01}{scoregain}{+10.35} & \scdelta{11.96}{scoreloss}{-2.77} & \scdelta{21.08}{scoregain}{+7.71} & \scdelta{90.44}{scoregain}{+3.69} & \scdelta{36.35}{scoreloss}{-3.46} & \scdelta{65.49}{scoreloss}{-0.36} & \scdelta{45.39}{scoregain}{+2.53} \\
@@ -256,7 +256,7 @@ The base model uses neither skills nor cases. We reproduce SkillOpt, WikiSkill, 
 We report differences in percentage points (pp). Appendix~\ref{app:supp-figs} plots the main results and 4B ablations.
 
 \subsection{Performance across Model Sizes}
-LayerEvo achieves the highest macro average among methods with frozen weights at every model size (Table~\ref{tab:main}). On ALFWorld, all four methods fall below the 2B base model (3.82\%). SkillOpt, WikiSkill, and Trace2Skill achieve success rates of 2.15--3.17\%. LayerEvo scores 2.61\% before RL and 2.89\% after RL. Before RL, LayerEvo improves on the 4B and 9B base models by 23.23 and 18.19 pp, respectively.
+LayerEvo achieves the highest macro average among methods with frozen weights at every model size (Table~\ref{tab:main}). On ALFWorld, the 2B base model scores 2.99\%. Only Trace2Skill falls below this baseline (2.15\%). LayerEvo reaches 3.92\% before RL and 5.60\% after RL. Its gain before RL is 0.93 pp at 2B, compared with 23.23 pp at 4B and 18.19 pp at 9B.
 
 GRPO yields the largest gains on SearchQA at 2B and 4B. At 9B, the gain on LiveMath (4.42 pp) exceeds that on SearchQA (3.93 pp). At 2B, exact match rises by about 31 pp with the same L1 skills and no retrieval. After training, the model almost always returns a single tagged answer. We paired responses before and after training by question and sample index. Exact match still rose by 27.57 pp in the 4,385 pairs where both responses followed this format, suggesting better answer selection.
 
@@ -382,7 +382,7 @@ Validation favors different sources of guidance for two tasks that both require 
 A rule may tell the agent which evidence to check but omit how a specific conflict was resolved. Keeping the original cases lets the agent retrieve that example directly.
 
 \paragraph{Model size and skill quality.}
-The 2B base model succeeds in only 3.82\% of ALFWorld test episodes. If training episodes had the same success rate, L1 would see only $8\times 0.0382\approx 0.31$ successful trajectories per task per round on average. This would leave few examples from which to distill skills. We also observed errors in the 2B model's trajectory summaries. Skills derived from these summaries can propagate errors to new tasks. Both factors may help explain why LayerEvo falls below the 2B base model (Table~\ref{tab:main}).
+The 2B base model succeeds in only 2.99\% of ALFWorld test episodes. If training episodes had the same success rate, L1 would see only $8\times 0.0299\approx 0.24$ successful trajectories per task per round on average. We also observed errors in the 2B model's trajectory summaries. With few successes to draw on, a single inaccurate summary may influence several tasks. This could help explain the smaller gains at 2B (Table~\ref{tab:main}).
 
 \paragraph{Why might training with context help?}
 At 4B, the largest gains over RL first occur on OfficeQA and SearchQA, where the selected context consists entirely of retrieved cases. A case that helps the agent succeed on even one attempt could change the training signal. GRPO skips a task when every rollout earns the same reward. If some attempts now succeed where all previously failed, that task starts contributing to the update.
@@ -473,7 +473,7 @@ Context and selection & 49,152 tokens. We rank checkpoints by their unrounded me
 \section{LiveMath Data Split}
 \label{app:livemath-clean}
 \paragraph{Answer leakage through option wording.}
-In the original 177-problem LiveMathematicianBench MCQ set (35/17/125), 85 problems (21/35 train, 10/17 val, 54/125 test) contain the fixed meta-option \emph{``One of the remaining options is correct, but a stronger result can be proven.''}, which is the ground-truth answer in all 85 cases. Shuffling the options leaves this cue intact. An agent can answer these questions by matching the wording alone. We therefore exclude these items (cf.\ SkillOpt Issue~\#192).
+In the original SkillOpt split~\citep{yang2026skillopt} of 177 LiveMathematicianBench multiple-choice questions~\citep{he2026livemath} (35/17/125), 85 problems (21/35 train, 10/17 val, 54/125 test) contain the fixed meta-option \emph{``One of the remaining options is correct, but a stronger result can be proven.''}, which is the ground-truth answer in all 85 cases. Shuffling the options leaves this cue intact. An agent can answer these questions by matching the wording alone. We therefore exclude these items.
 
 \paragraph{Repartitioning.}
 We remove all 85 affected items and shuffle the remaining 92 with seed 42. A 2:1:7 split yields 18 training, 9 validation, and 65 test problems. Fourteen test problems appeared in the original training or validation sets (seven in each). We therefore rebuild all skills and banks and train each method from scratch. We use the nine validation problems to select configurations and checkpoints, then evaluate all 65 test problems ($65\times 8 = 520$ rollouts per method and model size). The resulting scores are not directly comparable to those from the original 177 problems.
@@ -607,7 +607,7 @@ Figure~\ref{fig:main-comp} compares all three model sizes. Figures~\ref{fig:l2-g
 \begin{figure*}[!htbp]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/out/fig3_model_sizes.pdf}
-  \caption{Test Avg@8 (\%) by model size (Table~\ref{tab:main}). Labels show LayerEvo scores after GRPO. On ALFWorld, all four methods trail the base model at 2B. Vertical scales vary by benchmark.}
+  \caption{Test Avg@8 (\%) by model size (Table~\ref{tab:main}). Labels show LayerEvo scores after GRPO. On ALFWorld, the 2B model improves from 2.99\% to 3.92\% with guidance and to 5.60\% after GRPO. Vertical scales vary by benchmark.}
   \label{fig:main-comp}
 \end{figure*}
 
