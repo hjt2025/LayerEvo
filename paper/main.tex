@@ -371,7 +371,7 @@ With neither policy receiving guidance at inference, LayerEvo leads Pure RL by 2
 ALFWorld illustrates why both baselines matter. The policy retains 47.5\% of its gain over the base model, yet Pure RL reaches almost the same score (47.95\% vs.\ 48.04\%).
 
 \subsection{Skills and Example Trajectories}
-A successful run can yield an unreliable rule. Among the ALFWorld skills (Table~\ref{tab:protocol-l1}, Appendix~\ref{app:l1-cases}), one correctly describes heating or cooling an object before delivery. Another turns a heating task into instructions for tending a reptile enclosure. The episode reward verifies that the original task succeeded, but it cannot verify the model's subsequent summary.
+A successful run can yield an unreliable rule. Among the ALFWorld skills (Tables~\ref{tab:l1-examples} and~\ref{tab:alfworld-qual}, Appendix~\ref{app:l1-cases}), one correctly describes heating or cooling an object before delivery. Another turns a heating task into instructions for tending a reptile enclosure. The episode reward verifies that the original task succeeded, but it cannot verify the model's subsequent summary.
 
 The paired trajectories in Table~\ref{tab:alfworld-qual} return to the bowl example. Before GRPO, the agent cleans the bowl but needlessly opens and closes a cabinet. After GRPO, it skips this detour even without guidance. In a second task, the agent initially exhausts its search budget. The trained policy finds the watch and puts it in the safe with or without guidance. The success metric captures the improvement on the watch task. It gives both solutions to the bowl task the same reward, so the shorter route leaves the score unchanged.
 
