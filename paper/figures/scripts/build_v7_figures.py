@@ -158,7 +158,7 @@ def build_fig2_val_curves():
         ax.spines["right"].set_visible(False)
         ax.tick_params(axis="y", labelsize=9.0, colors="#64748B")
 
-    fig.text(0.002, 0.45, "Validation Avg@8 (%)", rotation=90,
+    fig.text(0.002, 0.45, "Mean validation score (%)", rotation=90,
              va="center", ha="center", fontsize=11, color="#475569")
     fig.legend(
         [h3, h13, h123, h_sel],

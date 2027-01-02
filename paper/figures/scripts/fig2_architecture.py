@@ -39,12 +39,10 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
 
     # Top card: Agent A0 (clean, evo-only — test split belongs in Test Eval)
     card(ax, x0 + 0.010, 0.548, w0 - 0.020, 0.334, fc="white", ec="#cbd5e1", lw=1.15, r=0.014, shadow=True, zorder=3)
-    place_icon(ax, "robot.png", x0 + w0 / 2, 0.790, zoom=0.150, zorder=5)
-    ax.text(x0 + w0 / 2, 0.676, r"$\mathbf{A_0}\;(\theta_0,\;\emptyset,\;\emptyset,\;\rho)$",
-            ha="center", va="center", fontsize=9.5, color=C["ink"], zorder=5)
-    ax.text(x0 + w0 / 2, 0.625, "Qwen3.5-4B",
-            ha="center", va="center", fontsize=9.2, fontweight="bold", color=C["l1_ac"], zorder=5)
-    pill(ax, x0 + 0.020, 0.564, w0 - 0.040, 0.045,
+    place_icon(ax, "robot.png", x0 + w0 / 2, 0.792, zoom=0.172, zorder=5)
+    ax.text(x0 + w0 / 2, 0.672, r"$\mathbf{A_0}\;(\theta_0,\;\emptyset,\;\emptyset,\;\rho)$",
+            ha="center", va="center", fontsize=10.0, color=C["ink"], zorder=5)
+    pill(ax, x0 + 0.020, 0.573, w0 - 0.040, 0.057,
          r"演化集 $\mathcal{D}_{\mathrm{evo}}$" if zh else r"Training set $\mathcal{D}_{\mathrm{evo}}$",
          fc=C["l1_pill"], ec=C["l1_bd"], tc=C["l1_ac"], fs=8.4 if zh else 8.5)
 
@@ -92,7 +90,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     cb_y, cb_h = 0.398, 0.567
     card(ax, x1, cb_y, w1, cb_h, fc=C["cb_bg"], ec=C["cb_bd"], lw=1.5, r=0.018, shadow=True, zorder=2)
     ax.text(x1 + w1 / 2, 0.922,
-            r"共享经验库 $\mathcal{B}$" if zh else r"Shared Experience Bank $\mathcal{B}$",
+            r"共享经验库" if zh else r"Shared Experience Bank",
             ha="center", va="center", fontsize=10.5 if zh else 9.9, fontweight="bold", color="#0c4a6e", zorder=5)
 
     # Inner white card of D_mem
@@ -130,7 +128,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     # Bottom container: Trajectory Reflection (separate process feeding UP into D_mem)
     ref_y, ref_h = Y0, 0.316
     card(ax, x1, ref_y, w1, ref_h, fc="white", ec=C["cb_bd"], lw=1.4, r=0.016, shadow=True, zorder=2)
-    place_icon(ax, "reflection.png", x1 + 0.068 if zh else x1 + 0.062, ref_y + ref_h - 0.038, zoom=0.047, zorder=6)
+    place_icon(ax, "reflection.png", x1 + 0.068 if zh else x1 + 0.064, ref_y + ref_h - 0.040, zoom=0.032, zorder=6)
     ax.text(x1 + 0.090 if zh else x1 + 0.084, ref_y + ref_h - 0.040,
             "轨迹反思" if zh else "Trace Summaries",
             ha="left", va="center", fontsize=9.8 if zh else 9.4, fontweight="bold", color="#0c4a6e", zorder=5)
@@ -168,18 +166,18 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
                  r"静态技能提炼 ($S$)" if zh else r"Skill Distillation ($S$)",
                  badge_fc=C["l1_ac"], title_tc="#1e3a8a", badge_w=0.034, fs_title=10.5 if zh else 10.2)
 
-    place_icon(ax, "skill_playbook.png", x2 + 0.052, l1_y + 0.118, zoom=0.108, zorder=6)
+    place_icon(ax, "skill_playbook.png", x2 + 0.052, l1_y + 0.122, zoom=0.094, zorder=6)
     l1_labels = (
-        "提炼已验证成功流程" if zh else "Group related procedures",
-        "过长上下文自动摘要" if zh else "Write rules from successes",
-        "静态初始上下文" if zh else "Up to 8,000 characters",
+        "提炼已验证成功流程" if zh else "Group successful procedures",
+        "过长上下文自动摘要" if zh else "Write one rule per group",
+        "静态初始上下文" if zh else "Limit library to 8,000 characters",
     )
     for index, label in enumerate(l1_labels):
         pill(ax, x2 + 0.091, l1_y + 0.158 - index * 0.057, 0.194, 0.048, label,
              fc="white", ec=C["l1_bd"], tc="#1e40af", fs=8.3 if zh else 7.4, r=0.009)
     arrow(ax, (x2 + 0.287, l1_y + 0.122), (x2 + 0.308, l1_y + 0.122), color=C["l1_ac"], lw=2.0, ms=12)
     card(ax, x2 + 0.310, l1_y + 0.046, 0.064, 0.154, fc="white", ec=C["l1_ac"], lw=1.75, r=0.012, shadow=True, zorder=5)
-    ax.text(x2 + 0.342, l1_y + 0.142, r"$\mathbf{S^*}$", ha="center", va="center", fontsize=15.0, color=C["l1_ac"], zorder=6)
+    ax.text(x2 + 0.342, l1_y + 0.142, r"$\mathbf{S^{\!*}}$", ha="center", va="center", fontsize=15.0, color=C["l1_ac"], zorder=6)
     ax.text(x2 + 0.342, l1_y + 0.078, "技能" if zh else "Skills", ha="center", va="center", fontsize=8.2 if zh else 7.8, fontweight="bold", color=C["muted"], zorder=6)
 
     # --- L2: Case Retrieval (rho) ---
@@ -190,7 +188,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
                  badge_fc=C["l2_ac"], title_tc="#115e59", badge_w=0.034, fs_title=10.5 if zh else 10.2)
 
     place_icon(ax, "memory_cards.png" if legacy_icons else "icon_l2_memory.png",
-               x2 + 0.052, l2_y + 0.118, zoom=0.104 if legacy_icons else 0.110, zorder=6)
+               x2 + 0.052, l2_y + 0.122, zoom=0.104 if legacy_icons else 0.094, zorder=6)
     retrieval_labels = (
         "静态：任务开始时检索" if zh else "At the start or at each turn",
         "动态：逐轮检索入上下文" if zh else "Up to two distinct tasks",
@@ -201,20 +199,20 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
              fc="white", ec=C["l2_bd"], tc="#0f766e", fs=8.2 if zh else 7.4, r=0.009)
     arrow(ax, (x2 + 0.287, l2_y + 0.122), (x2 + 0.308, l2_y + 0.122), color=C["l2_ac"], lw=2.0, ms=12)
     card(ax, x2 + 0.310, l2_y + 0.046, 0.064, 0.154, fc="white", ec=C["l2_ac"], lw=1.75, r=0.012, shadow=True, zorder=5)
-    ax.text(x2 + 0.342, l2_y + 0.142, r"$\mathbf{\mathcal{B}^*,\rho^*}$", ha="center", va="center", fontsize=11.4, color=C["l2_ac"], zorder=6)
+    ax.text(x2 + 0.342, l2_y + 0.142, r"$\mathbf{\rho^{\!*}}$", ha="center", va="center", fontsize=15.0, color=C["l2_ac"], zorder=6)
     ax.text(x2 + 0.342, l2_y + 0.078, "记忆库" if zh else "Retrieval", ha="center", va="center", fontsize=8.2 if zh else 7.5, fontweight="bold", color=C["muted"], zorder=6)
 
     # --- L3: Multi-Turn RL (θ -> θ*) ---
     l3_y, l3_h = 0.035, 0.290
     card(ax, x2, l3_y, w2, l3_h, fc=C["l3_bg"], ec=C["l3_bd"], lw=1.5, r=0.016, shadow=True, zorder=2)
     badge_header(ax, x2 + 0.012, l3_y + l3_h - 0.040, "L3",
-                 r"多轮 RL 巩固 ($\theta \to \theta^*$)" if zh else r"Policy Training ($\theta \to \theta^*$)",
+                 r"多轮 RL 巩固 ($\theta \to \theta^{\!*}$)" if zh else r"Policy Training ($\theta \to \theta^{\!*}$)",
                  badge_fc=C["l3_ac"], title_tc="#4c1d95", badge_w=0.034, fs_title=10.5 if zh else 10.1)
 
     if legacy_icons:
         card(ax, x2 + 0.014, l3_y + 0.034, 0.094, 0.172, fc="white", ec=C["l3_bd"], lw=1.0, r=0.012, zorder=4)
         place_icon(ax, "freeze_padlock.png", x2 + 0.061, l3_y + 0.145, zoom=0.076, zorder=6)
-        ax.text(x2 + 0.061, l3_y + 0.066, r"冻结 $(S^*,\mathcal{B}^*,\rho)$" if zh else r"Freeze $(S^*,\mathcal{B}^*,\rho)$",
+        ax.text(x2 + 0.061, l3_y + 0.066, "冻结 L1 和 L2" if zh else "Freeze L1 and L2",
                 ha="center", va="center", fontsize=7.8, fontweight="bold", color="#5b21b6", zorder=6)
         arrow(ax, (x2 + 0.111, l3_y + 0.120), (x2 + 0.130, l3_y + 0.120), color=C["l3_ac"], lw=1.8, ms=11)
         draw_grpo_curve(ax, x2 + 0.132, l3_y + 0.082, 0.130, 0.124, zorder=4)
@@ -223,14 +221,14 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         arrow(ax, (x2 + 0.264, l3_y + 0.120), (x2 + 0.284, l3_y + 0.120), color=C["l3_ac"], lw=1.8, ms=11)
         card(ax, x2 + 0.286, l3_y + 0.034, 0.074, 0.172, fc="white", ec=C["l3_ac"], lw=1.7, r=0.012, shadow=True, zorder=5)
         place_icon(ax, "brain_rl.png", x2 + 0.323, l3_y + 0.145, zoom=0.076, zorder=6)
-        ax.text(x2 + 0.323, l3_y + 0.065, r"$\mathbf{\theta^*}$ (4B)",
+        ax.text(x2 + 0.323, l3_y + 0.065, r"$\mathbf{\theta^{\!*}}$",
                 ha="center", va="center", fontsize=8.9, fontweight="bold", color=C["l3_ac"], zorder=6)
     else:
-        place_icon(ax, "icon_l3_snowflake.png", x2 + 0.050, l3_y + 0.156, zoom=0.090, zorder=6)
-        ax.text(x2 + 0.050, l3_y + 0.076, "冻结" if zh else "Freeze",
+        place_icon(ax, "icon_l3_snowflake.png", x2 + 0.050, l3_y + 0.163, zoom=0.054, zorder=6)
+        ax.text(x2 + 0.050, l3_y + 0.083, "冻结" if zh else "Freeze",
                 ha="center", va="center", fontsize=8.0 if zh else 7.8, fontweight="bold", color="#5b21b6", zorder=6)
-        ax.text(x2 + 0.050, l3_y + 0.040, r"$(S^*,\mathcal{B}^*,\rho^*)$",
-                ha="center", va="center", fontsize=7.6, fontweight="bold", color="#5b21b6", zorder=6)
+        ax.text(x2 + 0.050, l3_y + 0.041, "L1 和 L2" if zh else "L1 and L2",
+                ha="center", va="center", fontsize=7.8, fontweight="bold", color="#5b21b6", zorder=6)
 
         draw_grpo_curve(ax, x2 + 0.091, l3_y + 0.106, 0.194, 0.102, zorder=4)
         pill(ax, x2 + 0.091, l3_y + 0.036, 0.194, 0.058,
@@ -239,7 +237,7 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
 
         arrow(ax, (x2 + 0.287, l3_y + 0.122), (x2 + 0.308, l3_y + 0.122), color=C["l3_ac"], lw=2.0, ms=12)
         card(ax, x2 + 0.310, l3_y + 0.046, 0.064, 0.154, fc="white", ec=C["l3_ac"], lw=1.75, r=0.012, shadow=True, zorder=5)
-        ax.text(x2 + 0.342, l3_y + 0.142, r"$\mathbf{\theta^*}$", ha="center", va="center", fontsize=15.0, color=C["l3_ac"], zorder=6)
+        ax.text(x2 + 0.342, l3_y + 0.142, r"$\mathbf{\theta^{\!*}}$", ha="center", va="center", fontsize=15.0, color=C["l3_ac"], zorder=6)
         ax.text(x2 + 0.342, l3_y + 0.078, "权重" if zh else "Weights", ha="center", va="center", fontsize=8.2 if zh else 7.8, fontweight="bold", color=C["muted"], zorder=6)
 
     # Direct straight horizontal arrows from Shared Experience Bank D_mem -> L1 & L2
@@ -285,16 +283,16 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
     if legacy_icons:
         place_icon(ax, "eval_board.png", x3 + w3 / 2, 0.776, zoom=0.098, zorder=6)
     else:
-        place_icon(ax, "robot_crown.png", x3 + w3 / 2, 0.782, zoom=0.108, zorder=6)
-    ax.text(x3 + w3 / 2, 0.656, "冻结 A*" if zh else r"Frozen $\mathbf{A^*}$",
+        place_icon(ax, "robot_crown.png", x3 + w3 / 2, 0.784, zoom=0.087, zorder=6)
+    ax.text(x3 + w3 / 2, 0.656, "冻结 A*" if zh else r"Frozen $\mathbf{A^{\!*}}$",
             ha="center", va="center", fontsize=9.9, fontweight="bold", color="#065f46", zorder=5)
     bw = (w3 - 0.032) / 3
     for bi, (bt, bfc, bec, btc) in enumerate([
-        (r"$S^*$", C["l1_pill"], C["l1_bd"], C["l1_ac"]),
-        (r"$\mathcal{B}^*,\rho^*$", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
-        (r"$\theta^*$", C["l3_pill"], C["l3_bd"], C["l3_ac"]),
+        (r"$S^{\!*}$", C["l1_pill"], C["l1_bd"], C["l1_ac"]),
+        (r"$\rho^{\!*}$", C["l2_pill"], C["l2_bd"], C["l2_ac"]),
+        (r"$\theta^{\!*}$", C["l3_pill"], C["l3_bd"], C["l3_ac"]),
     ]):
-        pill(ax, x3 + 0.012 + bi * (bw + 0.004), 0.578, bw, 0.048, bt, fc=bfc, ec=bec, tc=btc, fs=7.9 if bi == 1 else 8.7, r=0.007)
+        pill(ax, x3 + 0.012 + bi * (bw + 0.004), 0.576, bw, 0.052, bt, fc=bfc, ec=bec, tc=btc, fs=8.7, r=0.007)
 
     arrow(ax, (x3 + w3 / 2, 0.554), (x3 + w3 / 2, 0.504), color=C["ev_ac"], lw=1.8, ms=12)
 
@@ -321,9 +319,9 @@ def render(lang: str = "en", stem: str | None = None, *, legacy_icons: bool = Fa
         arrow(ax, (x2 + w2 + 0.002, 0.495), (x3 - 0.003, 0.740), color=C["l2_ac"], lw=1.8, rad=0.14, ms=12)
         arrow(ax, (x2 + w2 + 0.002, 0.255), (x3 - 0.003, 0.700), color=C["l3_ac"], lw=1.8, rad=0.14, ms=12)
     else:
-        arrow(ax, (x2 + w2 + 0.003, l1_y + l1_h / 2), (x3 - 0.003, l1_y + l1_h / 2), color=C["l1_ac"], lw=2.2, rad=0.0, ms=13)
-        arrow(ax, (x2 + w2 + 0.003, l2_y + l2_h / 2), (x3 - 0.003, l2_y + l2_h / 2), color=C["l2_ac"], lw=2.2, rad=0.0, ms=13)
-        arrow(ax, (x2 + w2 + 0.003, l3_y + l3_h / 2), (x3 - 0.003, l3_y + l3_h / 2), color=C["l3_ac"], lw=2.2, rad=0.0, ms=13)
+        arrow(ax, (x2 + w2 + 0.003, l1_y + l1_h / 2), (x3 - 0.003, l1_y + l1_h / 2), color=C["l1_ac"], lw=1.8, rad=0.0, ms=10, shrinkA=0, shrinkB=0)
+        arrow(ax, (x2 + w2 + 0.003, l2_y + l2_h / 2), (x3 - 0.003, l2_y + l2_h / 2), color=C["l2_ac"], lw=1.8, rad=0.0, ms=10, shrinkA=0, shrinkB=0)
+        arrow(ax, (x2 + w2 + 0.003, l3_y + l3_h / 2), (x3 - 0.003, l3_y + l3_h / 2), color=C["l3_ac"], lw=1.8, rad=0.0, ms=10, shrinkA=0, shrinkB=0)
 
     save_fig(fig, stem or ("fig2_architecture_zh" if zh else "fig2_architecture"))
 
