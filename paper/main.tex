@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-Language agents often consult rules and examples from past tasks. When an agent is trained with this guidance, how much of the gain persists without it at test time? We introduce \textbf{\mbox{LayerEvo}}, which lets an agent learn from its own trajectories without a stronger teacher. The agent distills rules from successful runs and retrieves individual cases from a shared experience bank. We select the sources of guidance on held-out tasks and keep the rules, bank, and retrieval policy fixed during reinforcement learning (RL). We evaluate Qwen3.5 (2B, 4B, and 9B) on six benchmarks. At each size, \mbox{LayerEvo} outperforms three existing skill learning methods by at least 1.49 percentage points on average with frozen weights and at least 4.42 points after RL. In our 4B ablations, the policy retains 63.5\% of its gain over the base model when we remove guidance at test time. Its mean score still exceeds that of a policy trained with RL alone. Training with past experience can thus benefit an agent even when it cannot consult the bank at inference.
+Language agents often consult rules and examples from past tasks. When an agent is trained with this guidance, how much of the gain persists without it at test time? We introduce \textbf{\mbox{LayerEvo}}, which lets an agent learn from its own trajectories without a stronger teacher. The agent distills rules from successful runs and retrieves individual cases from a shared experience bank. We select the sources of guidance on held-out tasks and keep the rules, bank, and retrieval policy fixed during reinforcement learning (RL). We evaluate Qwen3.5 (2B, 4B, and 9B) on six benchmarks. At each size, \mbox{LayerEvo} outperforms three existing skill learning methods by at least 1.49 percentage points on average with frozen weights and at least 4.14 points after RL. In our 4B ablations, the policy retains 63.5\% of its gain over the base model when we remove guidance at test time. Its mean score still exceeds that of a policy trained with RL alone. Training with past experience can thus benefit an agent even when it cannot consult the bank at inference.
 \end{abstract}
 
 \section{Introduction}
@@ -56,7 +56,7 @@ LayerEvo starts with an empty skill library ($S_0=\emptyset$). The agent builds 
 
 In the first stage, we evaluate the model on held-out tasks with skills alone, cases alone, both, or neither. In the second stage, we keep the best configuration for that benchmark fixed throughout reinforcement learning (RL), updating only the policy weights (L3). We can then remove all guidance from the same checkpoint to measure how much the trained agent still relies on it.
 
-Across six benchmarks and three sizes of Qwen3.5, LayerEvo leads on average with frozen weights and improves further after RL. SearchQA shows the largest gain from RL at all three sizes. In our 4B ablations, neither giving cases to the frozen model nor training without them improves SearchQA appreciably. The policy trained with cases retains most of its improvement even after we remove them.
+Across six benchmarks and three sizes of Qwen3.5, LayerEvo leads on average with frozen weights and improves further after RL. The largest gains from RL occur on SearchQA at 2B and 4B and on LiveMath at 9B. In our 4B ablations, neither giving cases to the frozen model nor training without them improves SearchQA appreciably. The policy trained with cases retains most of its improvement even after we remove them.
 
 \section{Related Work}
 \paragraph{Learning reusable skills.}
@@ -229,17 +229,17 @@ SearchQA & 400 & 200 & 1,400 & 1 turn & SQuAD EM \\
     \rowcolor{rowours}
     \cellcolor{white}\multirow{-6}{*}{\textbf{4B}} & \textbf{LayerEvo} & \scdelta{\textbf{60.63}}{scoregain}{+23.97} & \scdelta{\textbf{18.88}}{scoregain}{+4.15} & \scdelta{\textbf{26.02}}{scoregain}{+12.65} & \scdelta{\textbf{91.43}}{scoregain}{+4.68} & \scdelta{\textbf{44.04}}{scoregain}{+4.23} & \scdelta{\textbf{77.04}}{scoregain}{+11.19} & \scdelta{\textbf{53.01}}{scoregain}{+10.15} \\
     \midrule
-     & Base model & 58.30 & 14.87 & 32.92 & 86.76 & 41.73 & 68.88 & 50.58 \\
-     & SkillOpt & \scdelta{58.30}{black!65}{0.00} & \scdelta{\textbf{23.48}}{scoregain}{+8.61} & \scdelta{\textbf{34.52}}{scoregain}{+1.60} & \scdelta{87.90}{scoregain}{+1.14} & \scdelta{43.65}{scoregain}{+1.92} & \scdelta{70.46}{scoregain}{+1.58} & \scdelta{53.05}{scoregain}{+2.47} \\
-     & WikiSkill & \scdelta{65.95}{scoregain}{+7.65} & \scdelta{21.70}{scoregain}{+6.83} & \scdelta{34.23}{scoregain}{+1.31} & \scdelta{90.66}{scoregain}{+3.90} & \scdelta{45.38}{scoregain}{+3.65} & \scdelta{69.24}{scoregain}{+0.36} & \scdelta{54.53}{scoregain}{+3.95} \\
-     & Trace2Skill & \scdelta{63.71}{scoregain}{+5.41} & \scdelta{23.13}{scoregain}{+8.26} & \scdelta{33.21}{scoregain}{+0.29} & \scdelta{90.78}{scoregain}{+4.02} & \scdelta{39.42}{scoreloss}{-2.31} & \scdelta{69.29}{scoregain}{+0.41} & \scdelta{53.26}{scoregain}{+2.68} \\
+     & Base model & 58.30 & 14.87 & 32.92 & 86.76 & 41.73 & 68.80 & 50.56 \\
+     & SkillOpt & \scdelta{58.30}{black!65}{0.00} & \scdelta{\textbf{23.48}}{scoregain}{+8.61} & \scdelta{\textbf{34.52}}{scoregain}{+1.60} & \scdelta{87.90}{scoregain}{+1.14} & \scdelta{43.65}{scoregain}{+1.92} & \scdelta{70.46}{scoregain}{+1.66} & \scdelta{53.05}{scoregain}{+2.49} \\
+     & WikiSkill & \scdelta{65.95}{scoregain}{+7.65} & \scdelta{21.70}{scoregain}{+6.83} & \scdelta{34.23}{scoregain}{+1.31} & \scdelta{90.66}{scoregain}{+3.90} & \scdelta{45.38}{scoregain}{+3.65} & \scdelta{69.24}{scoregain}{+0.44} & \scdelta{54.53}{scoregain}{+3.97} \\
+     & Trace2Skill & \scdelta{63.71}{scoregain}{+5.41} & \scdelta{23.13}{scoregain}{+8.26} & \scdelta{33.21}{scoregain}{+0.29} & \scdelta{90.78}{scoregain}{+4.02} & \scdelta{39.42}{scoreloss}{-2.31} & \scdelta{69.29}{scoregain}{+0.49} & \scdelta{53.26}{scoregain}{+2.70} \\
     \rowcolor{scorehighlight}
-    \cellcolor{white} & \textbf{LayerEvo (no RL)} & \scdelta{76.49}{scoregain}{+18.19} & \scdelta{19.91}{scoregain}{+5.04} & \scdelta{33.21}{scoregain}{+0.29} & \scdelta{92.01}{scoregain}{+5.25} & \scdelta{45.00}{scoregain}{+3.27} & \scdelta{70.20}{scoregain}{+1.32} & \scdelta{56.14}{scoregain}{+5.56} \\
+    \cellcolor{white} & \textbf{LayerEvo (no RL)} & \scdelta{76.49}{scoregain}{+18.19} & \scdelta{19.91}{scoregain}{+5.04} & \scdelta{33.21}{scoregain}{+0.29} & \scdelta{92.01}{scoregain}{+5.25} & \scdelta{45.00}{scoregain}{+3.27} & \scdelta{71.17}{scoregain}{+2.37} & \scdelta{56.30}{scoregain}{+5.74} \\
     \rowcolor{rowours}
-    \cellcolor{white}\multirow{-6}{*}{\textbf{9B}} & \textbf{LayerEvo} & \scdelta{\textbf{77.80}}{scoregain}{+19.50} & \scdelta{\textbf{23.48}}{scoregain}{+8.61} & \scdelta{33.21}{scoregain}{+0.29} & \scdelta{\textbf{92.98}}{scoregain}{+6.22} & \scdelta{\textbf{49.42}}{scoregain}{+7.69} & \scdelta{\textbf{76.79}}{scoregain}{+7.91} & \scdelta{\textbf{58.95}}{scoregain}{+8.37} \\
+    \cellcolor{white}\multirow{-6}{*}{\textbf{9B}} & \textbf{LayerEvo} & \scdelta{\textbf{77.80}}{scoregain}{+19.50} & \scdelta{\textbf{23.48}}{scoregain}{+8.61} & \scdelta{33.21}{scoregain}{+0.29} & \scdelta{\textbf{92.98}}{scoregain}{+6.22} & \scdelta{\textbf{49.42}}{scoregain}{+7.69} & \scdelta{\textbf{75.10}}{scoregain}{+6.29} & \scdelta{\textbf{58.67}}{scoregain}{+8.11} \\
     \bottomrule
   \end{tabularx}
-  \caption{Test Avg@8 (\%) for three sizes of Qwen3.5. Each benchmark has equal weight in the macro average. Subscripts show changes in percentage points from the base model of the same size. Bold marks the highest score in each column per size, including ties. Only the last row in each block uses RL.}
+  \caption{Test Avg@8 (\%) for three sizes of Qwen3.5. Each benchmark has equal weight in the macro average. Subscripts give changes in percentage points from the same-size base model. Rounding can affect the last digit. Bold marks column maxima within each size, including ties. Only the last row of each block uses RL.}
   \label{tab:main}
 \end{table*}
 \endgroup
@@ -258,7 +258,7 @@ We report differences in percentage points (pp). Appendix~\ref{app:supp-figs} pl
 \subsection{Performance across Model Sizes}
 LayerEvo achieves the highest macro average among methods with frozen weights at every model size (Table~\ref{tab:main}). On ALFWorld, the 4B and 9B agents make most of their gains before any policy updates. A rule can specify the order of operations, while a case can supply the command needed to execute a step. The frozen agent can use both immediately.
 
-SearchQA shows the largest gain from GRPO at every size. At 2B, exact match rises by about 31 pp with the same L1 skills and no retrieval. After training, the model almost always returns a single tagged answer. We paired responses before and after training by question and sample index. Exact match still rose by 27.57 pp in the 4,385 pairs where both responses followed this format, suggesting better answer selection.
+GRPO yields the largest gains on SearchQA at 2B and 4B. At 9B, the gain on LiveMath (4.42 pp) exceeds that on SearchQA (3.93 pp). At 2B, exact match rises by about 31 pp with the same L1 skills and no retrieval. After training, the model almost always returns a single tagged answer. We paired responses before and after training by question and sample index. Exact match still rose by 27.57 pp in the 4,385 pairs where both responses followed this format, suggesting better answer selection.
 
 The 2B gain is concentrated on SearchQA. The trained agent still trails the base model on ALFWorld and ties it on SpreadsheetBench. At 4B, LayerEvo outperforms all three skill learning methods on every benchmark after RL. At 9B, it ties SkillOpt on SpreadsheetBench and trails it on OfficeQA.
 
